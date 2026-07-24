@@ -3,17 +3,18 @@ import { registerCors } from './plugins/cors.js';
 import { registerSwagger } from './plugins/swagger.js';
 import { appRoutes } from './routes/index.js';
 
-export function buildApp() {
+export async function buildApp() {
   const app = fastify({
     logger: true,
   });
 
   // Registrar Plugins
-  registerCors(app);
-  registerSwagger(app);
+  await registerCors(app);
+  await registerSwagger(app);
 
   // Registrar Rotas com prefixo global '/api'
-  app.register(appRoutes, { prefix: '/api' });
+  await app.register(appRoutes, { prefix: '/api' });
 
   return app;
 }
+
