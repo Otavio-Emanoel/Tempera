@@ -1,5 +1,6 @@
 import fastify from 'fastify';
 import { registerCors } from './plugins/cors.js';
+import { registerSwagger } from './plugins/swagger.js';
 import { appRoutes } from './routes/index.js';
 
 export function buildApp() {
@@ -9,6 +10,7 @@ export function buildApp() {
 
   // Registrar Plugins
   registerCors(app);
+  registerSwagger(app);
 
   // Registrar Rotas com prefixo global '/api'
   app.register(appRoutes, { prefix: '/api' });
