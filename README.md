@@ -1,6 +1,14 @@
 # Tempera
 Repositório do TCC cujo nome é Tempera. Etec de Peruíbe
 
+# Membros do Grupo
+- Otavio Emanoel de Lima Porto
+- Everton Nascimento Mancio
+- Giovanna Momesso Cerri do Prado
+- João Victor Muniz Dias
+- Hillary Isabelle Mota de Lima
+- Matheus Serra Nascimento
+
 # Tech Stack
 - Frontend: Next.js + Tailwind.css
 - Backend: Fastify (Typescript)
