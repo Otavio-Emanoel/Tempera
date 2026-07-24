@@ -23,6 +23,8 @@ src/
 │   ├── recipes/       # Módulo de Receitas, Filtros & Seletividade Alimentar
 │   ├── ai/            # Módulo de Integração com IA (Gemini API + LangChain.js)
 │   └── voice/         # Módulo de apoio para comandos de voz
+├── routes/            # Rotas globais
+│   ├── index.ts       # Indexador das rotas globais
 ├── services/          # Serviços compartilhados / integrações globais de terceiros
 ├── utils/             # Funções utilitárias e helpers reutilizáveis
 ├── app.ts             # Fábrica e configuração do servidor Fastify
