@@ -19,7 +19,18 @@ export async function registerSwagger(app: FastifyInstance) {
       ],
       tags: [
         { name: 'Health', description: 'Verificação de status da API' },
+        { name: 'Auth', description: 'Autenticação e perfil do usuário' },
       ],
+      components: {
+        securitySchemes: {
+          bearerAuth: {
+            type: 'http',
+            scheme: 'bearer',
+            bearerFormat: 'JWT',
+            description: 'Envie o ID Token obtido no Firebase Auth no formato: Bearer <token>',
+          },
+        },
+      },
     },
   });
 
