@@ -1,9 +1,140 @@
 import { getDb, getFirebaseAuth } from '../../config/firebase.js';
-import type { UserProfile, UpdateProfileDTO } from './auth.schema.js';
+import { env } from '../../config/env.js';
+import type { UserProfile, UpdateProfileDTO, RegisterDTO, LoginDTO } from './auth.schema.js';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 
 export class AuthService {
   private collectionName = 'users';
+
+  /**
+   * Realiza o cadastro do usuário no Firebase Auth e cria o perfil no Firestore.
+   */
+  async register(dto: RegisterDTO): Promise<{ user: UserProfile; customToken: string }> {
+    const auth = getFirebaseAuth();
+
+    // 1. Criar a conta no Firebase Auth
+    const userRecord = await auth.createUser({
+      email: dto.email,
+      password: dto.password,
+      displayName: dto.displayName,
+    });
+
+    const now = new Date().toISOString();
+
+    // 2. Montar o perfil do usuário no Firestore
+    const profile: UserProfile = {
+      uid: userRecord.uid,
+      email: userRecord.email || dto.email,
+      displayName: dto.displayName || null,
+      photoURL: null,
+      dietaryRestrictions: dto.dietaryRestrictions || [],
+      textureAversions: dto.textureAversions || [],
+      accessibilitySettings: {
+        voiceControlEnabled: dto.accessibilitySettings?.voiceControlEnabled ?? false,
+        gestureControlEnabled: dto.accessibilitySettings?.gestureControlEnabled ?? false,
+        highContrastMode: dto.accessibilitySettings?.highContrastMode ?? false,
+        largeFont: dto.accessibilitySettings?.largeFont ?? false,
+      },
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    // 3. Salvar no Firestore (`users/{uid}`)
+    const db = getDb();
+    await db.collection(this.collectionName).doc(userRecord.uid).set(profile);
+
+    // 4. Gerar Custom Token para que o cliente possa autenticar imediatamente
+    const customToken = await auth.createCustomToken(userRecord.uid);
+
+    return {
+      user: profile,
+      customToken,
+    };
+  }
+
+  /**
+   * Realiza o login com email e senha.
+   * Caso `FIREBASE_WEB_API_KEY` esteja disponível, valida a senha via Identity Toolkit API.
+   * Em qualquer caso, gera o Custom Token de sessão para o usuário.
+   */
+  async login(dto: LoginDTO): Promise<{ user: UserProfile; customToken: string; idToken?: string; refreshToken?: string }> {
+    const auth = getFirebaseAuth();
+
+    // 1. Buscar conta de usuário pelo email no Firebase Auth
+    let userRecord;
+    try {
+      userRecord = await auth.getUserByEmail(dto.email);
+    } catch {
+      throw new Error('E-mail ou senha inválidos.');
+    }
+
+    let idToken: string | undefined;
+    let refreshToken: string | undefined;
+
+    // 2. Se a Web API Key estiver configurada, faz a verificação da senha via Firebase Identity REST API
+    if (env.FIREBASE_WEB_API_KEY) {
+      const response = await fetch(
+        `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${env.FIREBASE_WEB_API_KEY}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: dto.email,
+            password: dto.password,
+            returnSecureToken: true,
+          }),
+        }
+      );
+
+      const data = (await response.json()) as { idToken?: string; refreshToken?: string; error?: { message: string } };
+
+      if (!response.ok || data.error) {
+        throw new Error('E-mail ou senha inválidos.');
+      }
+
+      idToken = data.idToken;
+      refreshToken = data.refreshToken;
+    }
+
+    // 3. Buscar ou criar perfil do usuário no Firestore
+    const db = getDb();
+    const doc = await db.collection(this.collectionName).doc(userRecord.uid).get();
+
+    let user: UserProfile;
+
+    if (doc.exists) {
+      user = doc.data() as UserProfile;
+    } else {
+      const now = new Date().toISOString();
+      user = {
+        uid: userRecord.uid,
+        email: userRecord.email || dto.email,
+        displayName: userRecord.displayName || null,
+        photoURL: userRecord.photoURL || null,
+        dietaryRestrictions: [],
+        textureAversions: [],
+        accessibilitySettings: {
+          voiceControlEnabled: false,
+          gestureControlEnabled: false,
+          highContrastMode: false,
+          largeFont: false,
+        },
+        createdAt: now,
+        updatedAt: now,
+      };
+      await db.collection(this.collectionName).doc(userRecord.uid).set(user);
+    }
+
+    // 4. Gerar Custom Token assinado do Firebase
+    const customToken = await auth.createCustomToken(userRecord.uid);
+
+    return {
+      user,
+      customToken,
+      idToken,
+      refreshToken,
+    };
+  }
 
   /**
    * Obtém o perfil do usuário no Firestore (`users/{uid}`).
@@ -87,3 +218,4 @@ export class AuthService {
 }
 
 export const authService = new AuthService();
+

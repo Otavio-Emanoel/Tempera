@@ -33,3 +33,29 @@ export const updateProfileSchema = z.object({
 });
 
 export type UpdateProfileDTO = z.infer<typeof updateProfileSchema>;
+
+// Schema de Cadastro de Usuário
+export const registerSchema = z.object({
+  email: z.string().email('E-mail inválido'),
+  password: z.string().min(6, 'A senha deve ter no mínimo 6 caracteres'),
+  displayName: z.string().min(2, 'O nome deve ter no mínimo 2 caracteres').optional(),
+  dietaryRestrictions: z.array(z.string()).optional(),
+  textureAversions: z.array(z.string()).optional(),
+  accessibilitySettings: z.object({
+    voiceControlEnabled: z.boolean().optional(),
+    gestureControlEnabled: z.boolean().optional(),
+    highContrastMode: z.boolean().optional(),
+    largeFont: z.boolean().optional(),
+  }).optional(),
+});
+
+export type RegisterDTO = z.infer<typeof registerSchema>;
+
+// Schema de Login com E-mail e Senha
+export const loginSchema = z.object({
+  email: z.string().email('E-mail inválido'),
+  password: z.string().min(1, 'A senha é obrigatória'),
+});
+
+export type LoginDTO = z.infer<typeof loginSchema>;
+

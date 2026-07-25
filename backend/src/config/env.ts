@@ -12,6 +12,7 @@ const envSchema = z.object({
   FIREBASE_CLIENT_EMAIL: z.string().optional(),
   FIREBASE_PRIVATE_KEY: z.string().optional(),
   FIREBASE_SERVICE_ACCOUNT_PATH: z.string().optional(),
+  FIREBASE_WEB_API_KEY: z.string().optional(),
 });
 
 const _env = envSchema.safeParse(process.env);

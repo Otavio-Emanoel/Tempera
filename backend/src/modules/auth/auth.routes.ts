@@ -1,55 +1,19 @@
 import type { FastifyInstance } from 'fastify';
-import { getMeHandler, updateMeHandler } from './auth.controller.js';
+import { registerHandler, loginHandler, getMeHandler, updateMeHandler } from './auth.controller.js';
 
 export async function authRoutes(app: FastifyInstance) {
-  // Aplicar hook preHandler para exigir autenticação em todas as rotas deste grupo
-  app.addHook('onRequest', app.authenticate);
-
-  // GET /api/auth/me
-  app.get('/me', {
+  // Rotas Públicas (Sem necessidade de Token Bearer)
+  app.post('/register', {
     schema: {
       tags: ['Auth'],
-      summary: 'Retorna o perfil e preferências do usuário logado',
-      security: [{ bearerAuth: [] }],
-      response: {
-        200: {
-          description: 'Perfil do usuário',
-          type: 'object',
-          properties: {
-            uid: { type: 'string' },
-            email: { type: 'string' },
-            displayName: { type: 'string', nullable: true },
-            photoURL: { type: 'string', nullable: true },
-            dietaryRestrictions: { type: 'array', items: { type: 'string' } },
-            textureAversions: { type: 'array', items: { type: 'string' } },
-            accessibilitySettings: {
-              type: 'object',
-              properties: {
-                voiceControlEnabled: { type: 'boolean' },
-                gestureControlEnabled: { type: 'boolean' },
-                highContrastMode: { type: 'boolean' },
-                largeFont: { type: 'boolean' },
-              },
-            },
-            createdAt: { type: 'string' },
-            updatedAt: { type: 'string' },
-          },
-        },
-      },
-    },
-  }, getMeHandler);
-
-  // PUT /api/auth/me
-  app.put('/me', {
-    schema: {
-      tags: ['Auth'],
-      summary: 'Atualiza as preferências e perfil do usuário logado',
-      security: [{ bearerAuth: [] }],
+      summary: 'Realiza o cadastro de um novo usuário',
       body: {
         type: 'object',
+        required: ['email', 'password'],
         properties: {
+          email: { type: 'string', format: 'email' },
+          password: { type: 'string', minLength: 6 },
           displayName: { type: 'string' },
-          photoURL: { type: 'string', nullable: true },
           dietaryRestrictions: { type: 'array', items: { type: 'string' } },
           textureAversions: { type: 'array', items: { type: 'string' } },
           accessibilitySettings: {
@@ -64,13 +28,133 @@ export async function authRoutes(app: FastifyInstance) {
         },
       },
       response: {
-        200: {
-          description: 'Perfil atualizado com sucesso',
+        201: {
+          description: 'Usuário cadastrado com sucesso',
           type: 'object',
           properties: {
-            uid: { type: 'string' },
-            email: { type: 'string' },
-            displayName: { type: 'string', nullable: true },
+            user: {
+              type: 'object',
+              properties: {
+                uid: { type: 'string' },
+                email: { type: 'string' },
+                displayName: { type: 'string', nullable: true },
+                photoURL: { type: 'string', nullable: true },
+                dietaryRestrictions: { type: 'array', items: { type: 'string' } },
+                textureAversions: { type: 'array', items: { type: 'string' } },
+                accessibilitySettings: {
+                  type: 'object',
+                  properties: {
+                    voiceControlEnabled: { type: 'boolean' },
+                    gestureControlEnabled: { type: 'boolean' },
+                    highContrastMode: { type: 'boolean' },
+                    largeFont: { type: 'boolean' },
+                  },
+                },
+                createdAt: { type: 'string' },
+                updatedAt: { type: 'string' },
+              },
+            },
+            customToken: { type: 'string' },
+          },
+        },
+      },
+    },
+  }, registerHandler);
+
+  app.post('/login', {
+    schema: {
+      tags: ['Auth'],
+      summary: 'Realiza o login com e-mail e senha',
+      body: {
+        type: 'object',
+        required: ['email', 'password'],
+        properties: {
+          email: { type: 'string', format: 'email' },
+          password: { type: 'string' },
+        },
+      },
+      response: {
+        200: {
+          description: 'Login realizado com sucesso',
+          type: 'object',
+          properties: {
+            user: {
+              type: 'object',
+              properties: {
+                uid: { type: 'string' },
+                email: { type: 'string' },
+                displayName: { type: 'string', nullable: true },
+                photoURL: { type: 'string', nullable: true },
+                dietaryRestrictions: { type: 'array', items: { type: 'string' } },
+                textureAversions: { type: 'array', items: { type: 'string' } },
+                accessibilitySettings: {
+                  type: 'object',
+                  properties: {
+                    voiceControlEnabled: { type: 'boolean' },
+                    gestureControlEnabled: { type: 'boolean' },
+                    highContrastMode: { type: 'boolean' },
+                    largeFont: { type: 'boolean' },
+                  },
+                },
+                createdAt: { type: 'string' },
+                updatedAt: { type: 'string' },
+              },
+            },
+            customToken: { type: 'string' },
+            idToken: { type: 'string' },
+            refreshToken: { type: 'string' },
+          },
+        },
+      },
+    },
+  }, loginHandler);
+
+  // Rotas Protegidas (Exigem Token Bearer no cabeçalho Authorization)
+  app.register(async (protectedApp) => {
+    protectedApp.addHook('onRequest', protectedApp.authenticate);
+
+    protectedApp.get('/me', {
+      schema: {
+        tags: ['Auth'],
+        summary: 'Retorna o perfil e preferências do usuário logado',
+        security: [{ bearerAuth: [] }],
+        response: {
+          200: {
+            description: 'Perfil do usuário',
+            type: 'object',
+            properties: {
+              uid: { type: 'string' },
+              email: { type: 'string' },
+              displayName: { type: 'string', nullable: true },
+              photoURL: { type: 'string', nullable: true },
+              dietaryRestrictions: { type: 'array', items: { type: 'string' } },
+              textureAversions: { type: 'array', items: { type: 'string' } },
+              accessibilitySettings: {
+                type: 'object',
+                properties: {
+                  voiceControlEnabled: { type: 'boolean' },
+                  gestureControlEnabled: { type: 'boolean' },
+                  highContrastMode: { type: 'boolean' },
+                  largeFont: { type: 'boolean' },
+                },
+              },
+              createdAt: { type: 'string' },
+              updatedAt: { type: 'string' },
+            },
+          },
+        },
+      },
+    }, getMeHandler);
+
+    protectedApp.put('/me', {
+      schema: {
+        tags: ['Auth'],
+        summary: 'Atualiza as preferências e perfil do usuário logado',
+        security: [{ bearerAuth: [] }],
+        body: {
+          type: 'object',
+          properties: {
+            displayName: { type: 'string' },
             photoURL: { type: 'string', nullable: true },
             dietaryRestrictions: { type: 'array', items: { type: 'string' } },
             textureAversions: { type: 'array', items: { type: 'string' } },
@@ -83,11 +167,35 @@ export async function authRoutes(app: FastifyInstance) {
                 largeFont: { type: 'boolean' },
               },
             },
-            createdAt: { type: 'string' },
-            updatedAt: { type: 'string' },
+          },
+        },
+        response: {
+          200: {
+            description: 'Perfil atualizado com sucesso',
+            type: 'object',
+            properties: {
+              uid: { type: 'string' },
+              email: { type: 'string' },
+              displayName: { type: 'string', nullable: true },
+              photoURL: { type: 'string', nullable: true },
+              dietaryRestrictions: { type: 'array', items: { type: 'string' } },
+              textureAversions: { type: 'array', items: { type: 'string' } },
+              accessibilitySettings: {
+                type: 'object',
+                properties: {
+                  voiceControlEnabled: { type: 'boolean' },
+                  gestureControlEnabled: { type: 'boolean' },
+                  highContrastMode: { type: 'boolean' },
+                  largeFont: { type: 'boolean' },
+                },
+              },
+              createdAt: { type: 'string' },
+              updatedAt: { type: 'string' },
+            },
           },
         },
       },
-    },
-  }, updateMeHandler);
+    }, updateMeHandler);
+  });
 }
+
