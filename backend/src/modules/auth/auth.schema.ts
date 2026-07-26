@@ -13,6 +13,7 @@ export interface UserProfile {
   email: string;
   displayName: string | null;
   photoURL: string | null;
+  birthDate: string | null; // Data de nascimento no formato YYYY-MM-DD ou ISO
   culinaryLiteracyLevel: CulinaryLiteracyLevel; // Nível de letramento culinário
   dietaryRestrictions: string[]; // ex: ['lactose', 'gluten', 'amendoim']
   textureAversions: string[];    // ex: ['pastoso', 'crocante', 'viscoso']
@@ -26,10 +27,14 @@ export interface UserProfile {
   updatedAt: string;
 }
 
+// Regex básico para validar formato YYYY-MM-DD ou ISO de data
+const dateStringRegex = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d{3})?Z?)?$/;
+
 // Schema de atualização de perfil do usuário via API
 export const updateProfileSchema = z.object({
   displayName: z.string().min(2, 'Nome deve ter no mínimo 2 caracteres').optional(),
   photoURL: z.string().url('URL da foto inválida').nullable().optional(),
+  birthDate: z.string().regex(dateStringRegex, 'Data de nascimento inválida (use o formato YYYY-MM-DD)').nullable().optional(),
   culinaryLiteracyLevel: z.nativeEnum(CulinaryLiteracyLevel).optional(),
   dietaryRestrictions: z.array(z.string()).optional(),
   textureAversions: z.array(z.string()).optional(),
@@ -48,6 +53,7 @@ export const registerSchema = z.object({
   email: z.string().email('E-mail inválido'),
   password: z.string().min(6, 'A senha deve ter no mínimo 6 caracteres'),
   displayName: z.string().min(2, 'O nome deve ter no mínimo 2 caracteres').optional(),
+  birthDate: z.string().regex(dateStringRegex, 'Data de nascimento inválida (use o formato YYYY-MM-DD)').optional(),
   culinaryLiteracyLevel: z.nativeEnum(CulinaryLiteracyLevel).default(CulinaryLiteracyLevel.BEGINNER),
   dietaryRestrictions: z.array(z.string()).optional(),
   textureAversions: z.array(z.string()).optional(),
