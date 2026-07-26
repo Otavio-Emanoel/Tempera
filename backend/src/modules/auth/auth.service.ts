@@ -1,6 +1,6 @@
 import { getDb, getFirebaseAuth } from '../../config/firebase.js';
 import { env } from '../../config/env.js';
-import type { UserProfile, UpdateProfileDTO, RegisterDTO, LoginDTO } from './auth.schema.js';
+import { CulinaryLiteracyLevel, type UserProfile, type UpdateProfileDTO, type RegisterDTO, type LoginDTO } from './auth.schema.js';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 
 export class AuthService {
@@ -27,6 +27,7 @@ export class AuthService {
       email: userRecord.email || dto.email,
       displayName: dto.displayName || null,
       photoURL: null,
+      culinaryLiteracyLevel: dto.culinaryLiteracyLevel || CulinaryLiteracyLevel.BEGINNER,
       dietaryRestrictions: dto.dietaryRestrictions || [],
       textureAversions: dto.textureAversions || [],
       accessibilitySettings: {
@@ -111,6 +112,7 @@ export class AuthService {
         email: userRecord.email || dto.email,
         displayName: userRecord.displayName || null,
         photoURL: userRecord.photoURL || null,
+        culinaryLiteracyLevel: CulinaryLiteracyLevel.BEGINNER,
         dietaryRestrictions: [],
         textureAversions: [],
         accessibilitySettings: {
@@ -169,6 +171,7 @@ export class AuthService {
       email: decodedToken.email || '',
       displayName: authUserDisplayName,
       photoURL: authUserPhoto,
+      culinaryLiteracyLevel: CulinaryLiteracyLevel.BEGINNER,
       dietaryRestrictions: [],
       textureAversions: [],
       accessibilitySettings: {
@@ -204,6 +207,7 @@ export class AuthService {
       ...existingProfile,
       displayName: dto.displayName !== undefined ? dto.displayName : existingProfile.displayName,
       photoURL: dto.photoURL !== undefined ? dto.photoURL : existingProfile.photoURL,
+      culinaryLiteracyLevel: dto.culinaryLiteracyLevel !== undefined ? dto.culinaryLiteracyLevel : (existingProfile.culinaryLiteracyLevel || CulinaryLiteracyLevel.BEGINNER),
       dietaryRestrictions: dto.dietaryRestrictions !== undefined ? dto.dietaryRestrictions : existingProfile.dietaryRestrictions,
       textureAversions: dto.textureAversions !== undefined ? dto.textureAversions : existingProfile.textureAversions,
       accessibilitySettings: dto.accessibilitySettings

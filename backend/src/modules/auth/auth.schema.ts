@@ -1,11 +1,19 @@
 import { z } from 'zod';
 
+// Nível de Letramento Culinário do Usuário
+export enum CulinaryLiteracyLevel {
+  BEGINNER = 'BEGINNER',           // Iniciante (precisa de instruções ultra simplificadas e detalhadas)
+  INTERMEDIATE = 'INTERMEDIATE',   // Intermediário (conhece técnicas básicas)
+  ADVANCED = 'ADVANCED',           // Avançado (domina termos técnicos e processos complexos)
+}
+
 // Interface do perfil de usuário armazenado no Firestore (coleção 'users')
 export interface UserProfile {
   uid: string;
   email: string;
   displayName: string | null;
   photoURL: string | null;
+  culinaryLiteracyLevel: CulinaryLiteracyLevel; // Nível de letramento culinário
   dietaryRestrictions: string[]; // ex: ['lactose', 'gluten', 'amendoim']
   textureAversions: string[];    // ex: ['pastoso', 'crocante', 'viscoso']
   accessibilitySettings: {
@@ -22,6 +30,7 @@ export interface UserProfile {
 export const updateProfileSchema = z.object({
   displayName: z.string().min(2, 'Nome deve ter no mínimo 2 caracteres').optional(),
   photoURL: z.string().url('URL da foto inválida').nullable().optional(),
+  culinaryLiteracyLevel: z.nativeEnum(CulinaryLiteracyLevel).optional(),
   dietaryRestrictions: z.array(z.string()).optional(),
   textureAversions: z.array(z.string()).optional(),
   accessibilitySettings: z.object({
@@ -39,6 +48,7 @@ export const registerSchema = z.object({
   email: z.string().email('E-mail inválido'),
   password: z.string().min(6, 'A senha deve ter no mínimo 6 caracteres'),
   displayName: z.string().min(2, 'O nome deve ter no mínimo 2 caracteres').optional(),
+  culinaryLiteracyLevel: z.nativeEnum(CulinaryLiteracyLevel).default(CulinaryLiteracyLevel.BEGINNER),
   dietaryRestrictions: z.array(z.string()).optional(),
   textureAversions: z.array(z.string()).optional(),
   accessibilitySettings: z.object({

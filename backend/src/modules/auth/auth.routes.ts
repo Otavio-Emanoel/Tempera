@@ -14,6 +14,7 @@ export async function authRoutes(app: FastifyInstance) {
           email: { type: 'string', format: 'email' },
           password: { type: 'string', minLength: 6 },
           displayName: { type: 'string' },
+          culinaryLiteracyLevel: { type: 'string', enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'], default: 'BEGINNER' },
           dietaryRestrictions: { type: 'array', items: { type: 'string' } },
           textureAversions: { type: 'array', items: { type: 'string' } },
           accessibilitySettings: {
@@ -39,6 +40,7 @@ export async function authRoutes(app: FastifyInstance) {
                 email: { type: 'string' },
                 displayName: { type: 'string', nullable: true },
                 photoURL: { type: 'string', nullable: true },
+                culinaryLiteracyLevel: { type: 'string', enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] },
                 dietaryRestrictions: { type: 'array', items: { type: 'string' } },
                 textureAversions: { type: 'array', items: { type: 'string' } },
                 accessibilitySettings: {
@@ -85,6 +87,7 @@ export async function authRoutes(app: FastifyInstance) {
                 email: { type: 'string' },
                 displayName: { type: 'string', nullable: true },
                 photoURL: { type: 'string', nullable: true },
+                culinaryLiteracyLevel: { type: 'string', enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] },
                 dietaryRestrictions: { type: 'array', items: { type: 'string' } },
                 textureAversions: { type: 'array', items: { type: 'string' } },
                 accessibilitySettings: {
@@ -127,6 +130,7 @@ export async function authRoutes(app: FastifyInstance) {
               email: { type: 'string' },
               displayName: { type: 'string', nullable: true },
               photoURL: { type: 'string', nullable: true },
+              culinaryLiteracyLevel: { type: 'string', enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] },
               dietaryRestrictions: { type: 'array', items: { type: 'string' } },
               textureAversions: { type: 'array', items: { type: 'string' } },
               accessibilitySettings: {
@@ -156,6 +160,7 @@ export async function authRoutes(app: FastifyInstance) {
           properties: {
             displayName: { type: 'string' },
             photoURL: { type: 'string', nullable: true },
+            culinaryLiteracyLevel: { type: 'string', enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] },
             dietaryRestrictions: { type: 'array', items: { type: 'string' } },
             textureAversions: { type: 'array', items: { type: 'string' } },
             accessibilitySettings: {
@@ -178,6 +183,7 @@ export async function authRoutes(app: FastifyInstance) {
               email: { type: 'string' },
               displayName: { type: 'string', nullable: true },
               photoURL: { type: 'string', nullable: true },
+              culinaryLiteracyLevel: { type: 'string', enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] },
               dietaryRestrictions: { type: 'array', items: { type: 'string' } },
               textureAversions: { type: 'array', items: { type: 'string' } },
               accessibilitySettings: {
