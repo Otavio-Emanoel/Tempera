@@ -13,6 +13,10 @@ const envSchema = z.object({
   FIREBASE_PRIVATE_KEY: z.string().optional(),
   FIREBASE_SERVICE_ACCOUNT_PATH: z.string().optional(),
   FIREBASE_WEB_API_KEY: z.string().optional(),
+
+  // Configurações opcionais para Seed de Admin
+  ADMIN_EMAIL: z.string().email().optional(),
+  ADMIN_PASSWORD: z.string().min(6).optional(),
 });
 
 const _env = envSchema.safeParse(process.env);

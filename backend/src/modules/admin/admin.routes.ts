@@ -1,0 +1,76 @@
+import type { FastifyInstance } from 'fastify';
+import { listUsersHandler, updateUserRoleHandler } from './admin.controller.js';
+
+export async function adminRoutes(app: FastifyInstance) {
+  // Aplicar obrigatoriamente a verificação de Autenticação + Permissão de Admin
+  app.addHook('onRequest', app.authenticate);
+  app.addHook('onRequest', app.requireAdmin);
+
+  // GET /api/admin/users
+  app.get('/users', {
+    schema: {
+      tags: ['Admin'],
+      summary: 'Lista os usuários cadastrados no sistema (Requer Admin)',
+      security: [{ bearerAuth: [] }],
+      response: {
+        200: {
+          description: 'Lista de usuários',
+          type: 'object',
+          properties: {
+            total: { type: 'number' },
+            users: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  uid: { type: 'string' },
+                  email: { type: 'string' },
+                  displayName: { type: 'string', nullable: true },
+                  role: { type: 'string', enum: ['USER', 'ADMIN'] },
+                  culinaryLiteracyLevel: { type: 'string' },
+                  createdAt: { type: 'string' },
+                  updatedAt: { type: 'string' },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  }, listUsersHandler);
+
+  // PATCH /api/admin/users/:uid/role
+  app.patch('/users/:uid/role', {
+    schema: {
+      tags: ['Admin'],
+      summary: 'Altera a permissão (role) de um usuário (Requer Admin)',
+      security: [{ bearerAuth: [] }],
+      params: {
+        type: 'object',
+        properties: {
+          uid: { type: 'string' },
+        },
+      },
+      body: {
+        type: 'object',
+        required: ['role'],
+        properties: {
+          role: { type: 'string', enum: ['USER', 'ADMIN'] },
+        },
+      },
+      response: {
+        200: {
+          description: 'Permissão alterada com sucesso',
+          type: 'object',
+          properties: {
+            uid: { type: 'string' },
+            email: { type: 'string' },
+            displayName: { type: 'string', nullable: true },
+            role: { type: 'string', enum: ['USER', 'ADMIN'] },
+            updatedAt: { type: 'string' },
+          },
+        },
+      },
+    },
+  }, updateUserRoleHandler);
+}
