@@ -1,6 +1,6 @@
 import { getDb, getFirebaseAuth } from '../../config/firebase.js';
 import { env } from '../../config/env.js';
-import { CulinaryLiteracyLevel, type UserProfile, type UpdateProfileDTO, type RegisterDTO, type LoginDTO } from './auth.schema.js';
+import { UserRole, CulinaryLiteracyLevel, type UserProfile, type UpdateProfileDTO, type RegisterDTO, type LoginDTO } from './auth.schema.js';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 
 export class AuthService {
@@ -28,6 +28,7 @@ export class AuthService {
       displayName: dto.displayName || null,
       photoURL: null,
       birthDate: dto.birthDate || null,
+      role: UserRole.USER,
       culinaryLiteracyLevel: dto.culinaryLiteracyLevel || CulinaryLiteracyLevel.BEGINNER,
       dietaryRestrictions: dto.dietaryRestrictions || [],
       textureAversions: dto.textureAversions || [],
@@ -114,6 +115,7 @@ export class AuthService {
         displayName: userRecord.displayName || null,
         photoURL: userRecord.photoURL || null,
         birthDate: null,
+        role: UserRole.USER,
         culinaryLiteracyLevel: CulinaryLiteracyLevel.BEGINNER,
         dietaryRestrictions: [],
         textureAversions: [],
@@ -174,6 +176,7 @@ export class AuthService {
       displayName: authUserDisplayName,
       photoURL: authUserPhoto,
       birthDate: null,
+      role: decodedToken.admin ? UserRole.ADMIN : UserRole.USER,
       culinaryLiteracyLevel: CulinaryLiteracyLevel.BEGINNER,
       dietaryRestrictions: [],
       textureAversions: [],

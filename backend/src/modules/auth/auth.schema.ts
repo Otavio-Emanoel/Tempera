@@ -1,5 +1,11 @@
 import { z } from 'zod';
 
+// Permissões/Roles de Usuário
+export enum UserRole {
+  USER = 'USER',
+  ADMIN = 'ADMIN',
+}
+
 // Nível de Letramento Culinário do Usuário
 export enum CulinaryLiteracyLevel {
   BEGINNER = 'BEGINNER',           // Iniciante (precisa de instruções ultra simplificadas e detalhadas)
@@ -14,6 +20,7 @@ export interface UserProfile {
   displayName: string | null;
   photoURL: string | null;
   birthDate: string | null; // Data de nascimento no formato YYYY-MM-DD ou ISO
+  role: UserRole; // Papel de acesso do usuário no sistema (USER ou ADMIN)
   culinaryLiteracyLevel: CulinaryLiteracyLevel; // Nível de letramento culinário
   dietaryRestrictions: string[]; // ex: ['lactose', 'gluten', 'amendoim']
   textureAversions: string[];    // ex: ['pastoso', 'crocante', 'viscoso']

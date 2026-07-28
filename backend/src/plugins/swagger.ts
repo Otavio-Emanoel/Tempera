@@ -20,6 +20,7 @@ export async function registerSwagger(app: FastifyInstance) {
       tags: [
         { name: 'Health', description: 'Verificação de status da API' },
         { name: 'Auth', description: 'Autenticação e perfil do usuário' },
+        { name: 'Admin', description: 'Gerenciamento de sistema e permissões' },
       ],
       components: {
         securitySchemes: {
