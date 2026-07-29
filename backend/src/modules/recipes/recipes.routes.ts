@@ -1,0 +1,210 @@
+import type { FastifyInstance } from 'fastify';
+import {
+  createRecipeHandler,
+  listRecipesHandler,
+  getRecipeHandler,
+  updateRecipeHandler,
+  deleteRecipeHandler,
+  getNextStepHandler,
+} from './recipes.controller.js';
+
+const recipeResponseSchema = {
+  type: 'object',
+  properties: {
+    id: { type: 'string' },
+    title: { type: 'string' },
+    titleLower: { type: 'string' },
+    description: { type: 'string' },
+    ingredients: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          name: { type: 'string' },
+          quantity: { type: 'string' },
+        },
+      },
+    },
+    steps: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          order: { type: 'number' },
+          instruction: { type: 'string' },
+          estimatedTimeMinutes: { type: 'number' },
+        },
+      },
+    },
+    tags: { type: 'array', items: { type: 'string' } },
+    allergens: { type: 'array', items: { type: 'string' } },
+    textureTags: { type: 'array', items: { type: 'string' } },
+    difficultyLevel: { type: 'string', enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] },
+    createdBy: { type: 'string' },
+    createdAt: { type: 'string' },
+    updatedAt: { type: 'string' },
+  },
+};
+
+const recipeBodySchema = {
+  type: 'object',
+  required: ['title', 'description', 'ingredients', 'steps'],
+  properties: {
+    title: { type: 'string' },
+    description: { type: 'string' },
+    ingredients: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['name', 'quantity'],
+        properties: {
+          name: { type: 'string' },
+          quantity: { type: 'string' },
+        },
+      },
+    },
+    steps: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['order', 'instruction'],
+        properties: {
+          order: { type: 'number' },
+          instruction: { type: 'string' },
+          estimatedTimeMinutes: { type: 'number' },
+        },
+      },
+    },
+    tags: { type: 'array', items: { type: 'string' } },
+    allergens: { type: 'array', items: { type: 'string' } },
+    textureTags: { type: 'array', items: { type: 'string' } },
+    difficultyLevel: { type: 'string', enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] },
+  },
+};
+
+export async function recipesRoutes(app: FastifyInstance) {
+  // Todas as rotas de receitas exigem autenticação (necessário para aplicar
+  // o filtro de restrições/aversões do perfil do usuário logado)
+  app.addHook('onRequest', app.authenticate);
+
+  app.get('/', {
+    schema: {
+      tags: ['Recipes'],
+      summary: 'Lista/busca receitas com filtro automático por restrições do usuário logado',
+      security: [{ bearerAuth: [] }],
+      querystring: {
+        type: 'object',
+        properties: {
+          search: { type: 'string', description: 'Busca por prefixo do título' },
+          tags: { type: 'string', description: 'Tags separadas por vírgula (ex: vegano,sobremesa)' },
+          limit: { type: 'number', default: 20 },
+          cursor: { type: 'string', description: 'Cursor de paginação (retornado em nextCursor)' },
+        },
+      },
+      response: {
+        200: {
+          description: 'Lista de receitas',
+          type: 'object',
+          properties: {
+            items: { type: 'array', items: recipeResponseSchema },
+            nextCursor: { type: 'string', nullable: true },
+          },
+        },
+      },
+    },
+  }, listRecipesHandler);
+
+  app.get('/:id', {
+    schema: {
+      tags: ['Recipes'],
+      summary: 'Busca uma receita pelo ID',
+      security: [{ bearerAuth: [] }],
+      params: {
+        type: 'object',
+        properties: { id: { type: 'string' } },
+      },
+      response: {
+        200: { description: 'Receita encontrada', ...recipeResponseSchema },
+      },
+    },
+  }, getRecipeHandler);
+
+  app.get('/:id/next-step', {
+    schema: {
+      tags: ['Recipes'],
+      summary: 'Retorna o próximo passo da receita (navegação por voz/gestos)',
+      security: [{ bearerAuth: [] }],
+      params: {
+        type: 'object',
+        properties: { id: { type: 'string' } },
+      },
+      querystring: {
+        type: 'object',
+        properties: {
+          currentStep: { type: 'number', description: 'Order do passo atual (-1 para obter o primeiro passo)' },
+        },
+      },
+      response: {
+        200: {
+          description: 'Próximo passo da receita',
+          type: 'object',
+          properties: {
+            finished: { type: 'boolean' },
+            step: {
+              type: 'object',
+              nullable: true,
+              properties: {
+                order: { type: 'number' },
+                instruction: { type: 'string' },
+                estimatedTimeMinutes: { type: 'number' },
+              },
+            },
+            totalSteps: { type: 'number' },
+          },
+        },
+      },
+    },
+  }, getNextStepHandler);
+
+  // Rotas de escrita: exigem privilégio de administrador
+  app.register(async (adminApp) => {
+    adminApp.addHook('onRequest', adminApp.requireAdmin);
+
+    adminApp.post('/', {
+      schema: {
+        tags: ['Recipes'],
+        summary: 'Cadastra uma nova receita (Requer Admin)',
+        security: [{ bearerAuth: [] }],
+        body: recipeBodySchema,
+        response: { 201: recipeResponseSchema },
+      },
+    }, createRecipeHandler);
+
+    adminApp.patch('/:id', {
+      schema: {
+        tags: ['Recipes'],
+        summary: 'Atualiza uma receita existente (Requer Admin)',
+        security: [{ bearerAuth: [] }],
+        params: {
+          type: 'object',
+          properties: { id: { type: 'string' } },
+        },
+        body: { ...recipeBodySchema, required: [] },
+        response: { 200: recipeResponseSchema },
+      },
+    }, updateRecipeHandler);
+
+    adminApp.delete('/:id', {
+      schema: {
+        tags: ['Recipes'],
+        summary: 'Remove uma receita (Requer Admin)',
+        security: [{ bearerAuth: [] }],
+        params: {
+          type: 'object',
+          properties: { id: { type: 'string' } },
+        },
+        response: { 204: { description: 'Receita removida com sucesso', type: 'null' } },
+      },
+    }, deleteRecipeHandler);
+  });
+}
