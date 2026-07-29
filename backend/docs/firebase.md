@@ -56,3 +56,28 @@ export class RecipeService {
   }
 }
 ```
+
+---
+
+## 📈 Índices Compostos do Firestore (coleção `recipes`)
+
+O módulo `recipes` (`src/modules/recipes/`) combina `where('tags', 'array-contains-any', ...)` com `orderBy('titleLower')` + cursores de paginação (`startAt`/`startAfter`/`endAt`) para manter a busca rápida sem depender de um serviço de busca externo (ver detalhes em `RecipesService.list`).
+
+Essa combinação exige um **índice composto** no Firestore. Ao rodar a query pela primeira vez em produção/desenvolvimento, o próprio erro do Firestore no console/log traz um link para criar o índice automaticamente. Caso prefira provisionar antecipadamente, adicione a `firestore.indexes.json` do projeto:
+
+```json
+{
+  "indexes": [
+    {
+      "collectionGroup": "recipes",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "tags", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "titleLower", "order": "ASCENDING" }
+      ]
+    }
+  ]
+}
+```
+
+E aplique com `firebase deploy --only firestore:indexes`.
