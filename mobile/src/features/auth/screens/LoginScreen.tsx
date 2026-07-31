@@ -16,6 +16,66 @@ import { StatusBar } from 'expo-status-bar';
 import { theme } from '../../../constants/theme';
 import { AlertModal } from '../../../components/common/AlertModal';
 
+// COMPONENTES VETORIAIS DO ÍCONE DE OLHO (DENTRO DO INPUT DE SENHA - SEM EMOJI)
+const EyeIcon = ({ color = theme.colors.blackContour }: { color?: string }) => (
+  <View style={{ width: 22, height: 16, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: 20,
+        height: 12,
+        borderRadius: 10,
+        borderWidth: 2,
+        borderColor: color,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <View
+        style={{
+          width: 6,
+          height: 6,
+          borderRadius: 3,
+          backgroundColor: color,
+        }}
+      />
+    </View>
+  </View>
+);
+
+const EyeOffIcon = ({ color = theme.colors.blackContour }: { color?: string }) => (
+  <View style={{ width: 22, height: 16, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: 20,
+        height: 12,
+        borderRadius: 10,
+        borderWidth: 2,
+        borderColor: color,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <View
+        style={{
+          width: 5,
+          height: 5,
+          borderRadius: 2.5,
+          backgroundColor: color,
+        }}
+      />
+    </View>
+    <View
+      style={{
+        position: 'absolute',
+        width: 22,
+        height: 2,
+        backgroundColor: color,
+        transform: [{ rotate: '-45deg' }],
+      }}
+    />
+  </View>
+);
+
 interface LoginScreenProps {
   onBack?: () => void;
   onNavigateToRegister?: () => void;
@@ -32,7 +92,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  // ESTADO DO ALERT MODAL NATIVO CUSTOMIZADO DO TEMPERA (NANO BRAVO)
+  // Estado de foco no campo de senha
+  const [isPasswordFocused, setIsPasswordFocused] = useState(false);
+
+  // ESTADO DO ALERT MODAL (NANO BRAVO)
   const [alertConfig, setAlertConfig] = useState<{
     visible: boolean;
     title: string;
@@ -44,26 +107,25 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     message: '',
   });
 
-  const showAlert = (title: string, message: string, onConfirm?: () => void) => {
-    setAlertConfig({
-      visible: true,
-      title,
-      message,
-      onConfirm,
-    });
-  };
+  // ANIMAÇÕES DO NANO (APROXIMAÇÃO, CAMINHADA CONTINUA PING-PONG E BRILHO DO OLHO)
+  const nanoApproachY = useRef(new Animated.Value(0)).current;
+  const nanoApproachScale = useRef(new Animated.Value(1)).current;
+  const nanoTilt = useRef(new Animated.Value(0)).current;
 
-  const closeAlert = () => {
-    const callback = alertConfig.onConfirm;
-    setAlertConfig((prev) => ({ ...prev, visible: false }));
-    if (callback) callback();
-  };
+  // Animação de Caminhada Suave e Contínua (Ping-Pong: 0 -> +25 -> 0 -> -25 -> 0 sem saltos)
+  const nanoWalkX = useRef(new Animated.Value(0)).current;
+  const nanoWaddleY = useRef(new Animated.Value(0)).current;
+  const nanoWaddleRotate = useRef(new Animated.Value(0)).current;
+  const walkLoopAnimRef = useRef<Animated.CompositeAnimation | null>(null);
 
-  // Animações de Entrada e Saída
+  // Rastreamento do BRILHO DO OLHO (Ponto Branco de Reflexo) para o último caractere digitado
+  const glintX = useRef(new Animated.Value(0)).current;
+  const glintY = useRef(new Animated.Value(0)).current;
+
+  // Animações de entrada e saída
   const screenFadeAnim = useRef(new Animated.Value(0)).current;
   const cardEntranceY = useRef(new Animated.Value(60)).current;
   const headerEntranceY = useRef(new Animated.Value(-40)).current;
-
   const btnScale = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
@@ -87,6 +149,166 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       }),
     ]).start();
   }, []);
+
+  const stopWalkLoop = () => {
+    if (walkLoopAnimRef.current) {
+      walkLoopAnimRef.current.stop();
+      walkLoopAnimRef.current = null;
+    }
+    Animated.parallel([
+      Animated.spring(nanoWalkX, { toValue: 0, friction: 6, tension: 80, useNativeDriver: true }),
+      Animated.spring(nanoWaddleY, { toValue: 0, friction: 6, tension: 80, useNativeDriver: true }),
+      Animated.spring(nanoWaddleRotate, { toValue: 0, friction: 6, tension: 80, useNativeDriver: true }),
+    ]).start();
+  };
+
+  // CAMINHADA SUAVE E SEM SALTOS EM LOOP (0 -> +25px -> 0 -> -25px -> 0)
+  const startWalkLoop = () => {
+    stopWalkLoop();
+
+    const loop = Animated.loop(
+      Animated.sequence([
+        // 1. Vai para a Direita (+25px)
+        Animated.parallel([
+          Animated.timing(nanoWalkX, { toValue: 25, duration: 800, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+          Animated.sequence([
+            Animated.timing(nanoWaddleY, { toValue: -4, duration: 200, useNativeDriver: true }),
+            Animated.timing(nanoWaddleY, { toValue: 0, duration: 200, useNativeDriver: true }),
+            Animated.timing(nanoWaddleY, { toValue: -4, duration: 200, useNativeDriver: true }),
+            Animated.timing(nanoWaddleY, { toValue: 0, duration: 200, useNativeDriver: true }),
+          ]),
+          Animated.sequence([
+            Animated.timing(nanoWaddleRotate, { toValue: 1, duration: 200, useNativeDriver: true }),
+            Animated.timing(nanoWaddleRotate, { toValue: -1, duration: 200, useNativeDriver: true }),
+            Animated.timing(nanoWaddleRotate, { toValue: 1, duration: 200, useNativeDriver: true }),
+            Animated.timing(nanoWaddleRotate, { toValue: 0, duration: 200, useNativeDriver: true }),
+          ]),
+        ]),
+        // 2. Volta para o Centro (0px)
+        Animated.parallel([
+          Animated.timing(nanoWalkX, { toValue: 0, duration: 800, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+          Animated.sequence([
+            Animated.timing(nanoWaddleY, { toValue: -4, duration: 200, useNativeDriver: true }),
+            Animated.timing(nanoWaddleY, { toValue: 0, duration: 200, useNativeDriver: true }),
+            Animated.timing(nanoWaddleY, { toValue: -4, duration: 200, useNativeDriver: true }),
+            Animated.timing(nanoWaddleY, { toValue: 0, duration: 200, useNativeDriver: true }),
+          ]),
+          Animated.sequence([
+            Animated.timing(nanoWaddleRotate, { toValue: -1, duration: 200, useNativeDriver: true }),
+            Animated.timing(nanoWaddleRotate, { toValue: 1, duration: 200, useNativeDriver: true }),
+            Animated.timing(nanoWaddleRotate, { toValue: -1, duration: 200, useNativeDriver: true }),
+            Animated.timing(nanoWaddleRotate, { toValue: 0, duration: 200, useNativeDriver: true }),
+          ]),
+        ]),
+        // 3. Vai para a Esquerda (-25px)
+        Animated.parallel([
+          Animated.timing(nanoWalkX, { toValue: -25, duration: 800, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+          Animated.sequence([
+            Animated.timing(nanoWaddleY, { toValue: -4, duration: 200, useNativeDriver: true }),
+            Animated.timing(nanoWaddleY, { toValue: 0, duration: 200, useNativeDriver: true }),
+            Animated.timing(nanoWaddleY, { toValue: -4, duration: 200, useNativeDriver: true }),
+            Animated.timing(nanoWaddleY, { toValue: 0, duration: 200, useNativeDriver: true }),
+          ]),
+          Animated.sequence([
+            Animated.timing(nanoWaddleRotate, { toValue: 1, duration: 200, useNativeDriver: true }),
+            Animated.timing(nanoWaddleRotate, { toValue: -1, duration: 200, useNativeDriver: true }),
+            Animated.timing(nanoWaddleRotate, { toValue: 1, duration: 200, useNativeDriver: true }),
+            Animated.timing(nanoWaddleRotate, { toValue: 0, duration: 200, useNativeDriver: true }),
+          ]),
+        ]),
+        // 4. Volta para o Centro (0px)
+        Animated.parallel([
+          Animated.timing(nanoWalkX, { toValue: 0, duration: 800, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+          Animated.sequence([
+            Animated.timing(nanoWaddleY, { toValue: -4, duration: 200, useNativeDriver: true }),
+            Animated.timing(nanoWaddleY, { toValue: 0, duration: 200, useNativeDriver: true }),
+            Animated.timing(nanoWaddleY, { toValue: -4, duration: 200, useNativeDriver: true }),
+            Animated.timing(nanoWaddleY, { toValue: 0, duration: 200, useNativeDriver: true }),
+          ]),
+          Animated.sequence([
+            Animated.timing(nanoWaddleRotate, { toValue: -1, duration: 200, useNativeDriver: true }),
+            Animated.timing(nanoWaddleRotate, { toValue: 1, duration: 200, useNativeDriver: true }),
+            Animated.timing(nanoWaddleRotate, { toValue: -1, duration: 200, useNativeDriver: true }),
+            Animated.timing(nanoWaddleRotate, { toValue: 0, duration: 200, useNativeDriver: true }),
+          ]),
+        ]),
+      ])
+    );
+
+    walkLoopAnimRef.current = loop;
+    loop.start();
+  };
+
+  // GERENCIA AS REAÇÕES DO NANO AO FOCAR OU REVELAR A SENHA
+  useEffect(() => {
+    if (isPasswordFocused) {
+      if (!showPassword) {
+        // MODO ESPIÃO DE PERTO: Para a caminhada, aproxima e direciona o brilho do olho pro cursor
+        stopWalkLoop();
+
+        Animated.parallel([
+          Animated.spring(nanoApproachY, { toValue: 36, friction: 6, tension: 85, useNativeDriver: true }),
+          Animated.spring(nanoApproachScale, { toValue: 1.3, friction: 5, tension: 90, useNativeDriver: true }),
+          Animated.spring(nanoTilt, { toValue: -0.7, friction: 5, tension: 80, useNativeDriver: true }),
+          Animated.spring(glintY, { toValue: 1.5, friction: 5, tension: 90, useNativeDriver: true }),
+        ]).start();
+
+        updateGlintTracking(password.length);
+      } else {
+        // MODO DISFARÇADO: Caminhada suave pelo topo com brilho do olho virado pro teto!
+        Animated.parallel([
+          Animated.spring(nanoApproachY, { toValue: 10, friction: 6, tension: 80, useNativeDriver: true }),
+          Animated.spring(nanoApproachScale, { toValue: 1.15, friction: 5, tension: 90, useNativeDriver: true }),
+          Animated.spring(nanoTilt, { toValue: 0.8, friction: 5, tension: 80, useNativeDriver: true }),
+          Animated.spring(glintY, { toValue: -2.5, friction: 5, tension: 90, useNativeDriver: true }),
+          Animated.spring(glintX, { toValue: 2.0, friction: 5, tension: 90, useNativeDriver: true }),
+        ]).start();
+
+        startWalkLoop();
+      }
+    } else {
+      // RESET COMPLETO: Nano volta ao topo na posição inicial
+      stopWalkLoop();
+
+      Animated.parallel([
+        Animated.spring(nanoApproachY, { toValue: 0, friction: 7, tension: 80, useNativeDriver: true }),
+        Animated.spring(nanoApproachScale, { toValue: 1.0, friction: 6, tension: 80, useNativeDriver: true }),
+        Animated.spring(nanoTilt, { toValue: 0, friction: 6, tension: 80, useNativeDriver: true }),
+        Animated.spring(glintX, { toValue: 0, friction: 6, tension: 80, useNativeDriver: true }),
+        Animated.spring(glintY, { toValue: 0, friction: 6, tension: 80, useNativeDriver: true }),
+      ]).start();
+    }
+  }, [isPasswordFocused, showPassword]);
+
+  // RASTREAMENTO DO PONTO DE BRILHO DO OLHO PARA O ÚLTIMO CARACTERE DIGITADO
+  const updateGlintTracking = (textLength: number) => {
+    if (isPasswordFocused && !showPassword) {
+      const maxChars = 16;
+      // Desloca o brilho do olho de -2.5px (início) até +2.5px (fim da linha de texto)
+      const targetX = Math.min(2.5, Math.max(-2.5, -2.5 + (textLength / maxChars) * 5));
+      Animated.spring(glintX, { toValue: targetX, friction: 4, tension: 120, useNativeDriver: true }).start();
+    }
+  };
+
+  const handlePasswordChange = (text: string) => {
+    setPassword(text);
+    updateGlintTracking(text.length);
+  };
+
+  const showAlert = (title: string, message: string, onConfirm?: () => void) => {
+    setAlertConfig({
+      visible: true,
+      title,
+      message,
+      onConfirm,
+    });
+  };
+
+  const closeAlert = () => {
+    const callback = alertConfig.onConfirm;
+    setAlertConfig((prev) => ({ ...prev, visible: false }));
+    if (callback) callback();
+  };
 
   const handleExitAndNavigate = (action: () => void) => {
     Animated.parallel([
@@ -119,13 +341,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   };
 
   const handleLoginSubmit = () => {
-    // 1. Validação de campos vazios
     if (!email.trim() || !password.trim()) {
       showAlert('Campos Incompletos! 😤', 'Por favor, preencha seu e-mail e senha para continuar.');
       return;
     }
 
-    // 2. Validação de formato de e-mail
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email.trim())) {
       showAlert('E-mail Inválido! 📧', 'Por favor, insira um endereço de e-mail válido para continuar.');
@@ -139,7 +359,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       Animated.spring(btnScale, { toValue: 1, friction: 4, tension: 100, useNativeDriver: true }),
     ]).start();
 
-    // Simulação de requisição de Login
     setTimeout(() => {
       setIsLoading(false);
       showAlert(
@@ -154,11 +373,20 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     }, 1000);
   };
 
+  const nanoTiltDeg = nanoTilt.interpolate({
+    inputRange: [-1, 0, 1],
+    outputRange: ['-12deg', '0deg', '14deg'],
+  });
+
+  const waddleDeg = nanoWaddleRotate.interpolate({
+    inputRange: [-1, 0, 1],
+    outputRange: ['-8deg', '0deg', '8deg'],
+  });
+
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar style="dark" backgroundColor={theme.colors.background} />
 
-      {/* COMPONENTE DE MODAL CUSTOMIZADO COM NANO BRAVO */}
       <AlertModal
         visible={alertConfig.visible}
         title={alertConfig.title}
@@ -172,7 +400,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       >
         <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
           <Animated.View style={[styles.content, { opacity: screenFadeAnim }]}>
-            {/* HEADER COM BOTÃO VOLTAR */}
+            {/* HEADER COM NANO E CHAPÉU CORRIGIDO */}
             <Animated.View
               style={[
                 styles.headerRow,
@@ -189,19 +417,61 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 <Text style={styles.backButtonText}>← Voltar</Text>
               </TouchableOpacity>
 
-              <View style={styles.nanoHeaderMini}>
-                <View style={styles.nanoFaceMini}>
-                  <View style={styles.eyesRowMini}>
-                    <View style={styles.eyeMini}>
-                      <View style={styles.eyeReflectionMini} />
-                    </View>
-                    <View style={styles.eyeMini}>
-                      <View style={styles.eyeReflectionMini} />
-                    </View>
+              {/* NANO AVATAR COM CHAPÉU UNIFICADO E ANIMAÇÃO DE CAMINHADA SUAVE */}
+              <Animated.View
+                style={[
+                  styles.nanoHeaderContainer,
+                  {
+                    transform: [
+                      { translateY: Animated.add(nanoApproachY, nanoWaddleY) },
+                      { translateX: nanoWalkX },
+                      { scale: nanoApproachScale },
+                      { rotate: nanoTiltDeg },
+                    ],
+                  },
+                ]}
+              >
+                <Animated.View style={{ transform: [{ rotate: waddleDeg }], alignItems: 'center' }}>
+                  {/* CHAPÉU DE CHEF E ESTRUTURA REFORÇADA DA CABEÇA */}
+                  <View style={styles.miniHatWrapper}>
+                    <View style={styles.miniHatTop} />
+                    <View style={styles.miniHatBase} />
                   </View>
-                  <View style={styles.beakMini} />
-                </View>
-              </View>
+
+                  <View style={styles.nanoFaceMini}>
+                    {/* OLHOS PRETOS EM CÚPULA COM PONTO DE BRILHO BRANCO MOVEL */}
+                    <View style={styles.eyesRowMini}>
+                      <View style={styles.eyeMini}>
+                        <Animated.View
+                          style={[
+                            styles.eyeReflectionMini,
+                            {
+                              transform: [
+                                { translateX: glintX },
+                                { translateY: glintY },
+                              ],
+                            },
+                          ]}
+                        />
+                      </View>
+                      <View style={styles.eyeMini}>
+                        <Animated.View
+                          style={[
+                            styles.eyeReflectionMini,
+                            {
+                              transform: [
+                                { translateX: glintX },
+                                { translateY: glintY },
+                              ],
+                            },
+                          ]}
+                        />
+                      </View>
+                    </View>
+                    <View style={styles.beakMini} />
+                  </View>
+                </Animated.View>
+              </Animated.View>
             </Animated.View>
 
             {/* TÍTULO */}
@@ -239,29 +509,35 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 />
               </View>
 
-              {/* CAMPO DE SENHA */}
+              {/* CAMPO DE SENHA COM ÍCONE DE OLHO VETORIAL EMBUTIDO */}
               <View style={styles.inputGroup}>
-                <View style={styles.labelRow}>
-                  <Text style={styles.inputLabel}>Senha</Text>
+                <Text style={styles.inputLabel}>Senha</Text>
+                <View style={styles.inputWithIconContainer}>
+                  <TextInput
+                    style={[
+                      styles.textInputWithIcon,
+                      isPasswordFocused && styles.textInputFocused,
+                    ]}
+                    placeholder="Sua senha secreta"
+                    placeholderTextColor={theme.colors.textMuted}
+                    value={password}
+                    onChangeText={handlePasswordChange}
+                    onFocus={() => setIsPasswordFocused(true)}
+                    onBlur={() => setIsPasswordFocused(false)}
+                    secureTextEntry={!showPassword}
+                    autoCapitalize="none"
+                  />
+
                   <TouchableOpacity
+                    style={styles.eyeIconContainer}
                     onPress={() => setShowPassword(!showPassword)}
                     activeOpacity={0.7}
+                    accessibilityRole="button"
+                    accessibilityLabel={showPassword ? 'Ocultar senha' : 'Exibir senha'}
                   >
-                    <Text style={styles.forgotPasswordText}>
-                      {showPassword ? 'Ocultar' : 'Mostrar'}
-                    </Text>
+                    {showPassword ? <EyeIcon /> : <EyeOffIcon />}
                   </TouchableOpacity>
                 </View>
-
-                <TextInput
-                  style={styles.textInput}
-                  placeholder="Sua senha secreta"
-                  placeholderTextColor={theme.colors.textMuted}
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                />
               </View>
 
               {/* BOTÃO SUBMIT LOGIN */}
@@ -329,6 +605,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: theme.spacing.md,
+    zIndex: 50,
   },
   backButton: {
     backgroundColor: theme.colors.whiteChef,
@@ -348,46 +625,79 @@ const styles = StyleSheet.create({
     fontWeight: theme.typography.weights.bold,
     color: theme.colors.blackContour,
   },
-  nanoHeaderMini: {
+
+  /* NANO AVATAR COM CHAPÉU E ESTRUTURA UNIFICADA */
+  nanoHeaderContainer: {
     alignItems: 'center',
+    zIndex: 60,
+  },
+  miniHatWrapper: {
+    alignItems: 'center',
+    zIndex: 20,
+  },
+  miniHatTop: {
+    width: 36,
+    height: 18,
+    backgroundColor: theme.colors.whiteChef,
+    borderWidth: 2,
+    borderColor: theme.colors.blackContour,
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
+  },
+  miniHatBase: {
+    width: 28,
+    height: 7,
+    backgroundColor: theme.colors.whiteChef,
+    marginTop: -3,
+    borderWidth: 2,
+    borderColor: theme.colors.blackContour,
+    borderRadius: 2,
+    zIndex: 25,
   },
   nanoFaceMini: {
-    width: 46,
-    height: 38,
+    width: 50,
+    height: 40,
     backgroundColor: theme.colors.primary,
-    borderRadius: 19,
+    borderRadius: 20,
     borderWidth: 2,
     borderColor: theme.colors.blackContour,
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: -3,
+    zIndex: 10,
+    shadowColor: theme.colors.blackContour,
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 1,
+    elevation: 3,
   },
+
   eyesRowMini: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    width: 22,
+    width: 24,
     marginBottom: 1,
   },
   eyeMini: {
-    width: 8,
-    height: 9,
+    width: 9,
+    height: 10,
     backgroundColor: theme.colors.blackContour,
-    borderTopLeftRadius: 4,
-    borderTopRightRadius: 4,
+    borderTopLeftRadius: 4.5,
+    borderTopRightRadius: 4.5,
     borderBottomLeftRadius: 2,
     borderBottomRightRadius: 2,
-    alignItems: 'flex-end',
     paddingTop: 1,
     paddingRight: 1,
+    alignItems: 'flex-end',
   },
   eyeReflectionMini: {
-    width: 2.5,
-    height: 2.5,
+    width: 3.5,
+    height: 3.5,
     backgroundColor: theme.colors.whiteChef,
-    borderRadius: 1.2,
+    borderRadius: 1.8,
   },
   beakMini: {
-    width: 6,
-    height: 6,
+    width: 7,
+    height: 7,
     backgroundColor: theme.colors.secondary,
     borderWidth: 1.5,
     borderColor: theme.colors.blackContour,
@@ -428,21 +738,10 @@ const styles = StyleSheet.create({
   inputGroup: {
     marginBottom: theme.spacing.md,
   },
-  labelRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
   inputLabel: {
     fontSize: theme.typography.sizes.sm,
     fontWeight: theme.typography.weights.bold,
     color: theme.colors.blackContour,
-    marginBottom: theme.spacing.xs,
-  },
-  forgotPasswordText: {
-    fontSize: theme.typography.sizes.xs,
-    fontWeight: theme.typography.weights.bold,
-    color: theme.colors.secondary,
     marginBottom: theme.spacing.xs,
   },
   textInput: {
@@ -455,6 +754,36 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.sizes.md,
     color: theme.colors.blackContour,
     fontWeight: theme.typography.weights.medium,
+  },
+
+  /* INPUT DE SENHA COM ÍCONE DE OLHO EMBUTIDO */
+  inputWithIconContainer: {
+    position: 'relative',
+    justifyContent: 'center',
+  },
+  textInputWithIcon: {
+    backgroundColor: theme.colors.background,
+    borderWidth: theme.borders.medium,
+    borderColor: theme.colors.blackContour,
+    borderRadius: theme.borderRadius.md,
+    paddingLeft: theme.spacing.md,
+    paddingRight: 48,
+    paddingVertical: theme.spacing.sm,
+    fontSize: theme.typography.sizes.md,
+    color: theme.colors.blackContour,
+    fontWeight: theme.typography.weights.medium,
+  },
+  textInputFocused: {
+    borderColor: theme.colors.secondary,
+    borderWidth: 2.5,
+  },
+  eyeIconContainer: {
+    position: 'absolute',
+    right: 12,
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 4,
   },
 
   /* BOTÃO SUBMIT */
