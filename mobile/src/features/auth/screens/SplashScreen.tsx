@@ -25,7 +25,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     version: 'v1.0.0 (TCC)',
   });
 
-  // Valores de Animação para o Mascote Nano
+  // Valores de Animação de Entrada para o Mascote Nano
   const mascotDropYAnim = useRef(new Animated.Value(-340)).current; // Trajetória Y (vem do topo)
   const mascotRushXAnim = useRef(new Animated.Value(-260)).current; // Trajetória X (vem da lateral esquerda)
   const mascotLeanAnim = useRef(new Animated.Value(-20)).current; // Inclinação do corpo ao correr
@@ -41,13 +41,18 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   const sweatFadeAnim = useRef(new Animated.Value(1)).current; // Gotinha de suor de apressado
 
   // Animação fluida dos Olhos (ScaleY: 0.1 = Olho Fechado, 1.0 = Olho Aberto)
-  const leftEyeScaleY = useRef(new Animated.Value(0.1)).current; // Começa fechado na corrida
-  const rightEyeScaleY = useRef(new Animated.Value(0.1)).current; // Começa fechado na corrida
+  const leftEyeScaleY = useRef(new Animated.Value(0.1)).current;
+  const rightEyeScaleY = useRef(new Animated.Value(0.1)).current;
+
+  // VALORES DE ANIMAÇÃO DE SAÍDA (EXIT ANIMATION DA SPLASH TELA INTEIRA)
+  const screenExitFade = useRef(new Animated.Value(1)).current;
+  const mascotExitY = useRef(new Animated.Value(0)).current;
+  const brandExitY = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     let blinkInterval: NodeJS.Timeout;
 
-    // 1. Animação de Entrada: Nano vem correndo da lateral com olhos fechados (scaleY: 0.1)
+    // 1. Animação de Entrada: Nano vem correndo da lateral com olhos fechados
     Animated.parallel([
       Animated.timing(mascotFadeAnim, {
         toValue: 1,
@@ -99,7 +104,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         }),
       ]),
 
-      // Inclinação de corrida do corpo
+      // Inclinação do corpo
       Animated.sequence([
         Animated.timing(mascotLeanAnim, {
           toValue: 8,
@@ -145,7 +150,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         useNativeDriver: true,
       }),
     ]).start(() => {
-      // 2. Aterrissagem: Animação dos olhos ABRINDO suavemente (scaleY 0.1 -> 1.0)
+      // 2. Aterrissagem: Olhos abrem suavemente
       Animated.parallel([
         Animated.timing(leftEyeScaleY, {
           toValue: 1,
@@ -176,64 +181,36 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           useNativeDriver: true,
         }),
       ]).start(() => {
-        // 3. Enquanto carrega: Nano pisca os olhos de vez em quando
+        // 3. Durante o carregamento: Piscadas periódicas
         const triggerBlink = () => {
           Animated.sequence([
-            // Fecha os dois olhos suavemente
             Animated.parallel([
-              Animated.timing(leftEyeScaleY, {
-                toValue: 0.1,
-                duration: 80,
-                useNativeDriver: true,
-              }),
-              Animated.timing(rightEyeScaleY, {
-                toValue: 0.1,
-                duration: 80,
-                useNativeDriver: true,
-              }),
+              Animated.timing(leftEyeScaleY, { toValue: 0.1, duration: 80, useNativeDriver: true }),
+              Animated.timing(rightEyeScaleY, { toValue: 0.1, duration: 80, useNativeDriver: true }),
             ]),
             Animated.delay(70),
-            // Abre os dois olhos suavemente
             Animated.parallel([
-              Animated.timing(leftEyeScaleY, {
-                toValue: 1,
-                duration: 110,
-                useNativeDriver: true,
-              }),
-              Animated.timing(rightEyeScaleY, {
-                toValue: 1,
-                duration: 110,
-                useNativeDriver: true,
-              }),
+              Animated.timing(leftEyeScaleY, { toValue: 1, duration: 110, useNativeDriver: true }),
+              Animated.timing(rightEyeScaleY, { toValue: 1, duration: 110, useNativeDriver: true }),
             ]),
           ]).start();
         };
 
-        // Piscada de Wink charmosa inicial
         setTimeout(() => {
           Animated.sequence([
-            Animated.timing(rightEyeScaleY, {
-              toValue: 0.1,
-              duration: 90,
-              useNativeDriver: true,
-            }),
+            Animated.timing(rightEyeScaleY, { toValue: 0.1, duration: 90, useNativeDriver: true }),
             Animated.delay(180),
-            Animated.timing(rightEyeScaleY, {
-              toValue: 1,
-              duration: 110,
-              useNativeDriver: true,
-            }),
+            Animated.timing(rightEyeScaleY, { toValue: 1, duration: 110, useNativeDriver: true }),
           ]).start();
         }, 600);
 
-        // Loop de piscadas naturais a cada ~1.8s enquanto carrega
         blinkInterval = setInterval(() => {
           triggerBlink();
         }, 1800);
       });
     });
 
-    // 4. Flutuação idle leve do mascote
+    // 4. Flutuação idle leve
     const idleLoop = Animated.loop(
       Animated.sequence([
         Animated.timing(idleFloatAnim, {
@@ -252,7 +229,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     );
     idleLoop.start();
 
-    // 5. Etapas de carregamento do app
+    // 5. Etapas do sistema
     const timer1 = setTimeout(() => {
       setState((prev) => ({
         ...prev,
@@ -268,7 +245,6 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     }, 2000);
 
     const timerFinish = setTimeout(() => {
-      // Cancela o loop de piscar para travar o olho aberto
       if (blinkInterval) {
         clearInterval(blinkInterval);
       }
@@ -279,60 +255,47 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         statusMessage: 'Tudo pronto!',
       }));
 
-      // 6. Fim do Carregamento: Olhos ABERTOS bem despertos, balanço de cabeça e chapéu reto!
+      // 6. Fim do Carregamento: Olhos abertos, balanço de cabeça e chapéu reto!
       Animated.parallel([
-        // Garante os olhos 100% abertos e radiantes
-        Animated.timing(leftEyeScaleY, {
-          toValue: 1,
-          duration: 150,
-          useNativeDriver: true,
-        }),
-        Animated.timing(rightEyeScaleY, {
-          toValue: 1,
-          duration: 150,
-          useNativeDriver: true,
-        }),
-        // Chapéu desentorta
-        Animated.spring(hatTiltAnim, {
-          toValue: 0,
-          friction: 6,
-          tension: 85,
-          useNativeDriver: true,
-        }),
-        // Nano balança a cabeça de um lado para o outro
+        Animated.timing(leftEyeScaleY, { toValue: 1, duration: 150, useNativeDriver: true }),
+        Animated.timing(rightEyeScaleY, { toValue: 1, duration: 150, useNativeDriver: true }),
+        Animated.spring(hatTiltAnim, { toValue: 0, friction: 6, tension: 85, useNativeDriver: true }),
         Animated.sequence([
-          Animated.timing(headWiggleAnim, {
-            toValue: 1,
-            duration: 130,
-            useNativeDriver: true,
-          }),
-          Animated.timing(headWiggleAnim, {
-            toValue: -1,
-            duration: 150,
-            useNativeDriver: true,
-          }),
-          Animated.timing(headWiggleAnim, {
-            toValue: 0.5,
-            duration: 120,
-            useNativeDriver: true,
-          }),
-          Animated.timing(headWiggleAnim, {
-            toValue: -0.5,
-            duration: 120,
-            useNativeDriver: true,
-          }),
-          Animated.timing(headWiggleAnim, {
-            toValue: 0,
-            duration: 100,
-            useNativeDriver: true,
-          }),
+          Animated.timing(headWiggleAnim, { toValue: 1, duration: 130, useNativeDriver: true }),
+          Animated.timing(headWiggleAnim, { toValue: -1, duration: 150, useNativeDriver: true }),
+          Animated.timing(headWiggleAnim, { toValue: 0.5, duration: 120, useNativeDriver: true }),
+          Animated.timing(headWiggleAnim, { toValue: -0.5, duration: 120, useNativeDriver: true }),
+          Animated.timing(headWiggleAnim, { toValue: 0, duration: 100, useNativeDriver: true }),
         ]),
       ]).start(() => {
-        // Aguarda 1s (1000ms) após concluir o carregamento e animações do Nano
+        // 7. Espera 1s com o Nano feliz e então dispara a ANIMAÇÃO DE SAÍDA COMPLETA!
         setTimeout(() => {
-          if (onInitializationComplete) {
-            onInitializationComplete();
-          }
+          Animated.parallel([
+            // Nano sobe voando para fora do topo da tela
+            Animated.timing(mascotExitY, {
+              toValue: -380,
+              duration: 550,
+              easing: Easing.in(Easing.back(1.4)),
+              useNativeDriver: true,
+            }),
+            // Bloco da marca desliza para baixo e esmaece
+            Animated.timing(brandExitY, {
+              toValue: 120,
+              duration: 500,
+              easing: Easing.in(Easing.quad),
+              useNativeDriver: true,
+            }),
+            // Fade out geral de saída da tela
+            Animated.timing(screenExitFade, {
+              toValue: 0,
+              duration: 500,
+              useNativeDriver: true,
+            }),
+          ]).start(() => {
+            if (onInitializationComplete) {
+              onInitializationComplete();
+            }
+          });
         }, 1000);
       });
     }, 3600);
@@ -382,9 +345,9 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     >
       <StatusBar style="light" backgroundColor={theme.colors.secondary} />
 
-      {/* Área Central Principal */}
-      <View style={styles.mainContent}>
-        {/* Mascote Nano (Vem correndo da lateral com olhos fechados e expressão apressada) */}
+      {/* Conteúdo com Fade da Saída */}
+      <Animated.View style={[styles.mainContent, { opacity: screenExitFade }]}>
+        {/* Mascote Nano (Com Trajetória de Entrada e Saída Animadas) */}
         <Animated.View
           style={[
             styles.mascotContainer,
@@ -392,14 +355,14 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
               opacity: mascotFadeAnim,
               transform: [
                 { translateX: mascotRushXAnim },
-                { translateY: Animated.add(mascotDropYAnim, floatY) },
+                { translateY: Animated.add(Animated.add(mascotDropYAnim, floatY), mascotExitY) },
                 { rotate: bodyRotation },
                 { scale: mascotScaleAnim },
               ],
             },
           ]}
         >
-          {/* Chapéu de Cozinheiro Puffy (Toque Blanche Oficial tempera.jpg) */}
+          {/* Chapéu de Cozinheiro Puffy */}
           <Animated.View
             style={[
               styles.chefHatWrapper,
@@ -411,39 +374,27 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
               },
             ]}
           >
-            {/* Topo Volumoso do Chapéu com Nuvens e Dobras de Pano */}
             <View style={styles.chefHatToqueContainer}>
-              {/* Silhueta Puffy Externa */}
               <View style={styles.toquePuffLeft} />
               <View style={styles.toquePuffCenter} />
               <View style={styles.toquePuffRight} />
 
-              {/* Linhas de Dobra Internas Marcantes (Fiel à logo tempera.jpg) */}
               <View style={styles.toqueCenterFoldLine} />
               <View style={styles.toqueLeftFoldLine} />
               <View style={styles.toqueRightFoldLine} />
             </View>
-
-            {/* Faixa Base do Chapéu (Borda do Cozinheiro) */}
             <View style={styles.chefHatBaseBand} />
           </Animated.View>
 
-          {/* Cabeça do Pintinho Nano (Amarelo Tempera #FED74C com balanço de cabeça) */}
+          {/* Cabeça do Pintinho Nano */}
           <Animated.View
             style={[
               styles.nanoHead,
-              {
-                transform: [{ rotate: headRotation }],
-              },
+              { transform: [{ rotate: headRotation }] },
             ]}
           >
-            {/* Gotinha de Suor de Apressado na lateral da cabeça */}
-            <Animated.View
-              style={[
-                styles.sweatDrop,
-                { opacity: sweatFadeAnim },
-              ]}
-            >
+            {/* Gotinha de Suor de Apressado */}
+            <Animated.View style={[styles.sweatDrop, { opacity: sweatFadeAnim }]}>
               <View style={styles.sweatDropInner} />
             </Animated.View>
 
@@ -451,41 +402,32 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
             <View style={styles.cheekLeft} />
             <View style={styles.cheekRight} />
 
-            {/* OLHOS DO NANO: Animação fluida por scaleY (Piscadas, Wink e Olhos Abertos) */}
+            {/* Olhos Animados */}
             <View style={styles.eyesRow}>
-              {/* Olho Esquerdo Animado */}
-              <Animated.View
-                style={[
-                  styles.eyeDome,
-                  { transform: [{ scaleY: leftEyeScaleY }] },
-                ]}
-              >
+              <Animated.View style={[styles.eyeDome, { transform: [{ scaleY: leftEyeScaleY }] }]}>
                 <View style={styles.eyeReflection} />
               </Animated.View>
 
-              {/* Olho Direito Animado */}
-              <Animated.View
-                style={[
-                  styles.eyeDome,
-                  { transform: [{ scaleY: rightEyeScaleY }] },
-                ]}
-              >
+              <Animated.View style={[styles.eyeDome, { transform: [{ scaleY: rightEyeScaleY }] }]}>
                 <View style={styles.eyeReflection} />
               </Animated.View>
             </View>
 
-            {/* Bico em Losango (Diamond Beak) da logo */}
+            {/* Bico em Losango */}
             <View style={styles.diamondBeak} />
           </Animated.View>
         </Animated.View>
 
-        {/* Título e Tagline com Tipografia Neo-Brutalism */}
+        {/* Título e Tagline (Com Saída Animada) */}
         <Animated.View
           style={[
             styles.brandBlock,
             {
               opacity: brandFadeAnim,
-              transform: [{ scale: brandScaleAnim }],
+              transform: [
+                { scale: brandScaleAnim },
+                { translateY: brandExitY },
+              ],
             },
           ]}
         >
@@ -497,7 +439,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           </Text>
         </Animated.View>
 
-        {/* Card de Status de Carregamento */}
+        {/* Card de Status */}
         <Animated.View style={[styles.statusCard, { opacity: brandFadeAnim }]}>
           <ActivityIndicator
             size="small"
@@ -508,9 +450,9 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
             {state.statusMessage}
           </Text>
         </Animated.View>
-      </View>
+      </Animated.View>
 
-      {/* Rodapé do App */}
+      {/* Rodapé */}
       <View style={styles.footer}>
         <Text style={styles.footerText}>
           {state.version} • Culinária Acessível TCC
@@ -541,7 +483,7 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
 
-  /* CHAPÉU DE COZINHEIRO OFICIAL (TOQUE BLANCHE tempera.jpg) */
+  /* CHAPÉU DE COZINHEIRO OFICIAL */
   chefHatWrapper: {
     alignItems: 'center',
     marginBottom: -16,
@@ -585,8 +527,6 @@ const styles = StyleSheet.create({
     borderWidth: theme.borders.contour,
     borderColor: theme.colors.blackContour,
   },
-
-  /* Dobras internas do pano do chapéu da logo tempera.jpg */
   toqueCenterFoldLine: {
     position: 'absolute',
     top: 14,
@@ -620,7 +560,6 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 8,
     backgroundColor: 'transparent',
   },
-
   chefHatBaseBand: {
     width: 68,
     height: 18,
@@ -632,11 +571,11 @@ const styles = StyleSheet.create({
     zIndex: 15,
   },
 
-  /* CABEÇA DO NANO (Pintinho Amarelo Tempera #FED74C) */
+  /* CABEÇA DO NANO */
   nanoHead: {
     width: 145,
     height: 118,
-    backgroundColor: theme.colors.primary, // Amarelo Tempera
+    backgroundColor: theme.colors.primary,
     borderRadius: 60,
     borderWidth: theme.borders.contour,
     borderColor: theme.colors.blackContour,
@@ -649,8 +588,6 @@ const styles = StyleSheet.create({
     shadowRadius: 0,
     elevation: 6,
   },
-
-  /* Gotinha de Suor de Apressado */
   sweatDrop: {
     position: 'absolute',
     top: 14,
@@ -662,7 +599,7 @@ const styles = StyleSheet.create({
   sweatDropInner: {
     width: 12,
     height: 12,
-    backgroundColor: '#38BDF8', // Azul suor claro
+    backgroundColor: '#38BDF8',
     borderWidth: 2,
     borderColor: theme.colors.blackContour,
     borderTopLeftRadius: 6,
@@ -671,8 +608,6 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 6,
     transform: [{ rotate: '-45deg' }],
   },
-
-  /* Bochechas Rosadinhas Fofas */
   cheekLeft: {
     position: 'absolute',
     left: 14,
@@ -692,7 +627,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(245, 120, 32, 0.4)',
   },
 
-  /* OLHOS DO NANO: Arch/Dome com animação fluida por scaleY */
+  /* OLHOS DO NANO */
   eyesRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -719,25 +654,23 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.whiteChef,
     borderRadius: 4,
   },
-
-  /* BICO EM LOSANGO (Diamond Beak) */
   diamondBeak: {
     width: 18,
     height: 18,
-    backgroundColor: theme.colors.secondary, // Laranja Vivo #F57820
+    backgroundColor: theme.colors.secondary,
     borderWidth: 2.5,
     borderColor: theme.colors.blackContour,
     transform: [{ rotate: '45deg' }],
     marginTop: 2,
   },
 
-  /* TÍTULO E DESTAQUE MARCA */
+  /* TÍTULO E BRANDING */
   brandBlock: {
     alignItems: 'center',
     marginBottom: theme.spacing.xxl,
   },
   titleBadge: {
-    backgroundColor: theme.colors.primary, // Amarelo Tempera
+    backgroundColor: theme.colors.primary,
     paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.xs,
     borderRadius: theme.borderRadius.md,
@@ -767,7 +700,7 @@ const styles = StyleSheet.create({
     textShadowRadius: 1,
   },
 
-  /* CARD DE STATUS */
+  /* STATUS CARD */
   statusCard: {
     flexDirection: 'row',
     alignItems: 'center',
