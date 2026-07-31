@@ -25,11 +25,10 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
   onNavigateToRegister,
   onNavigateToGuest,
 }) => {
-  // Estado para controlar se o Nano está rindo (olhos curvos ^ ^ sem a bolotinha branca)
   const [isLaughing, setIsLaughing] = useState(false);
   const [laughText, setLaughText] = useState('🤣 HAHAHAHA!! 🐥💛');
 
-  // 1. Animações de Entrada Escalonadas (Staggered Entrance)
+  // 1. Animações de Entrada Escalonadas
   const screenFadeAnim = useRef(new Animated.Value(0)).current;
   const nanoEntranceY = useRef(new Animated.Value(-60)).current;
   const nanoEntranceScale = useRef(new Animated.Value(0.6)).current;
@@ -38,9 +37,11 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
   const cardEntranceScale = useRef(new Animated.Value(0.92)).current;
   const cardFadeAnim = useRef(new Animated.Value(0)).current;
 
-  // 2. GESTOS UNIFICADOS DE ARRASTAR E CLICAR (SEM INTERFERÊNCIA DE TOPO)
+  // Animações de Saída ao Clicar no Botão para Mudar de Tela
+  const heroExitY = useRef(new Animated.Value(0)).current;
+  const cardExitY = useRef(new Animated.Value(0)).current;
 
-  // Drag do Card Principal (Só move se arrastar o card fora dos botões)
+  // 2. Drag Handlers
   const cardPan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const cardPanResponder = useRef(
     PanResponder.create({
@@ -63,7 +64,6 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
     })
   ).current;
 
-  // Drag do Badge do Título "Tempera"
   const titlePan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const titlePanResponder = useRef(
     PanResponder.create({
@@ -86,29 +86,54 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
     })
   ).current;
 
-  // BOTÃO 1 (CADASTRO): GESTO UNIFICADO DE ARRASTAR ISOLADO + EFEITO DE CLIQUE INCRÍVEL
+  // Funções de Transição de Saída
+  const handleExitAndNavigate = (target: 'register' | 'login') => {
+    Animated.parallel([
+      Animated.timing(screenFadeAnim, {
+        toValue: 0,
+        duration: 380,
+        useNativeDriver: true,
+      }),
+      Animated.timing(heroExitY, {
+        toValue: -90,
+        duration: 380,
+        easing: Easing.in(Easing.back(1.2)),
+        useNativeDriver: true,
+      }),
+      Animated.timing(cardExitY, {
+        toValue: 110,
+        duration: 380,
+        easing: Easing.in(Easing.quad),
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      if (target === 'register' && onNavigateToRegister) {
+        onNavigateToRegister();
+      } else if (target === 'login' && onNavigateToLogin) {
+        onNavigateToLogin();
+      }
+    });
+  };
+
+  const handleRegisterPress = () => {
+    handleExitAndNavigate('register');
+  };
+
+  const handleLoginPress = () => {
+    handleExitAndNavigate('login');
+  };
+
+  // BOTÃO 1 (CADASTRO)
   const btn1Pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const btn1Scale = useRef(new Animated.Value(1)).current;
   const btn1ArrowX = useRef(new Animated.Value(0)).current;
   const btn1ArrowScale = useRef(new Animated.Value(1)).current;
-
-  const handleRegisterPress = () => {
-    if (onNavigateToRegister) {
-      onNavigateToRegister();
-    } else {
-      Alert.alert(
-        'Criar Minha Conta',
-        'Você selecionou a opção de Cadastro! Em breve o formulário completo estará conectado.'
-      );
-    }
-  };
 
   const btn1PanResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderGrant: () => {
-        // Pressiona o botão para baixo (Efeito de clique táctil)
         Animated.parallel([
           Animated.timing(btn1Scale, { toValue: 0.93, duration: 90, useNativeDriver: true }),
           Animated.timing(btn1ArrowX, { toValue: 12, duration: 100, useNativeDriver: true }),
@@ -116,7 +141,6 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
         ]).start();
       },
       onPanResponderMove: (evt, gestureState) => {
-        // Move e estica APENAS o Botão 1 sem mexer o card pai!
         btn1Pan.setValue({
           x: gestureState.dx * 0.35,
           y: gestureState.dy * 0.35,
@@ -125,7 +149,6 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
       onPanResponderRelease: (evt, gestureState) => {
         const dragDistance = Math.sqrt(gestureState.dx * gestureState.dx + gestureState.dy * gestureState.dy);
 
-        // Retorno em Mola
         Animated.parallel([
           Animated.spring(btn1Pan, { toValue: { x: 0, y: 0 }, friction: 4, tension: 90, useNativeDriver: true }),
           Animated.spring(btn1Scale, { toValue: 1, friction: 4, tension: 110, useNativeDriver: true }),
@@ -133,7 +156,6 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
           Animated.spring(btn1ArrowScale, { toValue: 1, friction: 5, tension: 90, useNativeDriver: true }),
         ]).start();
 
-        // Se foi um toque curto (não um arrasto longo), dispara a ação de cadastro!
         if (dragDistance < 12) {
           handleRegisterPress();
         }
@@ -141,20 +163,9 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
     })
   ).current;
 
-  // BOTÃO 2 (LOGIN): GESTO UNIFICADO DE ARRASTAR ISOLADO + EFEITO DE CLIQUE INCRÍVEL
+  // BOTÃO 2 (LOGIN)
   const btn2Pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const btn2Scale = useRef(new Animated.Value(1)).current;
-
-  const handleLoginPress = () => {
-    if (onNavigateToLogin) {
-      onNavigateToLogin();
-    } else {
-      Alert.alert(
-        'Já tenho uma conta (Login)',
-        'Você selecionou a opção de Login! Em breve a tela de login estará conectada.'
-      );
-    }
-  };
 
   const btn2PanResponder = useRef(
     PanResponder.create({
@@ -164,7 +175,6 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
         Animated.timing(btn2Scale, { toValue: 0.93, duration: 90, useNativeDriver: true }).start();
       },
       onPanResponderMove: (evt, gestureState) => {
-        // Move e estica APENAS o Botão 2 sem mexer o card pai!
         btn2Pan.setValue({
           x: gestureState.dx * 0.35,
           y: gestureState.dy * 0.35,
@@ -185,7 +195,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
     })
   ).current;
 
-  // 3. ANIMAÇÃO DE RISO DO NANO (BICO RINDO + OLHOS FECHADOS CURVOS ^ ^ + LÁGRIMAS 🤣)
+  // 3. ANIMAÇÃO DE RISO DO NANO
   const nanoLaughRotate = useRef(new Animated.Value(0)).current;
   const nanoLaughScale = useRef(new Animated.Value(1)).current;
   const beakLaughScale = useRef(new Animated.Value(1)).current;
@@ -197,7 +207,6 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
   const tearOpacityAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    // Entrada Fluida em Cascata
     Animated.sequence([
       Animated.parallel([
         Animated.timing(screenFadeAnim, {
@@ -240,7 +249,6 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
     ]).start();
   }, []);
 
-  // GARGALHADA PROLONGADA DO NANO
   const handleNanoPress = () => {
     const laughs = [
       '🤣 HAHAHAHA!! 🐥💛',
@@ -249,7 +257,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
       '👨‍🍳 Hahaha! Vamos lá! 🎉',
       '🐥 Hahaha! Adoro isso! 😂',
       '🐥 Vamos cozinhar? 🍳',
-      '🐥💛'
+      '🐥💛',
     ];
     const randomLaugh = laughs[Math.floor(Math.random() * laughs.length)];
     setLaughText(randomLaugh);
@@ -261,7 +269,6 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
     tearProgressAnim.setValue(0);
 
     Animated.parallel([
-      // Toast Flutuante
       Animated.sequence([
         Animated.timing(laughBadgeY, {
           toValue: -42,
@@ -275,8 +282,6 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
           useNativeDriver: true,
         }),
       ]),
-
-      // Lágrimas de Riso (🤣)
       Animated.sequence([
         Animated.timing(tearOpacityAnim, { toValue: 1, duration: 150, useNativeDriver: true }),
         Animated.timing(tearProgressAnim, { toValue: 1, duration: 1300, easing: Easing.out(Easing.quad), useNativeDriver: true }),
@@ -286,8 +291,6 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
         Animated.timing(tearProgressAnim, { toValue: 1, duration: 1100, easing: Easing.out(Easing.quad), useNativeDriver: true }),
         Animated.timing(tearOpacityAnim, { toValue: 0, duration: 300, useNativeDriver: true }),
       ]),
-
-      // Pulos do Corpo
       Animated.sequence([
         Animated.timing(nanoLaughScale, { toValue: 1.25, duration: 140, useNativeDriver: true }),
         Animated.timing(nanoLaughScale, { toValue: 0.93, duration: 120, useNativeDriver: true }),
@@ -297,8 +300,6 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
         Animated.timing(nanoLaughScale, { toValue: 0.98, duration: 120, useNativeDriver: true }),
         Animated.timing(nanoLaughScale, { toValue: 1.0, duration: 200, useNativeDriver: true }),
       ]),
-
-      // Bico Rindo
       Animated.sequence([
         Animated.timing(beakLaughScale, { toValue: 1.4, duration: 150, useNativeDriver: true }),
         Animated.timing(beakLaughRotate, { toValue: 1, duration: 150, useNativeDriver: true }),
@@ -307,8 +308,6 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
         Animated.timing(beakLaughScale, { toValue: 1.0, duration: 300, useNativeDriver: true }),
         Animated.timing(beakLaughRotate, { toValue: 0, duration: 200, useNativeDriver: true }),
       ]),
-
-      // Balanço da Cabeça
       Animated.sequence([
         Animated.timing(nanoLaughRotate, { toValue: 1, duration: 100, useNativeDriver: true }),
         Animated.timing(nanoLaughRotate, { toValue: -1, duration: 120, useNativeDriver: true }),
@@ -323,7 +322,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
     });
   };
 
-  // Interpolações de arrastar e esticar o Card
+  // Interpolações
   const cardRotate = cardPan.x.interpolate({
     inputRange: [-120, 0, 120],
     outputRange: ['-8deg', '0deg', '8deg'],
@@ -337,13 +336,11 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
     outputRange: [1.06, 1.0, 1.06],
   });
 
-  // Interpolações do Badge do Título
   const titleRotate = titlePan.x.interpolate({
     inputRange: [-100, 0, 100],
     outputRange: ['-10deg', '0deg', '10deg'],
   });
 
-  // Interpolações de arrastar os botões
   const btn1Rotate = btn1Pan.x.interpolate({
     inputRange: [-100, 0, 100],
     outputRange: ['-10deg', '0deg', '10deg'],
@@ -353,13 +350,11 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
     outputRange: ['-10deg', '0deg', '10deg'],
   });
 
-  // Interpolação do bico rindo
   const beakRotateDeg = beakLaughRotate.interpolate({
     inputRange: [-1, 0, 1],
     outputRange: ['35deg', '45deg', '55deg'],
   });
 
-  // Interpolação das Lágrimas de Riso (🤣)
   const leftTearX = tearProgressAnim.interpolate({
     inputRange: [0, 0.5, 1],
     outputRange: [0, -20, -28],
@@ -392,13 +387,13 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
       <StatusBar style="dark" backgroundColor={theme.colors.background} />
 
       <Animated.View style={[styles.content, { opacity: screenFadeAnim }]}>
-        {/* HERO SECTION RESPONSIVA */}
+        {/* HERO SECTION RESPONSIVA COM SAÍDA ANIMADA */}
         <Animated.View
           style={[
             styles.heroSection,
             {
               transform: [
-                { translateY: nanoEntranceY },
+                { translateY: Animated.add(nanoEntranceY, heroExitY) },
                 { scale: nanoEntranceScale },
               ],
             },
@@ -503,7 +498,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
             </Animated.View>
           </TouchableOpacity>
 
-          {/* BADGE DO TÍTULO TEMPERA (SOBREPÕE SUTILMENTE O "Sua cozinha...") */}
+          {/* BADGE DO TÍTULO TEMPERA */}
           <Animated.View
             {...titlePanResponder.panHandlers}
             style={{
@@ -526,7 +521,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
           </Text>
         </Animated.View>
 
-        {/* CARD PRINCIPAL ARRASTÁVEL */}
+        {/* CARD PRINCIPAL ARRASTÁVEL COM SAÍDA ANIMADA */}
         <Animated.View
           {...cardPanResponder.panHandlers}
           style={[
@@ -534,7 +529,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
             {
               opacity: cardFadeAnim,
               transform: [
-                { translateY: Animated.add(cardEntranceY, cardPan.y) },
+                { translateY: Animated.add(Animated.add(cardEntranceY, cardPan.y), cardExitY) },
                 { translateX: cardPan.x },
                 { rotate: cardRotate },
                 { scaleX: cardStretchX },
@@ -546,7 +541,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
         >
           <Text style={styles.actionTitle}>Como deseja começar?</Text>
 
-          {/* BOTÃO 1: CRIAR CONTA (ARRASTA E CLICA DE FORMA 100% ISOLADA) */}
+          {/* BOTÃO 1: CRIAR CONTA */}
           <Animated.View
             {...btn1PanResponder.panHandlers}
             style={[
@@ -577,7 +572,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
             </Animated.View>
           </Animated.View>
 
-          {/* BOTÃO 2: FAZER LOGIN (ARRASTA E CLICA DE FORMA 100% ISOLADA) */}
+          {/* BOTÃO 2: FAZER LOGIN */}
           <Animated.View
             {...btn2PanResponder.panHandlers}
             style={[
@@ -706,7 +701,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
 
-  /* LÁGRIMAS DE RISO (🤣) */
+  /* LÁGRIMAS DE RISO */
   tearLeft: {
     position: 'absolute',
     top: 22,

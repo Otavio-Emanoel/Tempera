@@ -2,32 +2,54 @@ import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SplashScreen } from './src/features/auth/screens/SplashScreen';
 import { AuthChoiceScreen } from './src/features/auth/screens/AuthChoiceScreen';
+import { LoginScreen } from './src/features/auth/screens/LoginScreen';
+import { RegisterScreen } from './src/features/auth/screens/RegisterScreen';
 import { theme } from './src/constants/theme';
 
+type AuthScreenState = 'splash' | 'authChoice' | 'login' | 'register';
+
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState<'splash' | 'authChoice'>('splash');
+  const [currentScreen, setCurrentScreen] = useState<AuthScreenState>('splash');
 
   const handleInitializationComplete = () => {
-    // Transição acionada 1s após o carregamento da SplashScreen
     setCurrentScreen('authChoice');
   };
 
   const handleNavigateToLogin = () => {
-    console.log('[Tempera Navigation] Solicitado redirecionamento para a Tela de Login.');
+    setCurrentScreen('login');
   };
 
   const handleNavigateToRegister = () => {
-    console.log('[Tempera Navigation] Solicitado redirecionamento para a Tela de Cadastro.');
+    setCurrentScreen('register');
+  };
+
+  const handleBackToAuthChoice = () => {
+    setCurrentScreen('authChoice');
   };
 
   return (
     <View style={styles.container}>
-      {currentScreen === 'splash' ? (
+      {currentScreen === 'splash' && (
         <SplashScreen onInitializationComplete={handleInitializationComplete} />
-      ) : (
+      )}
+      {currentScreen === 'authChoice' && (
         <AuthChoiceScreen
           onNavigateToLogin={handleNavigateToLogin}
           onNavigateToRegister={handleNavigateToRegister}
+        />
+      )}
+      {currentScreen === 'login' && (
+        <LoginScreen
+          onBack={handleBackToAuthChoice}
+          onNavigateToRegister={handleNavigateToRegister}
+          onLoginSuccess={handleBackToAuthChoice}
+        />
+      )}
+      {currentScreen === 'register' && (
+        <RegisterScreen
+          onBack={handleBackToAuthChoice}
+          onNavigateToLogin={handleNavigateToLogin}
+          onRegisterSuccess={handleBackToAuthChoice}
         />
       )}
     </View>
