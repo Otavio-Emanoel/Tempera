@@ -49,8 +49,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       setIsWiggling(true);
       setStage('ready');
 
-      // Tira o balanço da cabeça após 600ms
-      setTimeout(() => setIsWiggling(false), 600);
+      // Tira o balanço da cabeça após 650ms
+      setTimeout(() => setIsWiggling(false), 650);
 
       // 5. Iniciar Animação de Saída
       setTimeout(() => {
@@ -91,7 +91,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       }`}
       style={{ backgroundColor: colors.secondary }}
     >
-      {/* Elementos Decorativos de Fundo Culinário (Padrão de Brilho Responsivo) */}
+      {/* Elementos Decorativos de Fundo Culinário */}
       <div className="absolute inset-0 pointer-events-none opacity-10 flex items-center justify-center">
         <div className="w-[300px] h-[300px] sm:w-[500px] sm:h-[500px] md:w-[700px] md:h-[700px] rounded-full border-12 border-white scale-125 animate-pulse" />
       </div>
@@ -103,7 +103,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         <div
           className={`mb-6 sm:mb-10 transition-all duration-700 ease-out transform ${
             stage === 'entering'
-              ? '-translate-y-24 translate-x-12 opacity-0 scale-75'
+              ? '-translate-y-28 translate-x-12 opacity-0 scale-75'
               : stage === 'exiting'
               ? '-translate-y-96 opacity-0 scale-90 duration-500'
               : 'translate-y-0 translate-x-0 opacity-100 scale-100'
@@ -118,7 +118,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           />
         </div>
 
-        {/* BLOCO DA MARCA & SLOGAN (Título em Badge Neo-Brutalist) */}
+        {/* BLOCO DA MARCA & SLOGAN (Título em Badge Neo-Brutalist com Fonte Fredoka) */}
         <div
           className={`flex flex-col items-center text-center mb-8 sm:mb-12 transition-all duration-700 delay-100 transform ${
             stage === 'entering'
@@ -129,21 +129,21 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           }`}
         >
           {/* Badge com Nome Tempera */}
-          <div className="bg-[#FED74C] neo-border neo-shadow-lg px-6 py-2 sm:px-10 sm:py-3 rounded-2xl mb-3 sm:mb-4 transform hover:scale-105 transition-transform cursor-default">
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight text-[#0C0A09]">
+          <div className="bg-[#FED74C] neo-border neo-shadow-lg px-8 py-2 sm:px-12 sm:py-3 rounded-3xl mb-3 sm:mb-4 transform hover:scale-105 transition-transform cursor-default animate-pulse-glow">
+            <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight text-[#0C0A09] font-display">
               Tempera
             </h1>
           </div>
 
           {/* Slogan */}
-          <p className="text-white font-bold text-sm sm:text-base md:text-lg max-w-xs sm:max-w-md drop-shadow-[0_1.5px_1.5px_rgba(12,10,9,0.8)]">
+          <p className="text-white font-bold text-sm sm:text-base md:text-lg max-w-xs sm:max-w-md drop-shadow-[0_1.5px_1.5px_rgba(12,10,9,0.8)] font-display">
             Sua cozinha assistida por IA, voz e gestos
           </p>
         </div>
 
         {/* CARD DE STATUS & SPINNER (Feedback em Tempo Real) */}
         <div
-          className={`flex items-center gap-3 sm:gap-4 bg-[#FFFFFF] neo-border neo-shadow-sm px-4 py-2.5 sm:px-6 sm:py-3.5 rounded-full transition-all duration-500 transform ${
+          className={`flex items-center gap-3 sm:gap-4 bg-[#FFFFFF] neo-border neo-shadow-sm px-5 py-2.5 sm:px-7 sm:py-3.5 rounded-full transition-all duration-500 transform ${
             stage === 'entering'
               ? 'opacity-0 scale-90'
               : stage === 'exiting'
@@ -155,12 +155,12 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           {!isReady ? (
             <div className="w-4 h-4 sm:w-5 sm:h-5 border-3 border-[#0C0A09] border-t-transparent rounded-full animate-spin flex-shrink-0" />
           ) : (
-            <div className="w-4 h-4 sm:w-5 sm:h-5 bg-[#FED74C] border-2 border-[#0C0A09] rounded-full flex items-center justify-center flex-shrink-0 text-xs font-black">
+            <div className="w-5 h-5 bg-[#FED74C] border-2 border-[#0C0A09] rounded-full flex items-center justify-center flex-shrink-0 text-xs font-black animate-bounce">
               ✓
             </div>
           )}
 
-          <span className="text-xs sm:text-sm font-bold text-[#0C0A09] tracking-wide">
+          <span className="text-xs sm:text-sm font-black text-[#0C0A09] tracking-wide font-display">
             {statusMessage}
           </span>
         </div>
@@ -172,7 +172,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           stage === 'exiting' ? 'opacity-0' : 'opacity-100'
         }`}
       >
-        <p className="text-white text-xs sm:text-sm font-medium text-center opacity-90 drop-shadow-[0_1px_1px_rgba(12,10,9,0.5)]">
+        <p className="text-white text-xs sm:text-sm font-semibold text-center opacity-90 drop-shadow-[0_1px_1px_rgba(12,10,9,0.5)]">
           {version} • Culinária Acessível TCC
         </p>
       </footer>
