@@ -1,26 +1,159 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+  --color-primary: #FED74C;
+  --color-secondary: #F57820;
+  --color-white-chef: #FFFFFF;
+  --color-black-contour: #0C0A09;
+  --color-sweat-drop: #38BDF8;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --background: #F57820;
+  --foreground: #0C0A09;
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-fredoka), var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-fredoka), var(--font-plus-jakarta), system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+/* Neo-Brutalism Helpers */
+.neo-border {
+  border: 3px solid var(--color-black-contour);
+}
+
+.neo-border-sm {
+  border: 2px solid var(--color-black-contour);
+}
+
+.neo-shadow {
+  box-shadow: 4px 4px 0px var(--color-black-contour);
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.neo-shadow-sm {
+  box-shadow: 3px 3px 0px var(--color-black-contour);
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.neo-shadow-lg {
+  box-shadow: 6px 6px 0px var(--color-black-contour);
+  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.neo-shadow:hover, .neo-shadow-lg:hover {
+  box-shadow: 8px 8px 0px var(--color-black-contour);
+}
+
+.neo-shadow:active, .neo-shadow-lg:active {
+  box-shadow: 2px 2px 0px var(--color-black-contour);
+  transform: translateY(2px);
+}
+
+/* KEYFRAME ANIMATIONS DE ALTA QUALIDADE */
+
+/* 1. Flutuação Suave Idle */
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-9px) rotate(1deg);
+  }
+}
+
+/* 2. Balanço de Cabeça / Comemoração */
+@keyframes headWiggle {
+  0% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(16deg) scale(1.06); }
+  40% { transform: rotate(-16deg) scale(1.06); }
+  60% { transform: rotate(10deg) scale(1.03); }
+  80% { transform: rotate(-10deg) scale(1.02); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+/* 3. Animação Divertida de Risada do Mascote Nano (Laugh Shake) */
+@keyframes laughShake {
+  0% { transform: translateY(0px) rotate(0deg) scale(1); }
+  12% { transform: translateY(-14px) rotate(-12deg) scale(1.22); }
+  25% { transform: translateY(4px) rotate(10deg) scale(0.92); }
+  38% { transform: translateY(-12px) rotate(-10deg) scale(1.18); }
+  50% { transform: translateY(3px) rotate(8deg) scale(0.95); }
+  62% { transform: translateY(-8px) rotate(-6deg) scale(1.12); }
+  75% { transform: translateY(2px) rotate(4deg) scale(0.98); }
+  88% { transform: translateY(-4px) rotate(-2deg) scale(1.05); }
+  100% { transform: translateY(0px) rotate(0deg) scale(1); }
+}
+
+/* 4. Chapéu Pulando ao Rir (Hat Pop) */
+@keyframes hatPop {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  30% { transform: translateY(-16px) rotate(-22deg) scale(1.15); }
+  60% { transform: translateY(-6px) rotate(8deg) scale(1.05); }
+}
+
+/* 5. Lágrimas de Riso Espirrando (Tear Burst) */
+@keyframes tearBurstLeft {
+  0% { opacity: 1; transform: translate(0px, 0px) scale(0.5) rotate(-45deg); }
+  50% { opacity: 1; transform: translate(-24px, -14px) scale(1.3) rotate(-60deg); }
+  100% { opacity: 0; transform: translate(-38px, 22px) scale(0.8) rotate(-30deg); }
+}
+
+@keyframes tearBurstRight {
+  0% { opacity: 1; transform: translate(0px, 0px) scale(0.5) rotate(-45deg); }
+  50% { opacity: 1; transform: translate(24px, -14px) scale(1.3) rotate(-30deg); }
+  100% { opacity: 0; transform: translate(38px, 22px) scale(0.8) rotate(-60deg); }
+}
+
+/* 6. Toast Elastic Spring Pop */
+@keyframes springPop {
+  0% { opacity: 0; transform: translateY(20px) scale(0.7); }
+  60% { opacity: 1; transform: translateY(-6px) scale(1.08); }
+  80% { transform: translateY(2px) scale(0.97); }
+  100% { opacity: 1; transform: translateY(0px) scale(1); }
+}
+
+/* 7. Pulso de Brilho Sutil */
+@keyframes pulseGlow {
+  0%, 100% { filter: drop-shadow(0 0 0px rgba(254,215,76,0)); }
+  50% { filter: drop-shadow(0 0 12px rgba(254,215,76,0.6)); }
+}
+
+/* Utilitários de Animação CSS */
+.animate-float {
+  animation: float 2.8s ease-in-out infinite;
+}
+
+.animate-wiggle {
+  animation: headWiggle 0.65s ease-in-out forwards;
+}
+
+.animate-laugh-shake {
+  animation: laughShake 1.2s cubic-bezier(0.36, 0.07, 0.19, 0.97) forwards;
+}
+
+.animate-hat-pop {
+  animation: hatPop 1.1s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.animate-tear-left {
+  animation: tearBurstLeft 1s ease-out forwards;
+}
+
+.animate-tear-right {
+  animation: tearBurstRight 1s ease-out forwards;
+}
+
+.animate-spring-pop {
+  animation: springPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.animate-pulse-glow {
+  animation: pulseGlow 2.5s ease-in-out infinite;
 }
