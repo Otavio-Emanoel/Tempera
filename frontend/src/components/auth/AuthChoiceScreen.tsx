@@ -53,10 +53,10 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
 
   return (
     <div className="min-h-screen min-h-[100dvh] w-full bg-[#FFF9F2] text-[#0C0A09] flex flex-col items-center justify-between px-4 py-6 md:py-10 select-none animate-fade-in">
-      
+
       {/* 1. HERO SECTION COM MASCOTE NANO INTERATIVO */}
       <div className="w-full max-w-md mx-auto flex flex-col items-center text-center mt-2 sm:mt-4 z-10">
-        
+
         {/* Toast de Risada Flutuante */}
         <div className="h-10 flex items-center justify-center mb-1">
           {showToast && (
@@ -73,7 +73,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
           onMouseLeave={() => setIsHovered(false)}
           className="group relative cursor-pointer focus:outline-none transition-transform duration-300 hover:scale-105 active:scale-95 mb-3"
           aria-label="Clique no mascote Nano para fazê-lo rir"
-          title="Toque ou passe o mouse no Nano!"
+          title="Bem-vindo ao Tempera, onde a culinária encontra a tecnologia!"
         >
           <NanoMascot
             eyesOpen={laughState === 'idle'}
@@ -99,7 +99,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
           Sua cozinha inteligente
         </h2>
         <p className="text-xs sm:text-sm font-semibold text-[#4A4A4A] mt-1 max-w-xs">
-          Passe o mouse ou toque no Nano e escolha abaixo como acessar
+          Bem-vindo ao Tempera, onde a culinária encontra a tecnologia!
         </p>
       </div>
 
