@@ -15,6 +15,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
   onNavigateToGuest,
 }) => {
   const [laughState, setLaughState] = useState<'idle' | 'laughing' | 'recovering'>('idle');
+  const [isHovered, setIsHovered] = useState(false);
   const [laughText, setLaughText] = useState('🤣 HAHAHAHA!! 🐥💛');
   const [showToast, setShowToast] = useState(false);
 
@@ -65,12 +66,14 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
           )}
         </div>
 
-        {/* AVATAR NANO CLICÁVEL */}
+        {/* AVATAR NANO CLICÁVEL COM INTERAÇÃO DE HOVER NOS OLHOS */}
         <button
           onClick={handleNanoClick}
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
           className="group relative cursor-pointer focus:outline-none transition-transform duration-300 hover:scale-105 active:scale-95 mb-3"
           aria-label="Clique no mascote Nano para fazê-lo rir"
-          title="Clique no Nano!"
+          title="Toque ou passe o mouse no Nano!"
         >
           <NanoMascot
             eyesOpen={laughState === 'idle'}
@@ -78,6 +81,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
             hatTilted={false}
             isLaughing={laughState === 'laughing'}
             isRecovering={laughState === 'recovering'}
+            isHovered={isHovered}
             isFloating={laughState === 'idle'}
             scale={0.9}
           />
@@ -95,7 +99,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
           Sua cozinha inteligente
         </h2>
         <p className="text-xs sm:text-sm font-semibold text-[#4A4A4A] mt-1 max-w-xs">
-          Toque no Nano ou escolha abaixo como deseja acessar
+          Passe o mouse ou toque no Nano e escolha abaixo como acessar
         </p>
       </div>
 
