@@ -14,11 +14,13 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
   onNavigateToRegister,
   onNavigateToGuest,
 }) => {
-  const [isLaughing, setIsLaughing] = useState(false);
+  const [laughState, setLaughState] = useState<'idle' | 'laughing' | 'recovering'>('idle');
   const [laughText, setLaughText] = useState('🤣 HAHAHAHA!! 🐥💛');
   const [showToast, setShowToast] = useState(false);
 
   const handleNanoClick = () => {
+    if (laughState !== 'idle') return;
+
     const laughs = [
       '🤣 HAHAHAHA!! 🐥💛',
       '😂 Rindo até chorar!! 🐥',
@@ -29,25 +31,32 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
     ];
     const randomLaugh = laughs[Math.floor(Math.random() * laughs.length)];
     setLaughText(randomLaugh);
-    setIsLaughing(true);
+    setLaughState('laughing');
     setShowToast(true);
 
+    // 1. Termina a gargalhada e entra em desaceleração suave (recovering)
     setTimeout(() => {
-      setIsLaughing(false);
-    }, 1200);
+      setLaughState('recovering');
+    }, 1100);
 
+    // 2. Transição completa de volta ao estado normal idle
+    setTimeout(() => {
+      setLaughState('idle');
+    }, 1550);
+
+    // 3. Esconde o toast
     setTimeout(() => {
       setShowToast(false);
     }, 2200);
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#FFF9F2] text-[#0C0A09] flex flex-col items-center justify-between px-4 py-6 md:py-10 select-none animate-fade-in">
+    <div className="min-h-screen min-h-[100dvh] w-full bg-[#FFF9F2] text-[#0C0A09] flex flex-col items-center justify-between px-4 py-6 md:py-10 select-none animate-fade-in">
       
-      {/* 1. HERO SECTION COM MASCOTE NANO INTERATIVO E TOAST ELASTICO */}
+      {/* 1. HERO SECTION COM MASCOTE NANO INTERATIVO */}
       <div className="w-full max-w-md mx-auto flex flex-col items-center text-center mt-2 sm:mt-4 z-10">
         
-        {/* Toast de Risada Flutuante com Efeito Elastic Spring */}
+        {/* Toast de Risada Flutuante */}
         <div className="h-10 flex items-center justify-center mb-1">
           {showToast && (
             <div className="animate-spring-pop bg-[#0C0A09] text-[#FED74C] font-black text-xs sm:text-sm px-5 py-2 rounded-full neo-border neo-shadow-sm flex items-center gap-2 cursor-pointer">
@@ -56,7 +65,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
           )}
         </div>
 
-        {/* AVATAR NANO CLICÁVEL COM ANIMAÇÃO DE RISADA DRAMÁTICA */}
+        {/* AVATAR NANO CLICÁVEL */}
         <button
           onClick={handleNanoClick}
           className="group relative cursor-pointer focus:outline-none transition-transform duration-300 hover:scale-105 active:scale-95 mb-3"
@@ -64,16 +73,17 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
           title="Clique no Nano!"
         >
           <NanoMascot
-            eyesOpen={!isLaughing}
+            eyesOpen={laughState === 'idle'}
             showSweat={false}
             hatTilted={false}
-            isLaughing={isLaughing}
-            isFloating={!isLaughing}
+            isLaughing={laughState === 'laughing'}
+            isRecovering={laughState === 'recovering'}
+            isFloating={laughState === 'idle'}
             scale={0.9}
           />
         </button>
 
-        {/* BADGE DO TÍTULO TEMPERA COM FONTE DISPLAY FREDOKA */}
+        {/* BADGE DO TÍTULO TEMPERA */}
         <div className="bg-[#F57820] neo-border neo-shadow px-8 py-2 rounded-2xl mb-3 transform hover:rotate-1 hover:scale-105 transition-all duration-200">
           <h1 className="text-3xl sm:text-4xl font-black text-white tracking-wider font-display">
             Tempera
@@ -89,7 +99,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
         </p>
       </div>
 
-      {/* 2. CARD PRINCIPAL DE AÇÕES (NEO-BRUTALISM COM HOVER ELEVATION) */}
+      {/* 2. CARD PRINCIPAL DE AÇÕES */}
       <div className="w-full max-w-sm sm:max-w-md mx-auto my-auto bg-[#FFFFFF] neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8 flex flex-col items-center gap-4 z-10 transform transition-all duration-300 hover:-translate-y-1">
         <h3 className="text-lg sm:text-xl font-black text-[#0C0A09] mb-1 text-center font-display">
           Como deseja começar?

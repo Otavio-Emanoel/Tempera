@@ -16,30 +16,28 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   const [version] = useState('v1.0.0 (TCC)');
   const [isReady, setIsReady] = useState(false);
 
-  // Estados de Animação do Mascote Nano
-  const [stage, setStage] = useState<'entering' | 'loading' | 'ready' | 'exiting'>('entering');
-  const [eyesOpen, setEyesOpen] = useState(false);
+  // Estados de Animação do Mascote Nano (inicia pronto para renderizar imediatamente no mobile)
+  const [stage, setStage] = useState<'loading' | 'ready' | 'exiting'>('loading');
+  const [eyesOpen, setEyesOpen] = useState(true);
   const [showSweat, setShowSweat] = useState(true);
   const [hatTilted, setHatTilted] = useState(true);
   const [isWiggling, setIsWiggling] = useState(false);
 
   useEffect(() => {
-    // 1. Aterrissagem (1.1s após a entrada)
+    // 1. Etapa 1: Gotinha de suor desfaz após 1.1s
     const timerLand = setTimeout(() => {
-      setStage('loading');
-      setEyesOpen(true);
       setShowSweat(false);
     }, 1100);
 
     // 2. Etapa 2 de Carregamento
     const timerMsg1 = setTimeout(() => {
       setStatusMessage('Preparando motor de voz e gestos...');
-    }, 1400);
+    }, 1300);
 
     // 3. Etapa 3 de Carregamento
     const timerMsg2 = setTimeout(() => {
       setStatusMessage('Carregando suas preferências culinárias...');
-    }, 2400);
+    }, 2300);
 
     // 4. Conclusão & Sucesso (Tudo Pronto)
     const timerFinish = setTimeout(() => {
@@ -67,7 +65,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
     // 6. Loop de Piscadas dos Olhos durante o carregamento
     const blinkInterval = setInterval(() => {
-      if (stage !== 'entering' && stage !== 'exiting') {
+      if (stage !== 'exiting') {
         setEyesOpen(false);
         setTimeout(() => setEyesOpen(true), 120);
       }
@@ -86,7 +84,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     <div
       aria-label="Tela de Splash do Tempera com mascote Nano"
       aria-live="polite"
-      className={`fixed inset-0 w-full h-full z-50 flex flex-col items-center justify-between px-4 py-6 md:py-10 transition-opacity duration-500 overflow-hidden select-none ${
+      className={`fixed inset-0 min-h-screen min-h-[100dvh] w-full h-full z-50 flex flex-col items-center justify-between px-4 py-6 md:py-10 transition-opacity duration-500 overflow-hidden select-none ${
         stage === 'exiting' ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
       style={{ backgroundColor: colors.secondary }}
@@ -99,14 +97,10 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       {/* ÁREA CENTRAL - Conteúdo da Marca e Mascote */}
       <div className="flex-1 w-full max-w-xl mx-auto flex flex-col items-center justify-center z-10 px-2 sm:px-6">
         
-        {/* MASCOTE NANO (Com Animações de Entrada, Flutuação e Voo de Saída) */}
+        {/* MASCOTE NANO (Com Animações Nativas de Entrada e Flutuação) */}
         <div
-          className={`mb-6 sm:mb-10 transition-all duration-700 ease-out transform ${
-            stage === 'entering'
-              ? '-translate-y-28 translate-x-12 opacity-0 scale-75'
-              : stage === 'exiting'
-              ? '-translate-y-96 opacity-0 scale-90 duration-500'
-              : 'translate-y-0 translate-x-0 opacity-100 scale-100'
+          className={`mb-6 sm:mb-10 transition-all duration-700 ease-out transform animate-splash-entrance ${
+            stage === 'exiting' ? '-translate-y-96 opacity-0 scale-90 duration-500' : ''
           }`}
         >
           <NanoMascot
@@ -118,14 +112,10 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           />
         </div>
 
-        {/* BLOCO DA MARCA & SLOGAN (Título em Badge Neo-Brutalist com Fonte Fredoka) */}
+        {/* BLOCO DA MARCA & SLOGAN (Título em Badge Neo-Brutalist) */}
         <div
-          className={`flex flex-col items-center text-center mb-8 sm:mb-12 transition-all duration-700 delay-100 transform ${
-            stage === 'entering'
-              ? 'translate-y-8 opacity-0 scale-90'
-              : stage === 'exiting'
-              ? 'translate-y-20 opacity-0 duration-500'
-              : 'translate-y-0 opacity-100 scale-100'
+          className={`flex flex-col items-center text-center mb-8 sm:mb-12 transition-all duration-700 delay-100 transform animate-splash-entrance ${
+            stage === 'exiting' ? 'translate-y-20 opacity-0 duration-500' : ''
           }`}
         >
           {/* Badge com Nome Tempera */}
@@ -143,12 +133,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
         {/* CARD DE STATUS & SPINNER (Feedback em Tempo Real) */}
         <div
-          className={`flex items-center gap-3 sm:gap-4 bg-[#FFFFFF] neo-border neo-shadow-sm px-5 py-2.5 sm:px-7 sm:py-3.5 rounded-full transition-all duration-500 transform ${
-            stage === 'entering'
-              ? 'opacity-0 scale-90'
-              : stage === 'exiting'
-              ? 'opacity-0 scale-95 duration-300'
-              : 'opacity-100 scale-100'
+          className={`flex items-center gap-3 sm:gap-4 bg-[#FFFFFF] neo-border neo-shadow-sm px-5 py-2.5 sm:px-7 sm:py-3.5 rounded-full transition-all duration-500 transform animate-splash-entrance ${
+            stage === 'exiting' ? 'opacity-0 scale-95 duration-300' : ''
           }`}
         >
           {/* Spinner Customizado Neo-Brutalism */}

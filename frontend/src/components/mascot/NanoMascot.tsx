@@ -13,6 +13,8 @@ interface NanoMascotProps {
   isWiggling?: boolean;
   /** Animação de riso dramático */
   isLaughing?: boolean;
+  /** Estado de transição suave após rir */
+  isRecovering?: boolean;
   /** Flutuação contínua idle */
   isFloating?: boolean;
   /** Escala customizada para responsividade */
@@ -25,13 +27,14 @@ export const NanoMascot: React.FC<NanoMascotProps> = ({
   hatTilted = true,
   isWiggling = false,
   isLaughing = false,
+  isRecovering = false,
   isFloating = true,
   scale = 1,
 }) => {
   return (
     <div
       className={`relative flex flex-col items-center justify-center transition-transform duration-500 select-none ${
-        isFloating && !isLaughing ? 'animate-float' : ''
+        isFloating && !isLaughing && !isRecovering ? 'animate-float' : ''
       }`}
       style={{
         transform: `scale(${scale})`,
@@ -41,10 +44,10 @@ export const NanoMascot: React.FC<NanoMascotProps> = ({
       {/* 👨‍🍳 CHAPÉU DE COZINHEIRO MASTER PUFFY */}
       <div
         className={`relative z-20 flex flex-col items-center -mb-5 transition-transform duration-500 ease-out ${
-          isLaughing ? 'animate-hat-pop' : ''
+          isLaughing ? 'animate-hat-pop' : isRecovering ? 'translate-y-0 rotate-0 transition-transform duration-400' : ''
         }`}
         style={{
-          transform: !isLaughing && hatTilted ? 'translateX(-10px) rotate(-16deg)' : undefined,
+          transform: !isLaughing && !isRecovering && hatTilted ? 'translateX(-10px) rotate(-16deg)' : undefined,
         }}
       >
         {/* Estrutura Superior do Chapéu */}
@@ -74,11 +77,13 @@ export const NanoMascot: React.FC<NanoMascotProps> = ({
         </div>
       </div>
 
-      {/* 🐥 CABEÇA DO NANO (Corpo Amarelo com Animação de Riso) */}
+      {/* 🐥 CABEÇA DO NANO (Corpo Amarelo com proporções perfeitas) */}
       <div
-        className={`relative w-36 h-30 bg-[#FED74C] rounded-[60px] neo-border neo-shadow flex flex-col items-center justify-start pt-4 transition-all duration-300 ${
+        className={`relative w-36 h-30 bg-[#FED74C] rounded-[60px] neo-border neo-shadow flex flex-col items-center justify-start pt-5 transition-all duration-300 ${
           isLaughing
             ? 'animate-laugh-shake'
+            : isRecovering
+            ? 'scale-100 rotate-0 transition-all duration-400 ease-out'
             : isWiggling
             ? 'animate-wiggle'
             : ''
@@ -93,7 +98,7 @@ export const NanoMascot: React.FC<NanoMascotProps> = ({
           <div className="w-3.5 h-3.5 bg-[#38BDF8] border-2 border-[#0C0A09] rounded-tl-full rounded-br-full -rotate-45" />
         </div>
 
-        {/* Lágrimas de Riso Espirrando (Quando estiver rindo) */}
+        {/* Lágrimas de Riso Espirrando */}
         {isLaughing && (
           <>
             <div className="absolute top-5 left-1 z-40 animate-tear-left">
@@ -105,40 +110,42 @@ export const NanoMascot: React.FC<NanoMascotProps> = ({
           </>
         )}
 
-        {/* Bochechas Rosadas */}
-        <div className="absolute left-3.5 top-13 w-4 h-2.5 rounded-full bg-[rgba(245,120,32,0.5)]" />
-        <div className="absolute right-3.5 top-13 w-4 h-2.5 rounded-full bg-[rgba(245,120,32,0.5)]" />
+        {/* Bochechas Rosadas Alinhadas Perfeitamente */}
+        <div className="absolute left-3.5 top-12 w-4 h-2.5 rounded-full bg-[rgba(245,120,32,0.5)]" />
+        <div className="absolute right-3.5 top-12 w-4 h-2.5 rounded-full bg-[rgba(245,120,32,0.5)]" />
 
-        {/* OLHOS DO NANO (Normais vs Rindo ^ ^) */}
-        {isLaughing ? (
-          <div className="flex justify-between w-[72px] mb-1 z-20">
-            <div className="w-6.5 h-4 border-t-4 border-[#0C0A09] rounded-t-full" />
-            <div className="w-6.5 h-4 border-t-4 border-[#0C0A09] rounded-t-full" />
-          </div>
-        ) : (
-          <div className="flex justify-between w-[72px] mb-1 z-20">
-            <div
-              className="w-6.5 h-7 bg-[#0C0A09] rounded-t-xl rounded-b-md flex justify-end items-start p-1 transition-transform duration-150 ease-in-out"
-              style={{
-                transform: eyesOpen ? 'scaleY(1)' : 'scaleY(0.1)',
-              }}
-            >
-              <div className="w-2 h-2 bg-[#FFFFFF] rounded-full" />
-            </div>
+        {/* CAIXA DE OLHOS COM ALTURA FIXA DE 28px (Evita pulos de altura nos olhos) */}
+        <div className="flex justify-between w-[72px] h-7 items-center mb-1 z-20">
+          {isLaughing ? (
+            <>
+              <div className="w-6.5 h-4 border-t-4 border-[#0C0A09] rounded-t-full transition-all" />
+              <div className="w-6.5 h-4 border-t-4 border-[#0C0A09] rounded-t-full transition-all" />
+            </>
+          ) : (
+            <>
+              <div
+                className="w-6.5 h-7 bg-[#0C0A09] rounded-t-xl rounded-b-md flex justify-end items-start p-1 transition-transform duration-150 ease-in-out"
+                style={{
+                  transform: isRecovering ? 'scaleY(0.7)' : eyesOpen ? 'scaleY(1)' : 'scaleY(0.1)',
+                }}
+              >
+                <div className="w-2 h-2 bg-[#FFFFFF] rounded-full" />
+              </div>
 
-            <div
-              className="w-6.5 h-7 bg-[#0C0A09] rounded-t-xl rounded-b-md flex justify-end items-start p-1 transition-transform duration-150 ease-in-out"
-              style={{
-                transform: eyesOpen ? 'scaleY(1)' : 'scaleY(0.1)',
-              }}
-            >
-              <div className="w-2 h-2 bg-[#FFFFFF] rounded-full" />
-            </div>
-          </div>
-        )}
+              <div
+                className="w-6.5 h-7 bg-[#0C0A09] rounded-t-xl rounded-b-md flex justify-end items-start p-1 transition-transform duration-150 ease-in-out"
+                style={{
+                  transform: isRecovering ? 'scaleY(0.7)' : eyesOpen ? 'scaleY(1)' : 'scaleY(0.1)',
+                }}
+              >
+                <div className="w-2 h-2 bg-[#FFFFFF] rounded-full" />
+              </div>
+            </>
+          )}
+        </div>
 
         {/* BICO EM LOSANGO */}
-        <div className={`w-[18px] h-[18px] bg-[#F57820] border-2.5 border-[#0C0A09] rotate-45 mt-0.5 z-20 transition-transform ${isLaughing ? 'scale-125 rotate-50' : ''}`} />
+        <div className={`w-[18px] h-[18px] bg-[#F57820] border-2.5 border-[#0C0A09] rotate-45 mt-1 z-20 transition-all duration-300 ${isLaughing ? 'scale-125 rotate-50' : 'scale-100 rotate-45'}`} />
       </div>
     </div>
   );
