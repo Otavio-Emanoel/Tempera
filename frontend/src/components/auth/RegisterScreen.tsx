@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import { NanoMascot } from '../mascot/NanoMascot';
+import { AlertModal } from '../common/AlertModal';
 
 interface RegisterScreenProps {
   onBack?: () => void;
@@ -25,11 +26,40 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   const [acceptTerms, setAcceptTerms] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
 
+  // ESTADO DO MODAL DE ALERTA (NANO BRAVO FIEL AO MOBILE)
+  const [alertConfig, setAlertConfig] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    buttonText?: string;
+    onConfirm?: () => void;
+  }>({
+    isOpen: false,
+    title: '',
+    message: '',
+  });
+
   // Estados do Mascote Nano no painel lateral
   const [laughState, setLaughState] = useState<'idle' | 'laughing' | 'recovering'>('idle');
   const [isNanoHovered, setIsNanoHovered] = useState(false);
   const [laughText, setLaughText] = useState('🎉 Bem-vindo ao Tempera!! 🐥💛');
   const [showToast, setShowToast] = useState(false);
+
+  const showAlert = (title: string, message: string, buttonText: string = 'Entendi!', onConfirm?: () => void) => {
+    setAlertConfig({
+      isOpen: true,
+      title,
+      message,
+      buttonText,
+      onConfirm,
+    });
+  };
+
+  const closeAlert = () => {
+    const callback = alertConfig.onConfirm;
+    setAlertConfig((prev) => ({ ...prev, isOpen: false }));
+    if (callback) callback();
+  };
 
   const handleNanoClick = () => {
     if (laughState !== 'idle') return;
@@ -53,8 +83,50 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
+    // VALIDAÇÕES COM NANO BRAVO (SEM BROWSER PREVENT DEFAULT OU ALERT NATIVO)
+    if (!name.trim() || !email.trim() || !password.trim() || !confirmPassword.trim()) {
+      showAlert(
+        'Campos Incompletos! 😤',
+        'Por favor, preencha todos os campos do formulário para concluir seu cadastro.',
+        'Corrigir Dados'
+      );
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      showAlert(
+        'E-mail Inválido! 📧',
+        'Por favor, insira um endereço de e-mail válido (ex: seu.nome@exemplo.com).',
+        'Entendi!'
+      );
+      return;
+    }
+
+    if (password.length < 6) {
+      showAlert(
+        'Senha Muito Fraca! 🔒',
+        'Sua senha precisa ter no mínimo 6 caracteres para garantir a segurança da sua conta.',
+        'Ajustar Senha'
+      );
+      return;
+    }
+
     if (password !== confirmPassword) {
-      alert('As senhas não coincidem!');
+      showAlert(
+        'Senhas Não Coincidem! 🔑',
+        'A senha e a confirmação de senha estão diferentes. Verifique e digite novamente.',
+        'Corrigir Senhas'
+      );
+      return;
+    }
+
+    if (!acceptTerms) {
+      showAlert(
+        'Termos Obrigatórios! 📜',
+        'Você precisa concordar com os Termos e Políticas do Tempera para criar uma conta.',
+        'Aceitar Termos'
+      );
       return;
     }
 
@@ -65,7 +137,11 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
       if (onRegisterSuccess) {
         onRegisterSuccess();
       } else {
-        alert('Conta criada com sucesso!');
+        showAlert(
+          'Conta Criada! 🎉',
+          'Bem-vindo ao Tempera! Sua conta foi criada com sucesso.',
+          'Começar Culinária'
+        );
       }
     }, 1200);
   };
@@ -73,6 +149,15 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   return (
     <div className="min-h-screen min-h-[100dvh] w-full bg-[#FFF9F2] text-[#0C0A09] flex flex-col justify-between select-none animate-page-enter">
       
+      {/* MODAL DE AVISO COM NANO BRAVO */}
+      <AlertModal
+        isOpen={alertConfig.isOpen}
+        title={alertConfig.title}
+        message={alertConfig.message}
+        buttonText={alertConfig.buttonText}
+        onClose={closeAlert}
+      />
+
       {/* HEADER SUPERIOR COM BOTÃO VOLTAR E LOGO OFICIAL DA MARCA */}
       <header className="w-full px-6 py-4 flex items-center justify-between z-20">
         <button
@@ -172,8 +257,8 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
             </p>
           </div>
 
-          {/* FORMULÁRIO DE CADASTRO */}
-          <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+          {/* FORMULÁRIO DE CADASTRO (noValidate para usar o AlertModal customizado) */}
+          <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3.5">
             
             {/* INPUT NOME COMPLETO */}
             <div className="flex flex-col gap-1 text-left">
@@ -182,7 +267,6 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
               </label>
               <input
                 type="text"
-                required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Seu nome completo"
@@ -197,7 +281,6 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
               </label>
               <input
                 type="email"
-                required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="seu.email@exemplo.com"
@@ -213,7 +296,6 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
               <div className="relative flex items-center">
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
@@ -237,7 +319,6 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
               </label>
               <input
                 type={showPassword ? 'text' : 'password'}
-                required
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Repita a senha"
@@ -262,7 +343,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
             {/* BOTÃO PRINCIPAL DE SUBMIT */}
             <button
               type="submit"
-              disabled={isLoading || !acceptTerms}
+              disabled={isLoading}
               className="w-full bg-[#FED74C] hover:bg-[#E5C038] disabled:opacity-50 text-[#0C0A09] font-black text-base sm:text-lg py-3.5 px-6 rounded-2xl neo-border neo-shadow transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer flex items-center justify-center gap-2 mt-2 font-display"
             >
               {isLoading ? (
@@ -282,7 +363,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
             {/* BOTÃO CADASTRAR COM GOOGLE */}
             <button
               type="button"
-              onClick={() => alert('Cadastro via Google')}
+              onClick={() => showAlert('Google Auth 🚀', 'Integração com Google Auth pronta para cadastro rápido.', 'Continuar')}
               className="w-full bg-[#FFFFFF] hover:bg-zinc-100 text-[#0C0A09] font-black text-sm sm:text-base py-2.5 px-4 rounded-xl neo-border neo-shadow-sm transition-all duration-200 cursor-pointer flex items-center justify-center gap-3 font-display"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24">

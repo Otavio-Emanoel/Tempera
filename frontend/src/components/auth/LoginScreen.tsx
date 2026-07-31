@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import { NanoMascot } from '../mascot/NanoMascot';
+import { AlertModal } from '../common/AlertModal';
 
 interface LoginScreenProps {
   onBack?: () => void;
@@ -23,11 +24,40 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
 
+  // ESTADO DO MODAL DE ALERTA (NANO BRAVO FIEL AO MOBILE)
+  const [alertConfig, setAlertConfig] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    buttonText?: string;
+    onConfirm?: () => void;
+  }>({
+    isOpen: false,
+    title: '',
+    message: '',
+  });
+
   // Estados do Mascote Nano no painel lateral
   const [laughState, setLaughState] = useState<'idle' | 'laughing' | 'recovering'>('idle');
   const [isNanoHovered, setIsNanoHovered] = useState(false);
   const [laughText, setLaughText] = useState('🤣 HAHAHAHA!! 🐥💛');
   const [showToast, setShowToast] = useState(false);
+
+  const showAlert = (title: string, message: string, buttonText: string = 'Entendi!', onConfirm?: () => void) => {
+    setAlertConfig({
+      isOpen: true,
+      title,
+      message,
+      buttonText,
+      onConfirm,
+    });
+  };
+
+  const closeAlert = () => {
+    const callback = alertConfig.onConfirm;
+    setAlertConfig((prev) => ({ ...prev, isOpen: false }));
+    if (callback) callback();
+  };
 
   const handleNanoClick = () => {
     if (laughState !== 'idle') return;
@@ -50,6 +80,36 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+
+    // VALIDAÇÃO COM NANO BRAVO (SEM ALERT NATIVO OU SILENCIAMENTO PREVENT DEFAULT)
+    if (!email.trim() || !password.trim()) {
+      showAlert(
+        'Campos Incompletos! 😤',
+        'Por favor, preencha seu e-mail e senha para continuar.',
+        'Corrigir Dados'
+      );
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      showAlert(
+        'E-mail Inválido! 📧',
+        'Por favor, insira um endereço de e-mail válido (ex: seu.nome@exemplo.com).',
+        'Entendi!'
+      );
+      return;
+    }
+
+    if (password.length < 6) {
+      showAlert(
+        'Senha Muito Curta! 🔒',
+        'Sua senha precisa conter pelo menos 6 caracteres para garantir a segurança.',
+        'Ajustar Senha'
+      );
+      return;
+    }
+
     setIsLoading(true);
 
     setTimeout(() => {
@@ -57,7 +117,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       if (onLoginSuccess) {
         onLoginSuccess();
       } else {
-        alert('Login efetuado com sucesso!');
+        showAlert(
+          'Login Realizado! 🎉',
+          'Bem-vindo de volta ao Tempera! Redirecionando para a cozinha...',
+          'Vamos Lá!'
+        );
       }
     }, 1200);
   };
@@ -65,6 +129,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   return (
     <div className="min-h-screen min-h-[100dvh] w-full bg-[#FFF9F2] text-[#0C0A09] flex flex-col justify-between select-none animate-page-enter">
       
+      {/* MODAL DE AVISO COM NANO BRAVO */}
+      <AlertModal
+        isOpen={alertConfig.isOpen}
+        title={alertConfig.title}
+        message={alertConfig.message}
+        buttonText={alertConfig.buttonText}
+        onClose={closeAlert}
+      />
+
       {/* HEADER SUPERIOR COM BOTÃO VOLTAR E LOGO OFICIAL DA MARCA */}
       <header className="w-full px-6 py-4 flex items-center justify-between z-20">
         <button
@@ -165,7 +238,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           </div>
 
           {/* FORMULÁRIO DE LOGIN */}
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
             
             {/* INPUT E-MAIL */}
             <div className="flex flex-col gap-1 text-left">
@@ -174,7 +247,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               </label>
               <input
                 type="email"
-                required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="seu.email@exemplo.com"
@@ -190,7 +262,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 </label>
                 <button
                   type="button"
-                  onClick={() => alert('Recuperação de senha solicitada!')}
+                  onClick={() => showAlert('Recuperação de Senha 📧', 'Enviaremos um link de redefinição para o e-mail cadastrado.', 'Entendi!')}
                   className="text-xs font-bold text-[#F57820] hover:underline cursor-pointer"
                 >
                   Esqueceu a senha?
@@ -200,7 +272,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               <div className="relative flex items-center">
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
@@ -254,7 +325,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             {/* BOTÃO ENTRAR COM GOOGLE */}
             <button
               type="button"
-              onClick={() => alert('Autenticação via Google')}
+              onClick={() => showAlert('Google Auth 🚀', 'Integração com Google Auth pronta para sincronização.', 'Continuar')}
               className="w-full bg-[#FFFFFF] hover:bg-zinc-100 text-[#0C0A09] font-black text-sm sm:text-base py-3 px-4 rounded-xl neo-border neo-shadow-sm transition-all duration-200 cursor-pointer flex items-center justify-center gap-3 font-display"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24">
