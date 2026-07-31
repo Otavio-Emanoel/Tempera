@@ -328,9 +328,12 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           }),
         ]),
       ]).start(() => {
-        if (onInitializationComplete) {
-          onInitializationComplete();
-        }
+        // Aguarda 1s (1000ms) após concluir o carregamento e animações do Nano
+        setTimeout(() => {
+          if (onInitializationComplete) {
+            onInitializationComplete();
+          }
+        }, 1000);
       });
     }, 3600);
 
