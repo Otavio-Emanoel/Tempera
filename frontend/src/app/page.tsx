@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import SplashScreen from '../components/splash/SplashScreen';
 import AuthChoiceScreen from '../components/auth/AuthChoiceScreen';
+import LoginScreen from '../components/auth/LoginScreen';
+import RegisterScreen from '../components/auth/RegisterScreen';
 
 export default function Home() {
   const [currentScreen, setCurrentScreen] = useState<'splash' | 'authChoice' | 'login' | 'register'>('splash');
@@ -12,15 +14,29 @@ export default function Home() {
   };
 
   const handleNavigateToLogin = () => {
-    alert('Navegar para Tela de Login (Módulo de Autenticação)');
+    setCurrentScreen('login');
   };
 
   const handleNavigateToRegister = () => {
-    alert('Navegar para Tela de Cadastro (Módulo de Autenticação)');
+    setCurrentScreen('register');
+  };
+
+  const handleBackToAuthChoice = () => {
+    setCurrentScreen('authChoice');
   };
 
   const handleNavigateToGuest = () => {
-    alert('Navegar como Visitante (Modo Degustação)');
+    alert('Modo Visitante: Explorando o Tempera Web com recursos de degustação!');
+  };
+
+  const handleLoginSuccess = () => {
+    alert('Login realizado com sucesso! Bem-vindo ao Tempera.');
+    setCurrentScreen('authChoice');
+  };
+
+  const handleRegisterSuccess = () => {
+    alert('Conta criada com sucesso! Redirecionando...');
+    setCurrentScreen('authChoice');
   };
 
   return (
@@ -30,12 +46,32 @@ export default function Home() {
         <SplashScreen onInitializationComplete={handleInitializationComplete} />
       )}
 
-      {/* 2. TELA DE ESCOLHA DE AUTENTICAÇÃO (CADASTRO / LOGIN / VISITANTE) */}
+      {/* 2. TELA DE ESCOLHA DE AUTENTICAÇÃO (ENTRE CADASTRO, LOGIN OU VISITANTE) */}
       {currentScreen === 'authChoice' && (
         <AuthChoiceScreen
           onNavigateToLogin={handleNavigateToLogin}
           onNavigateToRegister={handleNavigateToRegister}
           onNavigateToGuest={handleNavigateToGuest}
+        />
+      )}
+
+      {/* 3. TELA DE LOGIN (LAYOUT SPLIT-SCREEN DESKTOP / STACKED MOBILE) */}
+      {currentScreen === 'login' && (
+        <LoginScreen
+          onBack={handleBackToAuthChoice}
+          onNavigateToRegister={handleNavigateToRegister}
+          onNavigateToGuest={handleNavigateToGuest}
+          onLoginSuccess={handleLoginSuccess}
+        />
+      )}
+
+      {/* 4. TELA DE CADASTRO (LAYOUT SPLIT-SCREEN DESKTOP / STACKED MOBILE) */}
+      {currentScreen === 'register' && (
+        <RegisterScreen
+          onBack={handleBackToAuthChoice}
+          onNavigateToLogin={handleNavigateToLogin}
+          onNavigateToGuest={handleNavigateToGuest}
+          onRegisterSuccess={handleRegisterSuccess}
         />
       )}
     </main>
