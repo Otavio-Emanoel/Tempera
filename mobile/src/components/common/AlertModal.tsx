@@ -1,0 +1,401 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Animated,
+  Modal,
+  TouchableWithoutFeedback,
+  Easing,
+} from 'react-native';
+import { theme } from '../../constants/theme';
+
+export interface AlertModalProps {
+  visible: boolean;
+  title?: string;
+  message: string;
+  buttonText?: string;
+  onClose: () => void;
+  variant?: 'angry' | 'success' | 'info';
+}
+
+export const AlertModal: React.FC<AlertModalProps> = ({
+  visible,
+  title = 'Opa! Pensei que faltava algo...',
+  message,
+  buttonText = 'Entendi!',
+  onClose,
+  variant = 'angry',
+}) => {
+  const [modalVisible, setModalVisible] = useState(visible);
+
+  const backdropFade = useRef(new Animated.Value(0)).current;
+  const modalScale = useRef(new Animated.Value(0.7)).current;
+  const modalTranslateY = useRef(new Animated.Value(50)).current;
+
+  // Animação da cabeça do Nano Bravo (Balanço de contrariedade 😤)
+  const nanoStompRotate = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (visible) {
+      setModalVisible(true);
+      backdropFade.setValue(0);
+      modalScale.setValue(0.7);
+      modalTranslateY.setValue(50);
+
+      // Entrar com animação fluida
+      Animated.parallel([
+        Animated.timing(backdropFade, {
+          toValue: 1,
+          duration: 250,
+          useNativeDriver: true,
+        }),
+        Animated.spring(modalScale, {
+          toValue: 1,
+          friction: 5,
+          tension: 90,
+          useNativeDriver: true,
+        }),
+        Animated.spring(modalTranslateY, {
+          toValue: 0,
+          friction: 6,
+          tension: 85,
+          useNativeDriver: true,
+        }),
+      ]).start(() => {
+        // Balanço do Nano Bravo chateado
+        Animated.sequence([
+          Animated.timing(nanoStompRotate, { toValue: -1, duration: 90, useNativeDriver: true }),
+          Animated.timing(nanoStompRotate, { toValue: 1, duration: 110, useNativeDriver: true }),
+          Animated.timing(nanoStompRotate, { toValue: -0.7, duration: 90, useNativeDriver: true }),
+          Animated.timing(nanoStompRotate, { toValue: 0.7, duration: 90, useNativeDriver: true }),
+          Animated.timing(nanoStompRotate, { toValue: 0, duration: 110, useNativeDriver: true }),
+        ]).start();
+      });
+    } else {
+      // Saída com animação fluida antes de fechar
+      Animated.parallel([
+        Animated.timing(backdropFade, {
+          toValue: 0,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+        Animated.timing(modalScale, {
+          toValue: 0.8,
+          duration: 200,
+          easing: Easing.in(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(modalTranslateY, {
+          toValue: 30,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+      ]).start(() => {
+        setModalVisible(false);
+      });
+    }
+  }, [visible]);
+
+  const handleDismiss = () => {
+    Animated.parallel([
+      Animated.timing(backdropFade, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+      Animated.timing(modalScale, {
+        toValue: 0.8,
+        duration: 200,
+        easing: Easing.in(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.timing(modalTranslateY, {
+        toValue: 30,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      setModalVisible(false);
+      onClose();
+    });
+  };
+
+  if (!modalVisible) return null;
+
+  const nanoRotateDeg = nanoStompRotate.interpolate({
+    inputRange: [-1, 0, 1],
+    outputRange: ['-12deg', '0deg', '12deg'],
+  });
+
+  return (
+    <Modal transparent visible={modalVisible} animationType="none" onRequestClose={handleDismiss}>
+      {/* OVERLAY TRANSLÚCIDO - CLICAR FORA FECHA O MODAL */}
+      <TouchableWithoutFeedback onPress={handleDismiss}>
+        <Animated.View style={[styles.backdrop, { opacity: backdropFade }]}>
+          <TouchableWithoutFeedback onPress={(e) => e.stopPropagation()}>
+            <Animated.View
+              style={[
+                styles.modalCard,
+                {
+                  transform: [{ scale: modalScale }, { translateY: modalTranslateY }],
+                },
+              ]}
+            >
+              {/* NANO BRAVO AVATAR (COM SOBRANCELHAS BRAVAS \ / E ANIMAÇÃO DE CONTRARIEDADE) */}
+              <View style={styles.nanoAvatarContainer}>
+
+                <Animated.View
+                  style={[
+                    styles.nanoBody,
+                    { transform: [{ rotate: nanoRotateDeg }] },
+                  ]}
+                >
+                  {/* Chapéu de chef levemente inclinado */}
+                  <View style={styles.hatTop} />
+                  <View style={styles.hatBase} />
+
+                  {/* Rosto do Nano Bravo */}
+                  <View style={styles.nanoFaceAngry}>
+                    {/* Sobrancelhas Bravas (\ /) */}
+                    <View style={styles.eyebrowsRow}>
+                      <View style={styles.eyebrowLeft} />
+                      <View style={styles.eyebrowRight} />
+                    </View>
+
+                    {/* Olhos Focados e Bravos */}
+                    <View style={styles.eyesRowAngry}>
+                      <View style={styles.eyeAngry}>
+                        <View style={styles.eyeReflection} />
+                      </View>
+                      <View style={styles.eyeAngry}>
+                        <View style={styles.eyeReflection} />
+                      </View>
+                    </View>
+
+                    {/* Bico Sério */}
+                    <View style={styles.beakAngry} />
+
+                    {/* Bochechas Coradas de Raivinha */}
+                    <View style={styles.cheeksRow}>
+                      <View style={styles.cheekAngry} />
+                      <View style={styles.cheekAngry} />
+                    </View>
+                  </View>
+                </Animated.View>
+              </View>
+
+              {/* CONTEÚDO DO AVISO */}
+              <Text style={styles.modalTitle}>{title}</Text>
+              <Text style={styles.modalMessage}>{message}</Text>
+
+              {/* BOTÃO DE CONFIRMAÇÃO NEO-BRUTALISM */}
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={handleDismiss}
+                style={styles.confirmButton}
+              >
+                <Text style={styles.confirmButtonText}>{buttonText}</Text>
+              </TouchableOpacity>
+            </Animated.View>
+          </TouchableWithoutFeedback>
+        </Animated.View>
+      </TouchableWithoutFeedback>
+    </Modal>
+  );
+};
+
+const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(12, 10, 25, 0.65)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: theme.spacing.lg,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 340,
+    backgroundColor: theme.colors.whiteChef,
+    borderRadius: theme.borderRadius.lg,
+    borderWidth: theme.borders.contour,
+    borderColor: theme.colors.blackContour,
+    padding: theme.spacing.lg,
+    alignItems: 'center',
+    shadowColor: theme.colors.blackContour,
+    shadowOffset: { width: 6, height: 6 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 10,
+  },
+
+  /* AVATAR DO NANO BRAVO */
+  nanoAvatarContainer: {
+    alignItems: 'center',
+    marginBottom: theme.spacing.sm,
+    marginTop: -theme.spacing.xs,
+  },
+  angerBadge: {
+    position: 'absolute',
+    top: -12,
+    right: -10,
+    backgroundColor: theme.colors.blackContour,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+    zIndex: 30,
+    borderWidth: 1.5,
+    borderColor: theme.colors.primary,
+  },
+  angerBadgeText: {
+    fontSize: theme.typography.sizes.xs,
+  },
+
+  nanoBody: {
+    alignItems: 'center',
+  },
+  hatTop: {
+    width: 48,
+    height: 24,
+    backgroundColor: theme.colors.whiteChef,
+    borderWidth: theme.borders.contour,
+    borderColor: theme.colors.blackContour,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+  },
+  hatBase: {
+    width: 38,
+    height: 9,
+    backgroundColor: theme.colors.whiteChef,
+    marginTop: -3,
+    borderWidth: theme.borders.contour,
+    borderColor: theme.colors.blackContour,
+    borderRadius: 3,
+    zIndex: 10,
+  },
+  nanoFaceAngry: {
+    width: 76,
+    height: 60,
+    backgroundColor: theme.colors.primary, // #FED74C Amarelo
+    borderRadius: 30,
+    borderWidth: theme.borders.contour,
+    borderColor: theme.colors.blackContour,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: -3,
+  },
+
+  /* SOBRANCELHAS BRAVAS (\ /) */
+  eyebrowsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: 38,
+    zIndex: 25,
+    marginBottom: -3,
+    marginTop: 2,
+  },
+  eyebrowLeft: {
+    width: 14,
+    height: 4,
+    backgroundColor: theme.colors.blackContour,
+    borderRadius: 2,
+    transform: [{ rotate: '22deg' }],
+  },
+  eyebrowRight: {
+    width: 14,
+    height: 4,
+    backgroundColor: theme.colors.blackContour,
+    borderRadius: 2,
+    transform: [{ rotate: '-22deg' }],
+  },
+
+  /* OLHOS FOCO / BRAVO */
+  eyesRowAngry: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: 36,
+    marginBottom: 2,
+  },
+  eyeAngry: {
+    width: 13,
+    height: 12,
+    backgroundColor: theme.colors.blackContour,
+    borderRadius: 6,
+    alignItems: 'flex-end',
+    paddingTop: 1,
+    paddingRight: 1,
+  },
+  eyeReflection: {
+    width: 3.5,
+    height: 3.5,
+    backgroundColor: theme.colors.whiteChef,
+    borderRadius: 1.8,
+  },
+
+  /* BICO SÉRIO */
+  beakAngry: {
+    width: 10,
+    height: 10,
+    backgroundColor: theme.colors.secondary,
+    borderWidth: 2,
+    borderColor: theme.colors.blackContour,
+    transform: [{ rotate: '45deg' }],
+  },
+
+  cheeksRow: {
+    position: 'absolute',
+    bottom: 12,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: 52,
+  },
+  cheekAngry: {
+    width: 8,
+    height: 5,
+    backgroundColor: '#F87171', // Vermelhinho de raivinha
+    borderRadius: 3,
+    opacity: 0.8,
+  },
+
+  /* TEXTOS DO MODAL */
+  modalTitle: {
+    fontSize: theme.typography.sizes.lg,
+    fontWeight: theme.typography.weights.black,
+    color: theme.colors.blackContour,
+    textAlign: 'center',
+    marginBottom: theme.spacing.xs,
+    marginTop: theme.spacing.xs,
+  },
+  modalMessage: {
+    fontSize: theme.typography.sizes.md,
+    fontWeight: theme.typography.weights.medium,
+    color: theme.colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: theme.spacing.lg,
+    lineHeight: 22,
+  },
+
+  /* BOTÃO NEO-BRUTALISM */
+  confirmButton: {
+    width: '100%',
+    backgroundColor: theme.colors.primary,
+    paddingVertical: theme.spacing.sm,
+    borderRadius: theme.borderRadius.md,
+    borderWidth: theme.borders.contour,
+    borderColor: theme.colors.blackContour,
+    alignItems: 'center',
+    shadowColor: theme.colors.blackContour,
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 4,
+  },
+  confirmButtonText: {
+    fontSize: theme.typography.sizes.md,
+    fontWeight: theme.typography.weights.black,
+    color: theme.colors.blackContour,
+  },
+});
+
+export default AlertModal;

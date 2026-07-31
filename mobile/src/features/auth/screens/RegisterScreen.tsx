@@ -11,10 +11,10 @@ import {
   Platform,
   KeyboardAvoidingView,
   ScrollView,
-  Alert,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { theme } from '../../../constants/theme';
+import { AlertModal } from '../../../components/common/AlertModal';
 
 interface RegisterScreenProps {
   onBack?: () => void;
@@ -33,6 +33,33 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+
+  // ESTADO DO ALERT MODAL NATIVO CUSTOMIZADO DO TEMPERA (NANO BRAVO)
+  const [alertConfig, setAlertConfig] = useState<{
+    visible: boolean;
+    title: string;
+    message: string;
+    onConfirm?: () => void;
+  }>({
+    visible: false,
+    title: '',
+    message: '',
+  });
+
+  const showAlert = (title: string, message: string, onConfirm?: () => void) => {
+    setAlertConfig({
+      visible: true,
+      title,
+      message,
+      onConfirm,
+    });
+  };
+
+  const closeAlert = () => {
+    const callback = alertConfig.onConfirm;
+    setAlertConfig((prev) => ({ ...prev, visible: false }));
+    if (callback) callback();
+  };
 
   // Animações de Entrada e Saída
   const screenFadeAnim = useRef(new Animated.Value(0)).current;
@@ -94,13 +121,28 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   };
 
   const handleRegisterSubmit = () => {
-    if (!name || !email || !password || !confirmPassword) {
-      Alert.alert('Preencha os campos', 'Por favor, preencha todos os campos do cadastro.');
+    // 1. Validação de campos vazios
+    if (!name.trim() || !email.trim() || !password.trim() || !confirmPassword.trim()) {
+      showAlert('Campos Incompletos! 😤', 'Por favor, preencha todos os campos do cadastro para continuar.');
       return;
     }
 
+    // 2. Validação de formato de e-mail
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      showAlert('E-mail Inválido! 📧', 'Por favor, insira um e-mail válido para continuar (exemplo: usuario@email.com).');
+      return;
+    }
+
+    // 3. Validação de tamanho da senha
+    if (password.length < 6) {
+      showAlert('Senha Muito Curta! 🔐', 'Sua senha deve ter pelo menos 6 caracteres para garantir sua segurança.');
+      return;
+    }
+
+    // 4. Validação de confirmação de senha
     if (password !== confirmPassword) {
-      Alert.alert('Senhas diferentes', 'As senhas informadas não correspondem.');
+      showAlert('Senhas Diferentes! 🧐', 'As senhas informadas não correspondem. Por favor, verifique e tente novamente.');
       return;
     }
 
@@ -111,25 +153,32 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
       Animated.spring(btnScale, { toValue: 1, friction: 4, tension: 100, useNativeDriver: true }),
     ]).start();
 
-    // Simulação de requisição de Cadastro com o backend
+    // Simulação de requisição de Cadastro
     setTimeout(() => {
       setIsLoading(false);
-      Alert.alert('Conta Criada! 🎉', `Seja muito bem-vindo ao Tempera, ${name}!`, [
-        {
-          text: 'Continuar',
-          onPress: () => {
-            if (onRegisterSuccess) {
-              onRegisterSuccess();
-            }
-          },
-        },
-      ]);
-    }, 1200);
+      showAlert(
+        'Conta Criada! 🎉',
+        `Seja muito bem-vindo ao Tempera, ${name}!`,
+        () => {
+          if (onRegisterSuccess) {
+            onRegisterSuccess();
+          }
+        }
+      );
+    }, 1000);
   };
 
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar style="dark" backgroundColor={theme.colors.background} />
+
+      {/* COMPONENTE DE MODAL CUSTOMIZADO COM NANO BRAVO */}
+      <AlertModal
+        visible={alertConfig.visible}
+        title={alertConfig.title}
+        message={alertConfig.message}
+        onClose={closeAlert}
+      />
 
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -235,7 +284,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
 
                 <TextInput
                   style={styles.textInput}
-                  placeholder="Crie uma senha forte"
+                  placeholder="Crie uma senha forte (mín. 6 dígitos)"
                   placeholderTextColor={theme.colors.textMuted}
                   value={password}
                   onChangeText={setPassword}
@@ -476,7 +525,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: theme.colors.primary, // Amarelo Tempera #FED74C
+    backgroundColor: theme.colors.primary,
     paddingVertical: theme.spacing.md,
     paddingHorizontal: theme.spacing.lg,
     borderRadius: theme.borderRadius.md,

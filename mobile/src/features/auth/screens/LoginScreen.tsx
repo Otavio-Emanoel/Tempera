@@ -11,10 +11,10 @@ import {
   Platform,
   KeyboardAvoidingView,
   ScrollView,
-  Alert,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { theme } from '../../../constants/theme';
+import { AlertModal } from '../../../components/common/AlertModal';
 
 interface LoginScreenProps {
   onBack?: () => void;
@@ -32,6 +32,33 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
+  // ESTADO DO ALERT MODAL NATIVO CUSTOMIZADO DO TEMPERA (NANO BRAVO)
+  const [alertConfig, setAlertConfig] = useState<{
+    visible: boolean;
+    title: string;
+    message: string;
+    onConfirm?: () => void;
+  }>({
+    visible: false,
+    title: '',
+    message: '',
+  });
+
+  const showAlert = (title: string, message: string, onConfirm?: () => void) => {
+    setAlertConfig({
+      visible: true,
+      title,
+      message,
+      onConfirm,
+    });
+  };
+
+  const closeAlert = () => {
+    const callback = alertConfig.onConfirm;
+    setAlertConfig((prev) => ({ ...prev, visible: false }));
+    if (callback) callback();
+  };
+
   // Animações de Entrada e Saída
   const screenFadeAnim = useRef(new Animated.Value(0)).current;
   const cardEntranceY = useRef(new Animated.Value(60)).current;
@@ -40,7 +67,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const btnScale = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    // Animação de Entrada
     Animated.parallel([
       Animated.timing(screenFadeAnim, {
         toValue: 1,
@@ -93,38 +119,52 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   };
 
   const handleLoginSubmit = () => {
-    if (!email || !password) {
-      Alert.alert('Preencha os campos', 'Por favor, informe seu e-mail e senha para entrar.');
+    // 1. Validação de campos vazios
+    if (!email.trim() || !password.trim()) {
+      showAlert('Campos Incompletos! 😤', 'Por favor, preencha seu e-mail e senha para continuar.');
+      return;
+    }
+
+    // 2. Validação de formato de e-mail
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email.trim())) {
+      showAlert('E-mail Inválido! 📧', 'Por favor, insira um endereço de e-mail válido para continuar.');
       return;
     }
 
     setIsLoading(true);
 
-    // Efeito de clique no botão
     Animated.sequence([
       Animated.timing(btnScale, { toValue: 0.94, duration: 80, useNativeDriver: true }),
       Animated.spring(btnScale, { toValue: 1, friction: 4, tension: 100, useNativeDriver: true }),
     ]).start();
 
-    // Simulação de requisição de Login com o backend
+    // Simulação de requisição de Login
     setTimeout(() => {
       setIsLoading(false);
-      Alert.alert('Login Realizado! 🎉', `Bem-vindo de volta ao Tempera! (Conta: ${email})`, [
-        {
-          text: 'Continuar',
-          onPress: () => {
-            if (onLoginSuccess) {
-              onLoginSuccess();
-            }
-          },
-        },
-      ]);
-    }, 1200);
+      showAlert(
+        'Login Realizado! 🎉',
+        `Bem-vindo de volta ao Tempera! (Conta: ${email})`,
+        () => {
+          if (onLoginSuccess) {
+            onLoginSuccess();
+          }
+        }
+      );
+    }, 1000);
   };
 
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar style="dark" backgroundColor={theme.colors.background} />
+
+      {/* COMPONENTE DE MODAL CUSTOMIZADO COM NANO BRAVO */}
+      <AlertModal
+        visible={alertConfig.visible}
+        title={alertConfig.title}
+        message={alertConfig.message}
+        onClose={closeAlert}
+      />
 
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -422,7 +462,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: theme.colors.primary, // Amarelo Tempera #FED74C
+    backgroundColor: theme.colors.primary,
     paddingVertical: theme.spacing.md,
     paddingHorizontal: theme.spacing.lg,
     borderRadius: theme.borderRadius.md,
