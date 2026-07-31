@@ -25,59 +25,155 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     version: 'v1.0.0 (TCC)',
   });
 
-  // Animações de entrada e pulso da marca Tempera
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const scaleAnim = useRef(new Animated.Value(0.8)).current;
-  const pulseAnim = useRef(new Animated.Value(1)).current;
+  // Valores de Animação para o Mascote Nano
+  const mascotDropAnim = useRef(new Animated.Value(-380)).current; // Posição Y da queda (inicia bem acima)
+  const mascotScaleAnim = useRef(new Animated.Value(0.75)).current; // Escala fluida
+  const mascotFadeAnim = useRef(new Animated.Value(0)).current; // Opacidade inicial
+
+  const brandFadeAnim = useRef(new Animated.Value(0)).current; // Aparição da marca
+  const brandScaleAnim = useRef(new Animated.Value(0.85)).current;
+
+  const hatTiltAnim = useRef(new Animated.Value(0)).current; // 0 = reto, 1 = inclinado de lado (-15deg)
+  const headWiggleAnim = useRef(new Animated.Value(0)).current; // Balanço da cabeça ao finalizar
+  const idleFloatAnim = useRef(new Animated.Value(0)).current; // Flutuação suave contínua
+  const winkAnim = useRef(new Animated.Value(0)).current; // Piscar o olho (wink)
 
   useEffect(() => {
-    // 1. Animação fluida de surgimento
+    // 1. Animação de Entrada Fluida (Ease-in-out + Overshoot: passa do ponto e volta)
     Animated.parallel([
-      Animated.timing(fadeAnim, {
+      // Fade in suave
+      Animated.timing(mascotFadeAnim, {
         toValue: 1,
-        duration: 800,
+        duration: 500,
         useNativeDriver: true,
-        easing: Easing.out(Easing.back(1.4)),
       }),
-      Animated.timing(scaleAnim, {
-        toValue: 1,
-        duration: 800,
-        useNativeDriver: true,
-        easing: Easing.out(Easing.cubic),
-      }),
-    ]).start();
 
-    // 2. Animação de pulso contínuo no mascote
-    const pulseLoop = Animated.loop(
+      // Trajetória de Queda: Desce em ease-in-out, passa um pouco da posição (overshoot +28px) e volta para 0
       Animated.sequence([
-        Animated.timing(pulseAnim, {
-          toValue: 1.06,
+        // Desce mais lento com ease-in-out e passa do ponto central (+28)
+        Animated.timing(mascotDropAnim, {
+          toValue: 28,
           duration: 1100,
+          easing: Easing.inOut(Easing.cubic),
           useNativeDriver: true,
         }),
-        Animated.timing(pulseAnim, {
-          toValue: 1,
+        // Retorna suavemente passando um tiquinho para cima (-6)
+        Animated.timing(mascotDropAnim, {
+          toValue: -6,
+          duration: 380,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        // Senta suavemente na posição final (0)
+        Animated.timing(mascotDropAnim, {
+          toValue: 0,
+          duration: 280,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+
+      // Animação de Escala durante a queda e o overshoot
+      Animated.sequence([
+        Animated.timing(mascotScaleAnim, {
+          toValue: 1.06,
           duration: 1100,
+          easing: Easing.inOut(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(mascotScaleAnim, {
+          toValue: 0.97,
+          duration: 380,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.timing(mascotScaleAnim, {
+          toValue: 1,
+          duration: 280,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+
+      // Chapéu fica levemente de lado durante a chegada (-15deg)
+      Animated.timing(hatTiltAnim, {
+        toValue: 1,
+        duration: 1200,
+        easing: Easing.inOut(Easing.quad),
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      // 2. Aparição do bloco da marca após o Nano se posicionar
+      Animated.parallel([
+        Animated.timing(brandFadeAnim, {
+          toValue: 1,
+          duration: 500,
+          useNativeDriver: true,
+        }),
+        Animated.timing(brandScaleAnim, {
+          toValue: 1,
+          duration: 500,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+      ]).start();
+
+      // 3. Sequência animada do piscar de olho (Wink carismático)
+      Animated.sequence([
+        Animated.delay(200),
+        Animated.timing(winkAnim, {
+          toValue: 1,
+          duration: 220,
+          useNativeDriver: true,
+        }),
+        Animated.delay(1100),
+        Animated.timing(winkAnim, {
+          toValue: 0,
+          duration: 180,
+          useNativeDriver: true,
+        }),
+        Animated.delay(400),
+        Animated.timing(winkAnim, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    });
+
+    // 4. Flutuação idle leve e viva do mascote enquanto carrega
+    const idleLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(idleFloatAnim, {
+          toValue: 1,
+          duration: 1300,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.timing(idleFloatAnim, {
+          toValue: 0,
+          duration: 1300,
+          easing: Easing.inOut(Easing.sin),
           useNativeDriver: true,
         }),
       ])
     );
-    pulseLoop.start();
+    idleLoop.start();
 
-    // 3. Simulação da sequência de carregamento do app (assets, voz, firebase token)
+    // 5. Simulação das etapas do sistema
     const timer1 = setTimeout(() => {
       setState((prev) => ({
         ...prev,
         statusMessage: 'Preparando motor de voz e gestos...',
       }));
-    }, 1000);
+    }, 1200);
 
     const timer2 = setTimeout(() => {
       setState((prev) => ({
         ...prev,
         statusMessage: 'Carregando suas preferências culinárias...',
       }));
-    }, 1800);
+    }, 2000);
 
     const timerFinish = setTimeout(() => {
       setState((prev) => ({
@@ -86,60 +182,184 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         statusMessage: 'Tudo pronto!',
       }));
 
-      if (onInitializationComplete) {
-        onInitializationComplete();
-      }
-    }, 2800);
+      // 6. Fim do Carregamento: Nano abre os olhos, balança a cabeça e o chapéu volta ao lugar correto
+      Animated.parallel([
+        // Olhos abertos com brilho
+        Animated.timing(winkAnim, {
+          toValue: 0,
+          duration: 150,
+          useNativeDriver: true,
+        }),
+        // Chapéu desentorta e volta para a posição alinhada (0deg)
+        Animated.spring(hatTiltAnim, {
+          toValue: 0,
+          friction: 6,
+          tension: 85,
+          useNativeDriver: true,
+        }),
+        // Nano balança a cabeça com entusiasmo
+        Animated.sequence([
+          Animated.timing(headWiggleAnim, {
+            toValue: 1,
+            duration: 130,
+            useNativeDriver: true,
+          }),
+          Animated.timing(headWiggleAnim, {
+            toValue: -1,
+            duration: 150,
+            useNativeDriver: true,
+          }),
+          Animated.timing(headWiggleAnim, {
+            toValue: 0.5,
+            duration: 120,
+            useNativeDriver: true,
+          }),
+          Animated.timing(headWiggleAnim, {
+            toValue: -0.5,
+            duration: 120,
+            useNativeDriver: true,
+          }),
+          Animated.timing(headWiggleAnim, {
+            toValue: 0,
+            duration: 100,
+            useNativeDriver: true,
+          }),
+        ]),
+      ]).start(() => {
+        if (onInitializationComplete) {
+          onInitializationComplete();
+        }
+      });
+    }, 3500);
 
     return () => {
       clearTimeout(timer1);
       clearTimeout(timer2);
       clearTimeout(timerFinish);
-      pulseLoop.stop();
+      idleLoop.stop();
     };
   }, []);
+
+  // Interpolações de animação
+  const floatY = idleFloatAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, -7],
+  });
+
+  const hatRotation = hatTiltAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '-15deg'],
+  });
+
+  const hatTranslateX = hatTiltAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, -8],
+  });
+
+  const headRotation = headWiggleAnim.interpolate({
+    inputRange: [-1, 0, 1],
+    outputRange: ['-14deg', '0deg', '14deg'],
+  });
+
+  const rightEyeOpenOpacity = winkAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 0],
+  });
+
+  const rightEyeWinkOpacity = winkAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 1],
+  });
 
   return (
     <SafeAreaView
       style={styles.container}
       accessibilityRole="header"
-      accessibilityLabel="Tela de Splash do Tempera"
+      accessibilityLabel="Tela de Splash do Tempera com mascote Nano"
     >
       <StatusBar style="light" backgroundColor={theme.colors.secondary} />
 
       {/* Área Central Principal */}
       <View style={styles.mainContent}>
-        {/* Mascote Pintinho Cozinheiro (Ícone Estilizado em SVG/CSS Neo-Brutalism) */}
+        {/* Mascote Nano (Fiel à logo tempera.jpg com animação fluida e overshoot) */}
         <Animated.View
           style={[
-            styles.mascotWrapper,
+            styles.mascotContainer,
             {
-              opacity: fadeAnim,
-              transform: [{ scale: Animated.multiply(scaleAnim, pulseAnim) }],
+              opacity: mascotFadeAnim,
+              transform: [
+                { translateY: Animated.add(mascotDropAnim, floatY) },
+                { scale: mascotScaleAnim },
+              ],
             },
           ]}
         >
-          {/* Chapéu de Cozinheiro (Branco Chef) */}
-          <View style={styles.chefHat}>
-            <View style={styles.chefHatTop} />
-            <View style={styles.chefHatBase} />
-          </View>
+          {/* Chapéu de Cozinheiro Minimalista (Fiel à Logo tempera.jpg) */}
+          <Animated.View
+            style={[
+              styles.chefHatWrapper,
+              {
+                transform: [
+                  { translateX: hatTranslateX },
+                  { rotate: hatRotation },
+                ],
+              },
+            ]}
+          >
+            {/* Topo do Chapéu Minimalista */}
+            <View style={styles.chefHatTopCloudMinimal}>
+              {/* Linha de dobra decorativa minimalista da logo */}
+              <View style={styles.hatMinimalAccentLine} />
+            </View>
+            {/* Faixa Base do Chapéu */}
+            <View style={styles.chefHatBaseBandMinimal} />
+          </Animated.View>
 
-          {/* Rostinho Pintinho Amarelo Tempera com Contorno Preto */}
-          <View style={styles.chickFace}>
-            {/* Olhinhos Pretos com Brilho Branco */}
+          {/* Cabeça do Pintinho Nano (Amarelo Tempera #FED74C com balanço de cabeça) */}
+          <Animated.View
+            style={[
+              styles.nanoHead,
+              {
+                transform: [{ rotate: headRotation }],
+              },
+            ]}
+          >
+            {/* Bochechas Rosadinhas */}
+            <View style={styles.cheekLeft} />
+            <View style={styles.cheekRight} />
+
+            {/* Olhos em Arch/Dome (Logo) */}
             <View style={styles.eyesRow}>
-              <View style={styles.eye}>
+              {/* Olho Esquerdo */}
+              <View style={styles.eyeDome}>
                 <View style={styles.eyeReflection} />
               </View>
-              <View style={styles.eye}>
-                <View style={styles.eyeReflection} />
+
+              {/* Olho Direito Animado (Wink) */}
+              <View style={styles.rightEyeSlot}>
+                <Animated.View
+                  style={[
+                    styles.eyeDome,
+                    styles.rightEyeAbsolute,
+                    { opacity: rightEyeOpenOpacity },
+                  ]}
+                >
+                  <View style={styles.eyeReflection} />
+                </Animated.View>
+                {/* Arco do Olho Piscando */}
+                <Animated.View
+                  style={[
+                    styles.winkEyeArc,
+                    styles.rightEyeAbsolute,
+                    { opacity: rightEyeWinkOpacity },
+                  ]}
+                />
               </View>
             </View>
 
-            {/* Bico Laranja Vivo */}
-            <View style={styles.beak} />
-          </View>
+            {/* Bico em Losango (Diamond Beak) da logo */}
+            <View style={styles.diamondBeak} />
+          </Animated.View>
         </Animated.View>
 
         {/* Título e Tagline com Tipografia Neo-Brutalism */}
@@ -147,8 +367,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           style={[
             styles.brandBlock,
             {
-              opacity: fadeAnim,
-              transform: [{ scale: scaleAnim }],
+              opacity: brandFadeAnim,
+              transform: [{ scale: brandScaleAnim }],
             },
           ]}
         >
@@ -161,16 +381,13 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         </Animated.View>
 
         {/* Card de Status de Carregamento */}
-        <Animated.View style={[styles.statusCard, { opacity: fadeAnim }]}>
+        <Animated.View style={[styles.statusCard, { opacity: brandFadeAnim }]}>
           <ActivityIndicator
             size="small"
             color={theme.colors.blackContour}
             style={styles.spinner}
           />
-          <Text
-            style={styles.statusText}
-            accessibilityLiveRegion="polite"
-          >
+          <Text style={styles.statusText} accessibilityLiveRegion="polite">
             {state.statusMessage}
           </Text>
         </Animated.View>
@@ -200,83 +417,153 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     width: '100%',
   },
-  mascotWrapper: {
+  mascotContainer: {
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: theme.spacing.xl,
-  },
-  // Chapéu do Cozinheiro (Branco Chef)
-  chefHat: {
-    alignItems: 'center',
-    marginBottom: -12,
     zIndex: 10,
   },
-  chefHatTop: {
-    width: 68,
-    height: 38,
+
+  /* CHAPÉU DE COZINHEIRO MINIMALISTA (Fiel à Logo tempera.jpg) */
+  chefHatWrapper: {
+    alignItems: 'center',
+    marginBottom: -14,
+    zIndex: 20,
+  },
+  chefHatTopCloudMinimal: {
+    width: 78,
+    height: 44,
     backgroundColor: theme.colors.whiteChef,
-    borderRadius: 20,
     borderWidth: theme.borders.contour,
     borderColor: theme.colors.blackContour,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    borderBottomLeftRadius: 8,
+    borderBottomRightRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    paddingBottom: 4,
+    overflow: 'hidden',
   },
-  chefHatBase: {
-    width: 52,
+  hatMinimalAccentLine: {
+    width: 20,
     height: 14,
+    borderLeftWidth: 3,
+    borderBottomWidth: 3,
+    borderColor: theme.colors.blackContour,
+    borderBottomLeftRadius: 10,
+    backgroundColor: 'transparent',
+    marginBottom: 4,
+  },
+  chefHatBaseBandMinimal: {
+    width: 62,
+    height: 15,
     backgroundColor: theme.colors.whiteChef,
-    marginTop: -8,
+    marginTop: -5,
     borderWidth: theme.borders.contour,
     borderColor: theme.colors.blackContour,
     borderRadius: 4,
+    zIndex: 15,
   },
-  // Rostinho do Pintinho (Amarelo Tempera #FED74C)
-  chickFace: {
-    width: 120,
-    height: 100,
+
+  /* CABEÇA DO NANO (Pintinho Amarelo Tempera #FED74C) */
+  nanoHead: {
+    width: 145,
+    height: 118,
     backgroundColor: theme.colors.primary, // Amarelo Tempera
-    borderRadius: 50,
+    borderRadius: 60,
     borderWidth: theme.borders.contour,
     borderColor: theme.colors.blackContour,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingTop: theme.spacing.xs,
+    paddingTop: 18,
     shadowColor: theme.colors.blackContour,
     shadowOffset: { width: 4, height: 4 },
     shadowOpacity: 1,
     shadowRadius: 0,
     elevation: 6,
   },
+
+  /* Bochechas Rosadinhas Fofas */
+  cheekLeft: {
+    position: 'absolute',
+    left: 14,
+    top: 54,
+    width: 16,
+    height: 10,
+    borderRadius: 8,
+    backgroundColor: 'rgba(245, 120, 32, 0.4)',
+  },
+  cheekRight: {
+    position: 'absolute',
+    right: 14,
+    top: 54,
+    width: 16,
+    height: 10,
+    borderRadius: 8,
+    backgroundColor: 'rgba(245, 120, 32, 0.4)',
+  },
+
+  /* OLHOS DO NANO (Arch/Dome com Brilho Branco) */
   eyesRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    width: 58,
-    marginBottom: 6,
+    width: 72,
+    marginBottom: 4,
+    zIndex: 10,
   },
-  eye: {
-    width: 20,
-    height: 22,
+  eyeDome: {
+    width: 26,
+    height: 28,
     backgroundColor: theme.colors.blackContour,
-    borderRadius: 11,
+    borderTopLeftRadius: 13,
+    borderTopRightRadius: 13,
+    borderBottomLeftRadius: 6,
+    borderBottomRightRadius: 6,
     justifyContent: 'flex-start',
     alignItems: 'flex-end',
-    paddingTop: 3,
-    paddingRight: 3,
+    paddingTop: 4,
+    paddingRight: 4,
   },
   eyeReflection: {
-    width: 6,
-    height: 6,
+    width: 8,
+    height: 8,
     backgroundColor: theme.colors.whiteChef,
-    borderRadius: 3,
+    borderRadius: 4,
   },
-  beak: {
-    width: 16,
-    height: 16,
-    backgroundColor: theme.colors.secondary, // Laranja Vivo
-    borderWidth: 2,
+  rightEyeSlot: {
+    width: 26,
+    height: 28,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  rightEyeAbsolute: {
+    position: 'absolute',
+  },
+  winkEyeArc: {
+    width: 26,
+    height: 14,
+    borderTopLeftRadius: 13,
+    borderTopRightRadius: 13,
+    borderWidth: 4,
+    borderColor: theme.colors.blackContour,
+    borderBottomWidth: 0,
+    backgroundColor: 'transparent',
+    marginTop: 4,
+  },
+
+  /* BICO EM LOSANGO (Diamond Beak) */
+  diamondBeak: {
+    width: 18,
+    height: 18,
+    backgroundColor: theme.colors.secondary, // Laranja Vivo #F57820
+    borderWidth: 2.5,
     borderColor: theme.colors.blackContour,
     transform: [{ rotate: '45deg' }],
     marginTop: 2,
   },
-  // Título e Destaque
+
+  /* TÍTULO E DESTAQUE MARCA */
   brandBlock: {
     alignItems: 'center',
     marginBottom: theme.spacing.xxl,
@@ -311,7 +598,8 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 1, height: 1 },
     textShadowRadius: 1,
   },
-  // Status de Carregamento
+
+  /* CARD DE STATUS */
   statusCard: {
     flexDirection: 'row',
     alignItems: 'center',
