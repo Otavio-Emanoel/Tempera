@@ -7,6 +7,7 @@ import {
   Animated,
   SafeAreaView,
   Easing,
+  PanResponder,
   Alert,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -32,26 +33,93 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
   const cardEntranceScale = useRef(new Animated.Value(0.92)).current;
   const cardFadeAnim = useRef(new Animated.Value(0)).current;
 
-  // 2. Animação Interativa do Nano (Riso / Risada ao Tocar)
-  const nanoLaughRotate = useRef(new Animated.Value(0)).current; // -1 a +1 (-14deg a +14deg)
+  // 2. INTERAÇÃO DRAGGABLE ELÁSTICA (PAN RESPONDER COM REBOUND EM MOLA)
+  // Gestos de arrastar/esticar o Card Principal
+  const cardPan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const cardPanResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderMove: (evt, gestureState) => {
+        cardPan.setValue({
+          x: gestureState.dx * 0.35, // Resistência elástica
+          y: gestureState.dy * 0.35,
+        });
+      },
+      onPanResponderRelease: () => {
+        Animated.spring(cardPan, {
+          toValue: { x: 0, y: 0 },
+          friction: 4,
+          tension: 80,
+          useNativeDriver: true,
+        }).start();
+      },
+    })
+  ).current;
+
+  // Gestos de arrastar/esticar o Botão de Cadastro
+  const btn1Pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const btn1PanResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderMove: (evt, gestureState) => {
+        btn1Pan.setValue({
+          x: gestureState.dx * 0.4,
+          y: gestureState.dy * 0.4,
+        });
+      },
+      onPanResponderRelease: () => {
+        Animated.spring(btn1Pan, {
+          toValue: { x: 0, y: 0 },
+          friction: 4,
+          tension: 90,
+          useNativeDriver: true,
+        }).start();
+      },
+    })
+  ).current;
+
+  // Gestos de arrastar/esticar o Botão de Login
+  const btn2Pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const btn2PanResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderMove: (evt, gestureState) => {
+        btn2Pan.setValue({
+          x: gestureState.dx * 0.4,
+          y: gestureState.dy * 0.4,
+        });
+      },
+      onPanResponderRelease: () => {
+        Animated.spring(btn2Pan, {
+          toValue: { x: 0, y: 0 },
+          friction: 4,
+          tension: 90,
+          useNativeDriver: true,
+        }).start();
+      },
+    })
+  ).current;
+
+  // 3. ANIMAÇÃO EXPANDIDA DO NANO RINDO + LÁGRIMAS DE RISO (🤣)
+  const nanoLaughRotate = useRef(new Animated.Value(0)).current;
   const nanoLaughScale = useRef(new Animated.Value(1)).current;
-  const nanoEyeScaleY = useRef(new Animated.Value(1)).current; // 1.0 = aberto, 0.1 = piscando de riso
+  const nanoEyeScaleY = useRef(new Animated.Value(1)).current;
   const laughBadgeY = useRef(new Animated.Value(0)).current;
   const laughBadgeOpacity = useRef(new Animated.Value(0)).current;
-  const [laughText, setLaughText] = useState('✨ Haha! 💛');
+  const tearProgressAnim = useRef(new Animated.Value(0)).current;
+  const tearOpacityAnim = useRef(new Animated.Value(0)).current;
+  const [laughText, setLaughText] = useState('🤣 HAHAHAHA!! 💙');
 
-  // 3. Animações Interativas dos Botões (Física Neo-Brutalism ao Pressionar/Segurar)
-  const primaryBtnTranslateY = useRef(new Animated.Value(0)).current;
-  const primaryBtnTranslateX = useRef(new Animated.Value(0)).current;
+  // Animações dos Botões no Toque
   const primaryBtnScale = useRef(new Animated.Value(1)).current;
   const primaryArrowX = useRef(new Animated.Value(0)).current;
-
-  const secondaryBtnTranslateY = useRef(new Animated.Value(0)).current;
-  const secondaryBtnTranslateX = useRef(new Animated.Value(0)).current;
   const secondaryBtnScale = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    // Entrada Fluida em Cascata (Hero -> Mascote -> Card de Ações)
+    // Entrada Fluida em Cascata
     Animated.sequence([
       Animated.parallel([
         Animated.timing(screenFadeAnim, {
@@ -94,87 +162,81 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
     ]).start();
   }, []);
 
-  // Interação ao Tocar no Nano Mascote: Ele dá uma risadinha carismática!
+  // GARGALHADA PROLONGADA DO NANO COM LÁGRIMAS DE RISO 🤣
   const handleNanoPress = () => {
-    const laughs = ['✨ Haha! 💛', '🍳 Huuum! 😋', '👨‍🍳 Vamos cozinhar! 🎉', '🐥 Piu piu! ✨'];
+    const laughs = [
+      '🤣 HAHAHAHA!! 💙',
+      '😂 Rindo até chorar!! 🐥',
+      '🍳 Huuum! Kkkkk! 😋',
+      '👨‍🍳 Hahaha! Vamos lá! 🎉',
+    ];
     const randomLaugh = laughs[Math.floor(Math.random() * laughs.length)];
     setLaughText(randomLaugh);
 
-    // Reseta badge de risada
+    // Reseta badges e lágrimas
     laughBadgeY.setValue(0);
     laughBadgeOpacity.setValue(1);
+    tearProgressAnim.setValue(0);
 
     Animated.parallel([
-      // Flutuação e fade out do texto de risada
+      // 1. Badge de texto flutuando e sumindo
       Animated.sequence([
         Animated.timing(laughBadgeY, {
-          toValue: -32,
-          duration: 750,
+          toValue: -38,
+          duration: 1800,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(laughBadgeOpacity, {
           toValue: 0,
-          duration: 250,
+          duration: 400,
           useNativeDriver: true,
         }),
       ]),
-      // Balanço de risada do corpo
+
+      // 2. LÁGRIMAS DE RISO ESPIRRANDO DOS OLHOS DO NANO 🤣
       Animated.sequence([
-        Animated.timing(nanoLaughScale, { toValue: 1.22, duration: 110, useNativeDriver: true }),
-        Animated.timing(nanoLaughScale, { toValue: 0.95, duration: 100, useNativeDriver: true }),
-        Animated.timing(nanoLaughScale, { toValue: 1.0, duration: 120, useNativeDriver: true }),
+        Animated.timing(tearOpacityAnim, { toValue: 1, duration: 150, useNativeDriver: true }),
+        Animated.timing(tearProgressAnim, { toValue: 1, duration: 1200, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.timing(tearOpacityAnim, { toValue: 0, duration: 300, useNativeDriver: true }),
+        // Segunda onda de lágrimas
+        Animated.timing(tearProgressAnim, { toValue: 0, duration: 0, useNativeDriver: true }),
+        Animated.timing(tearOpacityAnim, { toValue: 1, duration: 150, useNativeDriver: true }),
+        Animated.timing(tearProgressAnim, { toValue: 1, duration: 1000, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.timing(tearOpacityAnim, { toValue: 0, duration: 300, useNativeDriver: true }),
       ]),
-      // Balanço da cabeça
+
+      // 3. Gargalhada e pulos do corpo (mais longa ~2.6s)
       Animated.sequence([
-        Animated.timing(nanoLaughRotate, { toValue: 1, duration: 90, useNativeDriver: true }),
-        Animated.timing(nanoLaughRotate, { toValue: -1, duration: 110, useNativeDriver: true }),
+        Animated.timing(nanoLaughScale, { toValue: 1.25, duration: 140, useNativeDriver: true }),
+        Animated.timing(nanoLaughScale, { toValue: 0.93, duration: 120, useNativeDriver: true }),
+        Animated.timing(nanoLaughScale, { toValue: 1.18, duration: 140, useNativeDriver: true }),
+        Animated.timing(nanoLaughScale, { toValue: 0.96, duration: 120, useNativeDriver: true }),
+        Animated.timing(nanoLaughScale, { toValue: 1.10, duration: 140, useNativeDriver: true }),
+        Animated.timing(nanoLaughScale, { toValue: 0.98, duration: 120, useNativeDriver: true }),
+        Animated.timing(nanoLaughScale, { toValue: 1.0, duration: 200, useNativeDriver: true }),
+      ]),
+
+      // 4. Balanço da cabeça rindo sem parar
+      Animated.sequence([
+        Animated.timing(nanoLaughRotate, { toValue: 1, duration: 100, useNativeDriver: true }),
+        Animated.timing(nanoLaughRotate, { toValue: -1, duration: 120, useNativeDriver: true }),
+        Animated.timing(nanoLaughRotate, { toValue: 0.9, duration: 100, useNativeDriver: true }),
+        Animated.timing(nanoLaughRotate, { toValue: -0.9, duration: 100, useNativeDriver: true }),
         Animated.timing(nanoLaughRotate, { toValue: 0.6, duration: 90, useNativeDriver: true }),
         Animated.timing(nanoLaughRotate, { toValue: -0.6, duration: 90, useNativeDriver: true }),
-        Animated.timing(nanoLaughRotate, { toValue: 0, duration: 80, useNativeDriver: true }),
+        Animated.timing(nanoLaughRotate, { toValue: 0, duration: 120, useNativeDriver: true }),
       ]),
-      // Olhinhos piscando de alegria
+
+      // 5. Piscadas intensas de gargalhada (olhos fechando de tanto rir)
       Animated.sequence([
-        Animated.timing(nanoEyeScaleY, { toValue: 0.1, duration: 80, useNativeDriver: true }),
-        Animated.timing(nanoEyeScaleY, { toValue: 1.0, duration: 110, useNativeDriver: true }),
-        Animated.timing(nanoEyeScaleY, { toValue: 0.1, duration: 80, useNativeDriver: true }),
-        Animated.timing(nanoEyeScaleY, { toValue: 1.0, duration: 110, useNativeDriver: true }),
+        Animated.timing(nanoEyeScaleY, { toValue: 0.1, duration: 90, useNativeDriver: true }),
+        Animated.timing(nanoEyeScaleY, { toValue: 1.0, duration: 120, useNativeDriver: true }),
+        Animated.timing(nanoEyeScaleY, { toValue: 0.1, duration: 90, useNativeDriver: true }),
+        Animated.timing(nanoEyeScaleY, { toValue: 1.0, duration: 120, useNativeDriver: true }),
+        Animated.timing(nanoEyeScaleY, { toValue: 0.1, duration: 90, useNativeDriver: true }),
+        Animated.timing(nanoEyeScaleY, { toValue: 1.0, duration: 120, useNativeDriver: true }),
       ]),
-    ]).start();
-  };
-
-  // Interação dos Botões (Press In / Press Out com efeito físico de afundar a sombra)
-  const handlePrimaryPressIn = () => {
-    Animated.parallel([
-      Animated.timing(primaryBtnTranslateY, { toValue: 4, duration: 70, useNativeDriver: true }),
-      Animated.timing(primaryBtnTranslateX, { toValue: 4, duration: 70, useNativeDriver: true }),
-      Animated.timing(primaryBtnScale, { toValue: 0.97, duration: 70, useNativeDriver: true }),
-      Animated.timing(primaryArrowX, { toValue: 6, duration: 90, useNativeDriver: true }),
-    ]).start();
-  };
-
-  const handlePrimaryPressOut = () => {
-    Animated.parallel([
-      Animated.spring(primaryBtnTranslateY, { toValue: 0, friction: 5, tension: 90, useNativeDriver: true }),
-      Animated.spring(primaryBtnTranslateX, { toValue: 0, friction: 5, tension: 90, useNativeDriver: true }),
-      Animated.spring(primaryBtnScale, { toValue: 1, friction: 5, tension: 90, useNativeDriver: true }),
-      Animated.spring(primaryArrowX, { toValue: 0, friction: 5, tension: 90, useNativeDriver: true }),
-    ]).start();
-  };
-
-  const handleSecondaryPressIn = () => {
-    Animated.parallel([
-      Animated.timing(secondaryBtnTranslateY, { toValue: 4, duration: 70, useNativeDriver: true }),
-      Animated.timing(secondaryBtnTranslateX, { toValue: 4, duration: 70, useNativeDriver: true }),
-      Animated.timing(secondaryBtnScale, { toValue: 0.97, duration: 70, useNativeDriver: true }),
-    ]).start();
-  };
-
-  const handleSecondaryPressOut = () => {
-    Animated.parallel([
-      Animated.spring(secondaryBtnTranslateY, { toValue: 0, friction: 5, tension: 90, useNativeDriver: true }),
-      Animated.spring(secondaryBtnTranslateX, { toValue: 0, friction: 5, tension: 90, useNativeDriver: true }),
-      Animated.spring(secondaryBtnScale, { toValue: 1, friction: 5, tension: 90, useNativeDriver: true }),
     ]).start();
   };
 
@@ -199,6 +261,52 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
       );
     }
   };
+
+  // Interpolações de arrastar e esticar o Card
+  const cardRotate = cardPan.x.interpolate({
+    inputRange: [-120, 0, 120],
+    outputRange: ['-10deg', '0deg', '10deg'],
+  });
+
+  const cardStretchX = cardPan.x.interpolate({
+    inputRange: [-150, 0, 150],
+    outputRange: [1.08, 1.0, 1.08],
+  });
+
+  const cardStretchY = cardPan.y.interpolate({
+    inputRange: [-150, 0, 150],
+    outputRange: [1.08, 1.0, 1.08],
+  });
+
+  // Interpolações de arrastar os botões
+  const btn1Rotate = btn1Pan.x.interpolate({
+    inputRange: [-100, 0, 100],
+    outputRange: ['-8deg', '0deg', '8deg'],
+  });
+
+  const btn2Rotate = btn2Pan.x.interpolate({
+    inputRange: [-100, 0, 100],
+    outputRange: ['-8deg', '0deg', '8deg'],
+  });
+
+  // Interpolação das Lágrimas de Riso (🤣)
+  const leftTearX = tearProgressAnim.interpolate({
+    inputRange: [0, 0.5, 1],
+    outputRange: [0, -20, -28],
+  });
+  const leftTearY = tearProgressAnim.interpolate({
+    inputRange: [0, 0.5, 1],
+    outputRange: [0, -4, 20],
+  });
+
+  const rightTearX = tearProgressAnim.interpolate({
+    inputRange: [0, 0.5, 1],
+    outputRange: [0, 20, 28],
+  });
+  const rightTearY = tearProgressAnim.interpolate({
+    inputRange: [0, 0.5, 1],
+    outputRange: [0, -4, 20],
+  });
 
   const nanoRotateDeg = nanoLaughRotate.interpolate({
     inputRange: [-1, 0, 1],
@@ -239,12 +347,12 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
             <Text style={styles.laughBadgeText}>{laughText}</Text>
           </Animated.View>
 
-          {/* AVATAR NANO CLICÁVEL COM REAÇÃO DE RISO */}
+          {/* AVATAR NANO CLICÁVEL COM REAÇÃO DE RISO E LÁGRIMAS */}
           <TouchableOpacity
             activeOpacity={0.9}
             onPress={handleNanoPress}
             accessibilityRole="button"
-            accessibilityLabel="Toque no mascote Nano para fazê-lo rir"
+            accessibilityLabel="Toque no mascote Nano para fazê-lo dar uma gargalhada"
           >
             <Animated.View
               style={[
@@ -259,7 +367,42 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
             >
               <View style={styles.miniHatTop} />
               <View style={styles.miniHatBase} />
+
+              {/* Cabeça com Lágrimas de Riso Espirrando */}
               <View style={styles.nanoFaceMini}>
+                {/* Lágrima Esquerda */}
+                <Animated.View
+                  style={[
+                    styles.tearLeft,
+                    {
+                      opacity: tearOpacityAnim,
+                      transform: [
+                        { translateX: leftTearX },
+                        { translateY: leftTearY },
+                      ],
+                    },
+                  ]}
+                >
+                  <View style={styles.tearDropInner} />
+                </Animated.View>
+
+                {/* Lágrima Direita */}
+                <Animated.View
+                  style={[
+                    styles.tearRight,
+                    {
+                      opacity: tearOpacityAnim,
+                      transform: [
+                        { translateX: rightTearX },
+                        { translateY: rightTearY },
+                      ],
+                    },
+                  ]}
+                >
+                  <View style={styles.tearDropInner} />
+                </Animated.View>
+
+                {/* Olhos Animados */}
                 <View style={styles.eyesRowMini}>
                   <Animated.View
                     style={[
@@ -278,6 +421,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
                     <View style={styles.eyeReflectionMini} />
                   </Animated.View>
                 </View>
+
                 <View style={styles.beakMini} />
               </View>
             </Animated.View>
@@ -289,18 +433,23 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
 
           <Text style={styles.welcomeHeading}>Sua cozinha inteligente</Text>
           <Text style={styles.welcomeSubtitle}>
-            Acesse receitas por IA, comando de voz e navegação por gestos.
+            Toque no Nano ou mecha nos cards para interagir!
           </Text>
         </Animated.View>
 
-        {/* CARD PRINCIPAL DE AÇÕES (COM ANIMAÇÃO E INTERAÇÃO NOS BOTÕES) */}
+        {/* CARD PRINCIPAL ARRASTÁVEL E ELÁSTICO (PAN RESPONDER) */}
         <Animated.View
+          {...cardPanResponder.panHandlers}
           style={[
             styles.actionCard,
             {
               opacity: cardFadeAnim,
               transform: [
-                { translateY: cardEntranceY },
+                { translateY: Animated.add(cardEntranceY, cardPan.y) },
+                { translateX: cardPan.x },
+                { rotate: cardRotate },
+                { scaleX: cardStretchX },
+                { scaleY: cardStretchY },
                 { scale: cardEntranceScale },
               ],
             },
@@ -308,63 +457,55 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
         >
           <Text style={styles.actionTitle}>Como deseja começar?</Text>
 
-          {/* BOTÃO 1: CRIAR CONTA (Com compressão e recuo físico estilo Neo-Brutalism) */}
-          <TouchableOpacity
-            activeOpacity={1}
-            onPressIn={handlePrimaryPressIn}
-            onPressOut={handlePrimaryPressOut}
-            onPress={handleRegisterPress}
-            accessibilityRole="button"
-            accessibilityLabel="Criar minha conta"
+          {/* BOTÃO 1: CRIAR CONTA (ARRASTÁVEL E PRESSIONÁVEL) */}
+          <Animated.View
+            {...btn1PanResponder.panHandlers}
+            style={{
+              transform: [
+                { translateX: btn1Pan.x },
+                { translateY: btn1Pan.y },
+                { rotate: btn1Rotate },
+              ],
+            }}
           >
-            <Animated.View
-              style={[
-                styles.primaryButton,
-                {
-                  transform: [
-                    { translateY: primaryBtnTranslateY },
-                    { translateX: primaryBtnTranslateX },
-                    { scale: primaryBtnScale },
-                  ],
-                },
-              ]}
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={handleRegisterPress}
+              accessibilityRole="button"
+              accessibilityLabel="Criar minha conta"
             >
-              <Text style={styles.primaryButtonText}>Criar minha conta</Text>
-              <Animated.View
-                style={[
-                  styles.buttonArrowBadge,
-                  { transform: [{ translateX: primaryArrowX }] },
-                ]}
-              >
-                <Text style={styles.buttonArrowText}>→</Text>
-              </Animated.View>
-            </Animated.View>
-          </TouchableOpacity>
+              <View style={styles.primaryButton}>
+                <Text style={styles.primaryButtonText}>Criar minha conta</Text>
+                <View style={styles.buttonArrowBadge}>
+                  <Text style={styles.buttonArrowText}>→</Text>
+                </View>
+              </View>
+            </TouchableOpacity>
+          </Animated.View>
 
-          {/* BOTÃO 2: FAZER LOGIN (Já tenho conta) */}
-          <TouchableOpacity
-            activeOpacity={1}
-            onPressIn={handleSecondaryPressIn}
-            onPressOut={handleSecondaryPressOut}
-            onPress={handleLoginPress}
-            accessibilityRole="button"
-            accessibilityLabel="Já tenho uma conta"
+          {/* BOTÃO 2: FAZER LOGIN (ARRASTÁVEL E PRESSIONÁVEL) */}
+          <Animated.View
+            {...btn2PanResponder.panHandlers}
+            style={{
+              marginTop: theme.spacing.md,
+              transform: [
+                { translateX: btn2Pan.x },
+                { translateY: btn2Pan.y },
+                { rotate: btn2Rotate },
+              ],
+            }}
           >
-            <Animated.View
-              style={[
-                styles.secondaryButton,
-                {
-                  transform: [
-                    { translateY: secondaryBtnTranslateY },
-                    { translateX: secondaryBtnTranslateX },
-                    { scale: secondaryBtnScale },
-                  ],
-                },
-              ]}
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={handleLoginPress}
+              accessibilityRole="button"
+              accessibilityLabel="Já tenho uma conta"
             >
-              <Text style={styles.secondaryButtonText}>Já tenho uma conta (Login)</Text>
-            </Animated.View>
-          </TouchableOpacity>
+              <View style={styles.secondaryButton}>
+                <Text style={styles.secondaryButtonText}>Já tenho uma conta (Login)</Text>
+              </View>
+            </TouchableOpacity>
+          </Animated.View>
 
           {/* VISITANTE */}
           {onNavigateToGuest && (
@@ -407,17 +548,19 @@ const styles = StyleSheet.create({
   /* HERO SECTION */
   heroSection: {
     alignItems: 'center',
-    marginTop: theme.spacing.xl,
+    marginTop: theme.spacing.lg,
     width: '100%',
   },
   laughBadge: {
     position: 'absolute',
-    top: -24,
+    top: -26,
     backgroundColor: theme.colors.blackContour,
     paddingHorizontal: 12,
-    paddingVertical: 4,
+    paddingVertical: 5,
     borderRadius: 12,
     zIndex: 50,
+    borderWidth: 2,
+    borderColor: theme.colors.primary,
   },
   laughBadgeText: {
     color: theme.colors.primary,
@@ -465,11 +608,39 @@ const styles = StyleSheet.create({
     shadowRadius: 0,
     elevation: 4,
   },
+
+  /* LÁGRIMAS DE RISO (🤣) */
+  tearLeft: {
+    position: 'absolute',
+    top: 22,
+    left: 10,
+    zIndex: 40,
+  },
+  tearRight: {
+    position: 'absolute',
+    top: 22,
+    right: 10,
+    zIndex: 40,
+  },
+  tearDropInner: {
+    width: 10,
+    height: 12,
+    backgroundColor: '#38BDF8',
+    borderWidth: 1.8,
+    borderColor: theme.colors.blackContour,
+    borderTopLeftRadius: 5,
+    borderTopRightRadius: 0,
+    borderBottomLeftRadius: 5,
+    borderBottomRightRadius: 5,
+    transform: [{ rotate: '-45deg' }],
+  },
+
   eyesRowMini: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     width: 38,
     marginBottom: 2,
+    zIndex: 10,
   },
   eyeMini: {
     width: 14,
@@ -536,7 +707,7 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
 
-  /* ACTION CARD */
+  /* ACTION CARD ARRASTÁVEL */
   actionCard: {
     width: '100%',
     backgroundColor: theme.colors.whiteChef,
@@ -575,7 +746,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 1,
     shadowRadius: 0,
     elevation: 4,
-    marginBottom: theme.spacing.md,
     minHeight: 58,
   },
   primaryButtonText: {
