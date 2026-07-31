@@ -26,46 +26,47 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   });
 
   // Valores de Animação para o Mascote Nano
-  const mascotDropAnim = useRef(new Animated.Value(-380)).current; // Posição Y da queda (inicia bem acima)
+  const mascotDropYAnim = useRef(new Animated.Value(-340)).current; // Posição Y (vem do topo)
+  const mascotRushXAnim = useRef(new Animated.Value(-260)).current; // Posição X (vem da lateral esquerda)
+  const mascotLeanAnim = useRef(new Animated.Value(-20)).current; // Inclinação do corpo ao correr
   const mascotScaleAnim = useRef(new Animated.Value(0.75)).current; // Escala fluida
   const mascotFadeAnim = useRef(new Animated.Value(0)).current; // Opacidade inicial
 
   const brandFadeAnim = useRef(new Animated.Value(0)).current; // Aparição da marca
   const brandScaleAnim = useRef(new Animated.Value(0.85)).current;
 
-  const hatTiltAnim = useRef(new Animated.Value(0)).current; // 0 = reto, 1 = inclinado de lado (-15deg)
+  const hatTiltAnim = useRef(new Animated.Value(1)).current; // Chapéu voando inclinado (-16deg)
   const headWiggleAnim = useRef(new Animated.Value(0)).current; // Balanço da cabeça ao finalizar
   const idleFloatAnim = useRef(new Animated.Value(0)).current; // Flutuação suave contínua
+  const eyeStateAnim = useRef(new Animated.Value(0)).current; // 0 = Olhos fechados apressados, 1 = Olhos abertos
   const winkAnim = useRef(new Animated.Value(0)).current; // Piscar o olho (wink)
+  const sweatFadeAnim = useRef(new Animated.Value(1)).current; // Gotinha de suor de apressado
 
   useEffect(() => {
-    // 1. Animação de Entrada Fluida (Ease-in-out + Overshoot: passa do ponto e volta)
+    // 1. Animação de Entrada: Nano vem correndo da lateral com olhos fechados e expressão apressada!
     Animated.parallel([
-      // Fade in suave
+      // Fade in inicial
       Animated.timing(mascotFadeAnim, {
         toValue: 1,
-        duration: 500,
+        duration: 400,
         useNativeDriver: true,
       }),
 
-      // Trajetória de Queda: Desce em ease-in-out, passa um pouco da posição (overshoot +28px) e volta para 0
+      // Trajetória X (Vem da lateral esquerda -260 -> ultrapassa +25 -> alinha no centro 0)
       Animated.sequence([
-        // Desce mais lento com ease-in-out e passa do ponto central (+28)
-        Animated.timing(mascotDropAnim, {
-          toValue: 28,
+        Animated.timing(mascotRushXAnim, {
+          toValue: 25,
           duration: 1100,
           easing: Easing.inOut(Easing.cubic),
           useNativeDriver: true,
         }),
-        // Retorna suavemente passando um tiquinho para cima (-6)
-        Animated.timing(mascotDropAnim, {
+        Animated.timing(mascotRushXAnim, {
           toValue: -6,
           duration: 380,
           easing: Easing.inOut(Easing.sin),
           useNativeDriver: true,
         }),
-        // Senta suavemente na posição final (0)
-        Animated.timing(mascotDropAnim, {
+        Animated.timing(mascotRushXAnim, {
           toValue: 0,
           duration: 280,
           easing: Easing.inOut(Easing.quad),
@@ -73,16 +74,54 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         }),
       ]),
 
-      // Animação de Escala durante a queda e o overshoot
+      // Trajetória Y (Vem de cima -340 -> passa do centro +28 -> alinha no centro 0)
+      Animated.sequence([
+        Animated.timing(mascotDropYAnim, {
+          toValue: 28,
+          duration: 1100,
+          easing: Easing.inOut(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(mascotDropYAnim, {
+          toValue: -6,
+          duration: 380,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.timing(mascotDropYAnim, {
+          toValue: 0,
+          duration: 280,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+
+      // Inclinação do Corpo (Correndo inclinado -> freia e desentorta)
+      Animated.sequence([
+        Animated.timing(mascotLeanAnim, {
+          toValue: 8,
+          duration: 1100,
+          easing: Easing.inOut(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.timing(mascotLeanAnim, {
+          toValue: 0,
+          duration: 400,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: true,
+        }),
+      ]),
+
+      // Animação de Escala durante a corrida e freada
       Animated.sequence([
         Animated.timing(mascotScaleAnim, {
-          toValue: 1.06,
+          toValue: 1.08,
           duration: 1100,
           easing: Easing.inOut(Easing.cubic),
           useNativeDriver: true,
         }),
         Animated.timing(mascotScaleAnim, {
-          toValue: 0.97,
+          toValue: 0.96,
           duration: 380,
           easing: Easing.inOut(Easing.sin),
           useNativeDriver: true,
@@ -95,7 +134,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         }),
       ]),
 
-      // Chapéu fica levemente de lado durante a chegada (-15deg)
+      // Chapéu inclinado pela força do vento/corrida
       Animated.timing(hatTiltAnim, {
         toValue: 1,
         duration: 1200,
@@ -103,8 +142,21 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         useNativeDriver: true,
       }),
     ]).start(() => {
-      // 2. Aparição do bloco da marca após o Nano se posicionar
+      // 2. Aterrissagem e Alívio: Nano chega no centro, abre os olhos e limpa o suor!
       Animated.parallel([
+        // Olhos abrem (transição de apressado para aliviado)
+        Animated.timing(eyeStateAnim, {
+          toValue: 1,
+          duration: 350,
+          useNativeDriver: true,
+        }),
+        // Gotinha de suor somando
+        Animated.timing(sweatFadeAnim, {
+          toValue: 0,
+          duration: 400,
+          useNativeDriver: true,
+        }),
+        // Bloco da marca Tempera aparece
         Animated.timing(brandFadeAnim, {
           toValue: 1,
           duration: 500,
@@ -116,32 +168,32 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
-      ]).start();
-
-      // 3. Sequência animada do piscar de olho (Wink carismático)
-      Animated.sequence([
-        Animated.delay(200),
-        Animated.timing(winkAnim, {
-          toValue: 1,
-          duration: 220,
-          useNativeDriver: true,
-        }),
-        Animated.delay(1100),
-        Animated.timing(winkAnim, {
-          toValue: 0,
-          duration: 180,
-          useNativeDriver: true,
-        }),
-        Animated.delay(400),
-        Animated.timing(winkAnim, {
-          toValue: 1,
-          duration: 200,
-          useNativeDriver: true,
-        }),
-      ]).start();
+      ]).start(() => {
+        // 3. Piscada de olho carismática (Wink)
+        Animated.sequence([
+          Animated.delay(300),
+          Animated.timing(winkAnim, {
+            toValue: 1,
+            duration: 200,
+            useNativeDriver: true,
+          }),
+          Animated.delay(1000),
+          Animated.timing(winkAnim, {
+            toValue: 0,
+            duration: 180,
+            useNativeDriver: true,
+          }),
+          Animated.delay(400),
+          Animated.timing(winkAnim, {
+            toValue: 1,
+            duration: 200,
+            useNativeDriver: true,
+          }),
+        ]).start();
+      });
     });
 
-    // 4. Flutuação idle leve e viva do mascote enquanto carrega
+    // 4. Flutuação idle leve do mascote enquanto o app carrega
     const idleLoop = Animated.loop(
       Animated.sequence([
         Animated.timing(idleFloatAnim, {
@@ -182,22 +234,19 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         statusMessage: 'Tudo pronto!',
       }));
 
-      // 6. Fim do Carregamento: Nano abre os olhos, balança a cabeça e o chapéu volta ao lugar correto
+      // 6. Fim do Carregamento: Nano abre os olhos, balança a cabeça e o chapéu volta ao lugar alinhado!
       Animated.parallel([
-        // Olhos abertos com brilho
         Animated.timing(winkAnim, {
           toValue: 0,
           duration: 150,
           useNativeDriver: true,
         }),
-        // Chapéu desentorta e volta para a posição alinhada (0deg)
         Animated.spring(hatTiltAnim, {
           toValue: 0,
           friction: 6,
           tension: 85,
           useNativeDriver: true,
         }),
-        // Nano balança a cabeça com entusiasmo
         Animated.sequence([
           Animated.timing(headWiggleAnim, {
             toValue: 1,
@@ -246,14 +295,19 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     outputRange: [0, -7],
   });
 
+  const bodyRotation = mascotLeanAnim.interpolate({
+    inputRange: [-30, 0, 30],
+    outputRange: ['-30deg', '0deg', '30deg'],
+  });
+
   const hatRotation = hatTiltAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: ['0deg', '-15deg'],
+    outputRange: ['0deg', '-16deg'],
   });
 
   const hatTranslateX = hatTiltAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, -8],
+    outputRange: [0, -9],
   });
 
   const headRotation = headWiggleAnim.interpolate({
@@ -261,15 +315,32 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     outputRange: ['-14deg', '0deg', '14deg'],
   });
 
-  const rightEyeOpenOpacity = winkAnim.interpolate({
+  // Opacidade das expressões (Olhos Fechados Apressados vs Olhos Abertos)
+  const rushedEyesOpacity = eyeStateAnim.interpolate({
     inputRange: [0, 1],
     outputRange: [1, 0],
   });
 
-  const rightEyeWinkOpacity = winkAnim.interpolate({
+  const openEyesOpacity = eyeStateAnim.interpolate({
     inputRange: [0, 1],
     outputRange: [0, 1],
   });
+
+  const rightEyeOpenOpacity = Animated.multiply(
+    openEyesOpacity,
+    winkAnim.interpolate({
+      inputRange: [0, 1],
+      outputRange: [1, 0],
+    })
+  );
+
+  const rightEyeWinkOpacity = Animated.multiply(
+    openEyesOpacity,
+    winkAnim.interpolate({
+      inputRange: [0, 1],
+      outputRange: [0, 1],
+    })
+  );
 
   return (
     <SafeAreaView
@@ -281,20 +352,22 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
       {/* Área Central Principal */}
       <View style={styles.mainContent}>
-        {/* Mascote Nano (Fiel à logo tempera.jpg com animação fluida e overshoot) */}
+        {/* Mascote Nano (Vem correndo da lateral com olhos fechados e expressão de apressado) */}
         <Animated.View
           style={[
             styles.mascotContainer,
             {
               opacity: mascotFadeAnim,
               transform: [
-                { translateY: Animated.add(mascotDropAnim, floatY) },
+                { translateX: mascotRushXAnim },
+                { translateY: Animated.add(mascotDropYAnim, floatY) },
+                { rotate: bodyRotation },
                 { scale: mascotScaleAnim },
               ],
             },
           ]}
         >
-          {/* Chapéu de Cozinheiro Minimalista (Fiel à Logo tempera.jpg) */}
+          {/* Chapéu de Cozinheiro Puffy (Toque Blanche Oficial tempera.jpg) */}
           <Animated.View
             style={[
               styles.chefHatWrapper,
@@ -306,13 +379,21 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
               },
             ]}
           >
-            {/* Topo do Chapéu Minimalista */}
-            <View style={styles.chefHatTopCloudMinimal}>
-              {/* Linha de dobra decorativa minimalista da logo */}
-              <View style={styles.hatMinimalAccentLine} />
+            {/* Topo Volumoso do Chapéu com Nuvens e Dobras de Pano */}
+            <View style={styles.chefHatToqueContainer}>
+              {/* Silhueta Puffy Externa */}
+              <View style={styles.toquePuffLeft} />
+              <View style={styles.toquePuffCenter} />
+              <View style={styles.toquePuffRight} />
+
+              {/* Linhas de Dobra Internas Marcantes (Fiel à logo tempera.jpg) */}
+              <View style={styles.toqueCenterFoldLine} />
+              <View style={styles.toqueLeftFoldLine} />
+              <View style={styles.toqueRightFoldLine} />
             </View>
-            {/* Faixa Base do Chapéu */}
-            <View style={styles.chefHatBaseBandMinimal} />
+
+            {/* Faixa Base do Chapéu (Borda do Cozinheiro) */}
+            <View style={styles.chefHatBaseBand} />
           </Animated.View>
 
           {/* Cabeça do Pintinho Nano (Amarelo Tempera #FED74C com balanço de cabeça) */}
@@ -324,12 +405,40 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
               },
             ]}
           >
+            {/* Gotinha de Suor de Apressado na lateral da cabeça */}
+            <Animated.View
+              style={[
+                styles.sweatDrop,
+                { opacity: sweatFadeAnim },
+              ]}
+            >
+              <View style={styles.sweatDropInner} />
+            </Animated.View>
+
             {/* Bochechas Rosadinhas */}
             <View style={styles.cheekLeft} />
             <View style={styles.cheekRight} />
 
-            {/* Olhos em Arch/Dome (Logo) */}
-            <View style={styles.eyesRow}>
+            {/* OLHOS DO NANO: Transição de Fechados Apressados (> <) para Abertos com Brilho */}
+
+            {/* ESTADO 1: Olhos Fechados de Apressado (Chegando correndo!) */}
+            <Animated.View
+              style={[
+                styles.eyesRowAbsolute,
+                { opacity: rushedEyesOpacity },
+              ]}
+            >
+              <View style={styles.rushedEyeClosedLeft} />
+              <View style={styles.rushedEyeClosedRight} />
+            </Animated.View>
+
+            {/* ESTADO 2: Olhos Abertos com Brilho (Aliviado no centro!) */}
+            <Animated.View
+              style={[
+                styles.eyesRowAbsolute,
+                { opacity: openEyesOpacity },
+              ]}
+            >
               {/* Olho Esquerdo */}
               <View style={styles.eyeDome}>
                 <View style={styles.eyeReflection} />
@@ -355,7 +464,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                   ]}
                 />
               </View>
-            </View>
+            </Animated.View>
 
             {/* Bico em Losango (Diamond Beak) da logo */}
             <View style={styles.diamondBeak} />
@@ -424,45 +533,94 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
 
-  /* CHAPÉU DE COZINHEIRO MINIMALISTA (Fiel à Logo tempera.jpg) */
+  /* CHAPÉU DE COZINHEIRO OFICIAL (TOQUE BLANCHE tempera.jpg) */
   chefHatWrapper: {
     alignItems: 'center',
-    marginBottom: -14,
+    marginBottom: -16,
     zIndex: 20,
   },
-  chefHatTopCloudMinimal: {
-    width: 78,
-    height: 44,
+  chefHatToqueContainer: {
+    width: 96,
+    height: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  toquePuffCenter: {
+    position: 'absolute',
+    top: 0,
+    width: 64,
+    height: 50,
+    borderRadius: 28,
     backgroundColor: theme.colors.whiteChef,
     borderWidth: theme.borders.contour,
     borderColor: theme.colors.blackContour,
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    borderBottomLeftRadius: 8,
-    borderBottomRightRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    paddingBottom: 4,
-    overflow: 'hidden',
   },
-  hatMinimalAccentLine: {
-    width: 20,
-    height: 14,
-    borderLeftWidth: 3,
+  toquePuffLeft: {
+    position: 'absolute',
+    left: 2,
+    bottom: 2,
+    width: 48,
+    height: 44,
+    borderRadius: 24,
+    backgroundColor: theme.colors.whiteChef,
+    borderWidth: theme.borders.contour,
+    borderColor: theme.colors.blackContour,
+  },
+  toquePuffRight: {
+    position: 'absolute',
+    right: 2,
+    bottom: 2,
+    width: 48,
+    height: 44,
+    borderRadius: 24,
+    backgroundColor: theme.colors.whiteChef,
+    borderWidth: theme.borders.contour,
+    borderColor: theme.colors.blackContour,
+  },
+
+  /* Dobras internas do pano do chapéu da logo tempera.jpg */
+  toqueCenterFoldLine: {
+    position: 'absolute',
+    top: 14,
+    width: 24,
+    height: 16,
     borderBottomWidth: 3,
     borderColor: theme.colors.blackContour,
-    borderBottomLeftRadius: 10,
+    borderBottomLeftRadius: 12,
+    borderBottomRightRadius: 12,
     backgroundColor: 'transparent',
-    marginBottom: 4,
   },
-  chefHatBaseBandMinimal: {
-    width: 62,
-    height: 15,
+  toqueLeftFoldLine: {
+    position: 'absolute',
+    bottom: 12,
+    left: 22,
+    width: 14,
+    height: 20,
+    borderLeftWidth: 3,
+    borderColor: theme.colors.blackContour,
+    borderBottomLeftRadius: 8,
+    backgroundColor: 'transparent',
+  },
+  toqueRightFoldLine: {
+    position: 'absolute',
+    bottom: 12,
+    right: 22,
+    width: 14,
+    height: 20,
+    borderRightWidth: 3,
+    borderColor: theme.colors.blackContour,
+    borderBottomRightRadius: 8,
+    backgroundColor: 'transparent',
+  },
+
+  chefHatBaseBand: {
+    width: 68,
+    height: 18,
     backgroundColor: theme.colors.whiteChef,
-    marginTop: -5,
+    marginTop: -7,
     borderWidth: theme.borders.contour,
     borderColor: theme.colors.blackContour,
-    borderRadius: 4,
+    borderRadius: 5,
     zIndex: 15,
   },
 
@@ -482,6 +640,28 @@ const styles = StyleSheet.create({
     shadowOpacity: 1,
     shadowRadius: 0,
     elevation: 6,
+  },
+
+  /* Gotinha de Suor de Apressado */
+  sweatDrop: {
+    position: 'absolute',
+    top: 14,
+    right: 18,
+    width: 12,
+    height: 16,
+    zIndex: 30,
+  },
+  sweatDropInner: {
+    width: 12,
+    height: 12,
+    backgroundColor: '#38BDF8', // Azul suor claro
+    borderWidth: 2,
+    borderColor: theme.colors.blackContour,
+    borderTopLeftRadius: 6,
+    borderTopRightRadius: 0,
+    borderBottomLeftRadius: 6,
+    borderBottomRightRadius: 6,
+    transform: [{ rotate: '-45deg' }],
   },
 
   /* Bochechas Rosadinhas Fofas */
@@ -504,14 +684,39 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(245, 120, 32, 0.4)',
   },
 
-  /* OLHOS DO NANO (Arch/Dome com Brilho Branco) */
-  eyesRow: {
+  /* OLHOS DO NANO: Estrutura para os 2 Estados */
+  eyesRowAbsolute: {
+    position: 'absolute',
+    top: 28,
     flexDirection: 'row',
     justifyContent: 'space-between',
     width: 72,
-    marginBottom: 4,
     zIndex: 10,
   },
+
+  /* Estado 1: Olhos Fechados de Apressado (> <) */
+  rushedEyeClosedLeft: {
+    width: 24,
+    height: 14,
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
+    borderWidth: 4,
+    borderColor: theme.colors.blackContour,
+    borderBottomWidth: 0,
+    backgroundColor: 'transparent',
+  },
+  rushedEyeClosedRight: {
+    width: 24,
+    height: 14,
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
+    borderWidth: 4,
+    borderColor: theme.colors.blackContour,
+    borderBottomWidth: 0,
+    backgroundColor: 'transparent',
+  },
+
+  /* Estado 2: Olhos Abertos com Brilho */
   eyeDome: {
     width: 26,
     height: 28,
@@ -560,7 +765,7 @@ const styles = StyleSheet.create({
     borderWidth: 2.5,
     borderColor: theme.colors.blackContour,
     transform: [{ rotate: '45deg' }],
-    marginTop: 2,
+    marginTop: 6,
   },
 
   /* TÍTULO E DESTAQUE MARCA */
