@@ -26,8 +26,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   });
 
   // Valores de Animação para o Mascote Nano
-  const mascotDropYAnim = useRef(new Animated.Value(-340)).current; // Posição Y (vem do topo)
-  const mascotRushXAnim = useRef(new Animated.Value(-260)).current; // Posição X (vem da lateral esquerda)
+  const mascotDropYAnim = useRef(new Animated.Value(-340)).current; // Trajetória Y (vem do topo)
+  const mascotRushXAnim = useRef(new Animated.Value(-260)).current; // Trajetória X (vem da lateral esquerda)
   const mascotLeanAnim = useRef(new Animated.Value(-20)).current; // Inclinação do corpo ao correr
   const mascotScaleAnim = useRef(new Animated.Value(0.75)).current; // Escala fluida
   const mascotFadeAnim = useRef(new Animated.Value(0)).current; // Opacidade inicial
@@ -35,24 +35,27 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   const brandFadeAnim = useRef(new Animated.Value(0)).current; // Aparição da marca
   const brandScaleAnim = useRef(new Animated.Value(0.85)).current;
 
-  const hatTiltAnim = useRef(new Animated.Value(1)).current; // Chapéu voando inclinado (-16deg)
+  const hatTiltAnim = useRef(new Animated.Value(1)).current; // Chapéu inclinado (-16deg)
   const headWiggleAnim = useRef(new Animated.Value(0)).current; // Balanço da cabeça ao finalizar
   const idleFloatAnim = useRef(new Animated.Value(0)).current; // Flutuação suave contínua
-  const eyeStateAnim = useRef(new Animated.Value(0)).current; // 0 = Olhos fechados apressados, 1 = Olhos abertos
-  const winkAnim = useRef(new Animated.Value(0)).current; // Piscar o olho (wink)
   const sweatFadeAnim = useRef(new Animated.Value(1)).current; // Gotinha de suor de apressado
 
+  // Animação fluida dos Olhos (ScaleY: 0.1 = Olho Fechado, 1.0 = Olho Aberto)
+  const leftEyeScaleY = useRef(new Animated.Value(0.1)).current; // Começa fechado na corrida
+  const rightEyeScaleY = useRef(new Animated.Value(0.1)).current; // Começa fechado na corrida
+
   useEffect(() => {
-    // 1. Animação de Entrada: Nano vem correndo da lateral com olhos fechados e expressão apressada!
+    let blinkInterval: NodeJS.Timeout;
+
+    // 1. Animação de Entrada: Nano vem correndo da lateral com olhos fechados (scaleY: 0.1)
     Animated.parallel([
-      // Fade in inicial
       Animated.timing(mascotFadeAnim, {
         toValue: 1,
         duration: 400,
         useNativeDriver: true,
       }),
 
-      // Trajetória X (Vem da lateral esquerda -260 -> ultrapassa +25 -> alinha no centro 0)
+      // Trajetória X (Lateral -260 -> overshoot +25 -> 0)
       Animated.sequence([
         Animated.timing(mascotRushXAnim, {
           toValue: 25,
@@ -74,7 +77,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         }),
       ]),
 
-      // Trajetória Y (Vem de cima -340 -> passa do centro +28 -> alinha no centro 0)
+      // Trajetória Y (Topo -340 -> overshoot +28 -> 0)
       Animated.sequence([
         Animated.timing(mascotDropYAnim, {
           toValue: 28,
@@ -96,7 +99,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         }),
       ]),
 
-      // Inclinação do Corpo (Correndo inclinado -> freia e desentorta)
+      // Inclinação de corrida do corpo
       Animated.sequence([
         Animated.timing(mascotLeanAnim, {
           toValue: 8,
@@ -112,7 +115,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         }),
       ]),
 
-      // Animação de Escala durante a corrida e freada
+      // Escala durante a corrida e freada
       Animated.sequence([
         Animated.timing(mascotScaleAnim, {
           toValue: 1.08,
@@ -134,7 +137,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         }),
       ]),
 
-      // Chapéu inclinado pela força do vento/corrida
+      // Chapéu inclinado
       Animated.timing(hatTiltAnim, {
         toValue: 1,
         duration: 1200,
@@ -142,21 +145,25 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         useNativeDriver: true,
       }),
     ]).start(() => {
-      // 2. Aterrissagem e Alívio: Nano chega no centro, abre os olhos e limpa o suor!
+      // 2. Aterrissagem: Animação dos olhos ABRINDO suavemente (scaleY 0.1 -> 1.0)
       Animated.parallel([
-        // Olhos abrem (transição de apressado para aliviado)
-        Animated.timing(eyeStateAnim, {
+        Animated.timing(leftEyeScaleY, {
           toValue: 1,
-          duration: 350,
+          duration: 320,
+          easing: Easing.out(Easing.back(1.5)),
           useNativeDriver: true,
         }),
-        // Gotinha de suor somando
+        Animated.timing(rightEyeScaleY, {
+          toValue: 1,
+          duration: 320,
+          easing: Easing.out(Easing.back(1.5)),
+          useNativeDriver: true,
+        }),
         Animated.timing(sweatFadeAnim, {
           toValue: 0,
-          duration: 400,
+          duration: 450,
           useNativeDriver: true,
         }),
-        // Bloco da marca Tempera aparece
         Animated.timing(brandFadeAnim, {
           toValue: 1,
           duration: 500,
@@ -169,31 +176,64 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           useNativeDriver: true,
         }),
       ]).start(() => {
-        // 3. Piscada de olho carismática (Wink)
-        Animated.sequence([
-          Animated.delay(300),
-          Animated.timing(winkAnim, {
-            toValue: 1,
-            duration: 200,
-            useNativeDriver: true,
-          }),
-          Animated.delay(1000),
-          Animated.timing(winkAnim, {
-            toValue: 0,
-            duration: 180,
-            useNativeDriver: true,
-          }),
-          Animated.delay(400),
-          Animated.timing(winkAnim, {
-            toValue: 1,
-            duration: 200,
-            useNativeDriver: true,
-          }),
-        ]).start();
+        // 3. Enquanto carrega: Nano pisca os olhos de vez em quando
+        const triggerBlink = () => {
+          Animated.sequence([
+            // Fecha os dois olhos suavemente
+            Animated.parallel([
+              Animated.timing(leftEyeScaleY, {
+                toValue: 0.1,
+                duration: 80,
+                useNativeDriver: true,
+              }),
+              Animated.timing(rightEyeScaleY, {
+                toValue: 0.1,
+                duration: 80,
+                useNativeDriver: true,
+              }),
+            ]),
+            Animated.delay(70),
+            // Abre os dois olhos suavemente
+            Animated.parallel([
+              Animated.timing(leftEyeScaleY, {
+                toValue: 1,
+                duration: 110,
+                useNativeDriver: true,
+              }),
+              Animated.timing(rightEyeScaleY, {
+                toValue: 1,
+                duration: 110,
+                useNativeDriver: true,
+              }),
+            ]),
+          ]).start();
+        };
+
+        // Piscada de Wink charmosa inicial
+        setTimeout(() => {
+          Animated.sequence([
+            Animated.timing(rightEyeScaleY, {
+              toValue: 0.1,
+              duration: 90,
+              useNativeDriver: true,
+            }),
+            Animated.delay(180),
+            Animated.timing(rightEyeScaleY, {
+              toValue: 1,
+              duration: 110,
+              useNativeDriver: true,
+            }),
+          ]).start();
+        }, 600);
+
+        // Loop de piscadas naturais a cada ~1.8s enquanto carrega
+        blinkInterval = setInterval(() => {
+          triggerBlink();
+        }, 1800);
       });
     });
 
-    // 4. Flutuação idle leve do mascote enquanto o app carrega
+    // 4. Flutuação idle leve do mascote
     const idleLoop = Animated.loop(
       Animated.sequence([
         Animated.timing(idleFloatAnim, {
@@ -212,7 +252,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     );
     idleLoop.start();
 
-    // 5. Simulação das etapas do sistema
+    // 5. Etapas de carregamento do app
     const timer1 = setTimeout(() => {
       setState((prev) => ({
         ...prev,
@@ -228,25 +268,38 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     }, 2000);
 
     const timerFinish = setTimeout(() => {
+      // Cancela o loop de piscar para travar o olho aberto
+      if (blinkInterval) {
+        clearInterval(blinkInterval);
+      }
+
       setState((prev) => ({
         ...prev,
         isReady: true,
         statusMessage: 'Tudo pronto!',
       }));
 
-      // 6. Fim do Carregamento: Nano abre os olhos, balança a cabeça e o chapéu volta ao lugar alinhado!
+      // 6. Fim do Carregamento: Olhos ABERTOS bem despertos, balanço de cabeça e chapéu reto!
       Animated.parallel([
-        Animated.timing(winkAnim, {
-          toValue: 0,
+        // Garante os olhos 100% abertos e radiantes
+        Animated.timing(leftEyeScaleY, {
+          toValue: 1,
           duration: 150,
           useNativeDriver: true,
         }),
+        Animated.timing(rightEyeScaleY, {
+          toValue: 1,
+          duration: 150,
+          useNativeDriver: true,
+        }),
+        // Chapéu desentorta
         Animated.spring(hatTiltAnim, {
           toValue: 0,
           friction: 6,
           tension: 85,
           useNativeDriver: true,
         }),
+        // Nano balança a cabeça de um lado para o outro
         Animated.sequence([
           Animated.timing(headWiggleAnim, {
             toValue: 1,
@@ -279,12 +332,15 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           onInitializationComplete();
         }
       });
-    }, 3500);
+    }, 3600);
 
     return () => {
       clearTimeout(timer1);
       clearTimeout(timer2);
       clearTimeout(timerFinish);
+      if (blinkInterval) {
+        clearInterval(blinkInterval);
+      }
       idleLoop.stop();
     };
   }, []);
@@ -315,33 +371,6 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     outputRange: ['-14deg', '0deg', '14deg'],
   });
 
-  // Opacidade das expressões (Olhos Fechados Apressados vs Olhos Abertos)
-  const rushedEyesOpacity = eyeStateAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [1, 0],
-  });
-
-  const openEyesOpacity = eyeStateAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, 1],
-  });
-
-  const rightEyeOpenOpacity = Animated.multiply(
-    openEyesOpacity,
-    winkAnim.interpolate({
-      inputRange: [0, 1],
-      outputRange: [1, 0],
-    })
-  );
-
-  const rightEyeWinkOpacity = Animated.multiply(
-    openEyesOpacity,
-    winkAnim.interpolate({
-      inputRange: [0, 1],
-      outputRange: [0, 1],
-    })
-  );
-
   return (
     <SafeAreaView
       style={styles.container}
@@ -352,7 +381,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
       {/* Área Central Principal */}
       <View style={styles.mainContent}>
-        {/* Mascote Nano (Vem correndo da lateral com olhos fechados e expressão de apressado) */}
+        {/* Mascote Nano (Vem correndo da lateral com olhos fechados e expressão apressada) */}
         <Animated.View
           style={[
             styles.mascotContainer,
@@ -419,52 +448,28 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
             <View style={styles.cheekLeft} />
             <View style={styles.cheekRight} />
 
-            {/* OLHOS DO NANO: Transição de Fechados Apressados (> <) para Abertos com Brilho */}
-
-            {/* ESTADO 1: Olhos Fechados de Apressado (Chegando correndo!) */}
-            <Animated.View
-              style={[
-                styles.eyesRowAbsolute,
-                { opacity: rushedEyesOpacity },
-              ]}
-            >
-              <View style={styles.rushedEyeClosedLeft} />
-              <View style={styles.rushedEyeClosedRight} />
-            </Animated.View>
-
-            {/* ESTADO 2: Olhos Abertos com Brilho (Aliviado no centro!) */}
-            <Animated.View
-              style={[
-                styles.eyesRowAbsolute,
-                { opacity: openEyesOpacity },
-              ]}
-            >
-              {/* Olho Esquerdo */}
-              <View style={styles.eyeDome}>
+            {/* OLHOS DO NANO: Animação fluida por scaleY (Piscadas, Wink e Olhos Abertos) */}
+            <View style={styles.eyesRow}>
+              {/* Olho Esquerdo Animado */}
+              <Animated.View
+                style={[
+                  styles.eyeDome,
+                  { transform: [{ scaleY: leftEyeScaleY }] },
+                ]}
+              >
                 <View style={styles.eyeReflection} />
-              </View>
+              </Animated.View>
 
-              {/* Olho Direito Animado (Wink) */}
-              <View style={styles.rightEyeSlot}>
-                <Animated.View
-                  style={[
-                    styles.eyeDome,
-                    styles.rightEyeAbsolute,
-                    { opacity: rightEyeOpenOpacity },
-                  ]}
-                >
-                  <View style={styles.eyeReflection} />
-                </Animated.View>
-                {/* Arco do Olho Piscando */}
-                <Animated.View
-                  style={[
-                    styles.winkEyeArc,
-                    styles.rightEyeAbsolute,
-                    { opacity: rightEyeWinkOpacity },
-                  ]}
-                />
-              </View>
-            </Animated.View>
+              {/* Olho Direito Animado */}
+              <Animated.View
+                style={[
+                  styles.eyeDome,
+                  { transform: [{ scaleY: rightEyeScaleY }] },
+                ]}
+              >
+                <View style={styles.eyeReflection} />
+              </Animated.View>
+            </View>
 
             {/* Bico em Losango (Diamond Beak) da logo */}
             <View style={styles.diamondBeak} />
@@ -684,39 +689,14 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(245, 120, 32, 0.4)',
   },
 
-  /* OLHOS DO NANO: Estrutura para os 2 Estados */
-  eyesRowAbsolute: {
-    position: 'absolute',
-    top: 28,
+  /* OLHOS DO NANO: Arch/Dome com animação fluida por scaleY */
+  eyesRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     width: 72,
+    marginBottom: 4,
     zIndex: 10,
   },
-
-  /* Estado 1: Olhos Fechados de Apressado (> <) */
-  rushedEyeClosedLeft: {
-    width: 24,
-    height: 14,
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 12,
-    borderWidth: 4,
-    borderColor: theme.colors.blackContour,
-    borderBottomWidth: 0,
-    backgroundColor: 'transparent',
-  },
-  rushedEyeClosedRight: {
-    width: 24,
-    height: 14,
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 12,
-    borderWidth: 4,
-    borderColor: theme.colors.blackContour,
-    borderBottomWidth: 0,
-    backgroundColor: 'transparent',
-  },
-
-  /* Estado 2: Olhos Abertos com Brilho */
   eyeDome: {
     width: 26,
     height: 28,
@@ -736,26 +716,6 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.whiteChef,
     borderRadius: 4,
   },
-  rightEyeSlot: {
-    width: 26,
-    height: 28,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  rightEyeAbsolute: {
-    position: 'absolute',
-  },
-  winkEyeArc: {
-    width: 26,
-    height: 14,
-    borderTopLeftRadius: 13,
-    borderTopRightRadius: 13,
-    borderWidth: 4,
-    borderColor: theme.colors.blackContour,
-    borderBottomWidth: 0,
-    backgroundColor: 'transparent',
-    marginTop: 4,
-  },
 
   /* BICO EM LOSANGO (Diamond Beak) */
   diamondBeak: {
@@ -765,7 +725,7 @@ const styles = StyleSheet.create({
     borderWidth: 2.5,
     borderColor: theme.colors.blackContour,
     transform: [{ rotate: '45deg' }],
-    marginTop: 6,
+    marginTop: 2,
   },
 
   /* TÍTULO E DESTAQUE MARCA */
