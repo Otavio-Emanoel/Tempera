@@ -52,11 +52,11 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
   };
 
   return (
-    <div className="min-h-screen min-h-[100dvh] w-full bg-[#FFF9F2] text-[#0C0A09] flex flex-col items-center justify-between px-4 py-6 md:py-10 select-none animate-fade-in">
-
+    <div className="min-h-screen min-h-[100dvh] w-full bg-[#FFF9F2] text-[#0C0A09] flex flex-col items-center justify-between px-4 py-6 md:py-10 select-none animate-page-enter">
+      
       {/* 1. HERO SECTION COM MASCOTE NANO INTERATIVO */}
       <div className="w-full max-w-md mx-auto flex flex-col items-center text-center mt-2 sm:mt-4 z-10">
-
+        
         {/* Toast de Risada Flutuante */}
         <div className="h-10 flex items-center justify-center mb-1">
           {showToast && (

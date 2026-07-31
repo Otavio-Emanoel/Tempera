@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { NanoMascot } from '../mascot/NanoMascot';
 
 interface RegisterScreenProps {
@@ -70,9 +71,9 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   };
 
   return (
-    <div className="min-h-screen min-h-[100dvh] w-full bg-[#FFF9F2] text-[#0C0A09] flex flex-col justify-between select-none animate-fade-in">
+    <div className="min-h-screen min-h-[100dvh] w-full bg-[#FFF9F2] text-[#0C0A09] flex flex-col justify-between select-none animate-page-enter">
       
-      {/* HEADER SUPERIOR COM BOTÃO VOLTAR */}
+      {/* HEADER SUPERIOR COM BOTÃO VOLTAR E LOGO OFICIAL DA MARCA */}
       <header className="w-full px-6 py-4 flex items-center justify-between z-20">
         <button
           onClick={onBack}
@@ -83,12 +84,17 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
           <span className="font-display">Voltar</span>
         </button>
 
-        {/* LOGO MINI NO HEADER */}
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-[#FED74C] neo-border-sm rounded-lg flex items-center justify-center font-black text-[#0C0A09] text-xs font-display">
-            T
-          </div>
-          <span className="font-black text-lg text-[#0C0A09] font-display hidden sm:inline">
+        {/* LOGO OFICIAL DO TEMPERA (IMAGEM WEBP OTIMIZADA) */}
+        <div className="flex items-center gap-2.5">
+          <Image
+            src="/tempera.webp"
+            alt="Logo Tempera"
+            width={36}
+            height={36}
+            className="w-9 h-9 neo-border-sm rounded-xl object-cover neo-shadow-sm flex-shrink-0"
+            priority
+          />
+          <span className="font-black text-xl text-[#0C0A09] font-display tracking-wide">
             Tempera
           </span>
         </div>
