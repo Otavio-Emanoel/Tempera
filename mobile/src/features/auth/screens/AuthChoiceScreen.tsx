@@ -27,7 +27,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
 }) => {
   // Estado para controlar se o Nano está rindo (olhos curvos ^ ^ sem a bolotinha branca)
   const [isLaughing, setIsLaughing] = useState(false);
-  const [laughText, setLaughText] = useState('🤣 HAHAHAHA!! 💙');
+  const [laughText, setLaughText] = useState('🤣 HAHAHAHA!! 🐥💛');
 
   // 1. Animações de Entrada Escalonadas (Staggered Entrance)
   const screenFadeAnim = useRef(new Animated.Value(0)).current;
@@ -243,10 +243,13 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
   // GARGALHADA PROLONGADA DO NANO
   const handleNanoPress = () => {
     const laughs = [
-      '🤣 HAHAHAHA!! 💙',
+      '🤣 HAHAHAHA!! 🐥💛',
       '😂 Rindo até chorar!! 🐥',
       '🍳 Huuum! Kkkkk! 😋',
       '👨‍🍳 Hahaha! Vamos lá! 🎉',
+      '🐥 Hahaha! Adoro isso! 😂',
+      '🐥 Vamos cozinhar? 🍳',
+      '🐥💛'
     ];
     const randomLaugh = laughs[Math.floor(Math.random() * laughs.length)];
     setLaughText(randomLaugh);
