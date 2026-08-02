@@ -56,12 +56,12 @@ export const RestrictionChip: React.FC<RestrictionChipProps> = ({
           {label}
         </Text>
 
-        {/* CHECKMARK BADGE SE SELECIONADO */}
-        {selected && (
+        {/* CONTÊINER DO CHECKMARK DE TAMANHO FIXO (EVITA QUALQUER MUDANÇA DE LARGURA) */}
+        <View style={[styles.checkBadgeContainer, { opacity: selected ? 1 : 0 }]}>
           <View style={styles.checkBadge}>
-            <CheckIcon size={12} color={theme.colors.blackContour} />
+            <CheckIcon size={11} color={theme.colors.blackContour} />
           </View>
-        )}
+        </View>
       </Animated.View>
     </TouchableOpacity>
   );
@@ -74,13 +74,13 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: theme.borderRadius.md,
-    borderWidth: 2,
-    borderColor: theme.colors.blackContour,
+    borderWidth: 2.5, // Bordas consistentes para evitar sobressaltos
     marginRight: theme.spacing.xs,
     marginBottom: theme.spacing.sm,
   },
   chipUnselected: {
     backgroundColor: theme.colors.whiteChef,
+    borderColor: theme.colors.blackContour,
     shadowColor: theme.colors.blackContour,
     shadowOffset: { width: 2, height: 2 },
     shadowOpacity: 1,
@@ -90,7 +90,6 @@ const styles = StyleSheet.create({
   chipSelected: {
     backgroundColor: theme.colors.primary,
     borderColor: theme.colors.blackContour,
-    borderWidth: 2.5,
     shadowColor: theme.colors.blackContour,
     shadowOffset: { width: 3.5, height: 3.5 },
     shadowOpacity: 1,
@@ -114,8 +113,15 @@ const styles = StyleSheet.create({
     color: theme.colors.blackContour,
   },
 
-  checkBadge: {
+  /* RESERVA ESPAÇO LATERAIS FIXOS PARA EVITAR QUE A LARGURA DO CHIP MUDE */
+  checkBadgeContainer: {
     marginLeft: 8,
+    width: 18,
+    height: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkBadge: {
     width: 18,
     height: 18,
     borderRadius: 9,

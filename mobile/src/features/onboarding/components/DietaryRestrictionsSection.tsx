@@ -25,7 +25,7 @@ const DIETARY_OPTIONS: DietaryOption[] = [
   { id: 'diabetes', label: 'Diabetes', icon: <DropIcon /> },
   { id: 'hypertension', label: 'Hipertensão', icon: <HeartPulseIcon /> },
   { id: 'allergy_seafood', label: 'Alergia: Frutos do Mar', icon: <ShieldAlertIcon /> },
-  { id: 'allergy_nuts', label: 'Alergia: Castanhas/Amendoim', icon: <ShieldAlertIcon /> },
+  { id: 'allergy_nuts', label: 'Alergia: Castanhas', icon: <ShieldAlertIcon /> },
   { id: 'allergy_egg_soy', label: 'Alergia: Ovo ou Soja', icon: <ShieldAlertIcon /> },
 ];
 

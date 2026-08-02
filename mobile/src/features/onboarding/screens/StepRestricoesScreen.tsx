@@ -104,6 +104,7 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
           <DoctorNanoHeader
             title="Passo 1: Restrições Alimentares"
             subtitle="Selecione suas necessidades e preferências de textura para que nosso algoritmo médico customize suas sugestões!"
+            totalSelectedCount={selectedDietary.length + selectedTextures.length}
           />
 
           <ScrollView

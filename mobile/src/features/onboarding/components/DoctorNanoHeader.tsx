@@ -1,26 +1,96 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   Animated,
   PanResponder,
+  Easing,
 } from 'react-native';
 import { theme } from '../../../constants/theme';
 
 interface DoctorNanoHeaderProps {
   title?: string;
   subtitle?: string;
+  totalSelectedCount?: number;
 }
 
 export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
   title = 'Passo 1: Restrições Alimentares',
   subtitle = 'Selecione suas necessidades alimentares e preferências de textura para que a IA ajuste as receitas.',
+  totalSelectedCount = 0,
 }) => {
   // Animações da Reação de Toque do Nano Médico
   const nanoTapScale = useRef(new Animated.Value(1)).current;
   const nanoTapRotate = useRef(new Animated.Value(0)).current;
   const stethoscopeBounce = useRef(new Animated.Value(0)).current;
+
+  // 1. ANIMAÇÕES DE HUMOR DO NANO MÉDICO
+  // MODO 2: PREOCUPADO / SUANDO (>= 5 SELEÇÕES)
+  const sweatDripY = useRef(new Animated.Value(0)).current;
+  const sweatOpacity = useRef(new Animated.Value(0)).current;
+
+  // MODO 3: LOUCO / TONTO COM OLHOS DE ESPIRAL (>= 8 SELEÇÕES)
+  const spiralRotation = useRef(new Animated.Value(0)).current;
+  const dizzyWobbleRotate = useRef(new Animated.Value(0)).current;
+
+  const isWorried = totalSelectedCount >= 5 && totalSelectedCount < 8;
+  const isCrazyDizzy = totalSelectedCount >= 8;
+
+  // GOTA DE SUOR (>= 5 SELEÇÕES)
+  useEffect(() => {
+    if (totalSelectedCount >= 5) {
+      const sweatLoop = Animated.loop(
+        Animated.sequence([
+          Animated.timing(sweatOpacity, { toValue: 1, duration: 150, useNativeDriver: true }),
+          Animated.timing(sweatDripY, { toValue: 10, duration: 800, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+          Animated.timing(sweatOpacity, { toValue: 0, duration: 250, useNativeDriver: true }),
+          Animated.timing(sweatDripY, { toValue: 0, duration: 0, useNativeDriver: true }),
+          Animated.delay(400),
+        ])
+      );
+      sweatLoop.start();
+      return () => sweatLoop.stop();
+    } else {
+      sweatOpacity.setValue(0);
+      sweatDripY.setValue(0);
+    }
+  }, [totalSelectedCount >= 5]);
+
+  // OLHOS DE ESPIRAL E VIBRAÇÃO DE TONTURA (>= 8 SELEÇÕES)
+  useEffect(() => {
+    if (isCrazyDizzy) {
+      // Giro contínuo de 360 graus da espiral dos olhos 🌀
+      const spiralLoop = Animated.loop(
+        Animated.timing(spiralRotation, {
+          toValue: 1,
+          duration: 900,
+          easing: Easing.linear,
+          useNativeDriver: true,
+        })
+      );
+      spiralLoop.start();
+
+      // Vibração rápida de tontura da cabeça
+      const wobbleLoop = Animated.loop(
+        Animated.sequence([
+          Animated.timing(dizzyWobbleRotate, { toValue: 1, duration: 120, useNativeDriver: true }),
+          Animated.timing(dizzyWobbleRotate, { toValue: -1, duration: 140, useNativeDriver: true }),
+          Animated.timing(dizzyWobbleRotate, { toValue: 0.8, duration: 120, useNativeDriver: true }),
+          Animated.timing(dizzyWobbleRotate, { toValue: -0.8, duration: 140, useNativeDriver: true }),
+        ])
+      );
+      wobbleLoop.start();
+
+      return () => {
+        spiralLoop.stop();
+        wobbleLoop.stop();
+      };
+    } else {
+      spiralRotation.setValue(0);
+      dizzyWobbleRotate.setValue(0);
+    }
+  }, [isCrazyDizzy]);
 
   // Drag Isolado do Nano Médico
   const nanoPan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
@@ -80,9 +150,19 @@ export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
     outputRange: ['-12deg', '0deg', '12deg'],
   });
 
+  const spiralSpinDeg = spiralRotation.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '360deg'],
+  });
+
+  const dizzyWobbleDeg = dizzyWobbleRotate.interpolate({
+    inputRange: [-1, 0, 1],
+    outputRange: ['-9deg', '0deg', '9deg'],
+  });
+
   return (
     <View style={styles.container}>
-      {/* NANO MÉDICO SOBREPOSTO AO TOPO DO CARD BRANCO (zIndex: 50, marginTop: -48) */}
+      {/* NANO MÉDICO SOBREPOSTO AO TOPO DO CARD BRANCO */}
       <Animated.View
         {...nanoPanResponder.panHandlers}
         style={[
@@ -93,13 +173,27 @@ export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
               { translateY: nanoPan.y },
               { scale: nanoTapScale },
               { rotate: nanoDragRotate },
+              { rotate: dizzyWobbleDeg },
             ],
           },
         ]}
       >
         <Animated.View style={{ transform: [{ rotate: nanoRotateDeg }], alignItems: 'center' }}>
-          {/* GORRO DE MÉDICO COM CRUZ VERMELHA VETORIAL */}
-          <View style={styles.doctorCapWrapper}>
+          {/* GOTA DE SUOR ANIMADA PARA 5+ E 8+ RESTRIÇÕES 💧 */}
+          <Animated.View
+            style={[
+              styles.sweatDropContainer,
+              {
+                opacity: sweatOpacity,
+                transform: [{ translateY: sweatDripY }],
+              },
+            ]}
+          >
+            <View style={styles.sweatDropInner} />
+          </Animated.View>
+
+          {/* GORRO DE MÉDICO COM CRUZ VERMELHA VETORIAL (INCLINADO SE ESTIVER LOUCO) */}
+          <View style={[styles.doctorCapWrapper, isCrazyDizzy && styles.doctorCapSkewed]}>
             <View style={styles.doctorCapTop}>
               <View style={styles.redCrossHorizontal} />
               <View style={styles.redCrossVertical} />
@@ -109,20 +203,60 @@ export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
 
           {/* CABEÇA E CORPO DO NANO */}
           <View style={styles.nanoFaceDoctor}>
-            {/* OLHOS DO NANO */}
+            {/* SOBRANCELHAS DE PREOCUPADO PARA 5+ RESTRIÇÕES */}
+            {isWorried && (
+              <View style={styles.worriedEyebrowsRow}>
+                <View style={styles.worriedEyebrowLeft} />
+                <View style={styles.worriedEyebrowRight} />
+              </View>
+            )}
+
+            {/* OLHOS DO NANO (NORMAIS, PREOCUPADOS OU ESPIRAL DE LOUCO 🌀) */}
             <View style={styles.eyesRowDoctor}>
-              <View style={styles.eyeDoctor}>
-                <View style={styles.eyeReflectionDoctor} />
-              </View>
-              <View style={styles.eyeDoctor}>
-                <View style={styles.eyeReflectionDoctor} />
-              </View>
+              {isCrazyDizzy ? (
+                // MODO LOUCO (8+ RESTRIÇÕES): OLHOS DE ESPIRAL GIRATÓRIOS 🌀
+                <>
+                  <View style={styles.eyeDoctorSpiral}>
+                    <Animated.View
+                      style={[
+                        styles.spiralRingContainer,
+                        { transform: [{ rotate: spiralSpinDeg }] },
+                      ]}
+                    >
+                      <View style={styles.spiralArcOuter} />
+                      <View style={styles.spiralArcInner} />
+                    </Animated.View>
+                  </View>
+
+                  <View style={styles.eyeDoctorSpiral}>
+                    <Animated.View
+                      style={[
+                        styles.spiralRingContainer,
+                        { transform: [{ rotate: spiralSpinDeg }] },
+                      ]}
+                    >
+                      <View style={styles.spiralArcOuter} />
+                      <View style={styles.spiralArcInner} />
+                    </Animated.View>
+                  </View>
+                </>
+              ) : (
+                // MODO NORMAL OU PREOCUPADO (0 a 7 RESTRIÇÕES)
+                <>
+                  <View style={[styles.eyeDoctor, isWorried && styles.eyeWorriedLeft]}>
+                    <View style={styles.eyeReflectionDoctor} />
+                  </View>
+                  <View style={[styles.eyeDoctor, isWorried && styles.eyeWorriedRight]}>
+                    <View style={styles.eyeReflectionDoctor} />
+                  </View>
+                </>
+              )}
             </View>
 
             {/* BICO EM LOSANGO */}
-            <View style={styles.beakDoctor} />
+            <View style={[styles.beakDoctor, isCrazyDizzy && styles.beakDizzy]} />
 
-            {/* ESTETOSCÓPIO DE MÉDICO EM VOLTA DO PESCOÇO 🩺 */}
+            {/* ESTETOSCÓPIO DE MÉDICO 🩺 */}
             <Animated.View
               style={[
                 styles.stethoscopeContainer,
@@ -136,7 +270,7 @@ export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
         </Animated.View>
       </Animated.View>
 
-      {/* TÍTULO E SUBTÍTULO DO PASSO */}
+      {/* TÍTULO E SUBTÍTULO DO PASSO COM BADGE DE ALERTA SE NANO ESTIVER PREOCUPADO */}
       <Text style={styles.stepTitle}>{title}</Text>
       <Text style={styles.stepSubtitle}>{subtitle}</Text>
     </View>
@@ -153,15 +287,38 @@ const styles = StyleSheet.create({
   /* NANO MÉDICO SOBREPOSTO */
   nanoDoctorWrapper: {
     alignItems: 'center',
-    marginTop: -48, // Faz o Nano sobrepor a borda do card branco entrando na área laranja
+    marginTop: -48,
     marginBottom: theme.spacing.sm,
     zIndex: 60,
   },
 
-  /* GORRO DE MÉDICO COM CRUZ VERMELHA */
+  /* GOTA DE SUOR 💧 */
+  sweatDropContainer: {
+    position: 'absolute',
+    top: 25,
+    right: 5,
+    zIndex: 80,
+  },
+  sweatDropInner: {
+    width: 8,
+    height: 10,
+    backgroundColor: '#38BDF8',
+    borderWidth: 1.5,
+    borderColor: theme.colors.blackContour,
+    borderTopLeftRadius: 4,
+    borderTopRightRadius: 0,
+    borderBottomLeftRadius: 4,
+    borderBottomRightRadius: 4,
+    transform: [{ rotate: '-45deg' }],
+  },
+
+  /* GORRO DE MÉDICO */
   doctorCapWrapper: {
     alignItems: 'center',
     zIndex: 25,
+  },
+  doctorCapSkewed: {
+    transform: [{ rotate: '18deg' }],
   },
   doctorCapTop: {
     width: 44,
@@ -177,7 +334,7 @@ const styles = StyleSheet.create({
   redCrossHorizontal: {
     width: 12,
     height: 4,
-    backgroundColor: '#D32F2F', // Vermelho médico
+    backgroundColor: '#D32F2F',
     borderRadius: 1,
     position: 'absolute',
   },
@@ -218,6 +375,30 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
 
+  /* SOBRANCELHAS DE PREOCUPADO (/ \) */
+  worriedEyebrowsRow: {
+    position: 'absolute',
+    top: 6,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: 34,
+    zIndex: 40,
+  },
+  worriedEyebrowLeft: {
+    width: 12,
+    height: 2.5,
+    backgroundColor: theme.colors.blackContour,
+    borderRadius: 1.5,
+    transform: [{ rotate: '25deg' }],
+  },
+  worriedEyebrowRight: {
+    width: 12,
+    height: 2.5,
+    backgroundColor: theme.colors.blackContour,
+    borderRadius: 1.5,
+    transform: [{ rotate: '-25deg' }],
+  },
+
   eyesRowDoctor: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -236,11 +417,53 @@ const styles = StyleSheet.create({
     paddingRight: 1.5,
     alignItems: 'flex-end',
   },
+  eyeWorriedLeft: {
+    transform: [{ rotate: '12deg' }],
+  },
+  eyeWorriedRight: {
+    transform: [{ rotate: '-12deg' }],
+  },
+
   eyeReflectionDoctor: {
     width: 3.5,
     height: 3.5,
     backgroundColor: theme.colors.whiteChef,
     borderRadius: 1.8,
+  },
+
+  /* OLHO ESPIRAL DE LOUCO (8+ RESTRIÇÕES 🌀) */
+  eyeDoctorSpiral: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: theme.colors.blackContour,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  spiralRingContainer: {
+    width: 12,
+    height: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  spiralArcOuter: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    borderWidth: 1.8,
+    borderColor: theme.colors.whiteChef,
+    borderTopColor: 'transparent',
+    position: 'absolute',
+  },
+  spiralArcInner: {
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
+    borderWidth: 1.5,
+    borderColor: theme.colors.whiteChef,
+    borderBottomColor: 'transparent',
+    position: 'absolute',
   },
 
   beakDoctor: {
@@ -250,6 +473,9 @@ const styles = StyleSheet.create({
     borderWidth: 1.8,
     borderColor: theme.colors.blackContour,
     transform: [{ rotate: '45deg' }],
+  },
+  beakDizzy: {
+    transform: [{ rotate: '25deg' }, { scale: 1.2 }],
   },
 
   /* ESTETOSCÓPIO DE MÉDICO 🩺 */
