@@ -30,8 +30,14 @@ export const GuestWarningModal: React.FC<GuestWarningModalProps> = ({
   const modalScale = useRef(new Animated.Value(0.7)).current;
   const modalTranslateY = useRef(new Animated.Value(50)).current;
 
-  // Animação Contínua do Nano Explicando (Balanço de cabeça 👨‍🍳💡)
+  // Animação em Loop Perfeito do Nano Explicando (Balanço de cabeça suave)
   const nanoExplainRotate = useRef(new Animated.Value(0)).current;
+
+  // Animação da Reação ao Clicar no Nano (Pulo, Giro, Piscada e Bico - Sem texto)
+  const nanoTapScale = useRef(new Animated.Value(1)).current;
+  const nanoTapRotate = useRef(new Animated.Value(0)).current;
+  const nanoEyeScaleY = useRef(new Animated.Value(1)).current;
+  const nanoBeakScale = useRef(new Animated.Value(1)).current;
 
   // 1. DRAG DO MODAL CARD INTEIRO (PAN RESPONDER ELÁSTICO PESADO)
   const modalPan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
@@ -56,7 +62,31 @@ export const GuestWarningModal: React.FC<GuestWarningModalProps> = ({
     })
   ).current;
 
-  // 2. DRAG DO NANO DENTRO DO MODAL (INDIVIDUAL E ISOLADO)
+  // REAÇÃO AO CLICAR NO NANO (SEM TEXTO - PURE CHARACTER ANIMATION)
+  const handleNanoTapReaction = () => {
+    Animated.parallel([
+      Animated.sequence([
+        Animated.timing(nanoTapScale, { toValue: 1.32, duration: 120, useNativeDriver: true }),
+        Animated.timing(nanoTapScale, { toValue: 0.92, duration: 100, useNativeDriver: true }),
+        Animated.spring(nanoTapScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }),
+      ]),
+      Animated.sequence([
+        Animated.timing(nanoTapRotate, { toValue: 1, duration: 90, useNativeDriver: true }),
+        Animated.timing(nanoTapRotate, { toValue: -1, duration: 100, useNativeDriver: true }),
+        Animated.spring(nanoTapRotate, { toValue: 0, friction: 4, tension: 100, useNativeDriver: true }),
+      ]),
+      Animated.sequence([
+        Animated.timing(nanoEyeScaleY, { toValue: 0.1, duration: 80, useNativeDriver: true }),
+        Animated.spring(nanoEyeScaleY, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }),
+      ]),
+      Animated.sequence([
+        Animated.timing(nanoBeakScale, { toValue: 1.4, duration: 100, useNativeDriver: true }),
+        Animated.spring(nanoBeakScale, { toValue: 1, friction: 4, tension: 100, useNativeDriver: true }),
+      ]),
+    ]).start();
+  };
+
+  // 2. DRAG E CLIQUE DO NANO DENTRO DO MODAL
   const nanoPan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const nanoPanResponder = useRef(
     PanResponder.create({
@@ -68,18 +98,25 @@ export const GuestWarningModal: React.FC<GuestWarningModalProps> = ({
           y: gestureState.dy * 0.28,
         });
       },
-      onPanResponderRelease: () => {
+      onPanResponderRelease: (evt, gestureState) => {
+        const dragDistance = Math.sqrt(gestureState.dx * gestureState.dx + gestureState.dy * gestureState.dy);
+
         Animated.spring(nanoPan, {
           toValue: { x: 0, y: 0 },
           friction: 4,
           tension: 90,
           useNativeDriver: true,
         }).start();
+
+        // Se foi um toque curto no Nano, dispara a reação animada dele!
+        if (dragDistance < 10) {
+          handleNanoTapReaction();
+        }
       },
     })
   ).current;
 
-  // 3. DRAG DO BOTÃO "ENTENDI" (INDIVIDUAL E ISOLADO)
+  // 3. DRAG E CLIQUE DO BOTÃO "ENTENDI"
   const btnPan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const btnScale = useRef(new Animated.Value(1)).current;
   const btnPanResponder = useRef(
@@ -103,7 +140,6 @@ export const GuestWarningModal: React.FC<GuestWarningModalProps> = ({
           Animated.spring(btnScale, { toValue: 1, friction: 4, tension: 110, useNativeDriver: true }),
         ]).start();
 
-        // Se foi um clique (não um drag longo), confirma a entrada como visitante!
         if (dragDistance < 12) {
           handleConfirm();
         }
@@ -139,11 +175,13 @@ export const GuestWarningModal: React.FC<GuestWarningModalProps> = ({
         }),
       ]).start();
 
-      // Loop contínuo do Nano balançando a cabeça como quem explica algo 💡
+      // Loop PERFEITO E CONTÍNUO do Nano balançando a cabeça (0 -> +1 -> 0 -> -1 -> 0 sem saltos)
       const explainLoop = Animated.loop(
         Animated.sequence([
-          Animated.timing(nanoExplainRotate, { toValue: 1, duration: 400, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-          Animated.timing(nanoExplainRotate, { toValue: -1, duration: 400, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+          Animated.timing(nanoExplainRotate, { toValue: 1, duration: 600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+          Animated.timing(nanoExplainRotate, { toValue: 0, duration: 600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+          Animated.timing(nanoExplainRotate, { toValue: -1, duration: 600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+          Animated.timing(nanoExplainRotate, { toValue: 0, duration: 600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
         ])
       );
       explainLoop.start();
@@ -175,7 +213,7 @@ export const GuestWarningModal: React.FC<GuestWarningModalProps> = ({
     }
   }, [visible]);
 
-  // Clicar fora fecha SEM entrar como visitante
+  // Clicar fora fecha SEM entrar como convidado
   const handleDismissBackdrop = () => {
     Animated.parallel([
       Animated.timing(backdropFade, {
@@ -191,7 +229,7 @@ export const GuestWarningModal: React.FC<GuestWarningModalProps> = ({
       }),
     ]).start(() => {
       setModalVisible(false);
-      onClose(); // APENAS FECHA, NÃO CONTINUA COMO VISITANTE!
+      onClose();
     });
   };
 
@@ -211,7 +249,7 @@ export const GuestWarningModal: React.FC<GuestWarningModalProps> = ({
       }),
     ]).start(() => {
       setModalVisible(false);
-      onConfirm(); // ENTRA COMO VISITANTE!
+      onConfirm();
     });
   };
 
@@ -231,14 +269,18 @@ export const GuestWarningModal: React.FC<GuestWarningModalProps> = ({
     outputRange: [1.06, 1.0, 1.06],
   });
 
-  // Interpolações do Nano Explicando
-  const nanoRotateDeg = nanoExplainRotate.interpolate({
+  // Interpolações do Balanço de Cabeça do Nano
+  const nanoExplainRotateDeg = nanoExplainRotate.interpolate({
     inputRange: [-1, 0, 1],
-    outputRange: ['-9deg', '0deg', '9deg'],
+    outputRange: ['-10deg', '0deg', '10deg'],
   });
   const nanoDragRotate = nanoPan.x.interpolate({
     inputRange: [-100, 0, 100],
     outputRange: ['-12deg', '0deg', '12deg'],
+  });
+  const nanoTapRotateDeg = nanoTapRotate.interpolate({
+    inputRange: [-1, 0, 1],
+    outputRange: ['-16deg', '0deg', '16deg'],
   });
 
   // Interpolações do Botão
@@ -270,7 +312,7 @@ export const GuestWarningModal: React.FC<GuestWarningModalProps> = ({
                 },
               ]}
             >
-              {/* NANO EXPLICANDO (ARRASTÁVEL E BALANÇANDO A CABEÇA 👨‍🍳💡) */}
+              {/* NANO EXPLICANDO (ARRASTÁVEL, BALANÇANDO EM LOOP PERFEITO E COM REAÇÃO DE TOQUE) */}
               <Animated.View
                 {...nanoPanResponder.panHandlers}
                 style={[
@@ -279,17 +321,21 @@ export const GuestWarningModal: React.FC<GuestWarningModalProps> = ({
                     transform: [
                       { translateX: nanoPan.x },
                       { translateY: nanoPan.y },
+                      { scale: nanoTapScale },
                       { rotate: nanoDragRotate },
                     ],
                   },
                 ]}
               >
-                {/* Lâmpada/Ideia de explicação 💡 */}
-                <View style={styles.ideaBadge}>
-                  <Text style={styles.ideaBadgeText}>💡 📱</Text>
-                </View>
-
-                <Animated.View style={{ transform: [{ rotate: nanoRotateDeg }], alignItems: 'center' }}>
+                <Animated.View
+                  style={{
+                    transform: [
+                      { rotate: nanoExplainRotateDeg },
+                      { rotate: nanoTapRotateDeg },
+                    ],
+                    alignItems: 'center',
+                  }}
+                >
                   <View style={styles.miniHatWrapper}>
                     <View style={styles.miniHatTop} />
                     <View style={styles.miniHatBase} />
@@ -298,13 +344,29 @@ export const GuestWarningModal: React.FC<GuestWarningModalProps> = ({
                   <View style={styles.nanoFaceMini}>
                     <View style={styles.eyesRowMini}>
                       <View style={styles.eyeMini}>
-                        <View style={styles.eyeReflectionMini} />
+                        <Animated.View
+                          style={[
+                            styles.eyeReflectionMini,
+                            { transform: [{ scaleY: nanoEyeScaleY }] },
+                          ]}
+                        />
                       </View>
                       <View style={styles.eyeMini}>
-                        <View style={styles.eyeReflectionMini} />
+                        <Animated.View
+                          style={[
+                            styles.eyeReflectionMini,
+                            { transform: [{ scaleY: nanoEyeScaleY }] },
+                          ]}
+                        />
                       </View>
                     </View>
-                    <View style={styles.beakMini} />
+
+                    <Animated.View
+                      style={[
+                        styles.beakMini,
+                        { transform: [{ rotate: '45deg' }, { scale: nanoBeakScale }] },
+                      ]}
+                    />
                   </View>
                 </Animated.View>
               </Animated.View>
@@ -370,22 +432,7 @@ const styles = StyleSheet.create({
   nanoAvatarContainer: {
     alignItems: 'center',
     marginBottom: theme.spacing.sm,
-    marginTop: -theme.spacing.xs,
-  },
-  ideaBadge: {
-    position: 'absolute',
-    top: -12,
-    right: -14,
-    backgroundColor: theme.colors.blackContour,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 10,
-    zIndex: 30,
-    borderWidth: 1.5,
-    borderColor: theme.colors.primary,
-  },
-  ideaBadgeText: {
-    fontSize: theme.typography.sizes.xs,
+    marginTop: theme.spacing.xs,
   },
 
   miniHatWrapper: {
@@ -458,7 +505,6 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.secondary,
     borderWidth: 1.5,
     borderColor: theme.colors.blackContour,
-    transform: [{ rotate: '45deg' }],
   },
 
   /* TEXTOS */
