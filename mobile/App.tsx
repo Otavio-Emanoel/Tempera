@@ -7,7 +7,9 @@ import { RegisterScreen } from './src/features/auth/screens/RegisterScreen';
 import { GuestSurveyOfferScreen } from './src/features/onboarding/screens/GuestSurveyOfferScreen';
 import { StepRestricoesScreen } from './src/features/onboarding/screens/StepRestricoesScreen';
 import { StepHabilidadeScreen } from './src/features/onboarding/screens/StepHabilidadeScreen';
+import { StepPreferenciasScreen } from './src/features/onboarding/screens/StepPreferenciasScreen';
 import { SkillLevel } from './src/features/onboarding/components/SkillNanoHeader';
+import { CookingTimeOption } from './src/features/onboarding/components/TimeNanoHeader';
 import { theme } from './src/constants/theme';
 
 type AuthScreenState =
@@ -17,7 +19,8 @@ type AuthScreenState =
   | 'register'
   | 'guestSurveyOffer'
   | 'stepRestricoes'
-  | 'stepHabilidade';
+  | 'stepHabilidade'
+  | 'stepPreferencias';
 
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<AuthScreenState>('splash');
@@ -25,10 +28,16 @@ export default function App() {
     dietary: string[];
     textures: string[];
     skillLevel: SkillLevel;
+    cookingTime: CookingTimeOption;
+    portions: number;
+    favoriteIngredients: string[];
   }>({
     dietary: [],
     textures: [],
     skillLevel: 0,
+    cookingTime: '30min',
+    portions: 2,
+    favoriteIngredients: [],
   });
 
   const handleInitializationComplete = () => {
@@ -72,10 +81,28 @@ export default function App() {
   };
 
   const handleNextFromHabilidade = (level: SkillLevel) => {
-    const levelNames = ['Iniciante 🍳', 'Intermediário 🥗', 'MasterChef Caseiro 👨‍🍳🔥'];
+    setSurveyData((prev) => ({
+      ...prev,
+      skillLevel: level,
+    }));
+    setCurrentScreen('stepPreferencias');
+  };
+
+  const handleFinishPreferencias = (prefData: {
+    cookingTime: CookingTimeOption;
+    portions: number;
+    favoriteIngredients: string[];
+  }) => {
+    const timeLabels: Record<CookingTimeOption, string> = {
+      '15min': 'Até 15 min ⚡',
+      '30min': '15-30 min 🥗',
+      '60min': '30-60 min 🥘',
+      'weekend': '+1 hora 👨‍🍳',
+    };
+
     Alert.alert(
-      'Personalização Concluída! 🎉',
-      `O algoritmo do Tempera foi configurado!\n\nNível selecionado: ${levelNames[level]}\nRestrições alimentares: ${surveyData.dietary.length}\nTexturas evitadas: ${surveyData.textures.length}`
+      'Perfil Personalizado com Sucesso! 🎉',
+      `O algoritmo do Tempera foi calibrado para você!\n\n• Tempo: ${timeLabels[prefData.cookingTime]}\n• Porções: ${prefData.portions} pessoa(s)\n• Ingredientes favoritos: ${prefData.favoriteIngredients.length} selecionado(s)\n• Nível culinário: Nível ${surveyData.skillLevel + 1}\n• Restrições alimentares: ${surveyData.dietary.length}`
     );
   };
 
@@ -121,6 +148,12 @@ export default function App() {
         <StepHabilidadeScreen
           onBack={() => setCurrentScreen('stepRestricoes')}
           onNextStep={handleNextFromHabilidade}
+        />
+      )}
+      {currentScreen === 'stepPreferencias' && (
+        <StepPreferenciasScreen
+          onBack={() => setCurrentScreen('stepHabilidade')}
+          onFinishOnboarding={handleFinishPreferencias}
         />
       )}
     </View>
