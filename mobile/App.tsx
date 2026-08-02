@@ -8,6 +8,7 @@ import { GuestSurveyOfferScreen } from './src/features/onboarding/screens/GuestS
 import { StepRestricoesScreen } from './src/features/onboarding/screens/StepRestricoesScreen';
 import { StepHabilidadeScreen } from './src/features/onboarding/screens/StepHabilidadeScreen';
 import { StepPreferenciasScreen } from './src/features/onboarding/screens/StepPreferenciasScreen';
+import { StepAcessibilidadeScreen } from './src/features/onboarding/screens/StepAcessibilidadeScreen';
 import { SkillLevel } from './src/features/onboarding/components/SkillNanoHeader';
 import { CookingTimeOption } from './src/features/onboarding/components/TimeNanoHeader';
 import { theme } from './src/constants/theme';
@@ -20,7 +21,8 @@ type AuthScreenState =
   | 'guestSurveyOffer'
   | 'stepRestricoes'
   | 'stepHabilidade'
-  | 'stepPreferencias';
+  | 'stepPreferencias'
+  | 'stepAcessibilidade';
 
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<AuthScreenState>('splash');
@@ -31,6 +33,8 @@ export default function App() {
     cookingTime: CookingTimeOption;
     portions: number;
     favoriteIngredients: string[];
+    cameraEnabled: boolean;
+    micEnabled: boolean;
   }>({
     dietary: [],
     textures: [],
@@ -38,6 +42,8 @@ export default function App() {
     cookingTime: '30min',
     portions: 2,
     favoriteIngredients: ['frango', 'massas'],
+    cameraEnabled: true,
+    micEnabled: true,
   });
 
   const handleInitializationComplete = () => {
@@ -90,7 +96,22 @@ export default function App() {
     setCurrentScreen('stepPreferencias');
   };
 
-  // VOLTAR DO PASSO 2 PARA O PASSO 1 (PRESERVA O NÍVEL SELECIONADO)
+  // PASSO 3 -> PASSO 4
+  const handleNextFromPreferencias = (prefData: {
+    cookingTime: CookingTimeOption;
+    portions: number;
+    favoriteIngredients: string[];
+  }) => {
+    setSurveyData((prev) => ({
+      ...prev,
+      cookingTime: prefData.cookingTime,
+      portions: prefData.portions,
+      favoriteIngredients: prefData.favoriteIngredients,
+    }));
+    setCurrentScreen('stepAcessibilidade');
+  };
+
+  // VOLTAR DO PASSO 2 PARA O PASSO 1
   const handleBackFromHabilidade = (currentLevel: SkillLevel) => {
     setSurveyData((prev) => ({
       ...prev,
@@ -99,7 +120,7 @@ export default function App() {
     setCurrentScreen('stepRestricoes');
   };
 
-  // VOLTAR DO PASSO 3 PARA O PASSO 2 (PRESERVA TEMPO, PORÇÕES E INGREDIENTES)
+  // VOLTAR DO PASSO 3 PARA O PASSO 2
   const handleBackFromPreferencias = (currentData: {
     cookingTime: CookingTimeOption;
     portions: number;
@@ -114,17 +135,28 @@ export default function App() {
     setCurrentScreen('stepHabilidade');
   };
 
-  // PASSO 3 -> CONCLUIR PERFIL
-  const handleFinishPreferencias = (prefData: {
-    cookingTime: CookingTimeOption;
-    portions: number;
-    favoriteIngredients: string[];
+  // VOLTAR DO PASSO 4 PARA O PASSO 3
+  const handleBackFromAcessibilidade = (currentData: {
+    cameraEnabled: boolean;
+    micEnabled: boolean;
   }) => {
     setSurveyData((prev) => ({
       ...prev,
-      cookingTime: prefData.cookingTime,
-      portions: prefData.portions,
-      favoriteIngredients: prefData.favoriteIngredients,
+      cameraEnabled: currentData.cameraEnabled,
+      micEnabled: currentData.micEnabled,
+    }));
+    setCurrentScreen('stepPreferencias');
+  };
+
+  // PASSO 4 -> FINALIZAR ONBOARDING
+  const handleFinishOnboarding = (accessData: {
+    cameraEnabled: boolean;
+    micEnabled: boolean;
+  }) => {
+    setSurveyData((prev) => ({
+      ...prev,
+      cameraEnabled: accessData.cameraEnabled,
+      micEnabled: accessData.micEnabled,
     }));
 
     const timeLabels: Record<CookingTimeOption, string> = {
@@ -135,8 +167,8 @@ export default function App() {
     };
 
     Alert.alert(
-      'Perfil Personalizado com Sucesso! 🎉',
-      `O algoritmo do Tempera foi totalmente configurado!\n\n• Nível culinário: Nível ${surveyData.skillLevel + 1}\n• Tempo disponível: ${timeLabels[prefData.cookingTime]}\n• Porções: ${prefData.portions} pessoa(s)\n• Ingredientes favoritos: ${prefData.favoriteIngredients.length} selecionado(s)\n• Restrições alimentares: ${surveyData.dietary.length}`
+      'Onboarding Concluído! 🎉🍳',
+      `O Tempera foi 100% calibrado para você!\n\n• Nível: Nível ${surveyData.skillLevel + 1}\n• Gestos (MediaPipe): ${accessData.cameraEnabled ? 'Ativado 🖐️' : 'Desativado'}\n• Voz: ${accessData.micEnabled ? 'Ativado 🎙️' : 'Desativado'}\n• Tempo: ${timeLabels[surveyData.cookingTime]}\n• Porções: ${surveyData.portions} pessoa(s)`
     );
   };
 
@@ -193,7 +225,15 @@ export default function App() {
           initialPortions={surveyData.portions}
           initialFavoriteIngredients={surveyData.favoriteIngredients}
           onBack={handleBackFromPreferencias}
-          onFinishOnboarding={handleFinishPreferencias}
+          onFinishOnboarding={handleNextFromPreferencias}
+        />
+      )}
+      {currentScreen === 'stepAcessibilidade' && (
+        <StepAcessibilidadeScreen
+          initialCameraEnabled={surveyData.cameraEnabled}
+          initialMicEnabled={surveyData.micEnabled}
+          onBack={handleBackFromAcessibilidade}
+          onFinishOnboarding={handleFinishOnboarding}
         />
       )}
     </View>

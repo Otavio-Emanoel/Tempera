@@ -231,3 +231,101 @@ export const CheckIcon: React.FC<IconProps> = ({ size = 16, color = '#0C0A09' })
     />
   </View>
 );
+
+// 12. Ícone de Câmera (Gestos MediaPipe 🖐️)
+export const CameraIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: size * 0.75,
+        height: size * 0.55,
+        borderWidth: 2,
+        borderColor: color,
+        borderRadius: 4,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <View
+        style={{
+          width: size * 0.28,
+          height: size * 0.28,
+          borderRadius: size * 0.14,
+          borderWidth: 1.5,
+          borderColor: color,
+        }}
+      />
+    </View>
+    <View
+      style={{
+        position: 'absolute',
+        top: 2,
+        width: size * 0.25,
+        height: 3,
+        backgroundColor: color,
+        borderTopLeftRadius: 2,
+        borderTopRightRadius: 2,
+      }}
+    />
+  </View>
+);
+
+// 13. Ícone de Microfone (Comandos de Voz 🎙️)
+export const MicrophoneIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: size * 0.35,
+        height: size * 0.5,
+        borderWidth: 2,
+        borderColor: color,
+        borderRadius: size * 0.18,
+        backgroundColor: 'transparent',
+      }}
+    />
+    <View
+      style={{
+        position: 'absolute',
+        bottom: 3,
+        width: size * 0.5,
+        height: size * 0.3,
+        borderBottomWidth: 2,
+        borderLeftWidth: 2,
+        borderRightWidth: 2,
+        borderColor: color,
+        borderBottomLeftRadius: size * 0.25,
+        borderBottomRightRadius: size * 0.25,
+      }}
+    />
+    <View
+      style={{
+        position: 'absolute',
+        bottom: 0,
+        width: 2,
+        height: 4,
+        backgroundColor: color,
+      }}
+    />
+  </View>
+);
+
+// 14. Ícone de Mão / Gesto (Navegação sem as Mãos 🖐️)
+export const HandGestureIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: size * 0.6,
+        height: size * 0.7,
+        borderWidth: 2,
+        borderColor: color,
+        borderRadius: size * 0.25,
+        alignItems: 'center',
+        justifyContent: 'flex-end',
+        paddingBottom: 2,
+      }}
+    >
+      <View style={{ width: size * 0.3, height: 2, backgroundColor: color }} />
+    </View>
+  </View>
+);
+
