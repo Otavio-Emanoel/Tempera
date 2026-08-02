@@ -54,6 +54,7 @@ export const RestrictionChip: React.FC<RestrictionChipProps> = ({
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected }}
       accessibilityLabel={label}
+      style={styles.touchWrapper}
     >
       <Animated.View
         style={[
@@ -72,8 +73,9 @@ export const RestrictionChip: React.FC<RestrictionChipProps> = ({
         {/* ÍCONE VETORIAL DA RESTRIÇÃO */}
         <View style={styles.iconContainer}>{icon}</View>
 
-        {/* TEXTO DO RÓTULO */}
+        {/* TEXTO DO RÓTULO COM AJUSTE PERFEITO DE LARGURA */}
         <Text
+          numberOfLines={1}
           style={[
             styles.label,
             selected
@@ -84,7 +86,7 @@ export const RestrictionChip: React.FC<RestrictionChipProps> = ({
           {label}
         </Text>
 
-        {/* CHECKMARK BADGE FIXO (OPACIDADE 1 SE SELECIONADO, 0 SE DESMARCADO) */}
+        {/* CHECKMARK BADGE FIXO (LARGURA FIXA PARA NÃO QUEBRAR LINHA) */}
         <View style={[styles.checkBadgeContainer, { opacity: selected ? 1 : 0 }]}>
           <View style={styles.checkBadge}>
             <CheckIcon size={11} color={theme.colors.blackContour} />
@@ -96,15 +98,19 @@ export const RestrictionChip: React.FC<RestrictionChipProps> = ({
 };
 
 const styles = StyleSheet.create({
+  touchWrapper: {
+    maxWidth: '100%',
+    marginRight: 8,
+    marginBottom: 10,
+  },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 14,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
     borderRadius: theme.borderRadius.md,
     borderWidth: 2.5,
-    marginRight: theme.spacing.xs,
-    marginBottom: theme.spacing.sm,
+    maxWidth: '100%',
   },
   chipUnselected: {
     backgroundColor: theme.colors.whiteChef,
@@ -118,20 +124,21 @@ const styles = StyleSheet.create({
   chipSelected: {
     borderColor: theme.colors.blackContour,
     shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 3.5, height: 3.5 },
+    shadowOffset: { width: 3, height: 3 },
     shadowOpacity: 1,
     shadowRadius: 0,
     elevation: 4,
   },
 
   iconContainer: {
-    marginRight: 8,
+    marginRight: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
   label: {
-    fontSize: theme.typography.sizes.sm,
+    fontSize: 13,
     fontWeight: theme.typography.weights.bold,
+    flexShrink: 1,
   },
   labelUnselected: {
     color: theme.colors.blackContour,
@@ -140,11 +147,11 @@ const styles = StyleSheet.create({
     color: theme.colors.blackContour,
   },
   labelSelectedWhite: {
-    color: theme.colors.whiteChef, // Texto branco para destacar em fundo vermelho vivo
+    color: theme.colors.whiteChef,
   },
 
   checkBadgeContainer: {
-    marginLeft: 8,
+    marginLeft: 6,
     width: 18,
     height: 18,
     alignItems: 'center',

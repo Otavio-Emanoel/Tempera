@@ -63,6 +63,7 @@ const styles = StyleSheet.create({
   container: {
     width: '100%',
     marginBottom: theme.spacing.md,
+    overflow: 'visible',
   },
   sectionLabel: {
     fontSize: theme.typography.sizes.sm,
@@ -81,7 +82,9 @@ const styles = StyleSheet.create({
   chipsWrapContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    marginHorizontal: -4,
+    alignItems: 'center',
+    width: '100%',
+    overflow: 'visible',
   },
 });
 
