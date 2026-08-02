@@ -6,6 +6,8 @@ import { LoginScreen } from './src/features/auth/screens/LoginScreen';
 import { RegisterScreen } from './src/features/auth/screens/RegisterScreen';
 import { GuestSurveyOfferScreen } from './src/features/onboarding/screens/GuestSurveyOfferScreen';
 import { StepRestricoesScreen } from './src/features/onboarding/screens/StepRestricoesScreen';
+import { StepHabilidadeScreen } from './src/features/onboarding/screens/StepHabilidadeScreen';
+import { SkillLevel } from './src/features/onboarding/components/SkillNanoHeader';
 import { theme } from './src/constants/theme';
 
 type AuthScreenState =
@@ -14,10 +16,20 @@ type AuthScreenState =
   | 'login'
   | 'register'
   | 'guestSurveyOffer'
-  | 'stepRestricoes';
+  | 'stepRestricoes'
+  | 'stepHabilidade';
 
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<AuthScreenState>('splash');
+  const [surveyData, setSurveyData] = useState<{
+    dietary: string[];
+    textures: string[];
+    skillLevel: SkillLevel;
+  }>({
+    dietary: [],
+    textures: [],
+    skillLevel: 0,
+  });
 
   const handleInitializationComplete = () => {
     setCurrentScreen('authChoice');
@@ -51,9 +63,19 @@ export default function App() {
   };
 
   const handleNextFromRestricoes = (data: { dietary: string[]; textures: string[] }) => {
+    setSurveyData((prev) => ({
+      ...prev,
+      dietary: data.dietary,
+      textures: data.textures,
+    }));
+    setCurrentScreen('stepHabilidade');
+  };
+
+  const handleNextFromHabilidade = (level: SkillLevel) => {
+    const levelNames = ['Iniciante 🍳', 'Intermediário 🥗', 'MasterChef Caseiro 👨‍🍳🔥'];
     Alert.alert(
-      'Preferências Salvas com Sucesso! 🎉',
-      `Restrições selecionadas: ${data.dietary.length}\nTexturas selecionadas: ${data.textures.length}`
+      'Personalização Concluída! 🎉',
+      `O algoritmo do Tempera foi configurado!\n\nNível selecionado: ${levelNames[level]}\nRestrições alimentares: ${surveyData.dietary.length}\nTexturas evitadas: ${surveyData.textures.length}`
     );
   };
 
@@ -93,6 +115,12 @@ export default function App() {
         <StepRestricoesScreen
           onBack={() => setCurrentScreen('guestSurveyOffer')}
           onNextStep={handleNextFromRestricoes}
+        />
+      )}
+      {currentScreen === 'stepHabilidade' && (
+        <StepHabilidadeScreen
+          onBack={() => setCurrentScreen('stepRestricoes')}
+          onNextStep={handleNextFromHabilidade}
         />
       )}
     </View>
