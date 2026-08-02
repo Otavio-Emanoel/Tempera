@@ -22,10 +22,8 @@ export const SkillNanoHeader: React.FC<SkillNanoHeaderProps> = ({
   subtitle = 'Escolha seu nível para ajustarmos o grau de detalhe dos passos das receitas!',
 }) => {
   // Animações de Transição de Skin do Nano (Nível 0, 1, 2)
-  const skinFadeAnim = useRef(new Animated.Value(1)).current;
   const nanoScaleAnim = useRef(new Animated.Value(1)).current;
   const panWobbleAnim = useRef(new Animated.Value(0)).current;
-  const starSparkleAnim = useRef(new Animated.Value(0)).current;
 
   // Reação ao Toque no Nano
   const nanoTapScale = useRef(new Animated.Value(1)).current;
@@ -51,13 +49,6 @@ export const SkillNanoHeader: React.FC<SkillNanoHeaderProps> = ({
       );
       wobbleLoop.start();
       return () => wobbleLoop.stop();
-    } else if (level === 2) {
-      // Nível 3 (MasterChef): Brilho da estrela girando
-      const sparkleLoop = Animated.loop(
-        Animated.timing(starSparkleAnim, { toValue: 1, duration: 2000, useNativeDriver: true })
-      );
-      sparkleLoop.start();
-      return () => sparkleLoop.stop();
     }
   }, [level]);
 
@@ -121,11 +112,6 @@ export const SkillNanoHeader: React.FC<SkillNanoHeaderProps> = ({
     outputRange: ['-18deg', '0deg', '18deg'],
   });
 
-  const starSpinDeg = starSparkleAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['0deg', '360deg'],
-  });
-
   return (
     <View style={styles.container}>
       {/* NANO SOBREPOSTO NO TOPO DO CARD BRANCO */}
@@ -163,7 +149,6 @@ export const SkillNanoHeader: React.FC<SkillNanoHeaderProps> = ({
               {/* Rosto do Nano Assustado */}
               <View style={styles.nanoFace}>
                 <View style={styles.eyesRow}>
-                  {/* Olhos arregalados e preocupados */}
                   <View style={styles.eyeScaredLeft}>
                     <View style={styles.eyeReflection} />
                   </View>
@@ -180,17 +165,10 @@ export const SkillNanoHeader: React.FC<SkillNanoHeaderProps> = ({
                     { transform: [{ rotate: panWobbleDeg }] },
                   ]}
                 >
-                  {/* Cabo da Frigideira */}
                   <View style={styles.skilletHandle} />
-
-                  {/* Corpo da Frigideira */}
                   <View style={styles.skilletBody}>
-                    {/* Clara do Ovo */}
                     <View style={styles.eggWhite} />
-                    {/* Gema Amarela */}
                     <View style={styles.eggYolk} />
-
-                    {/* PEDACINHOS DE CASCA DE OVO (DENTRO DA FRIGIDEIRA 🥚) */}
                     <View style={styles.eggshellPieceLeft} />
                     <View style={styles.eggshellPieceRight} />
                   </View>
@@ -232,33 +210,27 @@ export const SkillNanoHeader: React.FC<SkillNanoHeaderProps> = ({
           )}
 
           {/* ==================================================== */}
-          {/* SKIN 3: NÍVEL 3 - MASTERCHEF ("MasterChef caseiro") */}
+          {/* SKIN 3: NÍVEL 3 - MASTERCHEF (COROA DOURADA 👑)       */}
           {/* ==================================================== */}
           {level === 2 && (
             <View style={styles.skinContainer}>
-              {/* Estrelas de Brilho Gourmet Giratórias ✨ */}
-              <Animated.View
-                style={[
-                  styles.gourmetSparkleBadge,
-                  { transform: [{ rotate: starSpinDeg }] },
-                ]}
-              >
-                <View style={styles.starSparkleVector} />
-              </Animated.View>
-
-              {/* CHAPÉU GRAND TOQUE BLANCHE DE MASTERCHEF COM INSÍGNIA */}
-              <View style={styles.masterHatWrapper}>
-                <View style={styles.masterHatTop}>
-                  <View style={styles.masterStarBadge}>
-                    <View style={styles.starVectorInner} />
-                  </View>
+              {/* COROA DOURADA VETORIAL NO LUGAR DO CHAPÉU 👑 */}
+              <View style={styles.crownWrapper}>
+                <View style={styles.crownPeaksRow}>
+                  <View style={styles.crownPeakSideLeft} />
+                  <View style={styles.crownPeakCenter} />
+                  <View style={styles.crownPeakSideRight} />
                 </View>
-                <View style={styles.masterHatBase} />
+                <View style={styles.crownBaseBand}>
+                  <View style={styles.crownJewel} />
+                  <View style={styles.crownJewel} />
+                  <View style={styles.crownJewel} />
+                </View>
               </View>
 
               {/* Rosto Orgulhoso do Nano MasterChef */}
               <View style={styles.nanoFaceMaster}>
-                {/* Lenço Vermelho de Chef Gourmet no Pescoço */}
+                {/* Lenço Vermelho Gourmet no Pescoço */}
                 <View style={styles.redNeckerchief} />
 
                 <View style={styles.eyesRow}>
@@ -427,7 +399,7 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '45deg' }, { scale: 1.1 }],
   },
 
-  /* SKIN 1: NÍVEL INICIANTE (FRIGIDEIRA COM OVO E CASCA 🍳) */
+  /* SKIN 1: INICIANTE */
   beginnerSweatDrop: {
     position: 'absolute',
     top: 18,
@@ -449,7 +421,7 @@ const styles = StyleSheet.create({
   beginnerHatWrapper: {
     alignItems: 'center',
     zIndex: 25,
-    transform: [{ rotate: '-12deg' }], // Chapéu torto de iniciante!
+    transform: [{ rotate: '-12deg' }],
   },
   beginnerHatTop: {
     width: 38,
@@ -470,7 +442,6 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
 
-  /* FRIGIDEIRA COM OVO E CASCA 🍳 */
   skilletContainer: {
     position: 'absolute',
     bottom: -16,
@@ -488,7 +459,7 @@ const styles = StyleSheet.create({
   skilletBody: {
     width: 36,
     height: 20,
-    backgroundColor: '#1E293B', // Frigideira escura
+    backgroundColor: '#1E293B',
     borderRadius: 10,
     borderWidth: 2,
     borderColor: theme.colors.blackContour,
@@ -533,7 +504,7 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '20deg' }],
   },
 
-  /* SKIN 2: NÍVEL INTERMEDIÁRIO */
+  /* SKIN 2: INTERMEDIÁRIO */
   intermediateHatWrapper: {
     alignItems: 'center',
     zIndex: 25,
@@ -567,7 +538,7 @@ const styles = StyleSheet.create({
   spatulaHandle: {
     width: 4,
     height: 20,
-    backgroundColor: '#B45309', // Madeira
+    backgroundColor: '#B45309',
     borderRadius: 2,
     borderWidth: 1.2,
     borderColor: theme.colors.blackContour,
@@ -582,66 +553,75 @@ const styles = StyleSheet.create({
     marginTop: -4,
   },
 
-  /* SKIN 3: NÍVEL MASTERCHEF */
-  gourmetSparkleBadge: {
-    position: 'absolute',
-    top: -14,
-    right: -16,
-    zIndex: 80,
+  /* SKIN 3: MASTERCHEF (COROA DOURADA VETORIAL 👑) */
+  crownWrapper: {
+    alignItems: 'center',
+    zIndex: 25,
+    marginBottom: -2,
   },
-  starSparkleVector: {
-    width: 18,
-    height: 18,
+  crownPeaksRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+  },
+  crownPeakSideLeft: {
+    width: 12,
+    height: 16,
     backgroundColor: theme.colors.primary,
     borderWidth: 2,
     borderColor: theme.colors.blackContour,
-    transform: [{ rotate: '45deg' }],
+    borderTopLeftRadius: 6,
+    transform: [{ rotate: '-15deg' }],
+    marginRight: -3,
   },
-  masterHatWrapper: {
-    alignItems: 'center',
-    zIndex: 25,
-  },
-  masterHatTop: {
-    width: 50,
-    height: 28,
-    backgroundColor: theme.colors.whiteChef,
-    borderWidth: 2.5,
-    borderColor: theme.colors.blackContour,
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  masterStarBadge: {
-    width: 14,
-    height: 14,
+  crownPeakCenter: {
+    width: 16,
+    height: 22,
     backgroundColor: theme.colors.primary,
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderColor: theme.colors.blackContour,
-    transform: [{ rotate: '45deg' }],
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderTopLeftRadius: 4,
+    borderTopRightRadius: 4,
+    zIndex: 30,
   },
-  starVectorInner: {
-    width: 4,
-    height: 4,
-    backgroundColor: theme.colors.blackContour,
+  crownPeakSideRight: {
+    width: 12,
+    height: 16,
+    backgroundColor: theme.colors.primary,
+    borderWidth: 2,
+    borderColor: theme.colors.blackContour,
+    borderTopRightRadius: 6,
+    transform: [{ rotate: '15deg' }],
+    marginLeft: -3,
   },
-  masterHatBase: {
-    width: 38,
+  crownBaseBand: {
+    width: 44,
     height: 8,
-    backgroundColor: theme.colors.whiteChef,
-    marginTop: -4,
+    backgroundColor: theme.colors.primary,
     borderWidth: 2,
     borderColor: theme.colors.blackContour,
     borderRadius: 2,
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+    marginTop: -4,
+    zIndex: 35,
   },
+  crownJewel: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#DC2626', // Rubis da coroa
+    borderWidth: 0.8,
+    borderColor: theme.colors.blackContour,
+  },
+
   redNeckerchief: {
     position: 'absolute',
     top: -2,
     width: 48,
     height: 8,
-    backgroundColor: '#DC2626', // Lenço vermelho gourmet
+    backgroundColor: '#DC2626',
     borderWidth: 1.5,
     borderColor: theme.colors.blackContour,
     borderRadius: 4,
@@ -668,7 +648,7 @@ const styles = StyleSheet.create({
   clocheDome: {
     width: 32,
     height: 16,
-    backgroundColor: '#F1F5F9', // Cloche de Prata/Inox
+    backgroundColor: '#F1F5F9',
     borderWidth: 2,
     borderColor: theme.colors.blackContour,
     borderTopLeftRadius: 16,
