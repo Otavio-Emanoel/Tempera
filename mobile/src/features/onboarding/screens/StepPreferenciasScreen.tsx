@@ -17,33 +17,56 @@ import { PortionStepper } from '../components/PortionStepper';
 import { IngredientPreferencesSection } from '../components/IngredientPreferencesSection';
 
 interface StepPreferenciasScreenProps {
+  initialCookingTime?: CookingTimeOption;
+  initialPortions?: number;
+  initialFavoriteIngredients?: string[];
   onFinishOnboarding?: (data: {
     cookingTime: CookingTimeOption;
     portions: number;
     favoriteIngredients: string[];
   }) => void;
-  onBack?: () => void;
+  onBack?: (currentData: {
+    cookingTime: CookingTimeOption;
+    portions: number;
+    favoriteIngredients: string[];
+  }) => void;
 }
 
 export const StepPreferenciasScreen: React.FC<StepPreferenciasScreenProps> = ({
+  initialCookingTime = '30min',
+  initialPortions = 2,
+  initialFavoriteIngredients = ['frango', 'massas'],
   onFinishOnboarding,
   onBack,
 }) => {
-  const [cookingTime, setCookingTime] = useState<CookingTimeOption>('30min');
-  const [portions, setPortions] = useState<number>(2);
-  const [favoriteIngredients, setFavoriteIngredients] = useState<string[]>(['frango', 'massas']);
+  // PERSISTÊNCIA DE ESTADO: Inicializa com os valores previamente selecionados!
+  const [cookingTime, setCookingTime] = useState<CookingTimeOption>(initialCookingTime);
+  const [portions, setPortions] = useState<number>(initialPortions);
+  const [favoriteIngredients, setFavoriteIngredients] = useState<string[]>(initialFavoriteIngredients);
 
-  // Animações de Entrada
+  // ANIMAÇÕES DE ENTRADA DA TELA E ENTRADA ESCALONADA (STAGGER) DAS SEÇÕES
   const screenFadeAnim = useRef(new Animated.Value(0)).current;
   const cardEntranceY = useRef(new Animated.Value(60)).current;
   const cardEntranceScale = useRef(new Animated.Value(0.94)).current;
   const btnScale = useRef(new Animated.Value(1)).current;
+
+  // Animações de entrada escalonada dos 3 blocos de opções
+  const section1Anim = useRef(new Animated.Value(0)).current;
+  const section2Anim = useRef(new Animated.Value(0)).current;
+  const section3Anim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     Animated.parallel([
       Animated.timing(screenFadeAnim, { toValue: 1, duration: 400, useNativeDriver: true }),
       Animated.spring(cardEntranceY, { toValue: 0, friction: 7, tension: 80, useNativeDriver: true }),
       Animated.spring(cardEntranceScale, { toValue: 1, friction: 6, tension: 85, useNativeDriver: true }),
+    ]).start();
+
+    // Entrada escalonada fluida das 3 seções do formulário (Staggered Animation)
+    Animated.stagger(120, [
+      Animated.spring(section1Anim, { toValue: 1, friction: 6, tension: 90, useNativeDriver: true }),
+      Animated.spring(section2Anim, { toValue: 1, friction: 6, tension: 90, useNativeDriver: true }),
+      Animated.spring(section3Anim, { toValue: 1, friction: 6, tension: 90, useNativeDriver: true }),
     ]).start();
   }, []);
 
@@ -68,6 +91,16 @@ export const StepPreferenciasScreen: React.FC<StepPreferenciasScreenProps> = ({
     }
   };
 
+  const handleGoBack = () => {
+    if (onBack) {
+      onBack({
+        cookingTime,
+        portions,
+        favoriteIngredients,
+      });
+    }
+  };
+
   return (
     <SafeAreaView style={styles.orangeContainer}>
       <StatusBar style="light" backgroundColor={theme.colors.secondary} />
@@ -78,7 +111,7 @@ export const StepPreferenciasScreen: React.FC<StepPreferenciasScreenProps> = ({
           {onBack && (
             <TouchableOpacity
               style={styles.backButtonOrange}
-              onPress={onBack}
+              onPress={handleGoBack}
               activeOpacity={0.8}
               accessibilityRole="button"
               accessibilityLabel="Voltar ao passo anterior"
@@ -113,23 +146,65 @@ export const StepPreferenciasScreen: React.FC<StepPreferenciasScreenProps> = ({
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
           >
-            {/* SEÇÃO 1: TEMPO DISPONÍVEL */}
-            <TimeSelector
-              selectedTime={cookingTime}
-              onSelectTime={(time) => setCookingTime(time)}
-            />
+            {/* SEÇÃO 1: TEMPO DISPONÍVEL (COM ENTRADA ESCALONADA) */}
+            <Animated.View
+              style={{
+                opacity: section1Anim,
+                transform: [
+                  {
+                    translateY: section1Anim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [24, 0],
+                    }),
+                  },
+                ],
+              }}
+            >
+              <TimeSelector
+                selectedTime={cookingTime}
+                onSelectTime={(time) => setCookingTime(time)}
+              />
+            </Animated.View>
 
-            {/* SEÇÃO 2: PORÇÕES / FAMÍLIA */}
-            <PortionStepper
-              portions={portions}
-              onChangePortions={(p) => setPortions(p)}
-            />
+            {/* SEÇÃO 2: PORÇÕES / FAMÍLIA (COM ENTRADA ESCALONADA) */}
+            <Animated.View
+              style={{
+                opacity: section2Anim,
+                transform: [
+                  {
+                    translateY: section2Anim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [24, 0],
+                    }),
+                  },
+                ],
+              }}
+            >
+              <PortionStepper
+                portions={portions}
+                onChangePortions={(p) => setPortions(p)}
+              />
+            </Animated.View>
 
-            {/* SEÇÃO 3: INGREDIENTES QUERIDINHOS */}
-            <IngredientPreferencesSection
-              selectedIngredients={favoriteIngredients}
-              onToggleIngredient={handleToggleIngredient}
-            />
+            {/* SEÇÃO 3: INGREDIENTES QUERIDINHOS (COM ENTRADA ESCALONADA) */}
+            <Animated.View
+              style={{
+                opacity: section3Anim,
+                transform: [
+                  {
+                    translateY: section3Anim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [24, 0],
+                    }),
+                  },
+                ],
+              }}
+            >
+              <IngredientPreferencesSection
+                selectedIngredients={favoriteIngredients}
+                onToggleIngredient={handleToggleIngredient}
+              />
+            </Animated.View>
           </ScrollView>
 
           {/* BOTÃO FINALIZAR PERFIL */}

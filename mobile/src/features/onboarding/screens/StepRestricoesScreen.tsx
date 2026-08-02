@@ -8,7 +8,6 @@ import {
   SafeAreaView,
   ScrollView,
   Platform,
-  Easing,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { theme } from '../../../constants/theme';
@@ -17,18 +16,23 @@ import { DietaryRestrictionsSection } from '../components/DietaryRestrictionsSec
 import { TextureRestrictionsSection } from '../components/TextureRestrictionsSection';
 
 interface StepRestricoesScreenProps {
+  initialDietary?: string[];
+  initialTextures?: string[];
   onNextStep?: (data: { dietary: string[]; textures: string[] }) => void;
   onBack?: () => void;
 }
 
 export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
+  initialDietary = [],
+  initialTextures = [],
   onNextStep,
   onBack,
 }) => {
-  const [selectedDietary, setSelectedDietary] = useState<string[]>([]);
-  const [selectedTextures, setSelectedTextures] = useState<string[]>([]);
+  // PERSISTÊNCIA DE ESTADO: Inicializa com os valores anteriores salvos!
+  const [selectedDietary, setSelectedDietary] = useState<string[]>(initialDietary);
+  const [selectedTextures, setSelectedTextures] = useState<string[]>(initialTextures);
 
-  // Animações de Entrada
+  // ANIMAÇÕES DE ENTRADA DA TELA
   const screenFadeAnim = useRef(new Animated.Value(0)).current;
   const cardEntranceY = useRef(new Animated.Value(60)).current;
   const cardEntranceScale = useRef(new Animated.Value(0.94)).current;
@@ -73,7 +77,7 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
       <StatusBar style="light" backgroundColor={theme.colors.secondary} />
 
       <Animated.View style={[styles.mainLayout, { opacity: screenFadeAnim }]}>
-        {/* ESPAÇADOR SUPERIOR PARA VISUALIZAR O FUNDO LARANJA */}
+        {/* ESPAÇADOR SUPERIOR COM BOTÃO VOLTAR */}
         <View style={styles.topOrangeHeaderRow}>
           {onBack && (
             <TouchableOpacity
@@ -81,14 +85,14 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
               onPress={onBack}
               activeOpacity={0.8}
               accessibilityRole="button"
-              accessibilityLabel="Voltar"
+              accessibilityLabel="Voltar ao aviso"
             >
               <Text style={styles.backButtonOrangeText}>← Voltar</Text>
             </TouchableOpacity>
           )}
         </View>
 
-        {/* CONTAINER BRANCO DE INTERAÇÃO (RECADRO EXATAMENTE COMO NA IMAGEM ENVIADA) */}
+        {/* CONTAINER BRANCO FLUTUANTE DE INTERAÇÃO (SOBREPOSTO AO FUNDO LARANJA) */}
         <Animated.View
           style={[
             styles.whiteInteractiveCard,
@@ -116,13 +120,13 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
           >
-            {/* SEÇÃO 1: RESTRIÇÕES ALIMENTARES */}
+            {/* SEÇÃO 1: CONDICIONANTES E ALERGIAS (CHIPS AMARELOS) */}
             <DietaryRestrictionsSection
               selectedIds={selectedDietary}
               onToggleOption={handleToggleDietary}
             />
 
-            {/* SEÇÃO 2: RESTRIÇÕES E PREFERÊNCIAS DE TEXTURA */}
+            {/* SEÇÃO 2: PREFERÊNCIAS DE TEXTURA EVITADAS (CHIPS VERMELHOS ALERTA) */}
             <TextureRestrictionsSection
               selectedIds={selectedTextures}
               onToggleOption={handleToggleTexture}
@@ -141,7 +145,7 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
                 Animated.spring(btnScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }).start();
               }}
               accessibilityRole="button"
-              accessibilityLabel="Avançar para o próximo passo"
+              accessibilityLabel="Continuar para o Passo 2"
             >
               <Animated.View
                 style={[
@@ -165,10 +169,9 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
 const isAndroid = Platform.OS === 'android';
 
 const styles = StyleSheet.create({
-  /* FUNDO LARANJA INTEGRAL (IDENTICAL TO USER IMAGE) */
   orangeContainer: {
     flex: 1,
-    backgroundColor: theme.colors.secondary, // #F57820 Laranja Vivo
+    backgroundColor: theme.colors.secondary,
     paddingTop: isAndroid ? 12 : 0,
   },
   mainLayout: {
@@ -197,11 +200,10 @@ const styles = StyleSheet.create({
     fontWeight: theme.typography.weights.bold,
   },
 
-  /* CONTAINER BRANCO RECORTE INTERATIVO (PARECIDO COM A IMAGEM ANEXADA) */
   whiteInteractiveCard: {
     flex: 1,
     backgroundColor: theme.colors.whiteChef,
-    borderRadius: 24, // Bordas bem arredondadas como na imagem
+    borderRadius: 24,
     paddingHorizontal: theme.spacing.lg,
     paddingBottom: theme.spacing.md,
     shadowColor: theme.colors.blackContour,
@@ -210,7 +212,7 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 8,
     zIndex: 10,
-    overflow: 'visible', // Permite que o Nano Médico sobreponha o topo!
+    overflow: 'visible',
   },
 
   scrollContent: {

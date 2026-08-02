@@ -37,7 +37,7 @@ export default function App() {
     skillLevel: 0,
     cookingTime: '30min',
     portions: 2,
-    favoriteIngredients: [],
+    favoriteIngredients: ['frango', 'massas'],
   });
 
   const handleInitializationComplete = () => {
@@ -71,6 +71,7 @@ export default function App() {
     );
   };
 
+  // PASSO 1 -> PASSO 2
   const handleNextFromRestricoes = (data: { dietary: string[]; textures: string[] }) => {
     setSurveyData((prev) => ({
       ...prev,
@@ -80,6 +81,7 @@ export default function App() {
     setCurrentScreen('stepHabilidade');
   };
 
+  // PASSO 2 -> PASSO 3
   const handleNextFromHabilidade = (level: SkillLevel) => {
     setSurveyData((prev) => ({
       ...prev,
@@ -88,11 +90,43 @@ export default function App() {
     setCurrentScreen('stepPreferencias');
   };
 
+  // VOLTAR DO PASSO 2 PARA O PASSO 1 (PRESERVA O NÍVEL SELECIONADO)
+  const handleBackFromHabilidade = (currentLevel: SkillLevel) => {
+    setSurveyData((prev) => ({
+      ...prev,
+      skillLevel: currentLevel,
+    }));
+    setCurrentScreen('stepRestricoes');
+  };
+
+  // VOLTAR DO PASSO 3 PARA O PASSO 2 (PRESERVA TEMPO, PORÇÕES E INGREDIENTES)
+  const handleBackFromPreferencias = (currentData: {
+    cookingTime: CookingTimeOption;
+    portions: number;
+    favoriteIngredients: string[];
+  }) => {
+    setSurveyData((prev) => ({
+      ...prev,
+      cookingTime: currentData.cookingTime,
+      portions: currentData.portions,
+      favoriteIngredients: currentData.favoriteIngredients,
+    }));
+    setCurrentScreen('stepHabilidade');
+  };
+
+  // PASSO 3 -> CONCLUIR PERFIL
   const handleFinishPreferencias = (prefData: {
     cookingTime: CookingTimeOption;
     portions: number;
     favoriteIngredients: string[];
   }) => {
+    setSurveyData((prev) => ({
+      ...prev,
+      cookingTime: prefData.cookingTime,
+      portions: prefData.portions,
+      favoriteIngredients: prefData.favoriteIngredients,
+    }));
+
     const timeLabels: Record<CookingTimeOption, string> = {
       '15min': 'Até 15 min ⚡',
       '30min': '15-30 min 🥗',
@@ -102,7 +136,7 @@ export default function App() {
 
     Alert.alert(
       'Perfil Personalizado com Sucesso! 🎉',
-      `O algoritmo do Tempera foi calibrado para você!\n\n• Tempo: ${timeLabels[prefData.cookingTime]}\n• Porções: ${prefData.portions} pessoa(s)\n• Ingredientes favoritos: ${prefData.favoriteIngredients.length} selecionado(s)\n• Nível culinário: Nível ${surveyData.skillLevel + 1}\n• Restrições alimentares: ${surveyData.dietary.length}`
+      `O algoritmo do Tempera foi totalmente configurado!\n\n• Nível culinário: Nível ${surveyData.skillLevel + 1}\n• Tempo disponível: ${timeLabels[prefData.cookingTime]}\n• Porções: ${prefData.portions} pessoa(s)\n• Ingredientes favoritos: ${prefData.favoriteIngredients.length} selecionado(s)\n• Restrições alimentares: ${surveyData.dietary.length}`
     );
   };
 
@@ -140,19 +174,25 @@ export default function App() {
       )}
       {currentScreen === 'stepRestricoes' && (
         <StepRestricoesScreen
+          initialDietary={surveyData.dietary}
+          initialTextures={surveyData.textures}
           onBack={() => setCurrentScreen('guestSurveyOffer')}
           onNextStep={handleNextFromRestricoes}
         />
       )}
       {currentScreen === 'stepHabilidade' && (
         <StepHabilidadeScreen
-          onBack={() => setCurrentScreen('stepRestricoes')}
+          initialLevel={surveyData.skillLevel}
+          onBack={handleBackFromHabilidade}
           onNextStep={handleNextFromHabilidade}
         />
       )}
       {currentScreen === 'stepPreferencias' && (
         <StepPreferenciasScreen
-          onBack={() => setCurrentScreen('stepHabilidade')}
+          initialCookingTime={surveyData.cookingTime}
+          initialPortions={surveyData.portions}
+          initialFavoriteIngredients={surveyData.favoriteIngredients}
+          onBack={handleBackFromPreferencias}
           onFinishOnboarding={handleFinishPreferencias}
         />
       )}

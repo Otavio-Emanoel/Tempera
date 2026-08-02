@@ -16,18 +16,21 @@ import { SkillSlider } from '../components/SkillSlider';
 import { SkillLevelCard } from '../components/SkillLevelCard';
 
 interface StepHabilidadeScreenProps {
+  initialLevel?: SkillLevel;
   onNextStep?: (level: SkillLevel) => void;
-  onBack?: () => void;
+  onBack?: (currentLevel: SkillLevel) => void;
 }
 
 export const StepHabilidadeScreen: React.FC<StepHabilidadeScreenProps> = ({
+  initialLevel = 0,
   onNextStep,
   onBack,
 }) => {
-  const [selectedLevel, setSelectedLevel] = useState<SkillLevel>(0);
-  const [isScrollEnabled, setIsScrollEnabled] = useState(true); // Controle de scroll para não atrapalhar o slider!
+  // PERSISTÊNCIA DE ESTADO: Inicializa com o nível salvo anteriormente!
+  const [selectedLevel, setSelectedLevel] = useState<SkillLevel>(initialLevel);
+  const [isScrollEnabled, setIsScrollEnabled] = useState(true);
 
-  // Animações de Entrada
+  // ANIMAÇÕES DE ENTRADA DA TELA
   const screenFadeAnim = useRef(new Animated.Value(0)).current;
   const cardEntranceY = useRef(new Animated.Value(60)).current;
   const cardEntranceScale = useRef(new Animated.Value(0.94)).current;
@@ -52,6 +55,12 @@ export const StepHabilidadeScreen: React.FC<StepHabilidadeScreenProps> = ({
     }
   };
 
+  const handleGoBack = () => {
+    if (onBack) {
+      onBack(selectedLevel);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.orangeContainer}>
       <StatusBar style="light" backgroundColor={theme.colors.secondary} />
@@ -62,7 +71,7 @@ export const StepHabilidadeScreen: React.FC<StepHabilidadeScreenProps> = ({
           {onBack && (
             <TouchableOpacity
               style={styles.backButtonOrange}
-              onPress={onBack}
+              onPress={handleGoBack}
               activeOpacity={0.8}
               accessibilityRole="button"
               accessibilityLabel="Voltar ao passo anterior"
@@ -72,7 +81,7 @@ export const StepHabilidadeScreen: React.FC<StepHabilidadeScreenProps> = ({
           )}
         </View>
 
-        {/* CONTAINER BRANCO FLUTUANTE DE INTERAÇÃO (IDÊNTICO AO MODELO) */}
+        {/* CONTAINER BRANCO FLUTUANTE DE INTERAÇÃO */}
         <Animated.View
           style={[
             styles.whiteInteractiveCard,
@@ -92,7 +101,7 @@ export const StepHabilidadeScreen: React.FC<StepHabilidadeScreenProps> = ({
           />
 
           <ScrollView
-            scrollEnabled={isScrollEnabled} // IMPEDE O SCROLL DA TELA QUANDO ESTÁ ARRASTANDO O SLIDER!
+            scrollEnabled={isScrollEnabled}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
