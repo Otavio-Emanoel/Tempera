@@ -29,11 +29,13 @@ export const SkillSlider: React.FC<SkillSliderProps> = ({
   const knobScale = useRef(new Animated.Value(1)).current;
   const dragActiveAnim = useRef(new Animated.Value(0)).current;
 
-  // Ref para guardar a posição inicial exata onde o gesto começou
+  // Refs para controle do estado de arraste e prevenção de pulo mid-drag
+  const isDraggingRef = useRef(false);
   const startRatioRef = useRef(level / 2);
   const currentRatioRef = useRef(level / 2);
+  const lastEmittedLevelRef = useRef<SkillLevel>(level);
 
-  // Mantém o currentRatioRef sincronizado
+  // Mantém o currentRatioRef sincronizado com a animação
   useEffect(() => {
     const listenerId = animValue.addListener(({ value }) => {
       currentRatioRef.current = value;
@@ -41,30 +43,36 @@ export const SkillSlider: React.FC<SkillSliderProps> = ({
     return () => animValue.removeListener(listenerId);
   }, []);
 
-  // Sincroniza o valor animado quando a prop level muda de fora (ex: clique em cards)
+  // Sincroniza o valor animado APENAS quando a prop level muda de fora (ex: clique nos cards) E NÃO ESTÁ ARRASTANDO!
   useEffect(() => {
-    startRatioRef.current = level / 2;
-    Animated.spring(animValue, {
-      toValue: level / 2,
-      friction: 6,
-      tension: 110,
-      useNativeDriver: false,
-    }).start();
+    if (!isDraggingRef.current) {
+      startRatioRef.current = level / 2;
+      lastEmittedLevelRef.current = level;
+
+      Animated.spring(animValue, {
+        toValue: level / 2,
+        friction: 6,
+        tension: 110,
+        useNativeDriver: false,
+      }).start();
+    }
   }, [level]);
 
-  // PAN RESPONDER 100% FLUIDO E LIVRE COM GRAVIDADE MAGNÉTICA
+  // PAN RESPONDER 100% SUAVE, SEM PULOS E COM TRANSIÇÃO PERFEITA PELOS 3 NÍVEIS
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
-      onPanResponderTerminationRequest: () => false, // Impede que a ScrollView pai roube o toque!
+      onPanResponderTerminationRequest: () => false, // Impede que o ScrollView pai roube o gesto!
       onPanResponderGrant: () => {
-        // Desativa o scroll da tela enquanto interage com o slider
+        isDraggingRef.current = true; // Marca que o usuário está segurando o knob
+
         if (onScrollEnableChange) {
-          onScrollEnableChange(false);
+          onScrollEnableChange(false); // Desativa o scroll vertical da tela
         }
 
         startRatioRef.current = currentRatioRef.current;
+        lastEmittedLevelRef.current = level;
 
         Animated.parallel([
           Animated.timing(knobScale, { toValue: 1.25, duration: 80, useNativeDriver: false }),
@@ -76,13 +84,30 @@ export const SkillSlider: React.FC<SkillSliderProps> = ({
         const deltaRatio = gestureState.dx / usableWidth;
         const newRatio = Math.max(0, Math.min(1, startRatioRef.current + deltaRatio));
 
-        // Atualização livre e sem travamentos em tempo real
+        // Atualização livre e contínua do botão ao longo do trilho
         animValue.setValue(newRatio);
+
+        // ZONAS EQUILIBRADAS DOS 3 NÍVEIS (0 a 0.25 -> 0 | 0.25 a 0.75 -> 1 | 0.75 a 1.0 -> 2)
+        let activeLevel: SkillLevel = 0;
+        if (newRatio < 0.25) {
+          activeLevel = 0;
+        } else if (newRatio > 0.75) {
+          activeLevel = 2;
+        } else {
+          activeLevel = 1; // Nível 1 Intermediário perfeitamente mapeado na zona central!
+        }
+
+        // Atualiza a skin do Nano e os cards em tempo real apenas quando muda de faixa!
+        if (activeLevel !== lastEmittedLevelRef.current) {
+          lastEmittedLevelRef.current = activeLevel;
+          onLevelChange(activeLevel);
+        }
       },
       onPanResponderRelease: (evt, gestureState) => {
-        // Reativa o scroll da tela ao soltar o slider
+        isDraggingRef.current = false; // Libera a flag de arraste
+
         if (onScrollEnableChange) {
-          onScrollEnableChange(true);
+          onScrollEnableChange(true); // Reativa o scroll vertical da tela
         }
 
         Animated.parallel([
@@ -94,17 +119,17 @@ export const SkillSlider: React.FC<SkillSliderProps> = ({
         const finalRatio = Math.max(0, Math.min(1, startRatioRef.current + gestureState.dx / usableWidth));
         const velocity = gestureState.vx;
 
-        // GRAVIDADE MAGNÉTICA: Calcula o ponto mais próximo considerando flick ou soltar no meio!
-        let targetLevel: SkillLevel = level;
+        // SNAP FINAL POR PROXIMIDADE
+        let targetLevel: SkillLevel = lastEmittedLevelRef.current;
 
-        if (velocity > 0.35) {
-          targetLevel = Math.min(2, level + 1) as SkillLevel;
-        } else if (velocity < -0.35) {
-          targetLevel = Math.max(0, level - 1) as SkillLevel;
+        if (velocity > 0.4) {
+          targetLevel = Math.min(2, lastEmittedLevelRef.current + 1) as SkillLevel;
+        } else if (velocity < -0.4) {
+          targetLevel = Math.max(0, lastEmittedLevelRef.current - 1) as SkillLevel;
         } else {
-          if (finalRatio < 0.28) {
+          if (finalRatio < 0.25) {
             targetLevel = 0;
-          } else if (finalRatio > 0.72) {
+          } else if (finalRatio > 0.75) {
             targetLevel = 2;
           } else {
             targetLevel = 1;
@@ -113,24 +138,29 @@ export const SkillSlider: React.FC<SkillSliderProps> = ({
 
         const targetRatio = targetLevel / 2;
 
-        // ANIMACÃO GARANTIDA: Anima SEMPRE o animValue de volta para targetRatio mesmo se level for o mesmo!
+        // Animação de encaixe final perfeita com mola no nível 0, 1 ou 2
         Animated.spring(animValue, {
           toValue: targetRatio,
-          velocity: velocity * 0.4,
+          velocity: velocity * 0.3,
           friction: 5,
           tension: 100,
           useNativeDriver: false,
         }).start();
 
-        onLevelChange(targetLevel);
+        if (targetLevel !== lastEmittedLevelRef.current) {
+          lastEmittedLevelRef.current = targetLevel;
+          onLevelChange(targetLevel);
+        }
       },
       onPanResponderTerminate: () => {
+        isDraggingRef.current = false;
+
         if (onScrollEnableChange) {
           onScrollEnableChange(true);
         }
 
         const finalRatio = currentRatioRef.current;
-        const targetLevel: SkillLevel = finalRatio < 0.28 ? 0 : finalRatio > 0.72 ? 2 : 1;
+        const targetLevel: SkillLevel = finalRatio < 0.25 ? 0 : finalRatio > 0.75 ? 2 : 1;
         
         Animated.spring(animValue, {
           toValue: targetLevel / 2,
