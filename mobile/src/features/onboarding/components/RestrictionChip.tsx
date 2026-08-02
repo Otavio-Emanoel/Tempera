@@ -14,6 +14,7 @@ interface RestrictionChipProps {
   selected: boolean;
   onPress: () => void;
   icon: React.ReactNode;
+  selectedColor?: string; // Permite amarelo para dieta e vermelho para texturas evitadas
 }
 
 export const RestrictionChip: React.FC<RestrictionChipProps> = ({
@@ -21,22 +22,35 @@ export const RestrictionChip: React.FC<RestrictionChipProps> = ({
   selected,
   onPress,
   icon,
+  selectedColor = theme.colors.primary,
 }) => {
   const chipScale = useRef(new Animated.Value(1)).current;
+  const chipTranslateY = useRef(new Animated.Value(0)).current;
 
-  const handlePress = () => {
-    Animated.sequence([
-      Animated.timing(chipScale, { toValue: 0.92, duration: 80, useNativeDriver: true }),
-      Animated.spring(chipScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }),
+  // ANIMAÇÃO DE SEGURAR (PRESS IN)
+  const handlePressIn = () => {
+    Animated.parallel([
+      Animated.timing(chipScale, { toValue: 0.93, duration: 80, useNativeDriver: true }),
+      Animated.timing(chipTranslateY, { toValue: 2, duration: 80, useNativeDriver: true }),
     ]).start();
-
-    onPress();
   };
+
+  // RETORNO AO SOLTAR (PRESS OUT / RELEASE)
+  const handlePressOut = () => {
+    Animated.parallel([
+      Animated.spring(chipScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }),
+      Animated.spring(chipTranslateY, { toValue: 0, friction: 4, tension: 120, useNativeDriver: true }),
+    ]).start();
+  };
+
+  const isRedSelected = selected && (selectedColor === '#EF4444' || selectedColor === '#D32F2F' || selectedColor === '#E53E3E');
 
   return (
     <TouchableOpacity
-      activeOpacity={0.8}
-      onPress={handlePress}
+      activeOpacity={0.85}
+      onPress={onPress}
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected }}
       accessibilityLabel={label}
@@ -44,19 +58,33 @@ export const RestrictionChip: React.FC<RestrictionChipProps> = ({
       <Animated.View
         style={[
           styles.chip,
-          selected ? styles.chipSelected : styles.chipUnselected,
-          { transform: [{ scale: chipScale }] },
+          selected
+            ? [styles.chipSelected, { backgroundColor: selectedColor }]
+            : styles.chipUnselected,
+          {
+            transform: [
+              { scale: chipScale },
+              { translateY: chipTranslateY },
+            ],
+          },
         ]}
       >
         {/* ÍCONE VETORIAL DA RESTRIÇÃO */}
         <View style={styles.iconContainer}>{icon}</View>
 
         {/* TEXTO DO RÓTULO */}
-        <Text style={[styles.label, selected ? styles.labelSelected : styles.labelUnselected]}>
+        <Text
+          style={[
+            styles.label,
+            selected
+              ? isRedSelected ? styles.labelSelectedWhite : styles.labelSelected
+              : styles.labelUnselected,
+          ]}
+        >
           {label}
         </Text>
 
-        {/* CONTÊINER DO CHECKMARK DE TAMANHO FIXO (EVITA QUALQUER MUDANÇA DE LARGURA) */}
+        {/* CHECKMARK BADGE FIXO (OPACIDADE 1 SE SELECIONADO, 0 SE DESMARCADO) */}
         <View style={[styles.checkBadgeContainer, { opacity: selected ? 1 : 0 }]}>
           <View style={styles.checkBadge}>
             <CheckIcon size={11} color={theme.colors.blackContour} />
@@ -74,7 +102,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: theme.borderRadius.md,
-    borderWidth: 2.5, // Bordas consistentes para evitar sobressaltos
+    borderWidth: 2.5,
     marginRight: theme.spacing.xs,
     marginBottom: theme.spacing.sm,
   },
@@ -88,7 +116,6 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   chipSelected: {
-    backgroundColor: theme.colors.primary,
     borderColor: theme.colors.blackContour,
     shadowColor: theme.colors.blackContour,
     shadowOffset: { width: 3.5, height: 3.5 },
@@ -112,8 +139,10 @@ const styles = StyleSheet.create({
   labelSelected: {
     color: theme.colors.blackContour,
   },
+  labelSelectedWhite: {
+    color: theme.colors.whiteChef, // Texto branco para destacar em fundo vermelho vivo
+  },
 
-  /* RESERVA ESPAÇO LATERAIS FIXOS PARA EVITAR QUE A LARGURA DO CHIP MUDE */
   checkBadgeContainer: {
     marginLeft: 8,
     width: 18,

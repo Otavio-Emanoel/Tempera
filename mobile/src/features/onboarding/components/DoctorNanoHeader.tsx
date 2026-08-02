@@ -13,33 +13,59 @@ interface DoctorNanoHeaderProps {
   title?: string;
   subtitle?: string;
   totalSelectedCount?: number;
+  selectedDietaryCount?: number;
+  totalDietaryOptionsCount?: number;
+  selectedTextureCount?: number;
+  totalTextureOptionsCount?: number;
 }
+
+// COMPONENTE VETORIAL DO OLHO DE X (MÉDICO DESMAIADO / KO)
+const XEye = ({ color = theme.colors.blackContour }: { color?: string }) => (
+  <View style={{ width: 14, height: 14, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ position: 'absolute', width: 14, height: 2.8, backgroundColor: color, borderRadius: 1.4, transform: [{ rotate: '45deg' }] }} />
+    <View style={{ position: 'absolute', width: 14, height: 2.8, backgroundColor: color, borderRadius: 1.4, transform: [{ rotate: '-45deg' }] }} />
+  </View>
+);
 
 export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
   title = 'Passo 1: Restrições Alimentares',
   subtitle = 'Selecione suas necessidades alimentares e preferências de textura para que a IA ajuste as receitas.',
   totalSelectedCount = 0,
+  selectedDietaryCount = 0,
+  totalDietaryOptionsCount = 9,
+  selectedTextureCount = 0,
+  totalTextureOptionsCount = 5,
 }) => {
-  // Animações da Reação de Toque do Nano Médico
+  // VERIFICA SE SELECIONOU TUDO DA PRIMEIRA OU TUDO DA SEGUNDA SEÇÃO
+  const isAllDietarySelected = totalDietaryOptionsCount > 0 && selectedDietaryCount >= totalDietaryOptionsCount;
+  const isAllTextureSelected = totalTextureOptionsCount > 0 && selectedTextureCount >= totalTextureOptionsCount;
+  const isDeadKO = isAllDietarySelected || isAllTextureSelected;
+
+  // ESTADOS DE HUMOR ANTERIORES
+  const isWorried = !isDeadKO && totalSelectedCount >= 5 && totalSelectedCount < 8;
+  const isCrazyDizzy = !isDeadKO && totalSelectedCount >= 8;
+
+  // ANIMAÇÕES
   const nanoTapScale = useRef(new Animated.Value(1)).current;
   const nanoTapRotate = useRef(new Animated.Value(0)).current;
   const stethoscopeBounce = useRef(new Animated.Value(0)).current;
 
-  // 1. ANIMAÇÕES DE HUMOR DO NANO MÉDICO
-  // MODO 2: PREOCUPADO / SUANDO (>= 5 SELEÇÕES)
+  // GOTA DE SUOR (>= 5 SELEÇÕES)
   const sweatDripY = useRef(new Animated.Value(0)).current;
   const sweatOpacity = useRef(new Animated.Value(0)).current;
 
-  // MODO 3: LOUCO / TONTO COM OLHOS DE ESPIRAL (>= 8 SELEÇÕES)
+  // LOUCO / ESPIRAL (>= 8 SELEÇÕES)
   const spiralRotation = useRef(new Animated.Value(0)).current;
   const dizzyWobbleRotate = useRef(new Animated.Value(0)).current;
 
-  const isWorried = totalSelectedCount >= 5 && totalSelectedCount < 8;
-  const isCrazyDizzy = totalSelectedCount >= 8;
+  // ANIMAÇÃO DO FANTASMA DO NANO (SAI DO CORPO E VOLTA 👻🐥)
+  const ghostY = useRef(new Animated.Value(0)).current;
+  const ghostOpacity = useRef(new Animated.Value(0)).current;
+  const ghostScale = useRef(new Animated.Value(0.8)).current;
 
   // GOTA DE SUOR (>= 5 SELEÇÕES)
   useEffect(() => {
-    if (totalSelectedCount >= 5) {
+    if (totalSelectedCount >= 5 && !isDeadKO) {
       const sweatLoop = Animated.loop(
         Animated.sequence([
           Animated.timing(sweatOpacity, { toValue: 1, duration: 150, useNativeDriver: true }),
@@ -55,12 +81,11 @@ export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
       sweatOpacity.setValue(0);
       sweatDripY.setValue(0);
     }
-  }, [totalSelectedCount >= 5]);
+  }, [totalSelectedCount >= 5, isDeadKO]);
 
   // OLHOS DE ESPIRAL E VIBRAÇÃO DE TONTURA (>= 8 SELEÇÕES)
   useEffect(() => {
     if (isCrazyDizzy) {
-      // Giro contínuo de 360 graus da espiral dos olhos 🌀
       const spiralLoop = Animated.loop(
         Animated.timing(spiralRotation, {
           toValue: 1,
@@ -71,7 +96,6 @@ export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
       );
       spiralLoop.start();
 
-      // Vibração rápida de tontura da cabeça
       const wobbleLoop = Animated.loop(
         Animated.sequence([
           Animated.timing(dizzyWobbleRotate, { toValue: 1, duration: 120, useNativeDriver: true }),
@@ -92,7 +116,57 @@ export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
     }
   }, [isCrazyDizzy]);
 
-  // Drag Isolado do Nano Médico
+  // REAÇÃO AO CLICAR QUANDO ESTÁ MORTO: O FANTASMA SAI DO CORPO E VOLTA 👻🐥
+  const triggerGhostAnimation = () => {
+    ghostY.setValue(0);
+    ghostOpacity.setValue(0.9);
+    ghostScale.setValue(0.85);
+
+    Animated.sequence([
+      // 1. O fantasma flutua para cima para fora do corpo
+      Animated.parallel([
+        Animated.timing(ghostY, { toValue: -65, duration: 800, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+        Animated.timing(ghostScale, { toValue: 1.15, duration: 800, useNativeDriver: true }),
+      ]),
+      Animated.delay(80),
+      // 2. O fantasma é puxado de volta para o corpo do Nano!
+      Animated.parallel([
+        Animated.spring(ghostY, { toValue: 0, friction: 5, tension: 110, useNativeDriver: true }),
+        Animated.spring(ghostScale, { toValue: 1.0, friction: 5, tension: 110, useNativeDriver: true }),
+        Animated.timing(ghostOpacity, { toValue: 0, duration: 250, useNativeDriver: true }),
+      ]),
+      // 3. Espasmo/pulo do corpo do Nano ressuscitando por 1 segundo!
+      Animated.sequence([
+        Animated.timing(nanoTapScale, { toValue: 1.25, duration: 100, useNativeDriver: true }),
+        Animated.spring(nanoTapScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }),
+      ]),
+    ]).start();
+  };
+
+  const handleDoctorTap = () => {
+    if (isDeadKO) {
+      triggerGhostAnimation();
+    } else {
+      Animated.parallel([
+        Animated.sequence([
+          Animated.timing(nanoTapScale, { toValue: 1.3, duration: 120, useNativeDriver: true }),
+          Animated.timing(nanoTapScale, { toValue: 0.92, duration: 100, useNativeDriver: true }),
+          Animated.spring(nanoTapScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }),
+        ]),
+        Animated.sequence([
+          Animated.timing(nanoTapRotate, { toValue: 1, duration: 90, useNativeDriver: true }),
+          Animated.timing(nanoTapRotate, { toValue: -1, duration: 100, useNativeDriver: true }),
+          Animated.spring(nanoTapRotate, { toValue: 0, friction: 4, tension: 100, useNativeDriver: true }),
+        ]),
+        Animated.sequence([
+          Animated.timing(stethoscopeBounce, { toValue: -6, duration: 100, useNativeDriver: true }),
+          Animated.spring(stethoscopeBounce, { toValue: 0, friction: 4, tension: 120, useNativeDriver: true }),
+        ]),
+      ]).start();
+    }
+  };
+
+  // DRAG RESPONDER
   const nanoPan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const nanoPanResponder = useRef(
     PanResponder.create({
@@ -121,25 +195,7 @@ export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
     })
   ).current;
 
-  const handleDoctorTap = () => {
-    Animated.parallel([
-      Animated.sequence([
-        Animated.timing(nanoTapScale, { toValue: 1.3, duration: 120, useNativeDriver: true }),
-        Animated.timing(nanoTapScale, { toValue: 0.92, duration: 100, useNativeDriver: true }),
-        Animated.spring(nanoTapScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }),
-      ]),
-      Animated.sequence([
-        Animated.timing(nanoTapRotate, { toValue: 1, duration: 90, useNativeDriver: true }),
-        Animated.timing(nanoTapRotate, { toValue: -1, duration: 100, useNativeDriver: true }),
-        Animated.spring(nanoTapRotate, { toValue: 0, friction: 4, tension: 100, useNativeDriver: true }),
-      ]),
-      Animated.sequence([
-        Animated.timing(stethoscopeBounce, { toValue: -6, duration: 100, useNativeDriver: true }),
-        Animated.spring(stethoscopeBounce, { toValue: 0, friction: 4, tension: 120, useNativeDriver: true }),
-      ]),
-    ]).start();
-  };
-
+  // INTERPOLAÇÕES
   const nanoRotateDeg = nanoTapRotate.interpolate({
     inputRange: [-1, 0, 1],
     outputRange: ['-14deg', '0deg', '14deg'],
@@ -173,13 +229,35 @@ export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
               { translateY: nanoPan.y },
               { scale: nanoTapScale },
               { rotate: nanoDragRotate },
-              { rotate: dizzyWobbleDeg },
+              { rotate: isDeadKO ? '-85deg' : dizzyWobbleDeg }, // Deita de lado (-85deg) se estiver desmaiado KO
             ],
           },
         ]}
       >
         <Animated.View style={{ transform: [{ rotate: nanoRotateDeg }], alignItems: 'center' }}>
-          {/* GOTA DE SUOR ANIMADA PARA 5+ E 8+ RESTRIÇÕES 💧 */}
+          {/* FANTASMA DO NANO FLUTUANTE (APARECE QUANDO CLICA NELE MORTO 👻) */}
+          <Animated.View
+            style={[
+              styles.ghostContainer,
+              {
+                opacity: ghostOpacity,
+                transform: [
+                  { translateY: ghostY },
+                  { scale: ghostScale },
+                ],
+              },
+            ]}
+          >
+            <View style={styles.ghostBody}>
+              <View style={styles.ghostEyesRow}>
+                <XEye color={theme.colors.textSecondary} />
+                <XEye color={theme.colors.textSecondary} />
+              </View>
+              <Text style={styles.ghostHaloText}>👻</Text>
+            </View>
+          </Animated.View>
+
+          {/* GOTA DE SUOR 💧 */}
           <Animated.View
             style={[
               styles.sweatDropContainer,
@@ -192,8 +270,8 @@ export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
             <View style={styles.sweatDropInner} />
           </Animated.View>
 
-          {/* GORRO DE MÉDICO COM CRUZ VERMELHA VETORIAL (INCLINADO SE ESTIVER LOUCO) */}
-          <View style={[styles.doctorCapWrapper, isCrazyDizzy && styles.doctorCapSkewed]}>
+          {/* GORRO DE MÉDICO (CAÍDO SE ESTIVER DESMAIADO KO) */}
+          <View style={[styles.doctorCapWrapper, isDeadKO ? styles.doctorCapFallen : isCrazyDizzy && styles.doctorCapSkewed]}>
             <View style={styles.doctorCapTop}>
               <View style={styles.redCrossHorizontal} />
               <View style={styles.redCrossVertical} />
@@ -203,7 +281,7 @@ export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
 
           {/* CABEÇA E CORPO DO NANO */}
           <View style={styles.nanoFaceDoctor}>
-            {/* SOBRANCELHAS DE PREOCUPADO PARA 5+ RESTRIÇÕES */}
+            {/* SOBRANCELHAS PREOCUPADAS */}
             {isWorried && (
               <View style={styles.worriedEyebrowsRow}>
                 <View style={styles.worriedEyebrowLeft} />
@@ -211,30 +289,26 @@ export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
               </View>
             )}
 
-            {/* OLHOS DO NANO (NORMAIS, PREOCUPADOS OU ESPIRAL DE LOUCO 🌀) */}
+            {/* OLHOS DO NANO: (X X SE MORTO/KO, ESPIRAL SE LOUCO, OU NORMAL/PREOCUPADO) */}
             <View style={styles.eyesRowDoctor}>
-              {isCrazyDizzy ? (
+              {isDeadKO ? (
+                // MODO DESMAIADO KO: OLHOS DE X X 😵
+                <>
+                  <XEye />
+                  <XEye />
+                </>
+              ) : isCrazyDizzy ? (
                 // MODO LOUCO (8+ RESTRIÇÕES): OLHOS DE ESPIRAL GIRATÓRIOS 🌀
                 <>
                   <View style={styles.eyeDoctorSpiral}>
-                    <Animated.View
-                      style={[
-                        styles.spiralRingContainer,
-                        { transform: [{ rotate: spiralSpinDeg }] },
-                      ]}
-                    >
+                    <Animated.View style={[styles.spiralRingContainer, { transform: [{ rotate: spiralSpinDeg }] }]}>
                       <View style={styles.spiralArcOuter} />
                       <View style={styles.spiralArcInner} />
                     </Animated.View>
                   </View>
 
                   <View style={styles.eyeDoctorSpiral}>
-                    <Animated.View
-                      style={[
-                        styles.spiralRingContainer,
-                        { transform: [{ rotate: spiralSpinDeg }] },
-                      ]}
-                    >
+                    <Animated.View style={[styles.spiralRingContainer, { transform: [{ rotate: spiralSpinDeg }] }]}>
                       <View style={styles.spiralArcOuter} />
                       <View style={styles.spiralArcInner} />
                     </Animated.View>
@@ -254,7 +328,7 @@ export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
             </View>
 
             {/* BICO EM LOSANGO */}
-            <View style={[styles.beakDoctor, isCrazyDizzy && styles.beakDizzy]} />
+            <View style={[styles.beakDoctor, isDeadKO ? styles.beakLimp : isCrazyDizzy && styles.beakDizzy]} />
 
             {/* ESTETOSCÓPIO DE MÉDICO 🩺 */}
             <Animated.View
@@ -270,7 +344,7 @@ export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
         </Animated.View>
       </Animated.View>
 
-      {/* TÍTULO E SUBTÍTULO DO PASSO COM BADGE DE ALERTA SE NANO ESTIVER PREOCUPADO */}
+      {/* TÍTULO E SUBTÍTULO DO PASSO */}
       <Text style={styles.stepTitle}>{title}</Text>
       <Text style={styles.stepSubtitle}>{subtitle}</Text>
     </View>
@@ -290,6 +364,40 @@ const styles = StyleSheet.create({
     marginTop: -48,
     marginBottom: theme.spacing.sm,
     zIndex: 60,
+  },
+
+  /* FANTASMA DO NANO 👻🐥 */
+  ghostContainer: {
+    position: 'absolute',
+    top: -10,
+    zIndex: 100,
+    alignItems: 'center',
+  },
+  ghostBody: {
+    width: 58,
+    height: 48,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    borderRadius: 24,
+    borderWidth: 2,
+    borderColor: theme.colors.blackContour,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 6,
+    elevation: 8,
+  },
+  ghostEyesRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: 26,
+    marginBottom: 2,
+  },
+  ghostHaloText: {
+    position: 'absolute',
+    top: -14,
+    fontSize: 14,
   },
 
   /* GOTA DE SUOR 💧 */
@@ -319,6 +427,9 @@ const styles = StyleSheet.create({
   },
   doctorCapSkewed: {
     transform: [{ rotate: '18deg' }],
+  },
+  doctorCapFallen: {
+    transform: [{ rotate: '45deg' }, { translateX: -14 }, { translateY: 8 }],
   },
   doctorCapTop: {
     width: 44,
@@ -375,7 +486,7 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
 
-  /* SOBRANCELHAS DE PREOCUPADO (/ \) */
+  /* SOBRANCELHAS PREOCUPADAS (/ \) */
   worriedEyebrowsRow: {
     position: 'absolute',
     top: 6,
@@ -476,6 +587,9 @@ const styles = StyleSheet.create({
   },
   beakDizzy: {
     transform: [{ rotate: '25deg' }, { scale: 1.2 }],
+  },
+  beakLimp: {
+    transform: [{ rotate: '70deg' }, { scale: 1.1 }],
   },
 
   /* ESTETOSCÓPIO DE MÉDICO 🩺 */

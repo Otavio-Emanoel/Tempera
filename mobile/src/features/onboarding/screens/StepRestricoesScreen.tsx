@@ -105,6 +105,10 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
             title="Passo 1: Restrições Alimentares"
             subtitle="Selecione suas necessidades e preferências de textura para que nosso algoritmo médico customize suas sugestões!"
             totalSelectedCount={selectedDietary.length + selectedTextures.length}
+            selectedDietaryCount={selectedDietary.length}
+            totalDietaryOptionsCount={9}
+            selectedTextureCount={selectedTextures.length}
+            totalTextureOptionsCount={5}
           />
 
           <ScrollView
@@ -130,6 +134,12 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
             <TouchableOpacity
               activeOpacity={0.9}
               onPress={handleNext}
+              onPressIn={() => {
+                Animated.timing(btnScale, { toValue: 0.93, duration: 90, useNativeDriver: true }).start();
+              }}
+              onPressOut={() => {
+                Animated.spring(btnScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }).start();
+              }}
               accessibilityRole="button"
               accessibilityLabel="Avançar para o próximo passo"
             >

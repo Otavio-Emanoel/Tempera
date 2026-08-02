@@ -2,12 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { theme } from '../../../constants/theme';
 import { RestrictionChip } from './RestrictionChip';
-import {
-  CrunchIcon,
-  BowlIcon,
-  WaveIcon,
-  BanIcon,
-} from '../../../components/common/VectorIcons';
+import { BanIcon } from '../../../components/common/VectorIcons';
 
 export interface TextureOption {
   id: string;
@@ -15,12 +10,12 @@ export interface TextureOption {
   icon: React.ReactNode;
 }
 
-const TEXTURE_OPTIONS: TextureOption[] = [
-  { id: 'pref_crunchy', label: 'Prefere Crocante / Gratinado', icon: <CrunchIcon /> },
-  { id: 'pref_puree', label: 'Prefere Pastoso / Purê', icon: <BowlIcon /> },
-  { id: 'pref_liquid', label: 'Prefere Líquido / Sem Pedaços', icon: <WaveIcon /> },
-  { id: 'avoid_sticky', label: 'Evita Texturas Viscosas / Pegajosas', icon: <BanIcon /> },
-  { id: 'avoid_hard', label: 'Evita Alimentos Duros / Crocantes', icon: <BanIcon /> },
+const TEXTURE_AVOID_OPTIONS: TextureOption[] = [
+  { id: 'avoid_crunchy', label: 'Evita Crocantes / Duros', icon: <BanIcon /> },
+  { id: 'avoid_puree', label: 'Evita Pastosos / Purês', icon: <BanIcon /> },
+  { id: 'avoid_fibrous', label: 'Evita Fibrosos / Pedaços Grandes', icon: <BanIcon /> },
+  { id: 'avoid_sticky', label: 'Evita Viscosos / Pegajosos', icon: <BanIcon /> },
+  { id: 'avoid_liquid', label: 'Evita Líquidos / Caldos Finos', icon: <BanIcon /> },
 ];
 
 interface TextureRestrictionsSectionProps {
@@ -34,18 +29,19 @@ export const TextureRestrictionsSection: React.FC<TextureRestrictionsSectionProp
 }) => {
   return (
     <View style={styles.container}>
-      <Text style={styles.sectionHeaderTitle}>Sensibilidade e Preferências de Textura</Text>
+      <Text style={styles.sectionHeaderTitle}>Sensibilidade a Texturas (O que você NÃO come)</Text>
       <Text style={styles.sectionHeaderSubtitle}>
-        Ajuda a sugerir receitas com a consistência ideal para o seu paladar ou facilidade de mastigação.
+        Selecione as consistências alimentares que você prefere EVITAR ou que causam desconforto.
       </Text>
       <View style={styles.chipsWrapContainer}>
-        {TEXTURE_OPTIONS.map((opt) => {
+        {TEXTURE_AVOID_OPTIONS.map((opt) => {
           const isSelected = selectedIds.includes(opt.id);
           return (
             <RestrictionChip
               key={opt.id}
               label={opt.label}
               selected={isSelected}
+              selectedColor="#EF4444" // Vermelho Alerta Vivo para itens de textura que o usuário EVITA
               onPress={() => onToggleOption(opt.id)}
               icon={opt.icon}
             />
