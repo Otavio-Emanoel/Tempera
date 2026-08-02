@@ -5,6 +5,7 @@ import {
   StyleSheet,
   Animated,
   PanResponder,
+  Easing,
 } from 'react-native';
 import { theme } from '../../../constants/theme';
 
@@ -24,6 +25,10 @@ export const SkillNanoHeader: React.FC<SkillNanoHeaderProps> = ({
   // Animações de Transição de Skin do Nano (Nível 0, 1, 2)
   const nanoScaleAnim = useRef(new Animated.Value(1)).current;
   const panWobbleAnim = useRef(new Animated.Value(0)).current;
+
+  // Animação de Abrir e Fechar a Tampa da Bandeja (Cloche) no Nível 3 🍽️
+  const clocheDomeY = useRef(new Animated.Value(0)).current;
+  const clocheDomeRotate = useRef(new Animated.Value(0)).current;
 
   // Reação ao Toque no Nano
   const nanoTapScale = useRef(new Animated.Value(1)).current;
@@ -81,7 +86,9 @@ export const SkillNanoHeader: React.FC<SkillNanoHeaderProps> = ({
     })
   ).current;
 
+  // REAÇÃO AO CLICAR NO NANO (SE FOR NÍVEL 3 MASTERCHEF, ABRE E FECHA A BANDEJA CLOCHE!)
   const handleNanoTap = () => {
+    // 1. Pulo de toque do corpo
     Animated.parallel([
       Animated.sequence([
         Animated.timing(nanoTapScale, { toValue: 1.28, duration: 120, useNativeDriver: true }),
@@ -94,6 +101,26 @@ export const SkillNanoHeader: React.FC<SkillNanoHeaderProps> = ({
         Animated.spring(nanoTapRotate, { toValue: 0, friction: 4, tension: 100, useNativeDriver: true }),
       ]),
     ]).start();
+
+    // 2. Se estiver no Nível 3 (MasterChef), ABRE A TAMPA DA BANDEJA E FECHA DEPOIS! 🍽️✨
+    if (level === 2) {
+      clocheDomeY.setValue(0);
+      clocheDomeRotate.setValue(0);
+
+      Animated.sequence([
+        // Tampa sobe e inclina para abrir
+        Animated.parallel([
+          Animated.timing(clocheDomeY, { toValue: -22, duration: 250, easing: Easing.out(Easing.back(1.2)), useNativeDriver: true }),
+          Animated.timing(clocheDomeRotate, { toValue: 1, duration: 250, useNativeDriver: true }),
+        ]),
+        Animated.delay(550), // Fica aberta mostrando a comida gourmet!
+        // Tampa desce e fecha com mola na bandeja
+        Animated.parallel([
+          Animated.spring(clocheDomeY, { toValue: 0, friction: 5, tension: 110, useNativeDriver: true }),
+          Animated.spring(clocheDomeRotate, { toValue: 0, friction: 5, tension: 110, useNativeDriver: true }),
+        ]),
+      ]).start();
+    }
   };
 
   // Interpolações
@@ -110,6 +137,11 @@ export const SkillNanoHeader: React.FC<SkillNanoHeaderProps> = ({
   const panWobbleDeg = panWobbleAnim.interpolate({
     inputRange: [-1, 0, 1],
     outputRange: ['-18deg', '0deg', '18deg'],
+  });
+
+  const clocheDomeRotateDeg = clocheDomeRotate.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '-18deg'],
   });
 
   return (
@@ -243,10 +275,30 @@ export const SkillNanoHeader: React.FC<SkillNanoHeaderProps> = ({
                 </View>
                 <View style={styles.beakMaster} />
 
-                {/* PRATO DE GOURMET COM TAMPA CLOCHE DOURADA E FUMAÇA 🍽️ */}
+                {/* PRATO DE GOURMET COM BANDEJA CLOCHE QUE ABRE E FECHA AL CLICAR 🍽️ */}
                 <View style={styles.clocheContainer}>
-                  <View style={styles.clocheHandle} />
-                  <View style={styles.clocheDome} />
+                  {/* TAMPA DA BANDEJA QUE ABRE PARA CIMA */}
+                  <Animated.View
+                    style={[
+                      styles.clocheDomeWrapper,
+                      {
+                        transform: [
+                          { translateY: clocheDomeY },
+                          { rotate: clocheDomeRotateDeg },
+                        ],
+                      },
+                    ]}
+                  >
+                    <View style={styles.clocheHandle} />
+                    <View style={styles.clocheDome} />
+                  </Animated.View>
+
+                  {/* COMIDA GOURMET REVELADA DENTRO DA BANDEJA AO ABRIR 🍗 */}
+                  <View style={styles.gourmetMealMeat}>
+                    <View style={styles.meatBone} />
+                  </View>
+
+                  {/* BASE DO PRATO */}
                   <View style={styles.clochePlateBase} />
                 </View>
               </View>
@@ -553,7 +605,7 @@ const styles = StyleSheet.create({
     marginTop: -4,
   },
 
-  /* SKIN 3: MASTERCHEF (COROA DOURADA VETORIAL 👑) */
+  /* SKIN 3: MASTERCHEF (COROA DOURADA VETORIAL 👑 & BANDEJA CLOCHE) */
   crownWrapper: {
     alignItems: 'center',
     zIndex: 25,
@@ -611,7 +663,7 @@ const styles = StyleSheet.create({
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#DC2626', // Rubis da coroa
+    backgroundColor: '#DC2626',
     borderWidth: 0.8,
     borderColor: theme.colors.blackContour,
   },
@@ -628,11 +680,16 @@ const styles = StyleSheet.create({
     zIndex: 15,
   },
 
+  /* BANDEJA CLOCHE QUE ABRE E FECHA 🍽️ */
   clocheContainer: {
     position: 'absolute',
     bottom: -16,
     alignItems: 'center',
     zIndex: 40,
+  },
+  clocheDomeWrapper: {
+    alignItems: 'center',
+    zIndex: 45,
   },
   clocheHandle: {
     width: 6,
@@ -643,7 +700,7 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 3,
     borderTopRightRadius: 3,
     marginBottom: -2,
-    zIndex: 42,
+    zIndex: 46,
   },
   clocheDome: {
     width: 32,
@@ -654,6 +711,31 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 16,
     borderTopRightRadius: 16,
   },
+
+  /* REFEIÇÃO GOURMET DENTRO DA BANDEJA 🍗 */
+  gourmetMealMeat: {
+    position: 'absolute',
+    bottom: 4,
+    width: 18,
+    height: 10,
+    backgroundColor: '#B45309', // Coxa assada
+    borderRadius: 5,
+    borderWidth: 1.2,
+    borderColor: theme.colors.blackContour,
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+    zIndex: 42,
+  },
+  meatBone: {
+    width: 6,
+    height: 4,
+    backgroundColor: theme.colors.whiteChef,
+    borderWidth: 1,
+    borderColor: theme.colors.blackContour,
+    borderRadius: 2,
+    marginLeft: -3,
+  },
+
   clochePlateBase: {
     width: 40,
     height: 5,
@@ -662,6 +744,7 @@ const styles = StyleSheet.create({
     borderColor: theme.colors.blackContour,
     borderRadius: 2.5,
     marginTop: -2,
+    zIndex: 41,
   },
 
   /* TEXTOS DO PASSO */

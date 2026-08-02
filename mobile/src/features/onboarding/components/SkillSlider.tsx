@@ -22,39 +22,55 @@ export const SkillSlider: React.FC<SkillSliderProps> = ({
 }) => {
   const [trackWidth, setTrackWidth] = useState(280);
 
-  // animValue varia continuamente entre 0 (0%), 0.5 (50%) e 1 (100%)
+  // Valor da posição do knob (0 = Iniciante, 0.5 = Intermediário, 1 = MasterChef)
   const animValue = useRef(new Animated.Value(level / 2)).current;
   const knobScale = useRef(new Animated.Value(1)).current;
   const dragActiveAnim = useRef(new Animated.Value(0)).current;
 
-  // Sincroniza o valor animado com a prop level vinda de fora
+  // Ref para guardar a posição inicial exata onde o gesto começou
+  const startRatioRef = useRef(level / 2);
+  const currentRatioRef = useRef(level / 2);
+
+  // Mantém o currentRatioRef sincronizado
   useEffect(() => {
+    const listenerId = animValue.addListener(({ value }) => {
+      currentRatioRef.current = value;
+    });
+    return () => animValue.removeListener(listenerId);
+  }, []);
+
+  // Sincroniza o valor animado quando a prop level muda de fora (ex: clique em cards)
+  useEffect(() => {
+    startRatioRef.current = level / 2;
     Animated.spring(animValue, {
       toValue: level / 2,
       friction: 6,
-      tension: 100,
+      tension: 110,
       useNativeDriver: false,
     }).start();
   }, [level]);
 
-  // PAN RESPONDER SUAVE E SEM TRAVAMENTOS
+  // PAN RESPONDER 100% FLUIDO E LIVRE COM GRAVIDADE MAGNÉTICA
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderGrant: () => {
+        // Guarda a posição atual onde o usuário iniciou o arraste
+        startRatioRef.current = currentRatioRef.current;
+
         Animated.parallel([
-          Animated.timing(knobScale, { toValue: 1.24, duration: 90, useNativeDriver: false }),
-          Animated.timing(dragActiveAnim, { toValue: 1, duration: 90, useNativeDriver: false }),
+          Animated.timing(knobScale, { toValue: 1.25, duration: 80, useNativeDriver: false }),
+          Animated.timing(dragActiveAnim, { toValue: 1, duration: 80, useNativeDriver: false }),
         ]).start();
       },
       onPanResponderMove: (evt, gestureState) => {
         const usableWidth = Math.max(1, trackWidth - 48);
         const deltaRatio = gestureState.dx / usableWidth;
-        const currentRatio = level / 2 + deltaRatio;
-        const clampedRatio = Math.max(0, Math.min(1, currentRatio));
+        const newRatio = Math.max(0, Math.min(1, startRatioRef.current + deltaRatio));
 
-        animValue.setValue(clampedRatio);
+        // Atualização livre e sem travamentos em tempo real
+        animValue.setValue(newRatio);
       },
       onPanResponderRelease: (evt, gestureState) => {
         Animated.parallel([
@@ -63,26 +79,41 @@ export const SkillSlider: React.FC<SkillSliderProps> = ({
         ]).start();
 
         const usableWidth = Math.max(1, trackWidth - 48);
-        const finalRatio = Math.max(0, Math.min(1, level / 2 + gestureState.dx / usableWidth));
+        const finalRatio = Math.max(0, Math.min(1, startRatioRef.current + gestureState.dx / usableWidth));
+        const velocity = gestureState.vx;
 
-        let snappedLevel: SkillLevel = 0;
-        if (finalRatio < 0.33) {
-          snappedLevel = 0;
-        } else if (finalRatio < 0.67) {
-          snappedLevel = 1;
+        // GRAVIDADE E INÉRCIA MAGNÉTICA: Calcula o ponto mais próximo considerando a velocidade do flick!
+        let targetLevel: SkillLevel = level;
+
+        if (velocity > 0.35) {
+          // Flick rápido para a direita
+          targetLevel = Math.min(2, level + 1) as SkillLevel;
+        } else if (velocity < -0.35) {
+          // Flick rápido para a esquerda
+          targetLevel = Math.max(0, level - 1) as SkillLevel;
         } else {
-          snappedLevel = 2;
+          // Snap por proximidade magnética
+          if (finalRatio < 0.28) {
+            targetLevel = 0;
+          } else if (finalRatio > 0.72) {
+            targetLevel = 2;
+          } else {
+            targetLevel = 1;
+          }
         }
 
-        // Animação de Snap suave para o nível selecionado
+        const targetRatio = targetLevel / 2;
+
+        // Animação de Gravidade Magnética que atrai o knob suavemente até o ponto mais próximo
         Animated.spring(animValue, {
-          toValue: snappedLevel / 2,
+          toValue: targetRatio,
+          velocity: velocity * 0.4,
           friction: 5,
-          tension: 110,
+          tension: 100,
           useNativeDriver: false,
         }).start();
 
-        onLevelChange(snappedLevel);
+        onLevelChange(targetLevel);
       },
     })
   ).current;
@@ -113,7 +144,7 @@ export const SkillSlider: React.FC<SkillSliderProps> = ({
         {/* TRILHO DE FUNDO DESATIVADO */}
         <View style={styles.trackBackground} />
 
-        {/* TRILHO DE PROGRESSO AMANHECER (AMARELO TEMPERA PREENCHIDO ATÉ O KNOB) */}
+        {/* BARRA DE PROGRESSO PREENCHIDA ATÉ A POSIÇÃO DO KNOB */}
         <Animated.View
           style={[
             styles.trackProgressFilled,
