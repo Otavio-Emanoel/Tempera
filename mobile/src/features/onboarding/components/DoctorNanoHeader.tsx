@@ -45,10 +45,11 @@ export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
   const isWorried = !isDeadKO && totalSelectedCount >= 5 && totalSelectedCount < 8;
   const isCrazyDizzy = !isDeadKO && totalSelectedCount >= 8;
 
-  // ANIMAÇÕES
+  // ANIMAÇÕES DO CORPO
   const nanoTapScale = useRef(new Animated.Value(1)).current;
   const nanoTapRotate = useRef(new Animated.Value(0)).current;
   const stethoscopeBounce = useRef(new Animated.Value(0)).current;
+  const deadRotateAnim = useRef(new Animated.Value(0)).current;
 
   // GOTA DE SUOR (>= 5 SELEÇÕES)
   const sweatDripY = useRef(new Animated.Value(0)).current;
@@ -58,10 +59,31 @@ export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
   const spiralRotation = useRef(new Animated.Value(0)).current;
   const dizzyWobbleRotate = useRef(new Animated.Value(0)).current;
 
-  // ANIMAÇÃO DO FANTASMA DO NANO (SAI DO CORPO E VOLTA 👻🐥)
+  // ANIMAÇÃO DO FANTASMA INDEPENDENTE (EM PÉ AO LADO DO CORPO NA TELA)
   const ghostY = useRef(new Animated.Value(0)).current;
+  const ghostX = useRef(new Animated.Value(0)).current;
   const ghostOpacity = useRef(new Animated.Value(0)).current;
-  const ghostScale = useRef(new Animated.Value(0.8)).current;
+  const ghostScale = useRef(new Animated.Value(0.6)).current;
+  const ghostHeadShake = useRef(new Animated.Value(0)).current;
+
+  // ANIMAÇÃO DO NANO CAINDO / FICANDO DEITADO QUANDO KO ESTÁ ATIVO
+  useEffect(() => {
+    if (isDeadKO) {
+      Animated.spring(deadRotateAnim, {
+        toValue: 1,
+        friction: 6,
+        tension: 80,
+        useNativeDriver: true,
+      }).start();
+    } else {
+      Animated.spring(deadRotateAnim, {
+        toValue: 0,
+        friction: 6,
+        tension: 80,
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [isDeadKO]);
 
   // GOTA DE SUOR (>= 5 SELEÇÕES)
   useEffect(() => {
@@ -116,26 +138,43 @@ export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
     }
   }, [isCrazyDizzy]);
 
-  // REAÇÃO AO CLICAR QUANDO ESTÁ MORTO: O FANTASMA SAI DO CORPO E VOLTA 👻🐥
+  // REAÇÃO AO CLICAR QUANDO ESTÁ MORTO: FANTASMA SURGE EM PÉ AO LADO DO CORPO NA TELA, BALANÇA CABEÇA "NÃO" E VOLTA
   const triggerGhostAnimation = () => {
     ghostY.setValue(0);
-    ghostOpacity.setValue(0.9);
-    ghostScale.setValue(0.85);
+    ghostX.setValue(0);
+    ghostOpacity.setValue(0);
+    ghostScale.setValue(0.6);
+    ghostHeadShake.setValue(0);
 
     Animated.sequence([
-      // 1. O fantasma flutua para cima para fora do corpo
+      // 1. O Fantasma surge em pé ao lado do corpo do Nano (desloca -46px para o lado esquerdo visível da tela)
       Animated.parallel([
-        Animated.timing(ghostY, { toValue: -65, duration: 800, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-        Animated.timing(ghostScale, { toValue: 1.15, duration: 800, useNativeDriver: true }),
+        Animated.timing(ghostOpacity, { toValue: 0.95, duration: 300, useNativeDriver: true }),
+        Animated.timing(ghostY, { toValue: -28, duration: 600, easing: Easing.out(Easing.back(1.1)), useNativeDriver: true }),
+        Animated.timing(ghostX, { toValue: -46, duration: 600, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.timing(ghostScale, { toValue: 1.0, duration: 600, useNativeDriver: true }),
       ]),
-      Animated.delay(80),
-      // 2. O fantasma é puxado de volta para o corpo do Nano!
+
+      // 2. O Fantasma em pé balança a cabeça dizendo que NÃO ("Não, não dá!") (~1150ms)
+      Animated.sequence([
+        Animated.timing(ghostHeadShake, { toValue: 1, duration: 230, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(ghostHeadShake, { toValue: -1, duration: 260, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(ghostHeadShake, { toValue: 0.8, duration: 220, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(ghostHeadShake, { toValue: -0.8, duration: 220, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(ghostHeadShake, { toValue: 0, duration: 180, useNativeDriver: true }),
+      ]),
+
+      Animated.delay(100),
+
+      // 3. O Fantasma entra de volta no corpo do Nano! (~450ms)
       Animated.parallel([
-        Animated.spring(ghostY, { toValue: 0, friction: 5, tension: 110, useNativeDriver: true }),
-        Animated.spring(ghostScale, { toValue: 1.0, friction: 5, tension: 110, useNativeDriver: true }),
+        Animated.spring(ghostY, { toValue: 0, friction: 6, tension: 110, useNativeDriver: true }),
+        Animated.spring(ghostX, { toValue: 0, friction: 6, tension: 110, useNativeDriver: true }),
+        Animated.spring(ghostScale, { toValue: 0.6, friction: 6, tension: 110, useNativeDriver: true }),
         Animated.timing(ghostOpacity, { toValue: 0, duration: 250, useNativeDriver: true }),
       ]),
-      // 3. Espasmo/pulo do corpo do Nano ressuscitando por 1 segundo!
+
+      // 4. Pulo de espasmo do corpo do Nano ressuscitando por um momento!
       Animated.sequence([
         Animated.timing(nanoTapScale, { toValue: 1.25, duration: 100, useNativeDriver: true }),
         Animated.spring(nanoTapScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }),
@@ -196,6 +235,11 @@ export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
   ).current;
 
   // INTERPOLAÇÕES
+  const deadRotateDeg = deadRotateAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '-85deg'],
+  });
+
   const nanoRotateDeg = nanoTapRotate.interpolate({
     inputRange: [-1, 0, 1],
     outputRange: ['-14deg', '0deg', '14deg'],
@@ -216,9 +260,40 @@ export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
     outputRange: ['-9deg', '0deg', '9deg'],
   });
 
+  const ghostHeadShakeDeg = ghostHeadShake.interpolate({
+    inputRange: [-1, 0, 1],
+    outputRange: ['-14deg', '0deg', '14deg'],
+  });
+
   return (
     <View style={styles.container}>
-      {/* NANO MÉDICO SOBREPOSTO AO TOPO DO CARD BRANCO */}
+      {/* FANTASMA VETORIAL INDEPENDENTE (BEM POSICIONADO DENTRO DA TELA AO LADO DO CORPO DEITADO) */}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.ghostOverlayWrapper,
+          {
+            opacity: ghostOpacity,
+            transform: [
+              { translateX: ghostX },
+              { translateY: ghostY },
+              { scale: ghostScale },
+              { rotate: ghostHeadShakeDeg },
+            ],
+          },
+        ]}
+      >
+        <View style={styles.vectorHaloRing} />
+        <View style={styles.ghostBodyVector}>
+          <View style={styles.ghostEyesRowVector}>
+            <XEye color={theme.colors.blackContour} />
+            <XEye color={theme.colors.blackContour} />
+          </View>
+          <View style={styles.ghostBeakVector} />
+        </View>
+      </Animated.View>
+
+      {/* CORPO DO NANO MÉDICO SOBREPOSTO AO TOPO DO CARD BRANCO */}
       <Animated.View
         {...nanoPanResponder.panHandlers}
         style={[
@@ -229,34 +304,13 @@ export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
               { translateY: nanoPan.y },
               { scale: nanoTapScale },
               { rotate: nanoDragRotate },
-              { rotate: isDeadKO ? '-85deg' : dizzyWobbleDeg }, // Deita de lado (-85deg) se estiver desmaiado KO
+              { rotate: deadRotateDeg },
+              { rotate: isCrazyDizzy ? dizzyWobbleDeg : '0deg' },
             ],
           },
         ]}
       >
         <Animated.View style={{ transform: [{ rotate: nanoRotateDeg }], alignItems: 'center' }}>
-          {/* FANTASMA DO NANO FLUTUANTE (APARECE QUANDO CLICA NELE MORTO 👻) */}
-          <Animated.View
-            style={[
-              styles.ghostContainer,
-              {
-                opacity: ghostOpacity,
-                transform: [
-                  { translateY: ghostY },
-                  { scale: ghostScale },
-                ],
-              },
-            ]}
-          >
-            <View style={styles.ghostBody}>
-              <View style={styles.ghostEyesRow}>
-                <XEye color={theme.colors.textSecondary} />
-                <XEye color={theme.colors.textSecondary} />
-              </View>
-              <Text style={styles.ghostHaloText}>👻</Text>
-            </View>
-          </Animated.View>
-
           {/* GOTA DE SUOR 💧 */}
           <Animated.View
             style={[
@@ -358,46 +412,60 @@ const styles = StyleSheet.create({
     zIndex: 50,
   },
 
+  /* FANTASMA VETORIAL BEM CENTRALIZADO AO LADO DO NANO (DENTRO DA ÁREA VISÍVEL DA TELA) */
+  ghostOverlayWrapper: {
+    position: 'absolute',
+    top: -48,
+    alignSelf: 'center',
+    zIndex: 100,
+    alignItems: 'center',
+  },
+  vectorHaloRing: {
+    width: 26,
+    height: 6,
+    borderRadius: 3,
+    borderWidth: 1.8,
+    borderColor: theme.colors.blackContour,
+    backgroundColor: theme.colors.primary,
+    marginBottom: -2,
+    zIndex: 110,
+  },
+  ghostBodyVector: {
+    width: 50,
+    height: 40,
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    borderRadius: 20,
+    borderWidth: 2,
+    borderColor: theme.colors.blackContour,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 2, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 5,
+    elevation: 8,
+  },
+  ghostEyesRowVector: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: 24,
+    marginBottom: 2,
+  },
+  ghostBeakVector: {
+    width: 7,
+    height: 7,
+    backgroundColor: theme.colors.secondary,
+    borderWidth: 1.5,
+    borderColor: theme.colors.blackContour,
+    transform: [{ rotate: '45deg' }],
+  },
+
   /* NANO MÉDICO SOBREPOSTO */
   nanoDoctorWrapper: {
     alignItems: 'center',
     marginTop: -48,
     marginBottom: theme.spacing.sm,
     zIndex: 60,
-  },
-
-  /* FANTASMA DO NANO 👻🐥 */
-  ghostContainer: {
-    position: 'absolute',
-    top: -10,
-    zIndex: 100,
-    alignItems: 'center',
-  },
-  ghostBody: {
-    width: 58,
-    height: 48,
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
-    borderRadius: 24,
-    borderWidth: 2,
-    borderColor: theme.colors.blackContour,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    elevation: 8,
-  },
-  ghostEyesRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    width: 26,
-    marginBottom: 2,
-  },
-  ghostHaloText: {
-    position: 'absolute',
-    top: -14,
-    fontSize: 14,
   },
 
   /* GOTA DE SUOR 💧 */
