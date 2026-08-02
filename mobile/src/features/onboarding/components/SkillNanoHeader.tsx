@@ -6,6 +6,7 @@ import {
   Animated,
   PanResponder,
   Easing,
+  TouchableOpacity,
 } from 'react-native';
 import { theme } from '../../../constants/theme';
 
@@ -29,6 +30,7 @@ export const SkillNanoHeader: React.FC<SkillNanoHeaderProps> = ({
   // Animação de Abrir e Fechar a Tampa da Bandeja (Cloche) no Nível 3 🍽️
   const clocheDomeY = useRef(new Animated.Value(0)).current;
   const clocheDomeRotate = useRef(new Animated.Value(0)).current;
+  const clocheMealScale = useRef(new Animated.Value(0.6)).current;
 
   // Reação ao Toque no Nano
   const nanoTapScale = useRef(new Animated.Value(1)).current;
@@ -86,9 +88,9 @@ export const SkillNanoHeader: React.FC<SkillNanoHeaderProps> = ({
     })
   ).current;
 
-  // REAÇÃO AO CLICAR NO NANO (SE FOR NÍVEL 3 MASTERCHEF, ABRE E FECHA A BANDEJA CLOCHE!)
+  // REAÇÃO AO CLICAR NO NANO (NO NÍVEL 3 MASTERCHEF, ABRE A BANDEJA GOURMET CLOCHE!)
   const handleNanoTap = () => {
-    // 1. Pulo de toque do corpo
+    // 1. Pulo de toque do corpo do Nano
     Animated.parallel([
       Animated.sequence([
         Animated.timing(nanoTapScale, { toValue: 1.28, duration: 120, useNativeDriver: true }),
@@ -102,22 +104,25 @@ export const SkillNanoHeader: React.FC<SkillNanoHeaderProps> = ({
       ]),
     ]).start();
 
-    // 2. Se estiver no Nível 3 (MasterChef), ABRE A TAMPA DA BANDEJA E FECHA DEPOIS! 🍽️✨
+    // 2. Se estiver no Nível 3 (MasterChef), LEVANTA A TAMPA DA BANDEJA ALTO E MOSTRA A COMIDA! 🍽️✨
     if (level === 2) {
       clocheDomeY.setValue(0);
       clocheDomeRotate.setValue(0);
+      clocheMealScale.setValue(0.6);
 
       Animated.sequence([
-        // Tampa sobe e inclina para abrir
+        // Tampa levanta bem alto (-32px) e gira inclinando para abrir!
         Animated.parallel([
-          Animated.timing(clocheDomeY, { toValue: -22, duration: 250, easing: Easing.out(Easing.back(1.2)), useNativeDriver: true }),
-          Animated.timing(clocheDomeRotate, { toValue: 1, duration: 250, useNativeDriver: true }),
+          Animated.timing(clocheDomeY, { toValue: -32, duration: 350, easing: Easing.out(Easing.back(1.4)), useNativeDriver: true }),
+          Animated.timing(clocheDomeRotate, { toValue: 1, duration: 350, useNativeDriver: true }),
+          Animated.spring(clocheMealScale, { toValue: 1.2, friction: 4, tension: 120, useNativeDriver: true }),
         ]),
-        Animated.delay(550), // Fica aberta mostrando a comida gourmet!
-        // Tampa desce e fecha com mola na bandeja
+        Animated.delay(700), // Fica aberta mostrando o assado gourmet!
+        // Tampa desce e fecha com impacto de mola no prato
         Animated.parallel([
           Animated.spring(clocheDomeY, { toValue: 0, friction: 5, tension: 110, useNativeDriver: true }),
           Animated.spring(clocheDomeRotate, { toValue: 0, friction: 5, tension: 110, useNativeDriver: true }),
+          Animated.timing(clocheMealScale, { toValue: 0.6, duration: 200, useNativeDriver: true }),
         ]),
       ]).start();
     }
@@ -141,7 +146,7 @@ export const SkillNanoHeader: React.FC<SkillNanoHeaderProps> = ({
 
   const clocheDomeRotateDeg = clocheDomeRotate.interpolate({
     inputRange: [0, 1],
-    outputRange: ['0deg', '-18deg'],
+    outputRange: ['0deg', '-26deg'],
   });
 
   return (
@@ -161,150 +166,157 @@ export const SkillNanoHeader: React.FC<SkillNanoHeaderProps> = ({
           },
         ]}
       >
-        <Animated.View style={{ transform: [{ rotate: nanoRotateDeg }], alignItems: 'center' }}>
-          {/* ==================================================== */}
-          {/* SKIN 1: NÍVEL 1 - INICIANTE ("Não sei nem fritar ovo") */}
-          {/* ==================================================== */}
-          {level === 0 && (
-            <View style={styles.skinContainer}>
-              {/* Gota de Suor de Pânico */}
-              <View style={styles.beginnerSweatDrop}>
-                <View style={styles.sweatInner} />
-              </View>
-
-              {/* Chapéu de Pano Meio Torto */}
-              <View style={styles.beginnerHatWrapper}>
-                <View style={styles.beginnerHatTop} />
-                <View style={styles.beginnerHatBase} />
-              </View>
-
-              {/* Rosto do Nano Assustado */}
-              <View style={styles.nanoFace}>
-                <View style={styles.eyesRow}>
-                  <View style={styles.eyeScaredLeft}>
-                    <View style={styles.eyeReflection} />
-                  </View>
-                  <View style={styles.eyeScaredRight}>
-                    <View style={styles.eyeReflection} />
-                  </View>
+        <TouchableOpacity activeOpacity={0.9} onPress={handleNanoTap}>
+          <Animated.View style={{ transform: [{ rotate: nanoRotateDeg }], alignItems: 'center' }}>
+            {/* ==================================================== */}
+            {/* SKIN 1: NÍVEL 1 - INICIANTE ("Não sei nem fritar ovo") */}
+            {/* ==================================================== */}
+            {level === 0 && (
+              <View style={styles.skinContainer}>
+                {/* Gota de Suor de Pânico */}
+                <View style={styles.beginnerSweatDrop}>
+                  <View style={styles.sweatInner} />
                 </View>
-                <View style={styles.beakPanicked} />
 
-                {/* FRIGIDEIRA COM OVO QUEBRADO E CASCA DENTRO DELE 🍳 */}
-                <Animated.View
-                  style={[
-                    styles.skilletContainer,
-                    { transform: [{ rotate: panWobbleDeg }] },
-                  ]}
-                >
-                  <View style={styles.skilletHandle} />
-                  <View style={styles.skilletBody}>
-                    <View style={styles.eggWhite} />
-                    <View style={styles.eggYolk} />
-                    <View style={styles.eggshellPieceLeft} />
-                    <View style={styles.eggshellPieceRight} />
-                  </View>
-                </Animated.View>
-              </View>
-            </View>
-          )}
-
-          {/* ==================================================== */}
-          {/* SKIN 2: NÍVEL 2 - INTERMEDIÁRIO ("Faço o básico")   */}
-          {/* ==================================================== */}
-          {level === 1 && (
-            <View style={styles.skinContainer}>
-              {/* Chapéu de Cozinheiro Simples */}
-              <View style={styles.intermediateHatWrapper}>
-                <View style={styles.intermediateHatTop} />
-                <View style={styles.intermediateHatBase} />
-              </View>
-
-              {/* Rosto do Nano Confiante */}
-              <View style={styles.nanoFace}>
-                <View style={styles.eyesRow}>
-                  <View style={styles.eyeNormal}>
-                    <View style={styles.eyeReflection} />
-                  </View>
-                  <View style={styles.eyeNormal}>
-                    <View style={styles.eyeReflection} />
-                  </View>
+                {/* Chapéu de Pano Meio Torto */}
+                <View style={styles.beginnerHatWrapper}>
+                  <View style={styles.beginnerHatTop} />
+                  <View style={styles.beginnerHatBase} />
                 </View>
-                <View style={styles.beakNormal} />
 
-                {/* ESPÁTULA DE MADEIRA 🥄 */}
-                <View style={styles.spatulaContainer}>
-                  <View style={styles.spatulaHandle} />
-                  <View style={styles.spatulaHead} />
-                </View>
-              </View>
-            </View>
-          )}
-
-          {/* ==================================================== */}
-          {/* SKIN 3: NÍVEL 3 - MASTERCHEF (COROA DOURADA 👑)       */}
-          {/* ==================================================== */}
-          {level === 2 && (
-            <View style={styles.skinContainer}>
-              {/* COROA DOURADA VETORIAL NO LUGAR DO CHAPÉU 👑 */}
-              <View style={styles.crownWrapper}>
-                <View style={styles.crownPeaksRow}>
-                  <View style={styles.crownPeakSideLeft} />
-                  <View style={styles.crownPeakCenter} />
-                  <View style={styles.crownPeakSideRight} />
-                </View>
-                <View style={styles.crownBaseBand}>
-                  <View style={styles.crownJewel} />
-                  <View style={styles.crownJewel} />
-                  <View style={styles.crownJewel} />
-                </View>
-              </View>
-
-              {/* Rosto Orgulhoso do Nano MasterChef */}
-              <View style={styles.nanoFaceMaster}>
-                {/* Lenço Vermelho Gourmet no Pescoço */}
-                <View style={styles.redNeckerchief} />
-
-                <View style={styles.eyesRow}>
-                  <View style={styles.eyeMaster}>
-                    <View style={styles.eyeReflection} />
+                {/* Rosto do Nano Assustado */}
+                <View style={styles.nanoFace}>
+                  <View style={styles.eyesRow}>
+                    <View style={styles.eyeScaredLeft}>
+                      <View style={styles.eyeReflection} />
+                    </View>
+                    <View style={styles.eyeScaredRight}>
+                      <View style={styles.eyeReflection} />
+                    </View>
                   </View>
-                  <View style={styles.eyeMaster}>
-                    <View style={styles.eyeReflection} />
-                  </View>
-                </View>
-                <View style={styles.beakMaster} />
+                  <View style={styles.beakPanicked} />
 
-                {/* PRATO DE GOURMET COM BANDEJA CLOCHE QUE ABRE E FECHA AL CLICAR 🍽️ */}
-                <View style={styles.clocheContainer}>
-                  {/* TAMPA DA BANDEJA QUE ABRE PARA CIMA */}
+                  {/* FRIGIDEIRA COM OVO QUEBRADO E CASCA DENTRO DELE 🍳 */}
                   <Animated.View
                     style={[
-                      styles.clocheDomeWrapper,
-                      {
-                        transform: [
-                          { translateY: clocheDomeY },
-                          { rotate: clocheDomeRotateDeg },
-                        ],
-                      },
+                      styles.skilletContainer,
+                      { transform: [{ rotate: panWobbleDeg }] },
                     ]}
                   >
-                    <View style={styles.clocheHandle} />
-                    <View style={styles.clocheDome} />
+                    <View style={styles.skilletHandle} />
+                    <View style={styles.skilletBody}>
+                      <View style={styles.eggWhite} />
+                      <View style={styles.eggYolk} />
+                      <View style={styles.eggshellPieceLeft} />
+                      <View style={styles.eggshellPieceRight} />
+                    </View>
                   </Animated.View>
-
-                  {/* COMIDA GOURMET REVELADA DENTRO DA BANDEJA AO ABRIR 🍗 */}
-                  <View style={styles.gourmetMealMeat}>
-                    <View style={styles.meatBone} />
-                  </View>
-
-                  {/* BASE DO PRATO */}
-                  <View style={styles.clochePlateBase} />
                 </View>
               </View>
-            </View>
-          )}
-        </Animated.View>
+            )}
+
+            {/* ==================================================== */}
+            {/* SKIN 2: NÍVEL 2 - INTERMEDIÁRIO ("Faço o básico")   */}
+            {/* ==================================================== */}
+            {level === 1 && (
+              <View style={styles.skinContainer}>
+                {/* Chapéu de Cozinheiro Simples */}
+                <View style={styles.intermediateHatWrapper}>
+                  <View style={styles.intermediateHatTop} />
+                  <View style={styles.intermediateHatBase} />
+                </View>
+
+                {/* Rosto do Nano Confiante */}
+                <View style={styles.nanoFace}>
+                  <View style={styles.eyesRow}>
+                    <View style={styles.eyeNormal}>
+                      <View style={styles.eyeReflection} />
+                    </View>
+                    <View style={styles.eyeNormal}>
+                      <View style={styles.eyeReflection} />
+                    </View>
+                  </View>
+                  <View style={styles.beakNormal} />
+
+                  {/* ESPÁTULA DE MADEIRA 🥄 */}
+                  <View style={styles.spatulaContainer}>
+                    <View style={styles.spatulaHandle} />
+                    <View style={styles.spatulaHead} />
+                  </View>
+                </View>
+              </View>
+            )}
+
+            {/* ==================================================== */}
+            {/* SKIN 3: NÍVEL 3 - MASTERCHEF (COROA DOURADA 👑 & BANDEJA CLOCHE) */}
+            {/* ==================================================== */}
+            {level === 2 && (
+              <View style={styles.skinContainer}>
+                {/* COROA DOURADA VETORIAL NO LUGAR DO CHAPÉU 👑 */}
+                <View style={styles.crownWrapper}>
+                  <View style={styles.crownPeaksRow}>
+                    <View style={styles.crownPeakSideLeft} />
+                    <View style={styles.crownPeakCenter} />
+                    <View style={styles.crownPeakSideRight} />
+                  </View>
+                  <View style={styles.crownBaseBand}>
+                    <View style={styles.crownJewel} />
+                    <View style={styles.crownJewel} />
+                    <View style={styles.crownJewel} />
+                  </View>
+                </View>
+
+                {/* Rosto Orgulhoso do Nano MasterChef */}
+                <View style={styles.nanoFaceMaster}>
+                  {/* Lenço Vermelho Gourmet no Pescoço */}
+                  <View style={styles.redNeckerchief} />
+
+                  <View style={styles.eyesRow}>
+                    <View style={styles.eyeMaster}>
+                      <View style={styles.eyeReflection} />
+                    </View>
+                    <View style={styles.eyeMaster}>
+                      <View style={styles.eyeReflection} />
+                    </View>
+                  </View>
+                  <View style={styles.beakMaster} />
+
+                  {/* PRATO GOURMET COM BANDEJA CLOCHE QUE ABRE E REVELA O ASSADO 🍽️✨ */}
+                  <View style={styles.clocheContainer}>
+                    {/* BASE DO PRATO DE PRATA */}
+                    <View style={styles.clochePlateBase} />
+
+                    {/* COMIDA GOURMET ASSADA REVELADA QUANDO A TAMPA SOBE 🍗 */}
+                    <Animated.View
+                      style={[
+                        styles.gourmetMealMeat,
+                        { transform: [{ scale: clocheMealScale }] },
+                      ]}
+                    >
+                      <View style={styles.meatBone} />
+                    </Animated.View>
+
+                    {/* TAMPA DA BANDEJA QUE SE LEVANTA PARA CIMA (-32px) */}
+                    <Animated.View
+                      style={[
+                        styles.clocheDomeWrapper,
+                        {
+                          transform: [
+                            { translateY: clocheDomeY },
+                            { rotate: clocheDomeRotateDeg },
+                          ],
+                        },
+                      ]}
+                    >
+                      <View style={styles.clocheHandle} />
+                      <View style={styles.clocheDome} />
+                    </Animated.View>
+                  </View>
+                </View>
+              </View>
+            )}
+          </Animated.View>
+        </TouchableOpacity>
       </Animated.View>
 
       {/* TÍTULO E SUBTÍTULO */}
@@ -330,6 +342,7 @@ const styles = StyleSheet.create({
   },
   skinContainer: {
     alignItems: 'center',
+    overflow: 'visible',
   },
 
   /* ROSTO BASE DO NANO */
@@ -366,6 +379,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 1,
     shadowRadius: 0,
     elevation: 6,
+    overflow: 'visible',
   },
 
   eyesRow: {
@@ -605,7 +619,7 @@ const styles = StyleSheet.create({
     marginTop: -4,
   },
 
-  /* SKIN 3: MASTERCHEF (COROA DOURADA VETORIAL 👑 & BANDEJA CLOCHE) */
+  /* SKIN 3: MASTERCHEF (COROA DOURADA 👑 & BANDEJA CLOCHE) */
   crownWrapper: {
     alignItems: 'center',
     zIndex: 25,
@@ -680,71 +694,74 @@ const styles = StyleSheet.create({
     zIndex: 15,
   },
 
-  /* BANDEJA CLOCHE QUE ABRE E FECHA 🍽️ */
+  /* BANDEJA CLOCHE QUE LEVANTA A TAMPA E REVELA O ASSADO 🍽️✨ */
   clocheContainer: {
     position: 'absolute',
-    bottom: -16,
+    bottom: -20,
     alignItems: 'center',
-    zIndex: 40,
+    zIndex: 60,
+    overflow: 'visible',
   },
+  clochePlateBase: {
+    width: 46,
+    height: 6,
+    backgroundColor: theme.colors.whiteChef,
+    borderWidth: 2,
+    borderColor: theme.colors.blackContour,
+    borderRadius: 3,
+    zIndex: 61,
+  },
+
+  /* TAMPA DA BANDEJA QUE SE LEVANTA PARA CIMA (-32px) */
   clocheDomeWrapper: {
+    position: 'absolute',
+    bottom: 2,
     alignItems: 'center',
-    zIndex: 45,
+    zIndex: 70,
   },
   clocheHandle: {
-    width: 6,
-    height: 5,
+    width: 7,
+    height: 6,
     backgroundColor: theme.colors.primary,
     borderWidth: 1.5,
     borderColor: theme.colors.blackContour,
-    borderTopLeftRadius: 3,
-    borderTopRightRadius: 3,
+    borderTopLeftRadius: 3.5,
+    borderTopRightRadius: 3.5,
     marginBottom: -2,
-    zIndex: 46,
+    zIndex: 71,
   },
   clocheDome: {
-    width: 32,
-    height: 16,
+    width: 38,
+    height: 18,
     backgroundColor: '#F1F5F9',
     borderWidth: 2,
     borderColor: theme.colors.blackContour,
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
+    borderTopLeftRadius: 19,
+    borderTopRightRadius: 19,
   },
 
-  /* REFEIÇÃO GOURMET DENTRO DA BANDEJA 🍗 */
+  /* REFEIÇÃO GOURMET ASSADA REVELADA QUANDO A TAMPA SOBE 🍗 */
   gourmetMealMeat: {
     position: 'absolute',
-    bottom: 4,
-    width: 18,
-    height: 10,
-    backgroundColor: '#B45309', // Coxa assada
-    borderRadius: 5,
-    borderWidth: 1.2,
+    bottom: 5,
+    width: 20,
+    height: 12,
+    backgroundColor: '#B45309', // Coxa de frango assada
+    borderRadius: 6,
+    borderWidth: 1.5,
     borderColor: theme.colors.blackContour,
     alignItems: 'flex-start',
     justifyContent: 'center',
-    zIndex: 42,
+    zIndex: 65,
   },
   meatBone: {
-    width: 6,
+    width: 7,
     height: 4,
     backgroundColor: theme.colors.whiteChef,
-    borderWidth: 1,
+    borderWidth: 1.2,
     borderColor: theme.colors.blackContour,
     borderRadius: 2,
-    marginLeft: -3,
-  },
-
-  clochePlateBase: {
-    width: 40,
-    height: 5,
-    backgroundColor: theme.colors.whiteChef,
-    borderWidth: 2,
-    borderColor: theme.colors.blackContour,
-    borderRadius: 2.5,
-    marginTop: -2,
-    zIndex: 41,
+    marginLeft: -4,
   },
 
   /* TEXTOS DO PASSO */
