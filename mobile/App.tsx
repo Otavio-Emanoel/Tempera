@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, Alert } from 'react-native';
 import { SplashScreen } from './src/features/auth/screens/SplashScreen';
 import { AuthChoiceScreen } from './src/features/auth/screens/AuthChoiceScreen';
 import { LoginScreen } from './src/features/auth/screens/LoginScreen';
 import { RegisterScreen } from './src/features/auth/screens/RegisterScreen';
+import { GuestSurveyOfferScreen } from './src/features/onboarding/screens/GuestSurveyOfferScreen';
 import { theme } from './src/constants/theme';
 
-type AuthScreenState = 'splash' | 'authChoice' | 'login' | 'register';
+type AuthScreenState = 'splash' | 'authChoice' | 'login' | 'register' | 'guestSurveyOffer';
 
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<AuthScreenState>('splash');
@@ -23,8 +24,26 @@ export default function App() {
     setCurrentScreen('register');
   };
 
+  const handleNavigateToGuest = () => {
+    setCurrentScreen('guestSurveyOffer');
+  };
+
   const handleBackToAuthChoice = () => {
     setCurrentScreen('authChoice');
+  };
+
+  const handleAcceptSurvey = () => {
+    Alert.alert(
+      'Questionário de Sabores 📋',
+      'Iniciando o questionário para o algoritmo aprender suas preferências!'
+    );
+  };
+
+  const handleSkipSurvey = () => {
+    Alert.alert(
+      'Bem-vindo ao Feed! 🍳',
+      'Explorando receitas gerais como visitante.'
+    );
   };
 
   return (
@@ -36,9 +55,7 @@ export default function App() {
         <AuthChoiceScreen
           onNavigateToLogin={handleNavigateToLogin}
           onNavigateToRegister={handleNavigateToRegister}
-          onNavigateToGuest={() => {
-            console.log('[Tempera Navigation] Usuário confirmou entrada como visitante!');
-          }}
+          onNavigateToGuest={handleNavigateToGuest}
         />
       )}
       {currentScreen === 'login' && (
@@ -53,6 +70,12 @@ export default function App() {
           onBack={handleBackToAuthChoice}
           onNavigateToLogin={handleNavigateToLogin}
           onRegisterSuccess={handleBackToAuthChoice}
+        />
+      )}
+      {currentScreen === 'guestSurveyOffer' && (
+        <GuestSurveyOfferScreen
+          onAcceptSurvey={handleAcceptSurvey}
+          onSkipSurvey={handleSkipSurvey}
         />
       )}
     </View>
