@@ -14,11 +14,13 @@ import { SkillLevel } from './SkillNanoHeader';
 interface SkillSliderProps {
   level: SkillLevel;
   onLevelChange: (newLevel: SkillLevel) => void;
+  onScrollEnableChange?: (enabled: boolean) => void;
 }
 
 export const SkillSlider: React.FC<SkillSliderProps> = ({
   level,
   onLevelChange,
+  onScrollEnableChange,
 }) => {
   const [trackWidth, setTrackWidth] = useState(280);
 
@@ -55,8 +57,13 @@ export const SkillSlider: React.FC<SkillSliderProps> = ({
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false, // Impede que a ScrollView pai roube o toque!
       onPanResponderGrant: () => {
-        // Guarda a posição atual onde o usuário iniciou o arraste
+        // Desativa o scroll da tela enquanto interage com o slider
+        if (onScrollEnableChange) {
+          onScrollEnableChange(false);
+        }
+
         startRatioRef.current = currentRatioRef.current;
 
         Animated.parallel([
@@ -73,6 +80,11 @@ export const SkillSlider: React.FC<SkillSliderProps> = ({
         animValue.setValue(newRatio);
       },
       onPanResponderRelease: (evt, gestureState) => {
+        // Reativa o scroll da tela ao soltar o slider
+        if (onScrollEnableChange) {
+          onScrollEnableChange(true);
+        }
+
         Animated.parallel([
           Animated.spring(knobScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: false }),
           Animated.timing(dragActiveAnim, { toValue: 0, duration: 150, useNativeDriver: false }),
@@ -82,17 +94,14 @@ export const SkillSlider: React.FC<SkillSliderProps> = ({
         const finalRatio = Math.max(0, Math.min(1, startRatioRef.current + gestureState.dx / usableWidth));
         const velocity = gestureState.vx;
 
-        // GRAVIDADE E INÉRCIA MAGNÉTICA: Calcula o ponto mais próximo considerando a velocidade do flick!
+        // GRAVIDADE MAGNÉTICA: Calcula o ponto mais próximo considerando flick ou soltar no meio!
         let targetLevel: SkillLevel = level;
 
         if (velocity > 0.35) {
-          // Flick rápido para a direita
           targetLevel = Math.min(2, level + 1) as SkillLevel;
         } else if (velocity < -0.35) {
-          // Flick rápido para a esquerda
           targetLevel = Math.max(0, level - 1) as SkillLevel;
         } else {
-          // Snap por proximidade magnética
           if (finalRatio < 0.28) {
             targetLevel = 0;
           } else if (finalRatio > 0.72) {
@@ -104,10 +113,27 @@ export const SkillSlider: React.FC<SkillSliderProps> = ({
 
         const targetRatio = targetLevel / 2;
 
-        // Animação de Gravidade Magnética que atrai o knob suavemente até o ponto mais próximo
+        // ANIMACÃO GARANTIDA: Anima SEMPRE o animValue de volta para targetRatio mesmo se level for o mesmo!
         Animated.spring(animValue, {
           toValue: targetRatio,
           velocity: velocity * 0.4,
+          friction: 5,
+          tension: 100,
+          useNativeDriver: false,
+        }).start();
+
+        onLevelChange(targetLevel);
+      },
+      onPanResponderTerminate: () => {
+        if (onScrollEnableChange) {
+          onScrollEnableChange(true);
+        }
+
+        const finalRatio = currentRatioRef.current;
+        const targetLevel: SkillLevel = finalRatio < 0.28 ? 0 : finalRatio > 0.72 ? 2 : 1;
+        
+        Animated.spring(animValue, {
+          toValue: targetLevel / 2,
           friction: 5,
           tension: 100,
           useNativeDriver: false,
@@ -196,7 +222,7 @@ export const SkillSlider: React.FC<SkillSliderProps> = ({
             },
           ]}
         >
-          {/* EFEITO DE BRILLO E SOMBRA AO ARRASTAR */}
+          {/* EFEITO DE BRILHO E SOMBRA AO ARRASTAR */}
           <Animated.View
             style={[
               styles.knobGlowRing,

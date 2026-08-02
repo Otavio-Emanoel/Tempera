@@ -25,6 +25,7 @@ export const StepHabilidadeScreen: React.FC<StepHabilidadeScreenProps> = ({
   onBack,
 }) => {
   const [selectedLevel, setSelectedLevel] = useState<SkillLevel>(0);
+  const [isScrollEnabled, setIsScrollEnabled] = useState(true); // Controle de scroll para não atrapalhar o slider!
 
   // Animações de Entrada
   const screenFadeAnim = useRef(new Animated.Value(0)).current;
@@ -91,14 +92,16 @@ export const StepHabilidadeScreen: React.FC<StepHabilidadeScreenProps> = ({
           />
 
           <ScrollView
+            scrollEnabled={isScrollEnabled} // IMPEDE O SCROLL DA TELA QUANDO ESTÁ ARRASTANDO O SLIDER!
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
           >
-            {/* SLIDER ARRASTÁVEL COM 3 NÍVEIS SNAP */}
+            {/* SLIDER ARRASTÁVEL COM 3 NÍVEIS SNAP E BLOQUEIO DE SCROLL */}
             <SkillSlider
               level={selectedLevel}
               onLevelChange={(lvl) => setSelectedLevel(lvl)}
+              onScrollEnableChange={(enabled) => setIsScrollEnabled(enabled)}
             />
 
             {/* SELEÇÃO POR CARDS CLICÁVEIS */}
