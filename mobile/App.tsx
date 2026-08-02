@@ -36,6 +36,9 @@ export default function App() {
         <AuthChoiceScreen
           onNavigateToLogin={handleNavigateToLogin}
           onNavigateToRegister={handleNavigateToRegister}
+          onNavigateToGuest={() => {
+            console.log('[Tempera Navigation] Usuário confirmou entrada como visitante!');
+          }}
         />
       )}
       {currentScreen === 'login' && (

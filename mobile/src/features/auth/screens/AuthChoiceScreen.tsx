@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { theme } from '../../../constants/theme';
+import { GuestWarningModal } from '../../../components/common/GuestWarningModal';
 
 interface AuthChoiceScreenProps {
   onNavigateToLogin?: () => void;
@@ -27,6 +28,9 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
 }) => {
   const [isLaughing, setIsLaughing] = useState(false);
   const [laughText, setLaughText] = useState('🤣 HAHAHAHA!! 🐥💛');
+
+  // Estado do Modal de Aviso para Entrar como Visitante / Sem Conta
+  const [isGuestModalVisible, setIsGuestModalVisible] = useState(false);
 
   // 1. Animações de Entrada Escalonadas
   const screenFadeAnim = useRef(new Animated.Value(0)).current;
@@ -87,7 +91,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
   ).current;
 
   // Funções de Transição de Saída
-  const handleExitAndNavigate = (target: 'register' | 'login') => {
+  const handleExitAndNavigate = (target: 'register' | 'login' | 'guest') => {
     Animated.parallel([
       Animated.timing(screenFadeAnim, {
         toValue: 0,
@@ -111,6 +115,8 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
         onNavigateToRegister();
       } else if (target === 'login' && onNavigateToLogin) {
         onNavigateToLogin();
+      } else if (target === 'guest' && onNavigateToGuest) {
+        onNavigateToGuest();
       }
     });
   };
@@ -121,6 +127,15 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
 
   const handleLoginPress = () => {
     handleExitAndNavigate('login');
+  };
+
+  const handleGuestClick = () => {
+    setIsGuestModalVisible(true);
+  };
+
+  const handleConfirmGuest = () => {
+    setIsGuestModalVisible(false);
+    handleExitAndNavigate('guest');
   };
 
   // BOTÃO 1 (CADASTRO)
@@ -190,6 +205,38 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
 
         if (dragDistance < 12) {
           handleLoginPress();
+        }
+      },
+    })
+  ).current;
+
+  // BOTÃO 3 (ENTRAR SEM CONTA / VISITANTE)
+  const btn3Pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  const btn3Scale = useRef(new Animated.Value(1)).current;
+
+  const btn3PanResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: () => {
+        Animated.timing(btn3Scale, { toValue: 0.93, duration: 90, useNativeDriver: true }).start();
+      },
+      onPanResponderMove: (evt, gestureState) => {
+        btn3Pan.setValue({
+          x: gestureState.dx * 0.35,
+          y: gestureState.dy * 0.35,
+        });
+      },
+      onPanResponderRelease: (evt, gestureState) => {
+        const dragDistance = Math.sqrt(gestureState.dx * gestureState.dx + gestureState.dy * gestureState.dy);
+
+        Animated.parallel([
+          Animated.spring(btn3Pan, { toValue: { x: 0, y: 0 }, friction: 4, tension: 90, useNativeDriver: true }),
+          Animated.spring(btn3Scale, { toValue: 1, friction: 4, tension: 110, useNativeDriver: true }),
+        ]).start();
+
+        if (dragDistance < 12) {
+          handleGuestClick();
         }
       },
     })
@@ -349,6 +396,10 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
     inputRange: [-100, 0, 100],
     outputRange: ['-10deg', '0deg', '10deg'],
   });
+  const btn3Rotate = btn3Pan.x.interpolate({
+    inputRange: [-100, 0, 100],
+    outputRange: ['-10deg', '0deg', '10deg'],
+  });
 
   const beakRotateDeg = beakLaughRotate.interpolate({
     inputRange: [-1, 0, 1],
@@ -385,6 +436,13 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
       accessibilityLabel="Tela de Seleção de Autenticação do Tempera"
     >
       <StatusBar style="dark" backgroundColor={theme.colors.background} />
+
+      {/* MODAL DE AVISO DE ENTRADA COMO VISITANTE / SEM CONTA */}
+      <GuestWarningModal
+        visible={isGuestModalVisible}
+        onClose={() => setIsGuestModalVisible(false)} // Clicar fora APENAS FECHA
+        onConfirm={handleConfirmGuest} // Clicar em "Entendi" ENTRA como visitante
+      />
 
       <Animated.View style={[styles.content, { opacity: screenFadeAnim }]}>
         {/* HERO SECTION RESPONSIVA COM SAÍDA ANIMADA */}
@@ -588,27 +646,33 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
               },
             ]}
           >
-            <Text style={styles.secondaryButtonText}>Já tenho uma conta (Login)</Text>
+            <Text style={styles.secondaryButtonText}>Já tenho uma conta</Text>
           </Animated.View>
 
-          {/* VISITANTE */}
-          {onNavigateToGuest && (
-            <TouchableOpacity
-              style={styles.guestButton}
-              activeOpacity={0.7}
-              onPress={onNavigateToGuest}
-              accessibilityRole="button"
-              accessibilityLabel="Explorar como visitante"
-            >
-              <Text style={styles.guestButtonText}>Explorar como visitante</Text>
-            </TouchableOpacity>
-          )}
+          {/* BOTÃO 3: ENTRAR SEM CONTA (VISITANTE) */}
+          <Animated.View
+            {...btn3PanResponder.panHandlers}
+            style={[
+              styles.guestChoiceButton,
+              {
+                marginTop: theme.spacing.md,
+                transform: [
+                  { translateX: btn3Pan.x },
+                  { translateY: btn3Pan.y },
+                  { rotate: btn3Rotate },
+                  { scale: btn3Scale },
+                ],
+              },
+            ]}
+          >
+            <Text style={styles.guestChoiceButtonText}>Entrar sem conta</Text>
+          </Animated.View>
         </Animated.View>
 
         {/* RODAPÉ */}
         <View style={styles.footer}>
           <Text style={styles.footerText}>
-            TCC • Culinária Acessível com Inteligência Artificial
+            TCC • Culinária Acessível e Inclusiva
           </Text>
         </View>
       </Animated.View>
@@ -839,7 +903,7 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.md,
   },
 
-  /* BOTÃO PRINCIPAL */
+  /* BOTÃO PRINCIPAL (CRIAR CONTA) */
   primaryButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -877,7 +941,7 @@ const styles = StyleSheet.create({
     marginTop: -2,
   },
 
-  /* BOTÃO SECUNDÁRIO */
+  /* BOTÃO SECUNDÁRIO (LOGIN) */
   secondaryButton: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -900,16 +964,27 @@ const styles = StyleSheet.create({
     color: theme.colors.blackContour,
   },
 
-  guestButton: {
-    marginTop: theme.spacing.md,
+  /* BOTÃO 3: ENTRAR SEM CONTA (VISITANTE) */
+  guestChoiceButton: {
     alignItems: 'center',
-    paddingVertical: theme.spacing.xs,
+    justifyContent: 'center',
+    backgroundColor: theme.colors.background,
+    paddingVertical: theme.spacing.md,
+    paddingHorizontal: theme.spacing.lg,
+    borderRadius: theme.borderRadius.md,
+    borderWidth: theme.borders.contour,
+    borderColor: theme.colors.blackContour,
+    shadowColor: theme.colors.blackContour,
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 3,
+    minHeight: 52,
   },
-  guestButtonText: {
+  guestChoiceButtonText: {
     fontSize: theme.typography.sizes.sm,
     fontWeight: theme.typography.weights.bold,
     color: theme.colors.textSecondary,
-    textDecorationLine: 'underline',
   },
 
   footer: {
