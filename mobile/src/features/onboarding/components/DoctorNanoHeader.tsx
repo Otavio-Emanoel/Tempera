@@ -13,10 +13,9 @@ interface DoctorNanoHeaderProps {
   title?: string;
   subtitle?: string;
   totalSelectedCount?: number;
-  selectedDietaryCount?: number;
-  totalDietaryOptionsCount?: number;
-  selectedTextureCount?: number;
-  totalTextureOptionsCount?: number;
+  selectedCategoryCount?: number;
+  totalCategoryOptionsCount?: number;
+  isCategoryFullySelected?: boolean;
 }
 
 // COMPONENTE VETORIAL DO OLHO DE X (MÉDICO DESMAIADO / KO)
@@ -31,15 +30,13 @@ export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
   title = 'Passo 1: Restrições Alimentares',
   subtitle = 'Selecione suas necessidades alimentares e preferências de textura para que a IA ajuste as receitas.',
   totalSelectedCount = 0,
-  selectedDietaryCount = 0,
-  totalDietaryOptionsCount = 9,
-  selectedTextureCount = 0,
-  totalTextureOptionsCount = 5,
+  selectedCategoryCount = 0,
+  totalCategoryOptionsCount = 5,
+  isCategoryFullySelected = false,
 }) => {
-  // VERIFICA SE SELECIONOU TUDO DA PRIMEIRA OU TUDO DA SEGUNDA SEÇÃO
-  const isAllDietarySelected = totalDietaryOptionsCount > 0 && selectedDietaryCount >= totalDietaryOptionsCount;
-  const isAllTextureSelected = totalTextureOptionsCount > 0 && selectedTextureCount >= totalTextureOptionsCount;
-  const isDeadKO = isAllDietarySelected || isAllTextureSelected;
+  // VERIFICA SE SELECIONOU TUDO DE QUALQUER UMA DAS ETAPAS OU SE O ACUMULADO É ALTO (>=10)
+  const isCategoryAll = totalCategoryOptionsCount > 0 && selectedCategoryCount >= totalCategoryOptionsCount;
+  const isDeadKO = isCategoryFullySelected || isCategoryAll || totalSelectedCount >= 10;
 
   // ESTADOS DE HUMOR ANTERIORES
   const isWorried = !isDeadKO && totalSelectedCount >= 5 && totalSelectedCount < 8;

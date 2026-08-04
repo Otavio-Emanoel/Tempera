@@ -153,34 +153,49 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
     }
   };
 
+  // SELEÇÕES ÚTEIS (SEM AS OPÇÕES "NENHUMA")
+  const validDiseases = selectedDiseases.filter((id) => id !== 'none_disease');
+  const validDiets = selectedDiets.filter((id) => id !== 'none_diet');
+  const validAllergies = selectedAllergies.filter((id) => id !== 'none_allergy');
+
+  // TOTAL ACUMULADO DE TODAS AS TELAS DA FASE 1
+  const accumulatedTotalCount =
+    validDiseases.length +
+    validDiets.length +
+    validAllergies.length +
+    selectedTextures.length;
+
+  // VERIFICA SE A SUB-ETAPA ATUAL FOI 100% SELECIONADA (NANO MORRE KO NA HORA!)
+  const isCategoryFullySelected =
+    (subStep === 1 && validDiseases.length >= 5) ||
+    (subStep === 2 && validDiets.length >= 4) ||
+    (subStep === 3 && validAllergies.length >= 4) ||
+    (subStep === 4 && selectedTextures.length >= 5);
+
   // TÍTULOS E ETIQUETAS DINÂMICAS PARA O MASCOTE E PROGRESSO
   const headerInfo = {
     1: {
       title: 'Passo 1.1: Doenças & Condições Médicas',
       subtitle: 'Selecione se você possui alguma condição médica acompanhada por profissionais.',
       category: 'diseases' as DietaryCategory,
-      totalCount: selectedDiseases.length,
       nextText: 'Continuar para Dietas →',
     },
     2: {
       title: 'Passo 1.2: Dietas & Estilo de Vida',
       subtitle: 'Selecione suas diretrizes alimentares (como vegano, celíaco ou zero lactose).',
       category: 'diets' as DietaryCategory,
-      totalCount: selectedDiets.length,
       nextText: 'Continuar para Alergias →',
     },
     3: {
       title: 'Passo 1.3: Alergias Alimentares',
       subtitle: 'Assinale alergias graves para bloqueio e substituição automática de ingredientes.',
       category: 'allergies' as DietaryCategory,
-      totalCount: selectedAllergies.length,
       nextText: 'Continuar para Texturas →',
     },
     4: {
       title: 'Passo 1.4: Sensibilidade a Texturas',
       subtitle: 'Selecione as consistências alimentares que você prefere evitar na alimentação.',
       category: 'textures',
-      totalCount: selectedTextures.length,
       nextText: 'Salvar & Ir para Habilidade →',
     },
   }[subStep];
@@ -223,11 +238,8 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
           <DoctorNanoHeader
             title={headerInfo.title}
             subtitle={headerInfo.subtitle}
-            totalSelectedCount={headerInfo.totalCount}
-            selectedDietaryCount={headerInfo.totalCount}
-            totalDietaryOptionsCount={6}
-            selectedTextureCount={selectedTextures.length}
-            totalTextureOptionsCount={5}
+            totalSelectedCount={accumulatedTotalCount}
+            isCategoryFullySelected={isCategoryFullySelected}
           />
 
           <ScrollView
