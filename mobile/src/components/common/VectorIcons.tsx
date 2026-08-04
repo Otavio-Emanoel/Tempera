@@ -329,3 +329,167 @@ export const HandGestureIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A
   </View>
 );
 
+// 15. Ícone Adesivo Diabetes (Gota de Sangue + Cubo de Açúcar) 🩸
+export const DiabetesStickerIcon: React.FC<IconProps> = ({ size = 36, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    {/* Gota de Sangue Vermelho/Rosa */}
+    <View
+      style={{
+        width: size * 0.6,
+        height: size * 0.7,
+        backgroundColor: '#FF6B6B',
+        borderWidth: 2.5,
+        borderColor: color,
+        borderTopLeftRadius: 0,
+        borderTopRightRadius: size * 0.35,
+        borderBottomLeftRadius: size * 0.35,
+        borderBottomRightRadius: size * 0.35,
+        transform: [{ rotate: '-45deg' }],
+        position: 'absolute',
+      }}
+    />
+    {/* Cubinho de Açúcar */}
+    <View
+      style={{
+        position: 'absolute',
+        bottom: 2,
+        right: 2,
+        width: size * 0.38,
+        height: size * 0.38,
+        backgroundColor: '#FFFFFF',
+        borderWidth: 2,
+        borderColor: color,
+        borderRadius: 4,
+        transform: [{ rotate: '12deg' }],
+      }}
+    />
+  </View>
+);
+
+// 16. Ícone Adesivo Baixo FODMAP (Intestino / Digestivo) 🫁
+export const FodmapStickerIcon: React.FC<IconProps> = ({ size = 36, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: size * 0.75,
+        height: size * 0.6,
+        backgroundColor: '#E0F2FE',
+        borderWidth: 2.5,
+        borderColor: color,
+        borderRadius: 14,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {/* Ondas Digestivas */}
+      <View style={{ width: size * 0.45, height: 3, backgroundColor: '#0284C7', borderRadius: 2, marginBottom: 3 }} />
+      <View style={{ width: size * 0.35, height: 3, backgroundColor: '#0284C7', borderRadius: 2 }} />
+    </View>
+  </View>
+);
+
+// 17. Ícone Adesivo Anti-Inflamatório (Chama / Fogo) 🔥
+export const AntiInflammatoryStickerIcon: React.FC<IconProps> = ({ size = 36, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: size * 0.6,
+        height: size * 0.75,
+        backgroundColor: '#FF8A00',
+        borderWidth: 2.5,
+        borderColor: color,
+        borderTopLeftRadius: size * 0.5,
+        borderTopRightRadius: size * 0.1,
+        borderBottomLeftRadius: size * 0.4,
+        borderBottomRightRadius: size * 0.4,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <View
+        style={{
+          width: size * 0.3,
+          height: size * 0.4,
+          backgroundColor: '#FFD600',
+          borderWidth: 1.5,
+          borderColor: color,
+          borderTopLeftRadius: size * 0.3,
+          borderTopRightRadius: size * 0.1,
+          borderBottomLeftRadius: size * 0.2,
+          borderBottomRightRadius: size * 0.2,
+          marginTop: 4,
+        }}
+      />
+    </View>
+  </View>
+);
+
+// 18. Ícone Adesivo MIND (Cérebro + Pensamento) 🧠
+export const MindBrainStickerIcon: React.FC<IconProps> = ({ size = 36, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: size * 0.75,
+        height: size * 0.7,
+        backgroundColor: '#FFE566',
+        borderWidth: 2.5,
+        borderColor: color,
+        borderRadius: size * 0.35,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <View style={{ width: size * 0.4, height: size * 0.3, borderWidth: 1.5, borderColor: color, borderRadius: 6 }} />
+    </View>
+  </View>
+);
+
+// 19. Ícone Adesivo DASH (Coração Cardíaco) 🫀
+export const DashHeartStickerIcon: React.FC<IconProps> = ({ size = 36, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: size * 0.7,
+        height: size * 0.7,
+        backgroundColor: '#E8D5FF',
+        borderWidth: 2.5,
+        borderColor: color,
+        borderRadius: size * 0.35,
+        transform: [{ rotate: '-45deg' }],
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <View style={{ width: size * 0.35, height: 3, backgroundColor: '#9333EA', transform: [{ rotate: '45deg' }] }} />
+    </View>
+  </View>
+);
+
+// 20. Ícone Adesivo Sem Restrições (Mão Gestual OK / Vitória) ✌️
+export const OkHandStickerIcon: React.FC<IconProps> = ({ size = 36, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: size * 0.7,
+        height: size * 0.75,
+        backgroundColor: '#BBF7D0',
+        borderWidth: 2.5,
+        borderColor: color,
+        borderRadius: 16,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <View style={{ width: size * 0.3, height: 4, backgroundColor: color, borderRadius: 2, marginBottom: 2 }} />
+      <View style={{ width: size * 0.2, height: 4, backgroundColor: color, borderRadius: 2 }} />
+    </View>
+  </View>
+);
+
+// 21. Ícone Info / Interrogação
+export const InfoCircleIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 1.8, borderColor: color, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: 2, height: size * 0.35, backgroundColor: color, marginTop: 1 }} />
+    <View style={{ width: 2.5, height: 2.5, borderRadius: 1.25, backgroundColor: color, position: 'absolute', top: 2 }} />
+  </View>
+);
