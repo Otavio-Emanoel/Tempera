@@ -8,6 +8,7 @@ import {
   SafeAreaView,
   ScrollView,
   Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { theme } from '../../../constants/theme';
@@ -79,6 +80,9 @@ export const StepAcessibilidadeScreen: React.FC<StepAcessibilidadeScreenProps> =
     }
   };
 
+  const { width, height } = useWindowDimensions();
+  const isSmallDevice = width < 370 || height < 680;
+
   return (
     <SafeAreaView style={styles.orangeContainer}>
       <StatusBar style="light" backgroundColor={theme.colors.secondary} />
@@ -142,8 +146,8 @@ export const StepAcessibilidadeScreen: React.FC<StepAcessibilidadeScreenProps> =
 
               {/* CARD CÂMERA MEDIAPIPE */}
               <PermissionToggleCard
-                title="Gestos com Câmera"
-                subtitle="Navegue pelos passos da receita sem tocar no celular!"
+                title="Gestos com Câmera (MediaPipe)"
+                subtitle="Navegue pelos passos da receita acenando a mão perto da câmera do celular!"
                 icon={<CameraIcon size={20} color={theme.colors.blackContour} />}
                 enabled={cameraEnabled}
                 onToggle={() => setCameraEnabled(!cameraEnabled)}
@@ -152,8 +156,8 @@ export const StepAcessibilidadeScreen: React.FC<StepAcessibilidadeScreenProps> =
 
               {/* CARD MICROFONE VOZ */}
               <PermissionToggleCard
-                title="Comandos por Voz"
-                subtitle="Fale 'Ei Chef Nano, próximo passo' ou 'Repetir ingredientes' enquanto cozinha com as mãos ocupadas."
+                title="Comandos de Voz (Microfone)"
+                subtitle="Fale 'Próximo passo' ou 'Repetir ingredientes' enquanto cozinha com as mãos ocupadas."
                 icon={<MicrophoneIcon size={20} color={theme.colors.blackContour} />}
                 enabled={micEnabled}
                 onToggle={() => setMicEnabled(!micEnabled)}
@@ -199,7 +203,9 @@ export const StepAcessibilidadeScreen: React.FC<StepAcessibilidadeScreenProps> =
                   { transform: [{ scale: btnScale }] },
                 ]}
               >
-                <Text style={styles.submitButtonText}>Finalizar & Cozinhar! 🎉</Text>
+                <Text style={styles.submitButtonText}>
+                  {isSmallDevice ? 'Finalizar' : 'Finalizar & Cozinhar! 🎉'}
+                </Text>
                 <View style={styles.submitArrowBadge}>
                   <Text style={styles.submitArrowText}>✓</Text>
                 </View>

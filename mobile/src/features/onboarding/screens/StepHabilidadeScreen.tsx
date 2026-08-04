@@ -8,6 +8,7 @@ import {
   SafeAreaView,
   ScrollView,
   Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { theme } from '../../../constants/theme';
@@ -29,6 +30,9 @@ export const StepHabilidadeScreen: React.FC<StepHabilidadeScreenProps> = ({
   // PERSISTÊNCIA DE ESTADO: Inicializa com o nível salvo anteriormente!
   const [selectedLevel, setSelectedLevel] = useState<SkillLevel>(initialLevel);
   const [isScrollEnabled, setIsScrollEnabled] = useState(true);
+
+  const { width, height } = useWindowDimensions();
+  const isSmallDevice = width < 370 || height < 680;
 
   // ANIMAÇÕES DE ENTRADA DA TELA
   const screenFadeAnim = useRef(new Animated.Value(0)).current;
@@ -164,7 +168,9 @@ export const StepHabilidadeScreen: React.FC<StepHabilidadeScreenProps> = ({
                   { transform: [{ scale: btnScale }] },
                 ]}
               >
-                <Text style={styles.submitButtonText}>Salvar & Continuar</Text>
+                <Text style={styles.submitButtonText}>
+                  {isSmallDevice ? 'Continuar' : 'Salvar & Continuar'}
+                </Text>
                 <View style={styles.submitArrowBadge}>
                   <Text style={styles.submitArrowText}>→</Text>
                 </View>
