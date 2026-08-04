@@ -133,6 +133,8 @@ const TextureFullWidthBar: React.FC<{
 const styles = StyleSheet.create({
   container: {
     marginBottom: theme.spacing.md,
+    width: '100%',
+    overflow: 'visible',
   },
   sectionHeaderTitle: {
     fontSize: theme.typography.sizes.md,
@@ -149,11 +151,15 @@ const styles = StyleSheet.create({
 
   fullWidthListContainer: {
     width: '100%',
+    paddingRight: 6,
+    paddingBottom: 4,
+    overflow: 'visible',
   },
 
   barTouchWrapper: {
     width: '100%',
     marginBottom: theme.spacing.xs + 2,
+    overflow: 'visible',
   },
   barContainer: {
     width: '100%',
@@ -166,6 +172,7 @@ const styles = StyleSheet.create({
     borderWidth: 2.5,
     borderColor: theme.colors.blackContour,
     minHeight: 56,
+    overflow: 'visible',
   },
   barUnselected: {
     backgroundColor: theme.colors.whiteChef,
