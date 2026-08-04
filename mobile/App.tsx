@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { StyleSheet, View, Alert } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SplashScreen } from './src/features/auth/screens/SplashScreen';
 import { AuthChoiceScreen } from './src/features/auth/screens/AuthChoiceScreen';
 import { LoginScreen } from './src/features/auth/screens/LoginScreen';
@@ -9,6 +9,8 @@ import { StepRestricoesScreen } from './src/features/onboarding/screens/StepRest
 import { StepHabilidadeScreen } from './src/features/onboarding/screens/StepHabilidadeScreen';
 import { StepPreferenciasScreen } from './src/features/onboarding/screens/StepPreferenciasScreen';
 import { StepAcessibilidadeScreen } from './src/features/onboarding/screens/StepAcessibilidadeScreen';
+import { OnboardingSuccessModal } from './src/features/onboarding/components/OnboardingSuccessModal';
+import { HomeScreen } from './src/features/home/screens/HomeScreen';
 import { SkillLevel } from './src/features/onboarding/components/SkillNanoHeader';
 import { CookingTimeOption } from './src/features/onboarding/components/TimeNanoHeader';
 import { theme } from './src/constants/theme';
@@ -22,10 +24,14 @@ type AuthScreenState =
   | 'stepRestricoes'
   | 'stepHabilidade'
   | 'stepPreferencias'
-  | 'stepAcessibilidade';
+  | 'stepAcessibilidade'
+  | 'home';
 
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<AuthScreenState>('splash');
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [isGuestUser, setIsGuestUser] = useState(true);
+
   const [surveyData, setSurveyData] = useState<{
     diseases: string[];
     diets: string[];
@@ -55,14 +61,17 @@ export default function App() {
   };
 
   const handleNavigateToLogin = () => {
+    setIsGuestUser(false);
     setCurrentScreen('login');
   };
 
   const handleNavigateToRegister = () => {
+    setIsGuestUser(false);
     setCurrentScreen('register');
   };
 
   const handleNavigateToGuest = () => {
+    setIsGuestUser(true);
     setCurrentScreen('guestSurveyOffer');
   };
 
@@ -74,11 +83,9 @@ export default function App() {
     setCurrentScreen('stepRestricoes');
   };
 
+  // SE PULAR O QUESTIONÁRIO, VAI DIRETO PARA A HOMESCREEN
   const handleSkipSurvey = () => {
-    Alert.alert(
-      'Bem-vindo ao Feed! 🍳',
-      'Explorando receitas gerais como visitante.'
-    );
+    setCurrentScreen('home');
   };
 
   // PASSO 1 (DOENÇAS -> DIETAS -> ALERGIAS -> TEXTURAS) -> PASSO 2 (HABILIDADE)
@@ -159,7 +166,7 @@ export default function App() {
     setCurrentScreen('stepPreferencias');
   };
 
-  // PASSO 4 -> FINALIZAR ONBOARDING
+  // PASSO 4 -> EXIBE O MODAL CELEBRAÇÃO DO NANO E DEPOIS VAI PARA O FEED (HOMESCREEN)
   const handleFinishOnboarding = (accessData: {
     cameraEnabled: boolean;
     micEnabled: boolean;
@@ -170,17 +177,18 @@ export default function App() {
       micEnabled: accessData.micEnabled,
     }));
 
-    const timeLabels: Record<CookingTimeOption, string> = {
-      '15min': 'Até 15 min ⚡',
-      '30min': '15-30 min 🥗',
-      '60min': '30-60 min 🥘',
-      'weekend': '+1 hora 👨‍🍳',
-    };
+    setShowSuccessModal(true);
+  };
 
-    Alert.alert(
-      'Onboarding Concluído! 🎉🍳',
-      `O Tempera foi 100% calibrado para você!\n\n• Doenças/Condições: ${surveyData.diseases.length}\n• Dietas: ${surveyData.diets.length}\n• Alergias: ${surveyData.allergies.length}\n• Texturas Evitadas: ${surveyData.textures.length}\n• Nível Culinário: Nível ${surveyData.skillLevel + 1}\n• Gestos (MediaPipe): ${accessData.cameraEnabled ? 'Ativado 🖐️' : 'Desativado'}\n• Tempo: ${timeLabels[surveyData.cookingTime]}\n• Porções: ${surveyData.portions} pessoa(s)`
-    );
+  const handleExploreRecipesFromModal = () => {
+    setShowSuccessModal(false);
+    setCurrentScreen('home');
+  };
+
+  const handleCreateAccountFromModal = () => {
+    setShowSuccessModal(false);
+    setIsGuestUser(false);
+    setCurrentScreen('register');
   };
 
   return (
@@ -199,14 +207,14 @@ export default function App() {
         <LoginScreen
           onBack={handleBackToAuthChoice}
           onNavigateToRegister={handleNavigateToRegister}
-          onLoginSuccess={handleBackToAuthChoice}
+          onLoginSuccess={() => setCurrentScreen('home')}
         />
       )}
       {currentScreen === 'register' && (
         <RegisterScreen
           onBack={handleBackToAuthChoice}
           onNavigateToLogin={handleNavigateToLogin}
-          onRegisterSuccess={handleBackToAuthChoice}
+          onRegisterSuccess={() => setCurrentScreen('home')}
         />
       )}
       {currentScreen === 'guestSurveyOffer' && (
@@ -249,6 +257,22 @@ export default function App() {
           onFinishOnboarding={handleFinishOnboarding}
         />
       )}
+      {currentScreen === 'home' && (
+        <HomeScreen
+          isGuest={isGuestUser}
+          userPreferences={surveyData}
+          onNavigateToRegister={handleNavigateToRegister}
+          onNavigateToLogin={handleNavigateToLogin}
+        />
+      )}
+
+      {/* MODAL DE CONCLUÍDO / NANO CELEBRAÇÃO */}
+      <OnboardingSuccessModal
+        visible={showSuccessModal}
+        isGuest={isGuestUser}
+        onExploreRecipes={handleExploreRecipesFromModal}
+        onCreateAccount={handleCreateAccountFromModal}
+      />
     </View>
   );
 }
