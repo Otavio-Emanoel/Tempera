@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
   /* NANO OVERLAP NO TOPO DO CARD BRANCO */
   nanoWrapper: {
     alignItems: 'center',
-    marginTop: -48,
+    marginTop: -34,
     marginBottom: theme.spacing.sm,
     zIndex: 60,
   },

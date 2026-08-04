@@ -460,7 +460,7 @@ const styles = StyleSheet.create({
   /* NANO MÉDICO SOBREPOSTO */
   nanoDoctorWrapper: {
     alignItems: 'center',
-    marginTop: -48,
+    marginTop: -34,
     marginBottom: theme.spacing.sm,
     zIndex: 60,
   },

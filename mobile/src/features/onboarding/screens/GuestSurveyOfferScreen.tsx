@@ -10,6 +10,7 @@ import {
   PanResponder,
   Platform,
   Alert,
+  StatusBar as RNStatusBar,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { theme } from '../../../constants/theme';
@@ -439,13 +440,13 @@ export const GuestSurveyOfferScreen: React.FC<GuestSurveyOfferScreenProps> = ({
   );
 };
 
-const isAndroid = Platform.OS === 'android';
+const ANDROID_STATUS_BAR = Platform.OS === 'android' ? (RNStatusBar.currentHeight || 30) : 0;
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,
-    paddingTop: isAndroid ? 16 : 0,
+    paddingTop: Platform.OS === 'android' ? ANDROID_STATUS_BAR + 10 : 0,
   },
   content: {
     flex: 1,
