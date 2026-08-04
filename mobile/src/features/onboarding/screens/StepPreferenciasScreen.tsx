@@ -8,6 +8,7 @@ import {
   SafeAreaView,
   ScrollView,
   Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { theme } from '../../../constants/theme';
@@ -43,6 +44,9 @@ export const StepPreferenciasScreen: React.FC<StepPreferenciasScreenProps> = ({
   const [cookingTime, setCookingTime] = useState<CookingTimeOption>(initialCookingTime);
   const [portions, setPortions] = useState<number>(initialPortions);
   const [favoriteIngredients, setFavoriteIngredients] = useState<string[]>(initialFavoriteIngredients);
+
+  const { width, height } = useWindowDimensions();
+  const isSmallDevice = width < 370 || height < 680;
 
   // ANIMAÇÕES DE ENTRADA DA TELA E ENTRADA ESCALONADA (STAGGER) DAS SEÇÕES
   const screenFadeAnim = useRef(new Animated.Value(0)).current;
@@ -227,7 +231,9 @@ export const StepPreferenciasScreen: React.FC<StepPreferenciasScreenProps> = ({
                   { transform: [{ scale: btnScale }] },
                 ]}
               >
-                <Text style={styles.submitButtonText}>Concluir & Personalizar!</Text>
+                <Text style={styles.submitButtonText}>
+                  {isSmallDevice ? 'Continuar' : 'Concluir & Personalizar!'}
+                </Text>
                 <View style={styles.submitArrowBadge}>
                   <Text style={styles.submitArrowText}>✓</Text>
                 </View>

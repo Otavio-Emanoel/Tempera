@@ -8,6 +8,7 @@ import {
   SafeAreaView,
   ScrollView,
   Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { theme } from '../../../constants/theme';
@@ -153,6 +154,9 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
     }
   };
 
+  const { width, height } = useWindowDimensions();
+  const isSmallDevice = width < 370 || height < 680;
+
   // SELEÇÕES ÚTEIS (SEM AS OPÇÕES "NENHUMA")
   const validDiseases = selectedDiseases.filter((id) => id !== 'none_disease');
   const validDiets = selectedDiets.filter((id) => id !== 'none_diet');
@@ -178,25 +182,25 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
       title: 'Passo 1.1: Doenças & Condições Médicas',
       subtitle: 'Selecione se você possui alguma condição médica acompanhada por profissionais.',
       category: 'diseases' as DietaryCategory,
-      nextText: 'Continuar para Dietas →',
+      nextText: isSmallDevice ? 'Continuar' : 'Continuar para Dietas',
     },
     2: {
       title: 'Passo 1.2: Dietas & Estilo de Vida',
       subtitle: 'Selecione suas diretrizes alimentares (como vegano, celíaco ou zero lactose).',
       category: 'diets' as DietaryCategory,
-      nextText: 'Continuar para Alergias →',
+      nextText: isSmallDevice ? 'Continuar' : 'Continuar para Alergias',
     },
     3: {
       title: 'Passo 1.3: Alergias Alimentares',
       subtitle: 'Assinale alergias graves para bloqueio e substituição automática de ingredientes.',
       category: 'allergies' as DietaryCategory,
-      nextText: 'Continuar para Texturas →',
+      nextText: isSmallDevice ? 'Continuar' : 'Continuar para Texturas',
     },
     4: {
       title: 'Passo 1.4: Sensibilidade a Texturas',
       subtitle: 'Selecione as consistências alimentares que você prefere evitar na alimentação.',
       category: 'textures',
-      nextText: 'Salvar & Ir para Habilidade →',
+      nextText: isSmallDevice ? 'Continuar' : 'Salvar & Ir para Habilidade',
     },
   }[subStep];
 
