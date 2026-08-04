@@ -9,6 +9,7 @@ import {
   ScrollView,
   Platform,
   useWindowDimensions,
+  StatusBar as RNStatusBar,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { theme } from '../../../constants/theme';
@@ -183,13 +184,13 @@ export const StepHabilidadeScreen: React.FC<StepHabilidadeScreenProps> = ({
   );
 };
 
-const isAndroid = Platform.OS === 'android';
+const ANDROID_STATUS_BAR = Platform.OS === 'android' ? (RNStatusBar.currentHeight || 30) : 0;
 
 const styles = StyleSheet.create({
   orangeContainer: {
     flex: 1,
     backgroundColor: theme.colors.secondary,
-    paddingTop: isAndroid ? 12 : 0,
+    paddingTop: Platform.OS === 'android' ? ANDROID_STATUS_BAR + 10 : 0,
   },
   mainLayout: {
     flex: 1,
@@ -198,9 +199,12 @@ const styles = StyleSheet.create({
   },
 
   topOrangeHeaderRow: {
-    height: 38,
+    height: 40,
     justifyContent: 'center',
     paddingHorizontal: theme.spacing.xs,
+    marginTop: Platform.OS === 'android' ? 4 : 2,
+    marginBottom: 8,
+    zIndex: 100,
   },
   backButtonOrange: {
     backgroundColor: 'rgba(255, 255, 255, 0.25)',
