@@ -47,9 +47,20 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
   }, []);
 
   const handleToggleDietary = (id: string) => {
-    setSelectedDietary((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
+    setSelectedDietary((prev) => {
+      if (id === 'none') {
+        // Se clicar em "Sem restrições médicas", desmarca todas as outras restrições!
+        return prev.includes('none') ? [] : ['none'];
+      } else {
+        // Se clicar em qualquer outra opção, remove "none" e adiciona/remove a opção clicada
+        const withoutNone = prev.filter((item) => item !== 'none');
+        if (withoutNone.includes(id)) {
+          return withoutNone.filter((item) => item !== id);
+        } else {
+          return [...withoutNone, id];
+        }
+      }
+    });
   };
 
   const handleToggleTexture = (id: string) => {
