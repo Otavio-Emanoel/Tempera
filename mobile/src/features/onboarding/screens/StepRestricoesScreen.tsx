@@ -12,31 +12,51 @@ import {
 import { StatusBar } from 'expo-status-bar';
 import { theme } from '../../../constants/theme';
 import { DoctorNanoHeader } from '../components/DoctorNanoHeader';
-import { DietaryRestrictionsSection } from '../components/DietaryRestrictionsSection';
+import {
+  DietaryRestrictionsSection,
+  DietaryCategory,
+} from '../components/DietaryRestrictionsSection';
 import { TextureRestrictionsSection } from '../components/TextureRestrictionsSection';
 
 interface StepRestricoesScreenProps {
-  initialDietary?: string[];
+  initialDiseases?: string[];
+  initialDiets?: string[];
+  initialAllergies?: string[];
   initialTextures?: string[];
-  onNextStep?: (data: { dietary: string[]; textures: string[] }) => void;
+  onNextStep?: (data: {
+    diseases: string[];
+    diets: string[];
+    allergies: string[];
+    textures: string[];
+  }) => void;
   onBack?: () => void;
 }
 
+export type SubStepIndex = 1 | 2 | 3 | 4;
+
 export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
-  initialDietary = [],
+  initialDiseases = [],
+  initialDiets = [],
+  initialAllergies = [],
   initialTextures = [],
   onNextStep,
   onBack,
 }) => {
-  // PERSISTÊNCIA DE ESTADO: Inicializa com os valores anteriores salvos!
-  const [selectedDietary, setSelectedDietary] = useState<string[]>(initialDietary);
+  // SUB-ETAPAS: 1 (Doenças) -> 2 (Dietas) -> 3 (Alergias) -> 4 (Texturas)
+  const [subStep, setSubStep] = useState<SubStepIndex>(1);
+
+  // ESTADOS SEPARADOS PARA CADA SUB-ETAPA
+  const [selectedDiseases, setSelectedDiseases] = useState<string[]>(initialDiseases);
+  const [selectedDiets, setSelectedDiets] = useState<string[]>(initialDiets);
+  const [selectedAllergies, setSelectedAllergies] = useState<string[]>(initialAllergies);
   const [selectedTextures, setSelectedTextures] = useState<string[]>(initialTextures);
 
-  // ANIMAÇÕES DE ENTRADA DA TELA
+  // ANIMAÇÕES DE ENTRADA
   const screenFadeAnim = useRef(new Animated.Value(0)).current;
   const cardEntranceY = useRef(new Animated.Value(60)).current;
   const cardEntranceScale = useRef(new Animated.Value(0.94)).current;
   const btnScale = useRef(new Animated.Value(1)).current;
+  const subStepFadeAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     Animated.parallel([
@@ -46,19 +66,51 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
     ]).start();
   }, []);
 
-  const handleToggleDietary = (id: string) => {
-    setSelectedDietary((prev) => {
-      if (id === 'none') {
-        // Se clicar em "Sem restrições médicas", desmarca todas as outras restrições!
-        return prev.includes('none') ? [] : ['none'];
+  const animateSubStepTransition = (nextSubStep: SubStepIndex) => {
+    Animated.sequence([
+      Animated.timing(subStepFadeAnim, { toValue: 0, duration: 120, useNativeDriver: true }),
+      Animated.timing(subStepFadeAnim, { toValue: 1, duration: 200, useNativeDriver: true }),
+    ]).start();
+
+    setSubStep(nextSubStep);
+  };
+
+  // TOGGLE COM EXCLUSIVIDADE MÚTUA PARA CADA SUB-ETAPA
+  const handleToggleDiseases = (id: string) => {
+    setSelectedDiseases((prev) => {
+      if (id === 'none_disease') {
+        return prev.includes('none_disease') ? [] : ['none_disease'];
       } else {
-        // Se clicar em qualquer outra opção, remove "none" e adiciona/remove a opção clicada
-        const withoutNone = prev.filter((item) => item !== 'none');
-        if (withoutNone.includes(id)) {
-          return withoutNone.filter((item) => item !== id);
-        } else {
-          return [...withoutNone, id];
-        }
+        const withoutNone = prev.filter((item) => item !== 'none_disease');
+        return withoutNone.includes(id)
+          ? withoutNone.filter((item) => item !== id)
+          : [...withoutNone, id];
+      }
+    });
+  };
+
+  const handleToggleDiets = (id: string) => {
+    setSelectedDiets((prev) => {
+      if (id === 'none_diet') {
+        return prev.includes('none_diet') ? [] : ['none_diet'];
+      } else {
+        const withoutNone = prev.filter((item) => item !== 'none_diet');
+        return withoutNone.includes(id)
+          ? withoutNone.filter((item) => item !== id)
+          : [...withoutNone, id];
+      }
+    });
+  };
+
+  const handleToggleAllergies = (id: string) => {
+    setSelectedAllergies((prev) => {
+      if (id === 'none_allergy') {
+        return prev.includes('none_allergy') ? [] : ['none_allergy'];
+      } else {
+        const withoutNone = prev.filter((item) => item !== 'none_allergy');
+        return withoutNone.includes(id)
+          ? withoutNone.filter((item) => item !== id)
+          : [...withoutNone, id];
       }
     });
   };
@@ -69,41 +121,93 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
     );
   };
 
+  // NAVEGAÇÃO "AVANÇAR" DA SUB-ETAPA
   const handleNext = () => {
     Animated.sequence([
       Animated.timing(btnScale, { toValue: 0.94, duration: 80, useNativeDriver: true }),
       Animated.spring(btnScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }),
     ]).start();
 
-    if (onNextStep) {
-      onNextStep({
-        dietary: selectedDietary,
-        textures: selectedTextures,
-      });
+    if (subStep < 4) {
+      animateSubStepTransition((subStep + 1) as SubStepIndex);
+    } else {
+      if (onNextStep) {
+        onNextStep({
+          diseases: selectedDiseases,
+          diets: selectedDiets,
+          allergies: selectedAllergies,
+          textures: selectedTextures,
+        });
+      }
     }
   };
+
+  // NAVEGAÇÃO "VOLTAR" DA SUB-ETAPA
+  const handleGoBack = () => {
+    if (subStep > 1) {
+      animateSubStepTransition((subStep - 1) as SubStepIndex);
+    } else {
+      if (onBack) {
+        onBack();
+      }
+    }
+  };
+
+  // TÍTULOS E ETIQUETAS DINÂMICAS PARA O MASCOTE E PROGRESSO
+  const headerInfo = {
+    1: {
+      title: 'Passo 1.1: Doenças & Condições Médicas',
+      subtitle: 'Selecione se você possui alguma condição médica acompanhada por profissionais.',
+      category: 'diseases' as DietaryCategory,
+      totalCount: selectedDiseases.length,
+      nextText: 'Continuar para Dietas →',
+    },
+    2: {
+      title: 'Passo 1.2: Dietas & Estilo de Vida',
+      subtitle: 'Selecione suas diretrizes alimentares (como vegano, celíaco ou zero lactose).',
+      category: 'diets' as DietaryCategory,
+      totalCount: selectedDiets.length,
+      nextText: 'Continuar para Alergias →',
+    },
+    3: {
+      title: 'Passo 1.3: Alergias Alimentares',
+      subtitle: 'Assinale alergias graves para bloqueio e substituição automática de ingredientes.',
+      category: 'allergies' as DietaryCategory,
+      totalCount: selectedAllergies.length,
+      nextText: 'Continuar para Texturas →',
+    },
+    4: {
+      title: 'Passo 1.4: Sensibilidade a Texturas',
+      subtitle: 'Selecione as consistências alimentares que você prefere evitar na alimentação.',
+      category: 'textures',
+      totalCount: selectedTextures.length,
+      nextText: 'Salvar & Ir para Habilidade →',
+    },
+  }[subStep];
 
   return (
     <SafeAreaView style={styles.orangeContainer}>
       <StatusBar style="light" backgroundColor={theme.colors.secondary} />
 
       <Animated.View style={[styles.mainLayout, { opacity: screenFadeAnim }]}>
-        {/* ESPAÇADOR SUPERIOR COM BOTÃO VOLTAR */}
+        {/* ESPAÇADOR SUPERIOR COM BOTÃO VOLTAR E BARRA DE ETAPA */}
         <View style={styles.topOrangeHeaderRow}>
-          {onBack && (
-            <TouchableOpacity
-              style={styles.backButtonOrange}
-              onPress={onBack}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityLabel="Voltar ao aviso"
-            >
-              <Text style={styles.backButtonOrangeText}>← Voltar</Text>
-            </TouchableOpacity>
-          )}
+          <TouchableOpacity
+            style={styles.backButtonOrange}
+            onPress={handleGoBack}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Voltar à etapa anterior"
+          >
+            <Text style={styles.backButtonOrangeText}>← Voltar</Text>
+          </TouchableOpacity>
+
+          <View style={styles.stepBadgeOrange}>
+            <Text style={styles.stepBadgeOrangeText}>Etapa {subStep} de 4</Text>
+          </View>
         </View>
 
-        {/* CONTAINER BRANCO FLUTUANTE DE INTERAÇÃO (SOBREPOSTO AO FUNDO LARANJA) */}
+        {/* CONTAINER BRANCO FLUTUANTE DE INTERAÇÃO */}
         <Animated.View
           style={[
             styles.whiteInteractiveCard,
@@ -115,13 +219,13 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
             },
           ]}
         >
-          {/* NANO MÉDICO SOBREPOSTO NO TOPO DO CARD BRANCO */}
+          {/* NANO MÉDICO SOBREPOSTO */}
           <DoctorNanoHeader
-            title="Passo 1: Restrições Alimentares"
-            subtitle="Selecione suas necessidades e preferências de textura para que nosso algoritmo médico customize suas sugestões!"
-            totalSelectedCount={selectedDietary.length + selectedTextures.length}
-            selectedDietaryCount={selectedDietary.length}
-            totalDietaryOptionsCount={9}
+            title={headerInfo.title}
+            subtitle={headerInfo.subtitle}
+            totalSelectedCount={headerInfo.totalCount}
+            selectedDietaryCount={headerInfo.totalCount}
+            totalDietaryOptionsCount={6}
             selectedTextureCount={selectedTextures.length}
             totalTextureOptionsCount={5}
           />
@@ -131,17 +235,36 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
           >
-            {/* SEÇÃO 1: CONDICIONANTES E ALERGIAS (CHIPS AMARELOS) */}
-            <DietaryRestrictionsSection
-              selectedIds={selectedDietary}
-              onToggleOption={handleToggleDietary}
-            />
+            <Animated.View style={{ opacity: subStepFadeAnim }}>
+              {/* SUB-ETAPAS 1.1, 1.2, 1.3: GRID DE CARDS EM 2 COLUNAS */}
+              {subStep <= 3 && (
+                <DietaryRestrictionsSection
+                  category={headerInfo.category as DietaryCategory}
+                  selectedIds={
+                    subStep === 1
+                      ? selectedDiseases
+                      : subStep === 2
+                      ? selectedDiets
+                      : selectedAllergies
+                  }
+                  onToggleOption={
+                    subStep === 1
+                      ? handleToggleDiseases
+                      : subStep === 2
+                      ? handleToggleDiets
+                      : handleToggleAllergies
+                  }
+                />
+              )}
 
-            {/* SEÇÃO 2: PREFERÊNCIAS DE TEXTURA EVITADAS (CHIPS VERMELHOS ALERTA) */}
-            <TextureRestrictionsSection
-              selectedIds={selectedTextures}
-              onToggleOption={handleToggleTexture}
-            />
+              {/* SUB-ETAPA 1.4: BARRAS HORIZONTAIS 100% PARA TEXTURAS */}
+              {subStep === 4 && (
+                <TextureRestrictionsSection
+                  selectedIds={selectedTextures}
+                  onToggleOption={handleToggleTexture}
+                />
+              )}
+            </Animated.View>
           </ScrollView>
 
           {/* BOTÃO CONTINUAR / AVANÇAR */}
@@ -156,7 +279,7 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
                 Animated.spring(btnScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }).start();
               }}
               accessibilityRole="button"
-              accessibilityLabel="Continuar para o Passo 2"
+              accessibilityLabel={headerInfo.nextText}
             >
               <Animated.View
                 style={[
@@ -164,7 +287,7 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
                   { transform: [{ scale: btnScale }] },
                 ]}
               >
-                <Text style={styles.submitButtonText}>Salvar & Continuar</Text>
+                <Text style={styles.submitButtonText}>{headerInfo.nextText}</Text>
                 <View style={styles.submitArrowBadge}>
                   <Text style={styles.submitArrowText}>→</Text>
                 </View>
@@ -193,7 +316,9 @@ const styles = StyleSheet.create({
 
   topOrangeHeaderRow: {
     height: 38,
-    justifyContent: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: theme.spacing.xs,
   },
   backButtonOrange: {
@@ -201,7 +326,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.md,
     paddingVertical: 4,
     borderRadius: theme.borderRadius.sm,
-    alignSelf: 'flex-start',
     borderWidth: 1.5,
     borderColor: theme.colors.whiteChef,
   },
@@ -209,6 +333,19 @@ const styles = StyleSheet.create({
     color: theme.colors.whiteChef,
     fontSize: theme.typography.sizes.xs,
     fontWeight: theme.typography.weights.bold,
+  },
+  stepBadgeOrange: {
+    backgroundColor: 'rgba(255, 255, 255, 0.25)',
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: 4,
+    borderRadius: theme.borderRadius.sm,
+    borderWidth: 1.5,
+    borderColor: theme.colors.whiteChef,
+  },
+  stepBadgeOrangeText: {
+    color: theme.colors.whiteChef,
+    fontSize: theme.typography.sizes.xs,
+    fontWeight: theme.typography.weights.black,
   },
 
   whiteInteractiveCard: {
