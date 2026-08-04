@@ -27,7 +27,9 @@ type AuthScreenState =
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<AuthScreenState>('splash');
   const [surveyData, setSurveyData] = useState<{
-    dietary: string[];
+    diseases: string[];
+    diets: string[];
+    allergies: string[];
     textures: string[];
     skillLevel: SkillLevel;
     cookingTime: CookingTimeOption;
@@ -36,7 +38,9 @@ export default function App() {
     cameraEnabled: boolean;
     micEnabled: boolean;
   }>({
-    dietary: [],
+    diseases: [],
+    diets: [],
+    allergies: [],
     textures: [],
     skillLevel: 0,
     cookingTime: '30min',
@@ -77,11 +81,18 @@ export default function App() {
     );
   };
 
-  // PASSO 1 -> PASSO 2
-  const handleNextFromRestricoes = (data: { dietary: string[]; textures: string[] }) => {
+  // PASSO 1 (DOENÇAS -> DIETAS -> ALERGIAS -> TEXTURAS) -> PASSO 2 (HABILIDADE)
+  const handleNextFromRestricoes = (data: {
+    diseases: string[];
+    diets: string[];
+    allergies: string[];
+    textures: string[];
+  }) => {
     setSurveyData((prev) => ({
       ...prev,
-      dietary: data.dietary,
+      diseases: data.diseases,
+      diets: data.diets,
+      allergies: data.allergies,
       textures: data.textures,
     }));
     setCurrentScreen('stepHabilidade');
@@ -168,7 +179,7 @@ export default function App() {
 
     Alert.alert(
       'Onboarding Concluído! 🎉🍳',
-      `O Tempera foi 100% calibrado para você!\n\n• Nível: Nível ${surveyData.skillLevel + 1}\n• Gestos (MediaPipe): ${accessData.cameraEnabled ? 'Ativado 🖐️' : 'Desativado'}\n• Voz: ${accessData.micEnabled ? 'Ativado 🎙️' : 'Desativado'}\n• Tempo: ${timeLabels[surveyData.cookingTime]}\n• Porções: ${surveyData.portions} pessoa(s)`
+      `O Tempera foi 100% calibrado para você!\n\n• Doenças/Condições: ${surveyData.diseases.length}\n• Dietas: ${surveyData.diets.length}\n• Alergias: ${surveyData.allergies.length}\n• Texturas Evitadas: ${surveyData.textures.length}\n• Nível Culinário: Nível ${surveyData.skillLevel + 1}\n• Gestos (MediaPipe): ${accessData.cameraEnabled ? 'Ativado 🖐️' : 'Desativado'}\n• Tempo: ${timeLabels[surveyData.cookingTime]}\n• Porções: ${surveyData.portions} pessoa(s)`
     );
   };
 
@@ -206,7 +217,9 @@ export default function App() {
       )}
       {currentScreen === 'stepRestricoes' && (
         <StepRestricoesScreen
-          initialDietary={surveyData.dietary}
+          initialDiseases={surveyData.diseases}
+          initialDiets={surveyData.diets}
+          initialAllergies={surveyData.allergies}
           initialTextures={surveyData.textures}
           onBack={() => setCurrentScreen('guestSurveyOffer')}
           onNextStep={handleNextFromRestricoes}

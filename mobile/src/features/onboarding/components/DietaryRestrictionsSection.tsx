@@ -25,12 +25,14 @@ export interface DietaryOptionItem extends RestrictionDetailInfo {
   title: string;
 }
 
-const DIETARY_CARDS_DATA: DietaryOptionItem[] = [
+export type DietaryCategory = 'diseases' | 'diets' | 'allergies';
+
+const DISEASES_CARDS_DATA: DietaryOptionItem[] = [
   {
-    id: 'none',
-    title: 'Sem restrições médicas',
+    id: 'none_disease',
+    title: 'Sem doenças médicas',
     subtitle: 'Alimentação livre',
-    description: 'Selecione esta opção se você não segue nenhuma dieta ou restrição recomendada por médicos.',
+    description: 'Selecione esta opção se você não possui nenhuma condição médica ou doença crônica acompanhada.',
     recommended: ['Alimentação livre', 'Todas as receitas'],
     icon: <OkHandStickerIcon size={34} color={theme.colors.blackContour} />,
   },
@@ -41,6 +43,14 @@ const DIETARY_CARDS_DATA: DietaryOptionItem[] = [
     description: 'Adapta as receitas reduzindo açúcares simples e carboidratos de alto índice glicêmico para evitar picos de glicose.',
     recommended: ['Fibras', 'Grãos integrais', 'Proteínas magras'],
     icon: <DiabetesStickerIcon size={34} color={theme.colors.blackContour} />,
+  },
+  {
+    id: 'dash',
+    title: 'Hipertensão (DASH)',
+    subtitle: 'Saúde cardiovascular',
+    description: 'Focada na redução de sódio e aumento de potássio e magnésio para controle da pressão arterial.',
+    recommended: ['Baixo sódio', 'Frutas frescas', 'Vegetais'],
+    icon: <DashHeartStickerIcon size={34} color={theme.colors.blackContour} />,
   },
   {
     id: 'fodmap',
@@ -55,7 +65,7 @@ const DIETARY_CARDS_DATA: DietaryOptionItem[] = [
     title: 'Anti-inflamatório',
     subtitle: 'Redução de inflamações',
     description: 'Privilegia alimentos ricos em antioxidantes, ômega-3 e fitoquímicos que combatem a inflamação celular.',
-    recommended: ['Azeite de oliva', 'Frutas vermelhas', 'Peixes', 'Cúrcuma'],
+    recommended: ['Azeite de oliva', 'Frutas vermelhas', 'Peixes'],
     icon: <AntiInflammatoryStickerIcon size={34} color={theme.colors.blackContour} />,
   },
   {
@@ -66,58 +76,120 @@ const DIETARY_CARDS_DATA: DietaryOptionItem[] = [
     recommended: ['Vegetais folhosos', 'Oleaginosas', 'Frutas cítricas'],
     icon: <MindBrainStickerIcon size={34} color={theme.colors.blackContour} />,
   },
+];
+
+const DIETS_CARDS_DATA: DietaryOptionItem[] = [
   {
-    id: 'dash',
-    title: 'Dieta DASH',
-    subtitle: 'Hipertensão / Cardíaca',
-    description: 'Focada na redução de sódio e aumento de potássio e magnésio para controle da pressão arterial.',
-    recommended: ['Baixo sódio', 'Frutas frescas', 'Vegetais', 'Cerais'],
-    icon: <DashHeartStickerIcon size={34} color={theme.colors.blackContour} />,
+    id: 'none_diet',
+    title: 'Sem dieta específica',
+    subtitle: 'Alimentação onívora',
+    description: 'Selecione esta opção se você não segue nenhuma restrição de estilo de vida como veganismo ou vegetariano.',
+    recommended: ['Variedade total', 'Sem filtros de estilo'],
+    icon: <OkHandStickerIcon size={34} color={theme.colors.blackContour} />,
   },
   {
-    id: 'lactose',
-    title: 'Intolerância à Lactose',
-    subtitle: 'Zero Lactose',
-    description: 'Exclui ou substitui produtos lácteos contendo lactose por alternativas vegetais ou enzimas lactase.',
-    recommended: ['Bebidas vegetais', 'Queijos curados sem lactose'],
-    icon: <MilkIcon size={26} color={theme.colors.blackContour} />,
+    id: 'vegan',
+    title: 'Vegano',
+    subtitle: 'Plant-Based total',
+    description: 'Alimentação 100% à base de plantas, excluindo carnes, ovos, laticínios e mel.',
+    recommended: ['Leguminosas', 'Grãos integrais', 'Tofu', 'Vegetais'],
+    icon: <LeafIcon size={26} color={theme.colors.blackContour} />,
+  },
+  {
+    id: 'vegetarian',
+    title: 'Vegetariano',
+    subtitle: 'Ovolactovegetariano',
+    description: 'Exclui todos os tipos de carne (bovina, frango, peixe), mantendo ovos e laticínios nas preparações.',
+    recommended: ['Ovos', 'Queijos', 'Leguminosas', 'Cogumelos'],
+    icon: <LeafIcon size={26} color={theme.colors.blackContour} />,
   },
   {
     id: 'celiac',
     title: 'Sem Glúten (Celíaco)',
     subtitle: 'Gluten Free',
-    description: 'Exclui rigorosamente trigo, cevada e centeio para pessoas com Doença Celíaca ou sensibilidade.',
+    description: 'Exclui rigorosamente trigo, cevada e centeio para pessoas com Doença Celíaca ou sensibilidade ao glúten.',
     recommended: ['Farinha de arroz', 'Mandioca', 'Tapioca', 'Milho'],
     icon: <WheatIcon size={26} color={theme.colors.blackContour} />,
   },
   {
-    id: 'vegan',
-    title: 'Vegano',
-    subtitle: 'Plant-Based',
-    description: 'Alimentação 100% à base de plantas, excluindo carnes, ovos, laticínios e mel.',
-    recommended: ['Leguminosas', 'Grãos', 'Tofu', 'Vegetais'],
-    icon: <LeafIcon size={26} color={theme.colors.blackContour} />,
+    id: 'lactose',
+    title: 'Zero Lactose',
+    subtitle: 'Intolerância à Lactose',
+    description: 'Exclui ou substitui produtos lácteos contendo lactose por alternativas vegetais ou enzimas lactase.',
+    recommended: ['Bebidas vegetais', 'Queijos curados sem lactose'],
+    icon: <MilkIcon size={26} color={theme.colors.blackContour} />,
+  },
+];
+
+const ALLERGIES_CARDS_DATA: DietaryOptionItem[] = [
+  {
+    id: 'none_allergy',
+    title: 'Sem alergias',
+    subtitle: 'Sem risco alérgico',
+    description: 'Selecione esta opção se você não possui nenhuma alergia grave ou restrição alérgica imediata.',
+    recommended: ['Sem exclusões alérgicas'],
+    icon: <OkHandStickerIcon size={34} color={theme.colors.blackContour} />,
   },
   {
-    id: 'allergies',
-    title: 'Alergias Alimentares',
-    subtitle: 'Frutos do mar, nozes, etc',
-    description: 'Filtra alérgenos comuns como frutos do mar, castanhas, ovo ou soja para garantir segurança alimentar.',
-    recommended: ['Ingredientes puros', 'Substituições seguras'],
+    id: 'allergy_seafood',
+    title: 'Frutos do Mar',
+    subtitle: 'Camarão, Peixes, Moluscos',
+    description: 'Filtra estritamente camarão, caranguejo, peixes e derivados marinhos de todas as receitas.',
+    recommended: ['Aves', 'Carnes vermelhas', 'Vegetais'],
+    icon: <ShieldAlertIcon size={26} color={theme.colors.blackContour} />,
+  },
+  {
+    id: 'allergy_nuts',
+    title: 'Amendoim & Nozes',
+    subtitle: 'Oleaginosas e Castanhas',
+    description: 'Exclui amendoim, castanha-de-caju, nozes e amêndoas para evitar reações anafiláticas.',
+    recommended: ['Sementes de girassol', 'Gergelim'],
+    icon: <ShieldAlertIcon size={26} color={theme.colors.blackContour} />,
+  },
+  {
+    id: 'allergy_egg',
+    title: 'Ovos',
+    subtitle: 'Proteína do ovo',
+    description: 'Exclui ovos e derivados em massas, empanados, maioneses e sobremesas.',
+    recommended: ['Substitutos vegetais', 'Farinhas puras'],
+    icon: <ShieldAlertIcon size={26} color={theme.colors.blackContour} />,
+  },
+  {
+    id: 'allergy_soy',
+    title: 'Soja',
+    subtitle: 'Derivados de Soja',
+    description: 'Exclui grãos de soja, óleo de soja, shoyu e textura de soja.',
+    recommended: ['Azeite', 'Temperos naturais sem shoyu'],
     icon: <ShieldAlertIcon size={26} color={theme.colors.blackContour} />,
   },
 ];
 
 interface DietaryRestrictionsSectionProps {
+  category?: DietaryCategory;
   selectedIds: string[];
   onToggleOption: (id: string) => void;
 }
 
 export const DietaryRestrictionsSection: React.FC<DietaryRestrictionsSectionProps> = ({
+  category = 'diseases',
   selectedIds,
   onToggleOption,
 }) => {
   const [selectedDetailItem, setSelectedDetailItem] = useState<DietaryOptionItem | null>(null);
+
+  const cardsData =
+    category === 'diseases'
+      ? DISEASES_CARDS_DATA
+      : category === 'diets'
+      ? DIETS_CARDS_DATA
+      : ALLERGIES_CARDS_DATA;
+
+  const headerTitle =
+    category === 'diseases'
+      ? 'Você possui alguma doença ou condição médica?'
+      : category === 'diets'
+      ? 'Você segue algum estilo de dieta específico?'
+      : 'Você possui alguma alergia alimentar grave?';
 
   const handleOpenDetail = (item: DietaryOptionItem) => {
     setSelectedDetailItem(item);
@@ -129,26 +201,26 @@ export const DietaryRestrictionsSection: React.FC<DietaryRestrictionsSectionProp
 
   return (
     <View style={styles.container}>
-      {/* TÍTULO E BANNER INFORMATIVO "POR QUE PERGUNTAMOS ISSO?" */}
-      <Text style={styles.sectionHeaderTitle}>Você segue uma dieta médica ou terapêutica?</Text>
+      {/* TÍTULO E BANNER INFORMATIVO */}
+      <Text style={styles.sectionHeaderTitle}>{headerTitle}</Text>
 
       <TouchableOpacity
         activeOpacity={0.8}
         style={styles.whyInfoBanner}
-        onPress={() => handleOpenDetail(DIETARY_CARDS_DATA[1])} // Exemplo explicativo ao clicar
+        onPress={() => handleOpenDetail(cardsData[0])}
       >
         <View style={styles.infoIconBadge}>
           <InfoCircleIcon size={16} color={theme.colors.blackContour} />
         </View>
         <Text style={styles.whyInfoText}>
           <Text style={styles.whyInfoBold}>Por que perguntamos isso? </Text>
-          Nós marcamos cada receita para garantir a sua segurança. Segure em um card para detalhar!
+          Nós filtramos cada ingrediente para a sua segurança. Segure em um card para ver detalhes!
         </Text>
       </TouchableOpacity>
 
-      {/* GRID DE CARDS EM 2 COLUNAS (ESTILO REFERÊNCIA) */}
+      {/* GRID DE CARDS EM 2 COLUNAS */}
       <View style={styles.gridContainer}>
-        {DIETARY_CARDS_DATA.map((item) => {
+        {cardsData.map((item) => {
           const isSelected = selectedIds.includes(item.id);
           return (
             <DietaryCard
