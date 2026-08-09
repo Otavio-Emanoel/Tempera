@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { NanoMascot } from '../mascot/NanoMascot';
 
 interface AuthChoiceScreenProps {
@@ -35,17 +36,14 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
     setLaughState('laughing');
     setShowToast(true);
 
-    // 1. Termina a gargalhada e entra em desaceleração suave (recovering)
     setTimeout(() => {
       setLaughState('recovering');
     }, 1100);
 
-    // 2. Transição completa de volta ao estado normal idle
     setTimeout(() => {
       setLaughState('idle');
     }, 1550);
 
-    // 3. Esconde o toast
     setTimeout(() => {
       setShowToast(false);
     }, 2200);
@@ -140,10 +138,16 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
       </div>
 
       {/* 3. RODAPÉ DA TELA */}
-      <footer className="z-10 text-center pt-2">
+      <footer className="z-10 text-center pt-2 flex flex-col items-center gap-1">
         <p className="text-xs font-semibold text-[#787878]">
           TCC • Culinária Acessível com Inteligência Artificial
         </p>
+        <Link
+          href="/goal"
+          className="text-xs font-black text-[#F57820] hover:underline font-display"
+        >
+          🚀 Ver Landing Page do Projeto (/goal) →
+        </Link>
       </footer>
     </div>
   );
