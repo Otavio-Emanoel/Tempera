@@ -1,9 +1,9 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Animated } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { theme } from '../../constants/theme';
-import { HomeIcon, SparklesIcon, HandGestureIcon, UserIcon } from './VectorIcons';
+import { HomeIcon, SearchIcon, SparklesIcon, HandGestureIcon, UserIcon } from './VectorIcons';
 
-export type TabType = 'home' | 'aiFridge' | 'handsFree' | 'profile';
+export type TabType = 'home' | 'search' | 'aiFridge' | 'handsFree' | 'profile';
 
 interface BottomTabBarProps {
   activeTab: TabType;
@@ -15,22 +15,27 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({ activeTab, onTabChan
     {
       id: 'home',
       label: 'Início',
-      renderIcon: (active) => <HomeIcon size={20} color={active ? theme.colors.blackContour : '#787878'} />,
+      renderIcon: (active) => <HomeIcon size={18} color={active ? theme.colors.blackContour : '#787878'} />,
+    },
+    {
+      id: 'search',
+      label: 'Busca',
+      renderIcon: (active) => <SearchIcon size={18} color={active ? theme.colors.blackContour : '#787878'} />,
     },
     {
       id: 'aiFridge',
       label: 'Geladeira IA',
-      renderIcon: (active) => <SparklesIcon size={20} color={active ? theme.colors.blackContour : '#787878'} />,
+      renderIcon: (active) => <SparklesIcon size={18} color={active ? theme.colors.blackContour : '#787878'} />,
     },
     {
       id: 'handsFree',
       label: 'Hands-Free',
-      renderIcon: (active) => <HandGestureIcon size={20} color={active ? theme.colors.blackContour : '#787878'} />,
+      renderIcon: (active) => <HandGestureIcon size={18} color={active ? theme.colors.blackContour : '#787878'} />,
     },
     {
       id: 'profile',
       label: 'Perfil',
-      renderIcon: (active) => <UserIcon size={20} color={active ? theme.colors.blackContour : '#787878'} />,
+      renderIcon: (active) => <UserIcon size={18} color={active ? theme.colors.blackContour : '#787878'} />,
     },
   ];
 
@@ -66,9 +71,9 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({ activeTab, onTabChan
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
-    bottom: 16,
-    left: 16,
-    right: 16,
+    bottom: 14,
+    left: 12,
+    right: 12,
     zIndex: 100,
   },
   tabBarCard: {
@@ -77,7 +82,7 @@ const styles = StyleSheet.create({
     borderRadius: theme.borderRadius.lg || 24,
     borderWidth: 2.5,
     borderColor: theme.colors.blackContour,
-    padding: 6,
+    padding: 4,
     justifyContent: 'space-between',
     alignItems: 'center',
     shadowColor: theme.colors.blackContour,
@@ -91,8 +96,8 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 8,
-    borderRadius: 16,
+    paddingVertical: 6,
+    borderRadius: 14,
   },
   tabItemActive: {
     backgroundColor: theme.colors.primary,
@@ -103,7 +108,7 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   tabLabel: {
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: theme.typography.weights.black,
   },
   tabLabelActive: {
