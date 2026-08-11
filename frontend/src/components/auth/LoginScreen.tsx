@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
+import { Eye, EyeOff, Sparkles, Hand, Mic, ArrowRight, ArrowLeft, Lock } from 'lucide-react';
 import { NanoMascot } from '../mascot/NanoMascot';
 import { AlertModal } from '../common/AlertModal';
 
@@ -40,7 +41,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   // Estados do Mascote Nano no painel lateral
   const [laughState, setLaughState] = useState<'idle' | 'laughing' | 'recovering'>('idle');
   const [isNanoHovered, setIsNanoHovered] = useState(false);
-  const [laughText, setLaughText] = useState('🤣 HAHAHAHA!! 🐥💛');
+  const [laughText, setLaughText] = useState('HAHAHAHA!!');
   const [showToast, setShowToast] = useState(false);
 
   const showAlert = (title: string, message: string, buttonText: string = 'Entendi!', onConfirm?: () => void) => {
@@ -63,10 +64,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     if (laughState !== 'idle') return;
 
     const laughs = [
-      '🤣 HAHAHAHA!! 🐥💛',
-      '🍳 Pronto para cozinhar? 😋',
-      '👨‍🍳 O Tempera tá te esperando! 🎉',
-      '🐥 Vamos lá! Faça login! 💛',
+      'HAHAHAHA!!',
+      'Pronto para cozinhar?',
+      'O Tempera está te esperando!',
+      'Vamos lá! Faça seu login!',
     ];
     const randomLaugh = laughs[Math.floor(Math.random() * laughs.length)];
     setLaughText(randomLaugh);
@@ -81,10 +82,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    // VALIDAÇÃO COM NANO BRAVO (SEM ALERT NATIVO OU SILENCIAMENTO PREVENT DEFAULT)
     if (!email.trim() || !password.trim()) {
       showAlert(
-        'Campos Incompletos! 😤',
+        'Campos Incompletos!',
         'Por favor, preencha seu e-mail e senha para continuar.',
         'Corrigir Dados'
       );
@@ -94,7 +94,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email.trim())) {
       showAlert(
-        'E-mail Inválido! 📧',
+        'E-mail Inválido!',
         'Por favor, insira um endereço de e-mail válido (ex: seu.nome@exemplo.com).',
         'Entendi!'
       );
@@ -103,7 +103,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
     if (password.length < 6) {
       showAlert(
-        'Senha Muito Curta! 🔒',
+        'Senha Muito Curta!',
         'Sua senha precisa conter pelo menos 6 caracteres para garantir a segurança.',
         'Ajustar Senha'
       );
@@ -118,7 +118,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         onLoginSuccess();
       } else {
         showAlert(
-          'Login Realizado! 🎉',
+          'Login Realizado!',
           'Bem-vindo de volta ao Tempera! Redirecionando para a cozinha...',
           'Vamos Lá!'
         );
@@ -142,14 +142,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       <header className="w-full px-6 py-4 flex items-center justify-between z-20">
         <button
           onClick={onBack}
-          className="group flex items-center gap-2 bg-[#FFFFFF] hover:bg-[#FED74C] text-[#0C0A09] font-black text-sm sm:text-base px-4 py-2 rounded-xl neo-border neo-shadow-sm transition-all duration-200 cursor-pointer"
+          className="group flex items-center gap-2 bg-[#FFFFFF] hover:bg-[#FED74C] active:scale-95 text-[#0C0A09] font-black text-sm sm:text-base px-4 py-2 rounded-xl neo-border neo-shadow-sm transition-all duration-200 cursor-pointer"
           aria-label="Voltar para a tela anterior"
         >
-          <span className="text-lg transition-transform duration-200 group-hover:-translate-x-1">←</span>
+          <ArrowLeft className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-1" />
           <span className="font-display">Voltar</span>
         </button>
 
-        {/* LOGO OFICIAL DO TEMPERA (IMAGEM WEBP OTIMIZADA) */}
+        {/* LOGO OFICIAL DO TEMPERA */}
         <div className="flex items-center gap-2.5">
           <Image
             src="/tempera.webp"
@@ -165,10 +165,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         </div>
       </header>
 
-      {/* CONTAINER PRINCIPAL RESPONSIVO: SPLIT-SCREEN EM DESKTOP (lg:grid-cols-2) */}
+      {/* CONTAINER PRINCIPAL RESPONSIVO */}
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 lg:py-8 grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
         
-        {/* 1. PAINEL ESQUERDO (EXIBIDO EM DESKTOP / TELAS GRANDES): PAINEL DA MARCA E NANO */}
+        {/* 1. PAINEL ESQUERDO: PAINEL DA MARCA E NANO */}
         <div className="hidden lg:flex flex-col items-center justify-center bg-[#FED74C] neo-border neo-shadow-lg rounded-3xl p-8 lg:p-12 relative overflow-hidden text-center min-h-[520px]">
           
           {/* TOAST FLUTUANTE DE RISADA */}
@@ -213,19 +213,22 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
           {/* BADGES DOS DIFERENCIAIS */}
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <span className="bg-[#FFFFFF] neo-border-sm px-3 py-1 rounded-full text-xs font-black text-[#0C0A09]">
-              🖐️ Gestos MediaPipe
+            <span className="bg-[#FFFFFF] neo-border-sm px-3 py-1 rounded-full text-xs font-black text-[#0C0A09] flex items-center gap-1.5">
+              <Hand className="w-3.5 h-3.5 text-[#0284C7]" />
+              <span>Gestos MediaPipe</span>
             </span>
-            <span className="bg-[#FFFFFF] neo-border-sm px-3 py-1 rounded-full text-xs font-black text-[#0C0A09]">
-              🎙️ Controle por Voz
+            <span className="bg-[#FFFFFF] neo-border-sm px-3 py-1 rounded-full text-xs font-black text-[#0C0A09] flex items-center gap-1.5">
+              <Mic className="w-3.5 h-3.5 text-[#0C0A09]" />
+              <span>Controle por Voz</span>
             </span>
-            <span className="bg-[#FFFFFF] neo-border-sm px-3 py-1 rounded-full text-xs font-black text-[#0C0A09]">
-              ✨ IA Gemini
+            <span className="bg-[#FFFFFF] neo-border-sm px-3 py-1 rounded-full text-xs font-black text-[#0C0A09] flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-[#F57820]" />
+              <span>IA Tempera</span>
             </span>
           </div>
         </div>
 
-        {/* 2. PAINEL DIREITO (FORMULÁRIO DE LOGIN RESPONSIVO) */}
+        {/* 2. PAINEL DIREITO: FORMULÁRIO DE LOGIN RESPONSIVO */}
         <div className="w-full max-w-md mx-auto bg-[#FFFFFF] neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8 md:p-10 flex flex-col justify-center">
           
           <div className="mb-6 text-center lg:text-left">
@@ -262,7 +265,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 </label>
                 <button
                   type="button"
-                  onClick={() => showAlert('Recuperação de Senha 📧', 'Enviaremos um link de redefinição para o e-mail cadastrado.', 'Entendi!')}
+                  onClick={() => showAlert('Recuperação de Senha', 'Enviaremos um link de redefinição para o e-mail cadastrado.', 'Entendi!')}
                   className="text-xs font-bold text-[#F57820] hover:underline cursor-pointer"
                 >
                   Esqueceu a senha?
@@ -280,10 +283,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 text-lg cursor-pointer select-none opacity-80 hover:opacity-100"
+                  className="absolute right-3 text-lg cursor-pointer select-none opacity-80 hover:opacity-100 active:scale-90 transition-transform"
                   title={showPassword ? 'Ocultar senha' : 'Exibir senha'}
                 >
-                  {showPassword ? '🙈' : '👁️'}
+                  {showPassword ? <EyeOff className="w-5 h-5 text-[#0C0A09]" /> : <Eye className="w-5 h-5 text-[#0C0A09]" />}
                 </button>
               </div>
             </div>
@@ -306,12 +309,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-[#F57820] hover:bg-[#D8620D] text-white font-black text-base sm:text-lg py-3.5 px-6 rounded-2xl neo-border neo-shadow transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer flex items-center justify-center gap-2 mt-2 font-display"
+              className="w-full bg-[#F57820] hover:bg-[#D8620D] active:scale-95 text-white font-black text-base sm:text-lg py-3.5 px-6 rounded-2xl neo-border neo-shadow transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 mt-2 font-display"
             >
               {isLoading ? (
                 <div className="w-5 h-5 border-3 border-white border-t-transparent rounded-full animate-spin" />
               ) : (
-                <span>Entrar na Minha Conta →</span>
+                <>
+                  <span>Entrar na Minha Conta</span>
+                  <ArrowRight className="w-5 h-5" />
+                </>
               )}
             </button>
 
@@ -325,8 +331,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             {/* BOTÃO ENTRAR COM GOOGLE */}
             <button
               type="button"
-              onClick={() => showAlert('Google Auth 🚀', 'Integração com Google Auth pronta para sincronização.', 'Continuar')}
-              className="w-full bg-[#FFFFFF] hover:bg-zinc-100 text-[#0C0A09] font-black text-sm sm:text-base py-3 px-4 rounded-xl neo-border neo-shadow-sm transition-all duration-200 cursor-pointer flex items-center justify-center gap-3 font-display"
+              onClick={() => showAlert('Google Auth', 'Integração com Google Auth pronta para sincronização.', 'Continuar')}
+              className="w-full bg-[#FFFFFF] hover:bg-zinc-100 active:scale-95 text-[#0C0A09] font-black text-sm sm:text-base py-3 px-4 rounded-xl neo-border neo-shadow-sm transition-all duration-200 cursor-pointer flex items-center justify-center gap-3 font-display"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24">
                 <path
