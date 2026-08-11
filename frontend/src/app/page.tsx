@@ -5,12 +5,14 @@ import SplashScreen from '../components/splash/SplashScreen';
 import AuthChoiceScreen from '../components/auth/AuthChoiceScreen';
 import LoginScreen from '../components/auth/LoginScreen';
 import RegisterScreen from '../components/auth/RegisterScreen';
+import FeedScreen from '../components/feed/FeedScreen';
 
-type ScreenState = 'splash' | 'authChoice' | 'login' | 'register';
+type ScreenState = 'splash' | 'authChoice' | 'login' | 'register' | 'feed';
 
 export default function Home() {
   const [currentScreen, setCurrentScreen] = useState<ScreenState>('splash');
   const [isExiting, setIsExiting] = useState(false);
+  const [isGuest, setIsGuest] = useState(true);
 
   // Função para navegar entre telas com transição de saída e entrada
   const navigateTo = (nextScreen: ScreenState) => {
@@ -40,17 +42,18 @@ export default function Home() {
   };
 
   const handleNavigateToGuest = () => {
-    alert('Modo Visitante: Explorando o Tempera Web com recursos de degustação!');
+    setIsGuest(true);
+    navigateTo('feed');
   };
 
   const handleLoginSuccess = () => {
-    alert('Login realizado com sucesso! Bem-vindo ao Tempera.');
-    navigateTo('authChoice');
+    setIsGuest(false);
+    navigateTo('feed');
   };
 
   const handleRegisterSuccess = () => {
-    alert('Conta criada com sucesso! Redirecionando...');
-    navigateTo('authChoice');
+    setIsGuest(false);
+    navigateTo('feed');
   };
 
   return (
@@ -70,7 +73,7 @@ export default function Home() {
           />
         )}
 
-        {/* 3. TELA DE LOGIN (COM LOGO TEMPERA.WEBP E LAYOUT SPLIT-SCREEN) */}
+        {/* 3. TELA DE LOGIN */}
         {currentScreen === 'login' && (
           <LoginScreen
             onBack={handleBackToAuthChoice}
@@ -80,13 +83,22 @@ export default function Home() {
           />
         )}
 
-        {/* 4. TELA DE CADASTRO (COM LOGO TEMPERA.WEBP E LAYOUT SPLIT-SCREEN) */}
+        {/* 4. TELA DE CADASTRO */}
         {currentScreen === 'register' && (
           <RegisterScreen
             onBack={handleBackToAuthChoice}
             onNavigateToLogin={handleNavigateToLogin}
             onNavigateToGuest={handleNavigateToGuest}
             onRegisterSuccess={handleRegisterSuccess}
+          />
+        )}
+
+        {/* 5. TELA DE FEED PRINCIPAL ADAPTATIVO */}
+        {currentScreen === 'feed' && (
+          <FeedScreen
+            isGuest={isGuest}
+            onNavigateToAuthChoice={handleBackToAuthChoice}
+            onNavigateToRegister={handleNavigateToRegister}
           />
         )}
       </div>
