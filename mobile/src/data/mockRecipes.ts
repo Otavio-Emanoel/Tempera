@@ -1,7 +1,7 @@
 export interface IngredientItem {
   item: string;
   amount: string;
-  icon?: string;
+  iconName?: string;
 }
 
 export interface CookingStep {
@@ -31,7 +31,6 @@ export interface RecipeItem {
   reviewsCount: number;
   tags: string[];
   backgroundColor: string;
-  emoji: string;
   imageUrl: string;
   videoUrl: string;
   description: string;
@@ -58,7 +57,6 @@ export const MOCK_RECIPES: RecipeItem[] = [
     reviewsCount: 142,
     tags: ['Zero Lactose', 'Sem Glúten', 'Proteico', 'Baixo Carbo'],
     backgroundColor: '#FEF3C7',
-    emoji: '🍗',
     imageUrl: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=800&q=80',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
     description: 'Filé de frango marinado em ervas aromáticas e limão siciliano, grelhado à perfeição e servido sobre um cremoso purê de mandioquinha rústica.',
@@ -68,12 +66,12 @@ export const MOCK_RECIPES: RecipeItem[] = [
       role: 'Nutricionista Culinária',
     },
     ingredients: [
-      { item: 'Peito de frango em filés', amount: '350g', icon: '🍗' },
-      { item: 'Mandioquinha (batata-baroa) cozida', amount: '400g', icon: '🥔' },
-      { item: 'Azeite de oliva extra virgem', amount: '2 colheres (sopa)', icon: '🫒' },
-      { item: 'Alho picado e ervas finas', amount: '1 colher (sopa)', icon: '🌿' },
-      { item: 'Limão siciliano (suco e raspas)', amount: '1 unidade', icon: '🍋' },
-      { item: 'Sal rosa e pimenta-do-reino', amount: 'A gosto', icon: '🧂' },
+      { item: 'Peito de frango em filés', amount: '350g' },
+      { item: 'Mandioquinha (batata-baroa) cozida', amount: '400g' },
+      { item: 'Azeite de oliva extra virgem', amount: '2 colheres (sopa)' },
+      { item: 'Alho picado e ervas finas', amount: '1 colher (sopa)' },
+      { item: 'Limão siciliano (suco e raspas)', amount: '1 unidade' },
+      { item: 'Sal rosa e pimenta-do-reino', amount: 'A gosto' },
     ],
     steps: [
       { stepNumber: 1, title: 'Marinar o Frango', description: 'Tempere os filés de frango com o suco de limão siciliano, alho picado, ervas finas, sal e azeite. Deixe descansar por 10 minutos.', duration: '10 min' },
@@ -95,7 +93,6 @@ export const MOCK_RECIPES: RecipeItem[] = [
     reviewsCount: 98,
     tags: ['Vegano', 'Anti-inflamatório', 'Sem Glúten', 'Zero Lactose'],
     backgroundColor: '#DCFCE7',
-    emoji: '🥘',
     imageUrl: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=800&q=80',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
     description: 'Um clássico brasileiro adaptado de forma saudável e aromática, feito em panela de barro com leite de coco natural, pimentões coloridos e dendê.',
@@ -105,12 +102,12 @@ export const MOCK_RECIPES: RecipeItem[] = [
       role: 'Especialista em Cozinha Tropical',
     },
     ingredients: [
-      { item: 'Bananas da terra maduras em rodelas', amount: '2 unidades', icon: '🍌' },
-      { item: 'Palmito pupunha fresco em rodelas', amount: '1 vidro (300g)', icon: '🎋' },
-      { item: 'Leite de coco artesanal', amount: '200ml', icon: '🥥' },
-      { item: 'Pimentões vermelho e amarelo em tiras', amount: '2 unidades', icon: '🫑' },
-      { item: 'Tomates maduros fatiados', amount: '2 unidades', icon: '🍅' },
-      { item: 'Azeite de dendê e coentro fresco', amount: '1 colher (sopa)', icon: '🌿' },
+      { item: 'Bananas da terra maduras em rodelas', amount: '2 unidades' },
+      { item: 'Palmito pupunha fresco em rodelas', amount: '1 vidro (300g)' },
+      { item: 'Leite de coco artesanal', amount: '200ml' },
+      { item: 'Pimentões vermelho e amarelo em tiras', amount: '2 unidades' },
+      { item: 'Tomates maduros fatiados', amount: '2 unidades' },
+      { item: 'Azeite de dendê e coentro fresco', amount: '1 colher (sopa)' },
     ],
     steps: [
       { stepNumber: 1, title: 'Refogar a Base Aromática', description: 'Em uma panela de barro ou fundo grosso, aqueça o azeite de dendê e refogue a cebola, alho e pimentões por 5 minutos.', duration: '5 min' },
@@ -132,7 +129,6 @@ export const MOCK_RECIPES: RecipeItem[] = [
     reviewsCount: 215,
     tags: ['Dieta MIND', 'Zero Lactose', 'Energético', 'Vegano'],
     backgroundColor: '#FCE7F3',
-    emoji: '🫐',
     imageUrl: 'https://images.unsplash.com/photo-1590301157890-4810ed352733?auto=format&fit=crop&w=800&q=80',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
     description: 'Smoothie cremoso e super denso batido com açaí puro, morangos e mirtilos congelados, servido com toppings crocantes de granola e coco.',
@@ -142,11 +138,11 @@ export const MOCK_RECIPES: RecipeItem[] = [
       role: 'Nutricionista Funcional',
     },
     ingredients: [
-      { item: 'Frutas vermelhas congeladas', amount: '1.5 xícara', icon: '🫐' },
-      { item: 'Banana nanica congelada', amount: '1 unidade', icon: '🍌' },
-      { item: 'Leite vegetal de amêndoas', amount: '80ml', icon: '🥛' },
-      { item: 'Sementes de chia', amount: '1 colher (sopa)', icon: '🌱' },
-      { item: 'Granola sem açúcar e lascas de coco', amount: '2 colheres (sopa)', icon: '🥥' },
+      { item: 'Frutas vermelhas congeladas', amount: '1.5 xícara' },
+      { item: 'Banana nanica congelada', amount: '1 unidade' },
+      { item: 'Leite vegetal de amêndoas', amount: '80ml' },
+      { item: 'Sementes de chia', amount: '1 colher (sopa)' },
+      { item: 'Granola sem açúcar e lascas de coco', amount: '2 colheres (sopa)' },
     ],
     steps: [
       { stepNumber: 1, title: 'Bater as Frutas Congeladas', description: 'Coloque as frutas vermelhas, a banana congelada e o leite vegetal no liquidificador.', duration: '3 min' },
@@ -167,7 +163,6 @@ export const MOCK_RECIPES: RecipeItem[] = [
     reviewsCount: 84,
     tags: ['Baixo FODMAP', 'Sem Glúten', 'Chef Special'],
     backgroundColor: '#E0F2FE',
-    emoji: '🍄',
     imageUrl: 'https://images.unsplash.com/photo-1633964913295-ceb43826e7c9?auto=format&fit=crop&w=800&q=80',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4',
     description: 'Um clássico da gastronomia italiana preparado com arroz arbóreo, cogumelos frescos salteados no azeite e o toque dourado da cúrcuma natural.',
@@ -177,11 +172,11 @@ export const MOCK_RECIPES: RecipeItem[] = [
       role: 'Chef Internacional',
     },
     ingredients: [
-      { item: 'Arroz arbóreo italiano', amount: '1 xícara', icon: '🌾' },
-      { item: 'Cogumelos Shimeji e Paris fatiados', amount: '250g', icon: '🍄' },
-      { item: 'Cúrcuma em pó', amount: '1 colher (chá)', icon: '✨' },
-      { item: 'Caldo de legumes aromático morno', amount: '750ml', icon: '🍲' },
-      { item: 'Azeite de oliva e levedura nutricional', amount: '2 colheres (sopa)', icon: '🫒' },
+      { item: 'Arroz arbóreo italiano', amount: '1 xícara' },
+      { item: 'Cogumelos Shimeji e Paris fatiados', amount: '250g' },
+      { item: 'Cúrcuma em pó', amount: '1 colher (chá)' },
+      { item: 'Caldo de legumes aromático morno', amount: '750ml' },
+      { item: 'Azeite de oliva e levedura nutricional', amount: '2 colheres (sopa)' },
     ],
     steps: [
       { stepNumber: 1, title: 'Saltear os Cogumelos', description: 'Em uma frigideira bem quente, salteie os cogumelos fatiados com azeite até dourarem.', duration: '7 min' },
@@ -203,7 +198,6 @@ export const MOCK_RECIPES: RecipeItem[] = [
     reviewsCount: 167,
     tags: ['Proteico', 'Sem Glúten', 'Rápido', 'Sem Açúcar'],
     backgroundColor: '#FEE2E2',
-    emoji: '🥞',
     imageUrl: 'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?auto=format&fit=crop&w=800&q=80',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4',
     description: 'Panquecas fofinhas e chocolatudas enriquecidas com farinha de aveia, cacau 100% alcalino e recheio cremoso de morangos frescos picados.',
@@ -213,11 +207,11 @@ export const MOCK_RECIPES: RecipeItem[] = [
       role: 'Chef Pâtissier Saudável',
     },
     ingredients: [
-      { item: 'Ovo caipira', amount: '1 unidade', icon: '🥚' },
-      { item: 'Farinha de aveia sem glúten', amount: '3 colheres (sopa)', icon: '🌾' },
-      { item: 'Cacau em pó 70% puro', amount: '1 colher (sopa)', icon: '🍫' },
-      { item: 'Morangos frescos fatiados', amount: '5 unidades', icon: '🍓' },
-      { item: 'Pasta de amendoim integral', amount: '1 colher (sopa)', icon: '🥜' },
+      { item: 'Ovo caipira', amount: '1 unidade' },
+      { item: 'Farinha de aveia sem glúten', amount: '3 colheres (sopa)' },
+      { item: 'Cacau em pó 70% puro', amount: '1 colher (sopa)' },
+      { item: 'Morangos frescos fatiados', amount: '5 unidades' },
+      { item: 'Pasta de amendoim integral', amount: '1 colher (sopa)' },
     ],
     steps: [
       { stepNumber: 1, title: 'Preparo da Massa', description: 'Bata o ovo com a farinha de aveia e o cacau até obter uma massa lisa.', duration: '3 min' },
@@ -238,7 +232,6 @@ export const MOCK_RECIPES: RecipeItem[] = [
     reviewsCount: 76,
     tags: ['Anti-inflamatório', 'Baixo Carbo', 'Zero Lactose', 'Vegano'],
     backgroundColor: '#FFEDD5',
-    emoji: '🍲',
     imageUrl: 'https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?auto=format&fit=crop&w=800&q=80',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4',
     description: 'Sopa reconfortante e leve feita com abóbora cabotiá assada, toque termo-estimulante de gengibre e sementes de abóbora tostadas.',
@@ -248,11 +241,11 @@ export const MOCK_RECIPES: RecipeItem[] = [
       role: 'Especialista em Gastronomia Funcional',
     },
     ingredients: [
-      { item: 'Abóbora cabotiá assada', amount: '500g', icon: '🎃' },
-      { item: 'Gengibre fresco ralado', amount: '1 colher (chá)', icon: '🫚' },
-      { item: 'Cebola roxa e alho', amount: '1 unidade cada', icon: '🧅' },
-      { item: 'Água fervente ou caldo', amount: '400ml', icon: '🫗' },
-      { item: 'Sementes de girassol', amount: '2 colheres (sopa)', icon: '🌻' },
+      { item: 'Abóbora cabotiá assada', amount: '500g' },
+      { item: 'Gengibre fresco ralado', amount: '1 colher (chá)' },
+      { item: 'Cebola roxa e alho', amount: '1 unidade cada' },
+      { item: 'Água fervente ou caldo', amount: '400ml' },
+      { item: 'Sementes de girassol', amount: '2 colheres (sopa)' },
     ],
     steps: [
       { stepNumber: 1, title: 'Refogar os Aromáticos', description: 'Refogue a cebola picada, o alho e o gengibre ralado no azeite até dourar.', duration: '5 min' },
@@ -273,7 +266,6 @@ export const MOCK_RECIPES: RecipeItem[] = [
     reviewsCount: 110,
     tags: ['Proteico', 'Vegano', 'Sem Glúten', 'Rico em Fibras'],
     backgroundColor: '#E9D5FF',
-    emoji: '🥗',
     imageUrl: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnTheLoose.mp4',
     description: 'Salada completa e saciante com quinoa real cozida, grão-de-bico crocantinho assado com páprica doce e fatias de abacate macio.',
@@ -283,11 +275,11 @@ export const MOCK_RECIPES: RecipeItem[] = [
       role: 'Consultora de Plant-Based',
     },
     ingredients: [
-      { item: 'Quinoa em grãos cozida', amount: '1 xícara', icon: '🌾' },
-      { item: 'Grão-de-bico cozido', amount: '1 xícara', icon: '🫘' },
-      { item: 'Abacate hass fatiado', amount: '1/2 unidade', icon: '🥑' },
-      { item: 'Tomates-cereja cortados', amount: '10 unidades', icon: '🍅' },
-      { item: 'Páprica defumada e azeite', amount: '1 colher (chá)', icon: '🌶️' },
+      { item: 'Quinoa em grãos cozida', amount: '1 xícara' },
+      { item: 'Grão-de-bico cozido', amount: '1 xícara' },
+      { item: 'Abacate hass fatiado', amount: '1/2 unidade' },
+      { item: 'Tomates-cereja cortados', amount: '10 unidades' },
+      { item: 'Páprica defumada e azeite', amount: '1 colher (chá)' },
     ],
     steps: [
       { stepNumber: 1, title: 'Tostar o Grão-de-Bico', description: 'Toste o grão-de-bico com azeite e páprica defumada na frigideira por 8 minutos.', duration: '8 min' },
@@ -308,7 +300,6 @@ export const MOCK_RECIPES: RecipeItem[] = [
     reviewsCount: 320,
     tags: ['Ômega 3', 'Proteico', 'Sem Glúten', 'Zero Lactose'],
     backgroundColor: '#CCFBF1',
-    emoji: '🍱',
     imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4',
     description: 'Inspirado na culinária havaiana, cubos de salmão fresco selados no gergelim tostado com lâminas de manga, pepino japonês e edamame.',
@@ -318,11 +309,11 @@ export const MOCK_RECIPES: RecipeItem[] = [
       role: 'Especialista em Cozinha Fusão',
     },
     ingredients: [
-      { item: 'Salmão fresco em cubos', amount: '180g', icon: '🐟' },
-      { item: 'Manga palmer em cubinhos', amount: '1/2 unidade', icon: '🥭' },
-      { item: 'Pepino japonês fatiado', amount: '1/2 unidade', icon: '🥒' },
-      { item: 'Quinoa ou arroz morno', amount: '1/2 xícara', icon: '🍚' },
-      { item: 'Aminos de coco / Shoyu sem glúten', amount: '2 colheres (sopa)', icon: '🥢' },
+      { item: 'Salmão fresco em cubos', amount: '180g' },
+      { item: 'Manga palmer em cubinhos', amount: '1/2 unidade' },
+      { item: 'Pepino japonês fatiado', amount: '1/2 unidade' },
+      { item: 'Quinoa ou arroz morno', amount: '1/2 xícara' },
+      { item: 'Aminos de coco / Shoyu sem glúten', amount: '2 colheres (sopa)' },
     ],
     steps: [
       { stepNumber: 1, title: 'Marinar o Salmão', description: 'Corte o salmão em cubos e marinhe com aminos de coco e gotas de óleo de gergelim.', duration: '5 min' },
@@ -343,7 +334,6 @@ export const MOCK_RECIPES: RecipeItem[] = [
     reviewsCount: 52,
     tags: ['Sem Glúten', 'Zero Lactose', 'Vegetariano'],
     backgroundColor: '#FEF9C3',
-    emoji: '🥧',
     imageUrl: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=800&q=80',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4',
     description: 'Massa crocante sem glúten feita com farinha de grão-de-bico, recheada com abobrinha, berinjela e tomate seco assados.',
@@ -353,11 +343,11 @@ export const MOCK_RECIPES: RecipeItem[] = [
       role: 'Nutricionista Culinária',
     },
     ingredients: [
-      { item: 'Farinha de grão-de-bico', amount: '1.5 xícara', icon: '🌾' },
-      { item: 'Abobrinha italiana fatiada', amount: '1 unidade', icon: '🥒' },
-      { item: 'Berinjela grelhada em fatias', amount: '1 unidade', icon: '🍆' },
-      { item: 'Tomates secos picados', amount: '50g', icon: '🍅' },
-      { item: 'Azeite de oliva e orégano', amount: '3 colheres (sopa)', icon: '🌿' },
+      { item: 'Farinha de grão-de-bico', amount: '1.5 xícara' },
+      { item: 'Abobrinha italiana fatiada', amount: '1 unidade' },
+      { item: 'Berinjela grelhada em fatias', amount: '1 unidade' },
+      { item: 'Tomates secos picados', amount: '50g' },
+      { item: 'Azeite de oliva e orégano', amount: '3 colheres (sopa)' },
     ],
     steps: [
       { stepNumber: 1, title: 'Massa sem Glúten', description: 'Misture a farinha de grão-de-bico com água, azeite e sal até formar uma massa moldável.', duration: '10 min' },
@@ -378,7 +368,6 @@ export const MOCK_RECIPES: RecipeItem[] = [
     reviewsCount: 260,
     tags: ['Energético', 'Zero Lactose', 'Sem Açúcar'],
     backgroundColor: '#F3E8FF',
-    emoji: '🍨',
     imageUrl: 'https://images.unsplash.com/photo-1590301157890-4810ed352733?auto=format&fit=crop&w=800&q=80',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WhatCarCanYouGetForAGrand.mp4',
     description: 'Polpa de açaí 100% pura batida com banana bem madura congelada, servida geladinha com granola artesanal e lascas de amêndoas.',
@@ -388,11 +377,11 @@ export const MOCK_RECIPES: RecipeItem[] = [
       role: 'Especialista em Cozinha Tropical',
     },
     ingredients: [
-      { item: 'Polpa de açaí puro', amount: '200g', icon: '🫐' },
-      { item: 'Banana prata congelada', amount: '1 unidade', icon: '🍌' },
-      { item: 'Granola sem açúcar', amount: '3 colheres (sopa)', icon: '🌾' },
-      { item: 'Amêndoas em lâminas', amount: '1 colher (sopa)', icon: '🥜' },
-      { item: 'Mel de abelha silvestre', amount: '1 colher (chá)', icon: '🍯' },
+      { item: 'Polpa de açaí puro', amount: '200g' },
+      { item: 'Banana prata congelada', amount: '1 unidade' },
+      { item: 'Granola sem açúcar', amount: '3 colheres (sopa)' },
+      { item: 'Amêndoas em lâminas', amount: '1 colher (sopa)' },
+      { item: 'Mel de abelha silvestre', amount: '1 colher (chá)' },
     ],
     steps: [
       { stepNumber: 1, title: 'Bater o Açaí', description: 'Processe o açaí levemente descongelado com a banana até obter um sorbet cremoso.', duration: '4 min' },

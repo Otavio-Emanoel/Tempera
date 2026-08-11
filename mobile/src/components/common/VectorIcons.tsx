@@ -33,9 +33,7 @@ export const MilkIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) 
 // 2. Ícone de Trigo/Grão (Glúten / Celíaco)
 export const WheatIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
   <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    {/* Haste Central */}
     <View style={{ width: 2, height: size * 0.8, backgroundColor: color }} />
-    {/* Grãos ao redor */}
     <View
       style={{
         position: 'absolute',
@@ -189,7 +187,7 @@ export const WaveIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) 
   </View>
 );
 
-// 10. Ícone Proibido (Evita Pegajoso / Viscoso)
+// 10. Ícone Proibido
 export const BanIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
   <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
     <View
@@ -215,7 +213,7 @@ export const BanIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) =
   </View>
 );
 
-// 11. Ícone Checkmark para estado Selecionado
+// 11. Ícone Checkmark
 export const CheckIcon: React.FC<IconProps> = ({ size = 16, color = '#0C0A09' }) => (
   <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
     <View
@@ -232,7 +230,7 @@ export const CheckIcon: React.FC<IconProps> = ({ size = 16, color = '#0C0A09' })
   </View>
 );
 
-// 12. Ícone de Câmera (Gestos MediaPipe 🖐️)
+// 12. Ícone de Câmera
 export const CameraIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
   <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
     <View
@@ -270,7 +268,7 @@ export const CameraIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }
   </View>
 );
 
-// 13. Ícone de Microfone (Comandos de Voz 🎙️)
+// 13. Ícone de Microfone
 export const MicrophoneIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
   <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
     <View
@@ -309,7 +307,7 @@ export const MicrophoneIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A0
   </View>
 );
 
-// 14. Ícone de Mão / Gesto (Navegação sem as Mãos 🖐️)
+// 14. Ícone de Mão / Gesto
 export const HandGestureIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
   <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
     <View
@@ -329,10 +327,223 @@ export const HandGestureIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A
   </View>
 );
 
-// 15. Ícone Adesivo Diabetes (Gota de Sangue + Cubo de Açúcar) 🩸
+// 15. Ícone Casa (Home)
+export const HomeIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: 0,
+        height: 0,
+        borderLeftWidth: size * 0.4,
+        borderRightWidth: size * 0.4,
+        borderBottomWidth: size * 0.35,
+        borderLeftColor: 'transparent',
+        borderRightColor: 'transparent',
+        borderBottomColor: color,
+      }}
+    />
+    <View
+      style={{
+        width: size * 0.55,
+        height: size * 0.4,
+        borderWidth: 2,
+        borderTopWidth: 0,
+        borderColor: color,
+      }}
+    />
+  </View>
+);
+
+// 16. Ícone Brilho / IA (Sparkles / Geladeira)
+export const SparklesIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: size * 0.5,
+        height: size * 0.5,
+        borderWidth: 2,
+        borderColor: color,
+        transform: [{ rotate: '45deg' }],
+      }}
+    />
+  </View>
+);
+
+// 17. Ícone Usuário (Perfil)
+export const UserIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: size * 0.4,
+        height: size * 0.4,
+        borderRadius: size * 0.2,
+        borderWidth: 2,
+        borderColor: color,
+        marginBottom: 2,
+      }}
+    />
+    <View
+      style={{
+        width: size * 0.65,
+        height: size * 0.3,
+        borderWidth: 2,
+        borderBottomWidth: 0,
+        borderColor: color,
+        borderTopLeftRadius: size * 0.2,
+        borderTopRightRadius: size * 0.2,
+      }}
+    />
+  </View>
+);
+
+// 18. Ícone Busca (Lupa)
+export const SearchIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: size * 0.55,
+        height: size * 0.55,
+        borderRadius: size * 0.275,
+        borderWidth: 2,
+        borderColor: color,
+      }}
+    />
+    <View
+      style={{
+        position: 'absolute',
+        bottom: 2,
+        right: 2,
+        width: size * 0.3,
+        height: 2.5,
+        backgroundColor: color,
+        transform: [{ rotate: '45deg' }],
+      }}
+    />
+  </View>
+);
+
+// 19. Ícone Estrela (Avaliação)
+export const StarIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: size * 0.5,
+        height: size * 0.5,
+        backgroundColor: color,
+        transform: [{ rotate: '45deg' }],
+      }}
+    />
+  </View>
+);
+
+// 20. Ícone Relógio (Tempo)
+export const ClockIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: size * 0.75,
+        height: size * 0.75,
+        borderRadius: size * 0.375,
+        borderWidth: 2,
+        borderColor: color,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <View style={{ width: 1.5, height: size * 0.25, backgroundColor: color, position: 'absolute', top: 3 }} />
+      <View style={{ width: size * 0.2, height: 1.5, backgroundColor: color, position: 'absolute', right: 3 }} />
+    </View>
+  </View>
+);
+
+// 21. Ícone Fogo (Anti-inflamatório / Quente)
+export const FlameIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: size * 0.5,
+        height: size * 0.65,
+        borderWidth: 2,
+        borderColor: color,
+        borderTopLeftRadius: size * 0.4,
+        borderTopRightRadius: size * 0.1,
+        borderBottomLeftRadius: size * 0.3,
+        borderBottomRightRadius: size * 0.3,
+      }}
+    />
+  </View>
+);
+
+// 22. Ícone Fechar (Close X)
+export const CloseIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size * 0.7, height: 2, backgroundColor: color, transform: [{ rotate: '45deg' }], position: 'absolute' }} />
+    <View style={{ width: size * 0.7, height: 2, backgroundColor: color, transform: [{ rotate: '-45deg' }], position: 'absolute' }} />
+  </View>
+);
+
+// 23. Ícone Seta Direita
+export const ArrowRightIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size * 0.6, height: 2, backgroundColor: color }} />
+    <View style={{ width: 6, height: 6, borderTopWidth: 2, borderRightWidth: 2, borderColor: color, transform: [{ rotate: '45deg' }], position: 'absolute', right: 2 }} />
+  </View>
+);
+
+// 24. Ícone Chapéu de Chef (Cozinheiro)
+export const ChefHatIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size * 0.7, height: size * 0.35, borderWidth: 2, borderColor: color, borderTopLeftRadius: 8, borderTopRightRadius: 8 }} />
+    <View style={{ width: size * 0.55, height: size * 0.2, borderWidth: 2, borderTopWidth: 0, borderColor: color }} />
+  </View>
+);
+
+// 25. Ícone Troféu (Conquistas)
+export const TrophyIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size * 0.6, height: size * 0.45, borderWidth: 2, borderColor: color, borderBottomLeftRadius: 6, borderBottomRightRadius: 6 }} />
+    <View style={{ width: size * 0.2, height: size * 0.2, borderWidth: 2, borderTopWidth: 0, borderColor: color }} />
+    <View style={{ width: size * 0.5, height: 2.5, backgroundColor: color }} />
+  </View>
+);
+
+// 26. Ícone Cadeado (Lock)
+export const LockIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size * 0.4, height: size * 0.3, borderWidth: 1.8, borderColor: color, borderTopLeftRadius: 6, borderTopRightRadius: 6, marginBottom: -2 }} />
+    <View style={{ width: size * 0.65, height: size * 0.45, borderWidth: 2, borderColor: color, borderRadius: 4 }} />
+  </View>
+);
+
+// 27. Ícone Sair (Logout)
+export const LogOutIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size * 0.45, height: size * 0.65, borderWidth: 2, borderRightWidth: 0, borderColor: color, position: 'absolute', left: 2 }} />
+    <View style={{ width: size * 0.5, height: 2, backgroundColor: color, position: 'absolute', right: 2 }} />
+  </View>
+);
+
+// 28. Ícone Play (Vídeo)
+export const PlayIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: 0,
+        height: 0,
+        borderTopWidth: size * 0.35,
+        borderBottomWidth: size * 0.35,
+        borderLeftWidth: size * 0.55,
+        borderTopColor: 'transparent',
+        borderBottomColor: 'transparent',
+        borderLeftColor: color,
+        marginLeft: 3,
+      }}
+    />
+  </View>
+);
+
 export const DiabetesStickerIcon: React.FC<IconProps> = ({ size = 36, color = '#0C0A09' }) => (
   <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    {/* Gota de Sangue Vermelho/Rosa */}
     <View
       style={{
         width: size * 0.6,
@@ -348,7 +559,6 @@ export const DiabetesStickerIcon: React.FC<IconProps> = ({ size = 36, color = '#
         position: 'absolute',
       }}
     />
-    {/* Cubinho de Açúcar */}
     <View
       style={{
         position: 'absolute',
@@ -366,7 +576,6 @@ export const DiabetesStickerIcon: React.FC<IconProps> = ({ size = 36, color = '#
   </View>
 );
 
-// 16. Ícone Adesivo Baixo FODMAP (Intestino / Digestivo) 🫁
 export const FodmapStickerIcon: React.FC<IconProps> = ({ size = 36, color = '#0C0A09' }) => (
   <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
     <View
@@ -381,14 +590,12 @@ export const FodmapStickerIcon: React.FC<IconProps> = ({ size = 36, color = '#0C
         justifyContent: 'center',
       }}
     >
-      {/* Ondas Digestivas */}
       <View style={{ width: size * 0.45, height: 3, backgroundColor: '#0284C7', borderRadius: 2, marginBottom: 3 }} />
       <View style={{ width: size * 0.35, height: 3, backgroundColor: '#0284C7', borderRadius: 2 }} />
     </View>
   </View>
 );
 
-// 17. Ícone Adesivo Anti-Inflamatório (Chama / Fogo) 🔥
 export const AntiInflammatoryStickerIcon: React.FC<IconProps> = ({ size = 36, color = '#0C0A09' }) => (
   <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
     <View
@@ -424,7 +631,6 @@ export const AntiInflammatoryStickerIcon: React.FC<IconProps> = ({ size = 36, co
   </View>
 );
 
-// 18. Ícone Adesivo MIND (Cérebro + Pensamento) 🧠
 export const MindBrainStickerIcon: React.FC<IconProps> = ({ size = 36, color = '#0C0A09' }) => (
   <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
     <View
@@ -444,7 +650,6 @@ export const MindBrainStickerIcon: React.FC<IconProps> = ({ size = 36, color = '
   </View>
 );
 
-// 19. Ícone Adesivo DASH (Coração Cardíaco) 🫀
 export const DashHeartStickerIcon: React.FC<IconProps> = ({ size = 36, color = '#0C0A09' }) => (
   <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
     <View
@@ -465,7 +670,6 @@ export const DashHeartStickerIcon: React.FC<IconProps> = ({ size = 36, color = '
   </View>
 );
 
-// 20. Ícone Adesivo Sem Restrições (Mão Gestual OK / Vitória) ✌️
 export const OkHandStickerIcon: React.FC<IconProps> = ({ size = 36, color = '#0C0A09' }) => (
   <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
     <View
@@ -486,7 +690,6 @@ export const OkHandStickerIcon: React.FC<IconProps> = ({ size = 36, color = '#0C
   </View>
 );
 
-// 21. Ícone Info / Interrogação
 export const InfoCircleIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => (
   <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 1.8, borderColor: color, alignItems: 'center', justifyContent: 'center' }}>
     <View style={{ width: 2, height: size * 0.35, backgroundColor: color, marginTop: 1 }} />
