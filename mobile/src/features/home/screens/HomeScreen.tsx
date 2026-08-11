@@ -106,7 +106,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             <View style={styles.profileCalibratedBadge}>
               <View style={styles.greenPulseDot} />
               <Text style={styles.profileCalibratedText}>
-                {isGuest ? 'Modo Visitante • Culinária Adaptativa' : 'Sua Cozinha Assistida'}
+                {isGuest ? 'Modo Visitante' : 'Sua Cozinha'}
               </Text>
             </View>
           </View>
