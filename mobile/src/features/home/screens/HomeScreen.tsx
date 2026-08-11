@@ -180,6 +180,56 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     return matchesSearch && matchesCategory && matchesFilter;
   });
 
+  const handleSelectCategoryMobile = (cat: CategoryItem) => {
+    Animated.timing(tabFadeAnim, {
+      toValue: 0,
+      duration: 120,
+      useNativeDriver: true,
+    }).start(() => {
+      setSelectedCategory(cat);
+      tabSlideAnim.setValue(20);
+
+      Animated.parallel([
+        Animated.timing(tabFadeAnim, {
+          toValue: 1,
+          duration: 220,
+          useNativeDriver: true,
+        }),
+        Animated.spring(tabSlideAnim, {
+          toValue: 0,
+          friction: 7,
+          tension: 45,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    });
+  };
+
+  const handleBackFromCategoryMobile = () => {
+    Animated.timing(tabFadeAnim, {
+      toValue: 0,
+      duration: 120,
+      useNativeDriver: true,
+    }).start(() => {
+      setSelectedCategory(null);
+      tabSlideAnim.setValue(15);
+
+      Animated.parallel([
+        Animated.timing(tabFadeAnim, {
+          toValue: 1,
+          duration: 220,
+          useNativeDriver: true,
+        }),
+        Animated.spring(tabSlideAnim, {
+          toValue: 0,
+          friction: 7,
+          tension: 45,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    });
+  };
+
   const handleExecuteSearch = (query: string) => {
     setSearchQuery(query);
   };
@@ -442,7 +492,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 /* PÁGINA EXCLUSIVA DA CATEGORIA SELECIONADA NO MOBILE */
                 <View style={{ gap: theme.spacing.md }}>
                   <TouchableOpacity
-                    onPress={() => setSelectedCategory(null)}
+                    onPress={handleBackFromCategoryMobile}
                     style={styles.backCategoryBtn}
                   >
                     <Text style={styles.backCategoryBtnText}>← Voltar para Categorias Populares</Text>
@@ -585,7 +635,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                           <TouchableOpacity
                             key={idx}
                             activeOpacity={0.85}
-                            onPress={() => setSelectedCategory(cat)}
+                            onPress={() => handleSelectCategoryMobile(cat)}
                             style={styles.categoryCard}
                           >
                             <Image source={{ uri: cat.img }} style={styles.categoryCardBgImage} resizeMode="cover" />

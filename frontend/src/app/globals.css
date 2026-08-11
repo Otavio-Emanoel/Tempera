@@ -34,26 +34,27 @@ h1, h2, h3, .font-display {
 
 .neo-shadow {
   box-shadow: 4px 4px 0px var(--color-black-contour);
-  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .neo-shadow-sm {
   box-shadow: 3px 3px 0px var(--color-black-contour);
-  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .neo-shadow-lg {
   box-shadow: 6px 6px 0px var(--color-black-contour);
-  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .neo-shadow:hover, .neo-shadow-lg:hover {
   box-shadow: 8px 8px 0px var(--color-black-contour);
+  transform: translateY(-3px) scale(1.01);
 }
 
 .neo-shadow:active, .neo-shadow-lg:active {
   box-shadow: 2px 2px 0px var(--color-black-contour);
-  transform: translateY(2px);
+  transform: translateY(2px) scale(0.98);
 }
 
 /* KEYFRAME ANIMATIONS DE ALTA QUALIDADE */
@@ -62,7 +63,10 @@ h1, h2, h3, .font-display {
 @keyframes pageEnter {
   0% {
     opacity: 0;
-    transform: translateY(24px) scale(0.97);
+    transform: translateY(28px) scale(0.96);
+  }
+  60% {
+    transform: translateY(-4px) scale(1.01);
   }
   100% {
     opacity: 1;
@@ -77,7 +81,7 @@ h1, h2, h3, .font-display {
   }
   100% {
     opacity: 0;
-    transform: translateY(-20px) scale(0.97);
+    transform: translateY(-24px) scale(0.96);
   }
 }
 
@@ -87,16 +91,16 @@ h1, h2, h3, .font-display {
     transform: translateY(0px) rotate(0deg);
   }
   50% {
-    transform: translateY(-9px) rotate(1deg);
+    transform: translateY(-10px) rotate(1.5deg);
   }
 }
 
 /* 3. Balanço de Cabeça / Comemoração */
 @keyframes headWiggle {
   0% { transform: rotate(0deg) scale(1); }
-  20% { transform: rotate(16deg) scale(1.06); }
-  40% { transform: rotate(-16deg) scale(1.06); }
-  60% { transform: rotate(10deg) scale(1.03); }
+  20% { transform: rotate(16deg) scale(1.08); }
+  40% { transform: rotate(-16deg) scale(1.08); }
+  60% { transform: rotate(10deg) scale(1.04); }
   80% { transform: rotate(-10deg) scale(1.02); }
   100% { transform: rotate(0deg) scale(1); }
 }
@@ -143,25 +147,31 @@ h1, h2, h3, .font-display {
 
 /* 8. Toast Elastic Spring Pop */
 @keyframes springPop {
-  0% { opacity: 0; transform: translateY(20px) scale(0.7); }
-  60% { opacity: 1; transform: translateY(-6px) scale(1.08); }
-  80% { transform: translateY(2px) scale(0.97); }
+  0% { opacity: 0; transform: translateY(24px) scale(0.8); }
+  60% { opacity: 1; transform: translateY(-8px) scale(1.06); }
+  80% { transform: translateY(3px) scale(0.98); }
   100% { opacity: 1; transform: translateY(0px) scale(1); }
 }
 
 /* 9. Pulso de Brilho Sutil */
 @keyframes pulseGlow {
   0%, 100% { filter: drop-shadow(0 0 0px rgba(254,215,76,0)); }
-  50% { filter: drop-shadow(0 0 12px rgba(254,215,76,0.6)); }
+  50% { filter: drop-shadow(0 0 16px rgba(254,215,76,0.8)); }
+}
+
+/* 10. Deslizamento Lateral de Abas */
+@keyframes tabSlideInRight {
+  0% { opacity: 0; transform: translateX(30px) scale(0.95); }
+  100% { opacity: 1; transform: translateX(0px) scale(1); }
 }
 
 /* Utilitários de Animação CSS */
 .animate-page-enter {
-  animation: pageEnter 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  animation: pageEnter 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
 
 .animate-page-exit {
-  animation: pageExit 0.3s cubic-bezier(0.4, 0, 1, 1) forwards;
+  animation: pageExit 0.28s cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 
 .animate-float {
@@ -198,4 +208,8 @@ h1, h2, h3, .font-display {
 
 .animate-pulse-glow {
   animation: pulseGlow 2.5s ease-in-out infinite;
+}
+
+.animate-tab-slide {
+  animation: tabSlideInRight 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
 }
