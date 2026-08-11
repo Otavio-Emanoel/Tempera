@@ -54,6 +54,14 @@ interface HomeScreenProps {
   onNavigateToLogin?: () => void;
 }
 
+interface CategoryItem {
+  name: string;
+  tag: string;
+  description: string;
+  color: string;
+  img: string;
+}
+
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   isGuest = true,
   onNavigateToRegister,
@@ -61,7 +69,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<TabType>('home');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<CategoryItem | null>(null);
   const [selectedFilter, setSelectedFilter] = useState('Todas');
   const [selectedRecipe, setSelectedRecipe] = useState<RecipeItem | null>(null);
   const [activeStepIndex, setActiveStepIndex] = useState(0);
@@ -75,15 +83,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     'Açaí Bowl',
   ]);
 
-  const categoriesList = [
-    { name: 'Aves & Grelhados', tag: 'Proteico', color: '#FEF3C7', img: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=300&q=80' },
-    { name: 'Especiais Brasileiros', tag: 'Anti-inflamatório', color: '#DCFCE7', img: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=300&q=80' },
-    { name: 'Bowls & Açaí', tag: 'Energético', color: '#FCE7F3', img: 'https://images.unsplash.com/photo-1590301157890-4810ed352733?auto=format&fit=crop&w=300&q=80' },
-    { name: 'Massas & Risotos', tag: 'Sem Glúten', color: '#E0F2FE', img: 'https://images.unsplash.com/photo-1633964913295-ceb43826e7c9?auto=format&fit=crop&w=300&q=80' },
-    { name: 'Lanches & FIT', tag: 'Rápido', color: '#FEE2E2', img: 'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?auto=format&fit=crop&w=300&q=80' },
-    { name: 'Sopas & Cremes', tag: 'Zero Lactose', color: '#FFEDD5', img: 'https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?auto=format&fit=crop&w=300&q=80' },
-    { name: 'Saladas & Fresh', tag: 'Vegano', color: '#E9D5FF', img: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=300&q=80' },
-    { name: 'Asiáticos & Poke', tag: 'Ômega 3', color: '#CCFBF1', img: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=300&q=80' },
+  const categoriesList: CategoryItem[] = [
+    { name: 'Aves & Grelhados', tag: 'Proteico', description: 'Proteínas grelhadas e suculentas com temperos naturais.', color: '#FEF3C7', img: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=600&q=80' },
+    { name: 'Especiais Brasileiros', tag: 'Anti-inflamatório', description: 'Pratos com alma brasileira e fácil digestão.', color: '#DCFCE7', img: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=600&q=80' },
+    { name: 'Bowls & Açaí', tag: 'Energético', description: 'Superalimentos energéticos com frutas e sementes.', color: '#FCE7F3', img: 'https://images.unsplash.com/photo-1590301157890-4810ed352733?auto=format&fit=crop&w=600&q=80' },
+    { name: 'Massas & Risotos', tag: 'Sem Glúten', description: 'Massas e risotos aveludados 100% sem glúten.', color: '#E0F2FE', img: 'https://images.unsplash.com/photo-1633964913295-ceb43826e7c9?auto=format&fit=crop&w=600&q=80' },
+    { name: 'Lanches & FIT', tag: 'Rápido', description: 'Panquecas e lanches prontos em 15 minutos.', color: '#FEE2E2', img: 'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?auto=format&fit=crop&w=600&q=80' },
+    { name: 'Sopas & Cremes', tag: 'Zero Lactose', description: 'Sopas quentinhas e cremes de digestão leve.', color: '#FFEDD5', img: 'https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?auto=format&fit=crop&w=600&q=80' },
+    { name: 'Saladas & Fresh', tag: 'Vegano', description: 'Saladas crocantes e vegetais selecionados.', color: '#E9D5FF', img: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=600&q=80' },
+    { name: 'Asiáticos & Poke', tag: 'Ômega 3', description: 'Poke bowls frescos de salmão marinados.', color: '#CCFBF1', img: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80' },
   ];
 
   // Animação de Saída e Entrada na Troca de Abas
@@ -149,9 +157,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       recipe.ingredients.some((i) => i.item.toLowerCase().includes(searchQuery.toLowerCase()));
 
     let matchesCategory = true;
-    if (selectedCategoryFilter) {
-      matchesCategory = recipe.category.toLowerCase().includes(selectedCategoryFilter.toLowerCase()) ||
-        recipe.tags.some(t => t.toLowerCase() === selectedCategoryFilter.toLowerCase());
+    if (selectedCategory) {
+      matchesCategory = recipe.category.toLowerCase().includes(selectedCategory.name.toLowerCase()) ||
+        recipe.tags.some(t => t.toLowerCase().includes(selectedCategory.name.toLowerCase()) || selectedCategory.name.toLowerCase().includes(t.toLowerCase()));
     }
 
     let matchesFilter = true;
@@ -174,9 +182,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   const handleExecuteSearch = (query: string) => {
     setSearchQuery(query);
-    if (query.trim() && !recentSearches.includes(query.trim())) {
-      setRecentSearches([query.trim(), ...recentSearches.slice(0, 3)]);
-    }
+  };
+
+  const handleClearAllSearchFilters = () => {
+    setSearchQuery('');
+    setSelectedCategory(null);
+    setSelectedFilter('Todas');
   };
 
   const handleAddFridgeIngredient = () => {
@@ -423,143 +434,235 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </>
           )}
 
-          {/* --- CONTEÚDO TAB: SEARCH (PÁGINA DE PESQUISA IFOOD MELHORADA) --- */}
+          {/* --- CONTEÚDO TAB: SEARCH (PÁGINA DE PESQUISA E CATEGORIAS) --- */}
           {activeTab === 'search' && (
             <View style={{ gap: theme.spacing.md }}>
-              {/* BUSCA HERO */}
-              <View style={styles.tabContainerBox}>
-                <Text style={styles.tabHeadingTitle}>O que você quer cozinhar hoje?</Text>
-                <Text style={styles.tabHeadingSubtitle}>
-                  Pesquise por pratos, ingredientes ou selecione categorias do estilo iFood!
-                </Text>
-
-                <View style={styles.searchBarContainer}>
-                  <SearchIcon size={18} color={theme.colors.blackContour} />
-                  <TextInput
-                    style={styles.searchInput}
-                    placeholder="Buscar pratos (ex: Frango, Salmão, Risoto)..."
-                    placeholderTextColor={theme.colors.textSecondary}
-                    value={searchQuery}
-                    onChangeText={(val) => handleExecuteSearch(val)}
-                  />
-                  {searchQuery.length > 0 && (
-                    <TouchableOpacity onPress={() => setSearchQuery('')} style={styles.clearSearchBtn}>
-                      <CloseIcon size={16} color="#787878" />
-                    </TouchableOpacity>
-                  )}
-                  <TouchableOpacity onPress={() => handleExecuteSearch('Frango')} style={{ paddingLeft: 6 }}>
-                    <MicrophoneIcon size={18} color="#0284C7" />
-                  </TouchableOpacity>
-                  <TouchableOpacity onPress={() => handleExecuteSearch('Salmão')} style={{ paddingLeft: 6 }}>
-                    <CameraIcon size={18} color={theme.colors.blackContour} />
-                  </TouchableOpacity>
-                </View>
-
-                {/* BUSCAS RECENTES */}
-                {recentSearches.length > 0 && (
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-                    <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#787878', alignSelf: 'center' }}>
-                      Recentes:
-                    </Text>
-                    {recentSearches.map((item, idx) => (
-                      <TouchableOpacity
-                        key={idx}
-                        onPress={() => handleExecuteSearch(item)}
-                        style={styles.recentSearchChip}
-                      >
-                        <Text style={styles.recentSearchText}>{item}</Text>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                )}
-              </View>
-
-              {/* GRID DE CATEGORIAS ESTILO IFOOD */}
-              {!searchQuery && !selectedCategoryFilter && (
-                <View>
-                  <Text style={[styles.sectionTitle, { marginBottom: 8 }]}>
-                    Categorias Populares
-                  </Text>
-                  <View style={styles.categoriesGrid}>
-                    {categoriesList.map((cat, idx) => (
-                      <TouchableOpacity
-                        key={idx}
-                        activeOpacity={0.85}
-                        onPress={() => setSelectedCategoryFilter(cat.name)}
-                        style={styles.categoryCard}
-                      >
-                        <Image source={{ uri: cat.img }} style={styles.categoryCardBgImage} resizeMode="cover" />
-                        <View style={styles.categoryCardOverlay} />
-
-                        <View style={{ zIndex: 2 }}>
-                          <Text style={styles.categoryBadgeText}>{cat.tag}</Text>
-                        </View>
-
-                        <View style={{ zIndex: 2 }}>
-                          <Text style={styles.categoryTitleText}>{cat.name}</Text>
-                        </View>
-                      </TouchableOpacity>
-                    ))}
-                  </View>
-                </View>
-              )}
-
-              {/* RESULTADOS DA BUSCA */}
-              <View style={styles.sectionHeaderRow}>
-                <Text style={styles.sectionTitle}>Pratos Encontrados</Text>
-                <Text style={styles.sectionCountBadge}>{filteredRecipes.length} receitas</Text>
-              </View>
-
-              <View style={styles.recipesGridContainer}>
-                {filteredRecipes.map((recipe) => (
+              
+              {selectedCategory ? (
+                /* PÁGINA EXCLUSIVA DA CATEGORIA SELECIONADA NO MOBILE */
+                <View style={{ gap: theme.spacing.md }}>
                   <TouchableOpacity
-                    key={recipe.id}
-                    activeOpacity={0.85}
-                    style={styles.recipeCard}
-                    onPress={() => openRecipeModal(recipe)}
+                    onPress={() => setSelectedCategory(null)}
+                    style={styles.backCategoryBtn}
                   >
-                    <View style={styles.recipeCardHero}>
-                      <Image
-                        source={{ uri: recipe.imageUrl }}
-                        style={styles.recipeImage}
-                        resizeMode="cover"
+                    <Text style={styles.backCategoryBtnText}>← Voltar para Categorias Populares</Text>
+                  </TouchableOpacity>
+
+                  <View style={styles.categoryHeroBannerMobile}>
+                    <Image source={{ uri: selectedCategory.img }} style={styles.categoryHeroBgImageMobile} resizeMode="cover" />
+                    <View style={styles.categoryHeroOverlayMobile} />
+
+                    <View style={{ zIndex: 2 }}>
+                      <Text style={styles.categoryHeroBadgeTagMobile}>{selectedCategory.tag}</Text>
+                      <Text style={styles.categoryHeroTitleMobile}>{selectedCategory.name}</Text>
+                      <Text style={styles.categoryHeroDescMobile}>{selectedCategory.description}</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.sectionHeaderRow}>
+                    <Text style={styles.sectionTitle}>Pratos da Categoria</Text>
+                    <Text style={styles.sectionCountBadge}>{filteredRecipes.length} receitas</Text>
+                  </View>
+
+                  <View style={styles.recipesGridContainer}>
+                    {filteredRecipes.map((recipe) => (
+                      <TouchableOpacity
+                        key={recipe.id}
+                        activeOpacity={0.85}
+                        style={styles.recipeCard}
+                        onPress={() => openRecipeModal(recipe)}
+                      >
+                        <View style={styles.recipeCardHero}>
+                          <Image
+                            source={{ uri: recipe.imageUrl }}
+                            style={styles.recipeImage}
+                            resizeMode="cover"
+                          />
+                          <View style={styles.timeTag}>
+                            <ClockIcon size={12} color={theme.colors.blackContour} />
+                            <Text style={styles.timeTagText}>{recipe.time}</Text>
+                          </View>
+                          <View style={styles.ratingTag}>
+                            <StarIcon size={12} color={theme.colors.blackContour} />
+                            <Text style={styles.ratingTagText}>{recipe.rating}</Text>
+                          </View>
+                        </View>
+
+                        <View style={styles.recipeCardBody}>
+                          <Text style={styles.recipeCategory}>{recipe.category}</Text>
+
+                          <Text style={styles.recipeTitle} numberOfLines={2}>
+                            {recipe.title}
+                          </Text>
+
+                          <View style={styles.recipeTagsRow}>
+                            {recipe.tags.slice(0, 3).map((tag, idx) => (
+                              <View key={idx} style={styles.recipeTagBadge}>
+                                <Text style={styles.recipeTagBadgeText}>{tag}</Text>
+                              </View>
+                            ))}
+                          </View>
+
+                          <View style={styles.recipeCardFooter}>
+                            <Text style={styles.recipeDifficulty}>{recipe.difficulty}</Text>
+                            <View style={styles.startCookingBtn}>
+                              <Text style={styles.startCookingBtnText}>Cozinhar</Text>
+                              <ArrowRightIcon size={12} color={theme.colors.blackContour} />
+                            </View>
+                          </View>
+                        </View>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+              ) : (
+                /* HUB PRINCIPAL DE BUSCA MOBILE */
+                <>
+                  <View style={styles.tabContainerBox}>
+                    <Text style={styles.tabHeadingTitle}>O que você quer cozinhar hoje?</Text>
+                    <Text style={styles.tabHeadingSubtitle}>
+                      Pesquise por pratos, ingredientes ou toque na categoria inteira para abrir!
+                    </Text>
+
+                    <View style={styles.searchBarContainer}>
+                      <SearchIcon size={18} color={theme.colors.blackContour} />
+                      <TextInput
+                        style={styles.searchInput}
+                        placeholder="Buscar pratos (ex: Frango, Salmão, Risoto)..."
+                        placeholderTextColor={theme.colors.textSecondary}
+                        value={searchQuery}
+                        onChangeText={(val) => handleExecuteSearch(val)}
                       />
-                      <View style={styles.timeTag}>
-                        <ClockIcon size={12} color={theme.colors.blackContour} />
-                        <Text style={styles.timeTagText}>{recipe.time}</Text>
-                      </View>
-                      <View style={styles.ratingTag}>
-                        <StarIcon size={12} color={theme.colors.blackContour} />
-                        <Text style={styles.ratingTagText}>{recipe.rating}</Text>
-                      </View>
+                      {searchQuery.length > 0 && (
+                        <TouchableOpacity onPress={handleClearAllSearchFilters} style={styles.clearSearchBtn}>
+                          <CloseIcon size={16} color="#DC2626" />
+                        </TouchableOpacity>
+                      )}
+                      <TouchableOpacity onPress={() => handleExecuteSearch('Frango')} style={{ paddingLeft: 6 }}>
+                        <MicrophoneIcon size={18} color="#0284C7" />
+                      </TouchableOpacity>
+                      <TouchableOpacity onPress={() => handleExecuteSearch('Salmão')} style={{ paddingLeft: 6 }}>
+                        <CameraIcon size={18} color={theme.colors.blackContour} />
+                      </TouchableOpacity>
                     </View>
 
-                    <View style={styles.recipeCardBody}>
-                      <Text style={styles.recipeCategory}>{recipe.category}</Text>
+                    {searchQuery.length > 0 && (
+                      <TouchableOpacity
+                        onPress={handleClearAllSearchFilters}
+                        style={styles.clearAllBtnMobile}
+                      >
+                        <Text style={styles.clearAllBtnTextMobile}>Limpar Busca ✕</Text>
+                      </TouchableOpacity>
+                    )}
 
-                      <Text style={styles.recipeTitle} numberOfLines={2}>
-                        {recipe.title}
-                      </Text>
-
-                      <View style={styles.recipeTagsRow}>
-                        {recipe.tags.slice(0, 3).map((tag, idx) => (
-                          <View key={idx} style={styles.recipeTagBadge}>
-                            <Text style={styles.recipeTagBadgeText}>{tag}</Text>
-                          </View>
+                    {/* BUSCAS RECENTES */}
+                    {recentSearches.length > 0 && (
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                        <Text style={{ fontSize: 11, fontWeight: 'bold', color: '#787878', alignSelf: 'center' }}>
+                          Recentes:
+                        </Text>
+                        {recentSearches.map((item, idx) => (
+                          <TouchableOpacity
+                            key={idx}
+                            onPress={() => handleExecuteSearch(item)}
+                            style={styles.recentSearchChip}
+                          >
+                            <Text style={styles.recentSearchText}>{item}</Text>
+                          </TouchableOpacity>
                         ))}
                       </View>
+                    )}
+                  </View>
 
-                      <View style={styles.recipeCardFooter}>
-                        <Text style={styles.recipeDifficulty}>{recipe.difficulty}</Text>
-                        <View style={styles.startCookingBtn}>
-                          <Text style={styles.startCookingBtnText}>Cozinhar</Text>
-                          <ArrowRightIcon size={12} color={theme.colors.blackContour} />
-                        </View>
+                  {/* GRID DE CATEGORIAS POPULARES */}
+                  {!searchQuery && (
+                    <View>
+                      <Text style={[styles.sectionTitle, { marginBottom: 8 }]}>
+                        Categorias Populares (Toque para abrir a página)
+                      </Text>
+                      <View style={styles.categoriesGrid}>
+                        {categoriesList.map((cat, idx) => (
+                          <TouchableOpacity
+                            key={idx}
+                            activeOpacity={0.85}
+                            onPress={() => setSelectedCategory(cat)}
+                            style={styles.categoryCard}
+                          >
+                            <Image source={{ uri: cat.img }} style={styles.categoryCardBgImage} resizeMode="cover" />
+                            <View style={styles.categoryCardOverlay} />
+
+                            <View style={{ zIndex: 2 }}>
+                              <Text style={styles.categoryBadgeText}>{cat.tag}</Text>
+                            </View>
+
+                            <View style={{ zIndex: 2 }}>
+                              <Text style={styles.categoryTitleText}>{cat.name}</Text>
+                            </View>
+                          </TouchableOpacity>
+                        ))}
                       </View>
                     </View>
-                  </TouchableOpacity>
-                ))}
-              </View>
+                  )}
+
+                  {/* RESULTADOS DA BUSCA */}
+                  <View style={styles.sectionHeaderRow}>
+                    <Text style={styles.sectionTitle}>Pratos Encontrados</Text>
+                    <Text style={styles.sectionCountBadge}>{filteredRecipes.length} receitas</Text>
+                  </View>
+
+                  <View style={styles.recipesGridContainer}>
+                    {filteredRecipes.map((recipe) => (
+                      <TouchableOpacity
+                        key={recipe.id}
+                        activeOpacity={0.85}
+                        style={styles.recipeCard}
+                        onPress={() => openRecipeModal(recipe)}
+                      >
+                        <View style={styles.recipeCardHero}>
+                          <Image
+                            source={{ uri: recipe.imageUrl }}
+                            style={styles.recipeImage}
+                            resizeMode="cover"
+                          />
+                          <View style={styles.timeTag}>
+                            <ClockIcon size={12} color={theme.colors.blackContour} />
+                            <Text style={styles.timeTagText}>{recipe.time}</Text>
+                          </View>
+                          <View style={styles.ratingTag}>
+                            <StarIcon size={12} color={theme.colors.blackContour} />
+                            <Text style={styles.ratingTagText}>{recipe.rating}</Text>
+                          </View>
+                        </View>
+
+                        <View style={styles.recipeCardBody}>
+                          <Text style={styles.recipeCategory}>{recipe.category}</Text>
+
+                          <Text style={styles.recipeTitle} numberOfLines={2}>
+                            {recipe.title}
+                          </Text>
+
+                          <View style={styles.recipeTagsRow}>
+                            {recipe.tags.slice(0, 3).map((tag, idx) => (
+                              <View key={idx} style={styles.recipeTagBadge}>
+                                <Text style={styles.recipeTagBadgeText}>{tag}</Text>
+                              </View>
+                            ))}
+                          </View>
+
+                          <View style={styles.recipeCardFooter}>
+                            <Text style={styles.recipeDifficulty}>{recipe.difficulty}</Text>
+                            <View style={styles.startCookingBtn}>
+                              <Text style={styles.startCookingBtnText}>Cozinhar</Text>
+                              <ArrowRightIcon size={12} color={theme.colors.blackContour} />
+                            </View>
+                          </View>
+                        </View>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </>
+              )}
+
             </View>
           )}
 
@@ -1034,6 +1137,94 @@ const styles = StyleSheet.create({
     fontWeight: theme.typography.weights.bold,
     color: theme.colors.blackContour,
   },
+  clearAllBtnMobile: {
+    backgroundColor: '#F57820',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: theme.borderRadius.sm,
+    borderWidth: 1.5,
+    borderColor: theme.colors.blackContour,
+    alignSelf: 'flex-end',
+    marginBottom: 6,
+  },
+  clearAllBtnTextMobile: {
+    fontSize: 11,
+    fontWeight: theme.typography.weights.black,
+    color: theme.colors.whiteChef,
+  },
+
+  /* PÁGINA DE CATEGORIA MOBILE */
+  backCategoryBtn: {
+    backgroundColor: theme.colors.whiteChef,
+    borderWidth: 2,
+    borderColor: theme.colors.blackContour,
+    borderRadius: theme.borderRadius.md,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    alignSelf: 'flex-start',
+    shadowColor: theme.colors.blackContour,
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 2,
+  },
+  backCategoryBtnText: {
+    fontSize: 11,
+    fontWeight: theme.typography.weights.black,
+    color: theme.colors.blackContour,
+  },
+  categoryHeroBannerMobile: {
+    height: 150,
+    borderRadius: theme.borderRadius.lg,
+    borderWidth: 2.5,
+    borderColor: theme.colors.blackContour,
+    position: 'relative',
+    overflow: 'hidden',
+    justifyContent: 'flex-end',
+    padding: theme.spacing.md,
+  },
+  categoryHeroBgImageMobile: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+  },
+  categoryHeroOverlayMobile: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+  },
+  categoryHeroBadgeTagMobile: {
+    fontSize: 9,
+    fontWeight: theme.typography.weights.black,
+    color: theme.colors.blackContour,
+    backgroundColor: theme.colors.primary,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: theme.colors.blackContour,
+    marginBottom: 4,
+  },
+  categoryHeroTitleMobile: {
+    fontSize: theme.typography.sizes.lg,
+    fontWeight: theme.typography.weights.black,
+    color: theme.colors.whiteChef,
+    marginBottom: 2,
+  },
+  categoryHeroDescMobile: {
+    fontSize: 11,
+    fontWeight: theme.typography.weights.medium,
+    color: '#E2E8F0',
+  },
+
   categoriesGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',

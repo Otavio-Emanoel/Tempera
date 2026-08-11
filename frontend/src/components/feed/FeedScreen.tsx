@@ -17,6 +17,7 @@ import {
   Check,
   X,
   ArrowRight,
+  ArrowLeft,
   Lock,
   LogOut,
   Trophy,
@@ -28,6 +29,7 @@ import {
   Utensils,
   History,
   TrendingUp,
+  Filter,
 } from 'lucide-react';
 import { NanoMascot } from '../mascot/NanoMascot';
 import { MOCK_RECIPES, RecipeItem } from '../../data/mockRecipes';
@@ -40,13 +42,22 @@ interface FeedScreenProps {
 
 type NavTab = 'home' | 'search' | 'aiFridge' | 'handsFree' | 'profile';
 
+interface CategoryItem {
+  name: string;
+  tag: string;
+  description: string;
+  color: string;
+  border: string;
+  img: string;
+}
+
 export const FeedScreen: React.FC<FeedScreenProps> = ({
   isGuest = true,
   onNavigateToAuthChoice,
   onNavigateToRegister,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string | null>(null);
+  const [selectedCategory, setSelectedCategory] = useState<CategoryItem | null>(null);
   const [selectedTagFilter, setSelectedTagFilter] = useState<string | null>(null);
   const [selectedRecipe, setSelectedRecipe] = useState<RecipeItem | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>('home');
@@ -60,16 +71,16 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
     'Açaí Bowl',
   ]);
 
-  // Categorias visuais no estilo iFood
-  const categoriesList = [
-    { name: 'Aves & Grelhados', tag: 'Proteico', color: 'bg-[#FEF3C7]', border: 'border-[#F57820]', img: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=400&q=80' },
-    { name: 'Especiais Brasileiros', tag: 'Anti-inflamatório', color: 'bg-[#DCFCE7]', border: 'border-[#16A34A]', img: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=400&q=80' },
-    { name: 'Bowls & Açaí', tag: 'Energético', color: 'bg-[#FCE7F3]', border: 'border-[#EC4899]', img: 'https://images.unsplash.com/photo-1590301157890-4810ed352733?auto=format&fit=crop&w=400&q=80' },
-    { name: 'Massas & Risotos', tag: 'Sem Glúten', color: 'bg-[#E0F2FE]', border: 'border-[#0284C7]', img: 'https://images.unsplash.com/photo-1633964913295-ceb43826e7c9?auto=format&fit=crop&w=400&q=80' },
-    { name: 'Lanches & FIT', tag: 'Rápido', color: 'bg-[#FEE2E2]', border: 'border-[#EF4444]', img: 'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?auto=format&fit=crop&w=400&q=80' },
-    { name: 'Sopas & Cremes', tag: 'Zero Lactose', color: 'bg-[#FFEDD5]', border: 'border-[#EA580C]', img: 'https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?auto=format&fit=crop&w=400&q=80' },
-    { name: 'Saladas & Fresh', tag: 'Vegano', color: 'bg-[#E9D5FF]', border: 'border-[#9333EA]', img: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=400&q=80' },
-    { name: 'Asiáticos & Poke', tag: 'Ômega 3', color: 'bg-[#CCFBF1]', border: 'border-[#14B8A6]', img: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80' },
+  // Categorias visuais no estilo iFood com descrições ricas
+  const categoriesList: CategoryItem[] = [
+    { name: 'Aves & Grelhados', tag: 'Proteico', description: 'Proteínas grelhadas e suculentas com temperos naturais e vegetais no vapor.', color: 'bg-[#FEF3C7]', border: 'border-[#F57820]', img: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=800&q=80' },
+    { name: 'Especiais Brasileiros', tag: 'Anti-inflamatório', description: 'Pratos com alma brasileira e ingredientes adaptados para fácil digestão.', color: 'bg-[#DCFCE7]', border: 'border-[#16A34A]', img: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=800&q=80' },
+    { name: 'Bowls & Açaí', tag: 'Energético', description: 'Superalimentos energéticos com frutas tropicais, grãos e sementes selecionadas.', color: 'bg-[#FCE7F3]', border: 'border-[#EC4899]', img: 'https://images.unsplash.com/photo-1590301157890-4810ed352733?auto=format&fit=crop&w=800&q=80' },
+    { name: 'Massas & Risotos', tag: 'Sem Glúten', description: 'Massas italianas e risotos aveludados 100% livres de glúten e lactose.', color: 'bg-[#E0F2FE]', border: 'border-[#0284C7]', img: 'https://images.unsplash.com/photo-1633964913295-ceb43826e7c9?auto=format&fit=crop&w=800&q=80' },
+    { name: 'Lanches & FIT', tag: 'Rápido', description: 'Panquecas, crepes e lanches nutritivos prontos em menos de 15 minutos.', color: 'bg-[#FEE2E2]', border: 'border-[#EF4444]', img: 'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?auto=format&fit=crop&w=800&q=80' },
+    { name: 'Sopas & Cremes', tag: 'Zero Lactose', description: 'Sopas quentinhas e caldos restauradores ideais para uma digestão leve.', color: 'bg-[#FFEDD5]', border: 'border-[#EA580C]', img: 'https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?auto=format&fit=crop&w=800&q=80' },
+    { name: 'Saladas & Fresh', tag: 'Vegano', description: 'Saladas crocantes, folhas verdes organicas e molhos funcionais proteicos.', color: 'bg-[#E9D5FF]', border: 'border-[#9333EA]', img: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80' },
+    { name: 'Asiáticos & Poke', tag: 'Ômega 3', description: 'Poke bowls frescos de salmão marinados e sementes de gergelim tostadas.', color: 'bg-[#CCFBF1]', border: 'border-[#14B8A6]', img: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80' },
   ];
 
   // Função para alterar abas com transição
@@ -113,9 +124,9 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
       recipe.ingredients.some((i) => i.item.toLowerCase().includes(searchQuery.toLowerCase()));
 
     let matchesCategory = true;
-    if (selectedCategoryFilter) {
-      matchesCategory = recipe.category.toLowerCase().includes(selectedCategoryFilter.toLowerCase()) ||
-        recipe.tags.some(t => t.toLowerCase() === selectedCategoryFilter.toLowerCase());
+    if (selectedCategory) {
+      matchesCategory = recipe.category.toLowerCase().includes(selectedCategory.name.toLowerCase()) ||
+        recipe.tags.some(t => t.toLowerCase().includes(selectedCategory.name.toLowerCase()) || selectedCategory.name.toLowerCase().includes(t.toLowerCase()));
     }
 
     let matchesTag = true;
@@ -138,9 +149,18 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
 
   const handleExecuteSearch = (query: string) => {
     setSearchQuery(query);
-    if (query.trim() && !recentSearches.includes(query.trim())) {
-      setRecentSearches([query.trim(), ...recentSearches.slice(0, 4)]);
-    }
+  };
+
+  const handleClearAllSearchFilters = () => {
+    setSearchQuery('');
+    setSelectedCategory(null);
+    setSelectedTagFilter(null);
+  };
+
+  const handleSelectCategoryPage = (cat: CategoryItem) => {
+    setSelectedCategory(cat);
+    setSelectedTagFilter(null);
+    setSearchQuery('');
   };
 
   const handleAddFridgeIngredient = (e: React.FormEvent) => {
@@ -536,270 +556,428 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
           </>
         )}
 
-        {/* --- CONTEÚDO TAB: SEARCH (PÁGINA DE PESQUISA IFOOD MELHORADA) --- */}
+        {/* --- CONTEÚDO TAB: SEARCH (HUB DE PESQUISA E PÁGINAS DE CATEGORIA) --- */}
         {activeTab === 'search' && (
           <div className="flex flex-col gap-8 animate-spring-pop">
             
-            {/* HERO SEARCH BAR ESTILO IFOOD */}
-            <div className="bg-[#FFFFFF] neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8">
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <span className="text-[10px] font-black bg-[#FED74C] text-[#0C0A09] neo-border-sm px-3 py-1 rounded-full uppercase tracking-wider font-display">
-                    Hub de Busca Adaptativa
-                  </span>
-                  <h2 className="text-2xl sm:text-3xl font-black text-[#0C0A09] font-display tracking-tight mt-1">
-                    O que você quer cozinhar hoje?
-                  </h2>
-                </div>
-                <div className="w-12 h-12 bg-[#FED74C] neo-border rounded-2xl flex items-center justify-center font-black text-xl flex-shrink-0">
-                  <Search className="w-6 h-6 text-[#0C0A09]" />
-                </div>
-              </div>
+            {/* SE UMA CATEGORIA FOI SELECIONADA, EXIBE A PÁGINA EXCLUSIVA DA CATEGORIA */}
+            {selectedCategory ? (
+              <div className="flex flex-col gap-6 animate-page-enter">
+                {/* BOTÃO VOLTAR */}
+                <div className="flex items-center justify-between">
+                  <button
+                    onClick={() => setSelectedCategory(null)}
+                    className="inline-flex items-center gap-2 bg-white neo-border-sm px-4 py-2.5 rounded-xl text-xs font-black font-display text-[#0C0A09] hover:bg-[#FED74C] active:scale-95 transition-all duration-200 cursor-pointer neo-shadow-sm"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    <span>Voltar para Categorias Populares</span>
+                  </button>
 
-              {/* INPUT DE PESQUISA COM RECURSOS VETORIAIS (VOZ & CÂMERA) */}
-              <div className="relative flex items-center w-full mb-4">
-                <Search className="absolute left-4 w-5 h-5 text-[#787878]" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => handleExecuteSearch(e.target.value)}
-                  placeholder="Buscar pratos, ingredientes (ex: Frango, Salmão, Risoto, Panqueca)..."
-                  className="w-full bg-[#FFF9F2] neo-border neo-shadow-sm pl-12 pr-28 py-4 rounded-2xl font-bold text-sm text-[#0C0A09] placeholder-[#787878] focus:outline-none focus:bg-white focus:border-[#F57820] transition-all duration-200"
-                />
+                  <button
+                    onClick={handleClearAllSearchFilters}
+                    className="text-xs font-bold text-[#F57820] hover:underline cursor-pointer"
+                  >
+                    Limpar Todos os Filtros ✕
+                  </button>
+                </div>
 
-                <div className="absolute right-3 flex items-center gap-1.5">
-                  {searchQuery && (
+                {/* HERO BANNER DA CATEGORIA SELECIONADA */}
+                <div className="relative w-full min-h-[220px] sm:min-h-[260px] neo-border neo-shadow-lg rounded-3xl overflow-hidden flex flex-col justify-end p-6 sm:p-8 group">
+                  <img
+                    src={selectedCategory.img}
+                    alt={selectedCategory.name}
+                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/20" />
+
+                  <div className="relative z-10">
+                    <span className="bg-[#FED74C] text-[#0C0A09] neo-border-sm px-3 py-1 rounded-full text-xs font-black uppercase font-display inline-block mb-2">
+                      {selectedCategory.tag}
+                    </span>
+                    <h2 className="text-3xl sm:text-4xl font-black text-white font-display tracking-tight drop-shadow-md mb-2">
+                      {selectedCategory.name}
+                    </h2>
+                    <p className="text-xs sm:text-sm font-semibold text-zinc-200 max-w-xl leading-relaxed mb-4">
+                      {selectedCategory.description}
+                    </p>
+
+                    <span className="bg-white/90 backdrop-blur-xs text-[#0C0A09] neo-border-sm px-3 py-1 rounded-xl text-xs font-bold font-display inline-flex items-center gap-1.5">
+                      <Utensils className="w-3.5 h-3.5 text-[#F57820]" />
+                      <span>{filteredRecipes.length} receitas disponíveis nesta categoria</span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* LISTA DE RECEITAS DA CATEGORIA */}
+                {filteredRecipes.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mt-2">
+                    {filteredRecipes.map((recipe) => (
+                      <div
+                        key={recipe.id}
+                        onClick={() => openRecipeModal(recipe)}
+                        className="group bg-white neo-border neo-shadow rounded-3xl overflow-hidden cursor-pointer transform hover:-translate-y-2 hover:shadow-2xl active:scale-98 transition-all duration-300 flex flex-col justify-between"
+                      >
+                        <div className="h-48 w-full relative neo-border-b bg-zinc-800 overflow-hidden">
+                          <img
+                            src={recipe.imageUrl}
+                            alt={recipe.title}
+                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                          />
+
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent flex items-end justify-between p-3">
+                            <span className="bg-white/90 backdrop-blur-xs neo-border-sm px-2.5 py-1 rounded-xl text-[11px] font-black text-[#0C0A09] flex items-center gap-1">
+                              <Clock className="w-3 h-3 text-[#0C0A09]" />
+                              <span>{recipe.time}</span>
+                            </span>
+
+                            <span className="bg-[#FED74C] neo-border-sm px-2.5 py-1 rounded-xl text-[11px] font-black text-[#0C0A09] flex items-center gap-1">
+                              <Star className="w-3 h-3 text-[#0C0A09] fill-[#0C0A09]" />
+                              <span>{recipe.rating}</span>
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="p-5 flex-1 flex flex-col justify-between">
+                          <div>
+                            <span className="text-[10px] font-black text-[#F57820] uppercase tracking-wider font-display block mb-1">
+                              {recipe.category}
+                            </span>
+
+                            <h3 className="text-lg font-black text-[#0C0A09] font-display leading-snug mb-2.5 group-hover:text-[#F57820] transition-colors line-clamp-2">
+                              {recipe.title}
+                            </h3>
+
+                            <div className="flex flex-wrap gap-1.5 mb-4">
+                              {recipe.tags.slice(0, 3).map((tag, idx) => (
+                                <span
+                                  key={idx}
+                                  className="bg-[#FFF9F2] neo-border-sm px-2 py-0.5 rounded-md text-[10px] font-bold text-[#0C0A09]"
+                                >
+                                  {tag}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="pt-3 border-t-2 border-zinc-100 flex items-center justify-between">
+                            <span className="text-xs font-bold text-[#4A4A4A]">
+                              {recipe.difficulty} • {recipe.calories}
+                            </span>
+
+                            <span className="bg-[#FED74C] group-hover:bg-[#F57820] group-hover:text-white text-[#0C0A09] font-black text-xs px-3.5 py-1.5 rounded-xl neo-border-sm transition-all duration-200 font-display flex items-center gap-1">
+                              <span>Ver Prato</span>
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="bg-[#FED74C] neo-border neo-shadow-lg rounded-3xl p-8 text-center flex flex-col items-center justify-center">
+                    <div className="w-16 h-16 mb-4">
+                      <NanoMascot scale={0.5} isFloating eyesOpen />
+                    </div>
+                    <h4 className="text-2xl font-black text-[#0C0A09] font-display mb-2">
+                      Nenhuma receita cadastrada especificamente nesta subcategoria ainda!
+                    </h4>
                     <button
-                      onClick={() => setSearchQuery('')}
-                      className="w-7 h-7 bg-zinc-200 hover:bg-zinc-300 rounded-full flex items-center justify-center font-bold text-xs cursor-pointer active:scale-90 transition-transform"
-                      title="Limpar busca"
+                      onClick={handleClearAllSearchFilters}
+                      className="bg-[#0C0A09] text-white hover:bg-[#F57820] font-black text-xs sm:text-sm px-6 py-3 rounded-xl neo-border-sm font-display transition-colors cursor-pointer mt-4"
                     >
-                      <X className="w-4 h-4 text-[#0C0A09]" />
+                      Ver Todas as Receitas
                     </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              /* PÁGINA PRINCIPAL DO HUB DE PESQUISA */
+              <>
+                {/* HERO SEARCH BAR ESTILO IFOOD */}
+                <div className="bg-[#FFFFFF] neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8">
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <span className="text-[10px] font-black bg-[#FED74C] text-[#0C0A09] neo-border-sm px-3 py-1 rounded-full uppercase tracking-wider font-display">
+                        Hub de Busca Adaptativa
+                      </span>
+                      <h2 className="text-2xl sm:text-3xl font-black text-[#0C0A09] font-display tracking-tight mt-1">
+                        O que você quer cozinhar hoje?
+                      </h2>
+                    </div>
+                    <div className="w-12 h-12 bg-[#FED74C] neo-border rounded-2xl flex items-center justify-center font-black text-xl flex-shrink-0">
+                      <Search className="w-6 h-6 text-[#0C0A09]" />
+                    </div>
+                  </div>
+
+                  {/* INPUT DE PESQUISA COM RECURSOS VETORIAIS E LIMPEZA COMPLETA */}
+                  <div className="relative flex items-center w-full mb-4">
+                    <Search className="absolute left-4 w-5 h-5 text-[#787878] pointer-events-none" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => handleExecuteSearch(e.target.value)}
+                      placeholder="Buscar pratos, ingredientes (ex: Frango, Salmão, Risoto, Panqueca)..."
+                      className="w-full bg-[#FFF9F2] neo-border neo-shadow-sm pl-12 pr-32 py-4 rounded-2xl font-bold text-sm text-[#0C0A09] placeholder-[#787878] focus:outline-none focus:bg-white focus:border-[#F57820] transition-all duration-200"
+                    />
+
+                    <div className="absolute right-3 flex items-center gap-1.5 z-20">
+                      {(searchQuery || selectedTagFilter) && (
+                        <button
+                          onClick={handleClearAllSearchFilters}
+                          className="w-7 h-7 bg-red-100 hover:bg-red-200 border border-red-400 rounded-full flex items-center justify-center font-bold text-xs cursor-pointer active:scale-90 transition-transform"
+                          title="Limpar busca e filtros"
+                        >
+                          <X className="w-4 h-4 text-red-600" />
+                        </button>
+                      )}
+                      <button
+                        onClick={() => handleExecuteSearch('Frango')}
+                        className="p-2 bg-[#E0F2FE] hover:bg-[#BAE6FD] neo-border-sm rounded-xl cursor-pointer active:scale-95 transition-all"
+                        title="Busca por voz"
+                      >
+                        <Mic className="w-4 h-4 text-[#0284C7]" />
+                      </button>
+                      <button
+                        onClick={() => handleExecuteSearch('Salmão')}
+                        className="p-2 bg-[#FED74C] hover:bg-[#F57820] hover:text-white neo-border-sm rounded-xl cursor-pointer active:scale-95 transition-all"
+                        title="Busca por foto"
+                      >
+                        <Camera className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* BOTÃO VISÍVEL DE LIMPAR TUDO CASO HAJA FILTRO */}
+                  {(searchQuery || selectedTagFilter) && (
+                    <div className="flex items-center justify-between bg-[#FFF9F2] neo-border-sm p-3 rounded-2xl mb-3">
+                      <span className="text-xs font-bold text-[#0C0A09]">
+                        Filtro ativo: <span className="font-black text-[#F57820]">&quot;{searchQuery || selectedTagFilter}&quot;</span>
+                      </span>
+                      <button
+                        onClick={handleClearAllSearchFilters}
+                        className="bg-[#F57820] text-white neo-border-sm px-3 py-1 rounded-xl text-xs font-black font-display cursor-pointer hover:bg-red-600 transition-colors"
+                      >
+                        Limpar Busca ✕
+                      </button>
+                    </div>
                   )}
-                  <button
-                    onClick={() => handleExecuteSearch('Frango')}
-                    className="p-2 bg-[#E0F2FE] hover:bg-[#BAE6FD] neo-border-sm rounded-xl cursor-pointer active:scale-95 transition-all"
-                    title="Busca por voz"
-                  >
-                    <Mic className="w-4 h-4 text-[#0284C7]" />
-                  </button>
-                  <button
-                    onClick={() => handleExecuteSearch('Salmão')}
-                    className="p-2 bg-[#FED74C] hover:bg-[#F57820] hover:text-white neo-border-sm rounded-xl cursor-pointer active:scale-95 transition-all"
-                    title="Busca por foto"
-                  >
-                    <Camera className="w-4 h-4" />
-                  </button>
+
+                  {/* BUSCAS RECENTES */}
+                  {recentSearches.length > 0 && (
+                    <div className="flex items-center gap-2 flex-wrap pt-1">
+                      <span className="text-xs font-black text-[#787878] uppercase font-display flex items-center gap-1">
+                        <History className="w-3.5 h-3.5" />
+                        <span>Recentes:</span>
+                      </span>
+                      {recentSearches.map((item, idx) => (
+                        <button
+                          key={idx}
+                          onClick={() => handleExecuteSearch(item)}
+                          className="bg-[#FFF9F2] hover:bg-[#FED74C] text-[#0C0A09] neo-border-sm px-3 py-1 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer flex items-center gap-1.5 hover:scale-105 active:scale-95"
+                        >
+                          <span>{item}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              </div>
 
-              {/* BUSCAS RECENTES (HISTÓRICO ESTILO IFOOD) */}
-              {recentSearches.length > 0 && (
-                <div className="flex items-center gap-2 flex-wrap pt-2">
-                  <span className="text-xs font-black text-[#787878] uppercase font-display flex items-center gap-1">
-                    <History className="w-3.5 h-3.5" />
-                    <span>Recentes:</span>
-                  </span>
-                  {recentSearches.map((item, idx) => (
+                {/* FILTROS RÁPIDOS DE SAÚDE & DIETA */}
+                <div className="bg-white neo-border neo-shadow rounded-3xl p-6">
+                  <h3 className="text-sm font-black text-[#0C0A09] font-display uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <TrendingUp className="w-4 h-4 text-[#F57820]" />
+                    <span>Restrições & Filtros em Alta</span>
+                  </h3>
+
+                  <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
                     <button
-                      key={idx}
-                      onClick={() => handleExecuteSearch(item)}
-                      className="bg-[#FFF9F2] hover:bg-[#FED74C] text-[#0C0A09] neo-border-sm px-3 py-1 rounded-xl text-xs font-bold transition-all duration-200 cursor-pointer flex items-center gap-1.5 hover:scale-105 active:scale-95"
-                    >
-                      <span>{item}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* FILTROS RÁPIDOS DE SAÚDE & DIETA */}
-            <div className="bg-white neo-border neo-shadow rounded-3xl p-6">
-              <h3 className="text-sm font-black text-[#0C0A09] font-display uppercase tracking-wider mb-3 flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-[#F57820]" />
-                <span>Restrições & Filtros em Alta</span>
-              </h3>
-
-              <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-                <button
-                  onClick={() => { setSelectedTagFilter(null); setSelectedCategoryFilter(null); }}
-                  className={`px-4 py-2 rounded-xl text-xs font-black font-display neo-border-sm transition-all duration-200 whitespace-nowrap cursor-pointer hover:scale-105 active:scale-95 ${
-                    !selectedTagFilter && !selectedCategoryFilter
-                      ? 'bg-[#FED74C] text-[#0C0A09] neo-shadow-sm scale-105'
-                      : 'bg-[#FFF9F2] text-[#4A4A4A] hover:text-[#0C0A09]'
-                  }`}
-                >
-                  Todas as Restrições
-                </button>
-
-                {filterOptions.slice(1).map((filter) => {
-                  const isSelected = selectedTagFilter === filter;
-                  return (
-                    <button
-                      key={filter}
-                      onClick={() => {
-                        setSelectedTagFilter(isSelected ? null : filter);
-                      }}
+                      onClick={handleClearAllSearchFilters}
                       className={`px-4 py-2 rounded-xl text-xs font-black font-display neo-border-sm transition-all duration-200 whitespace-nowrap cursor-pointer hover:scale-105 active:scale-95 ${
-                        isSelected
+                        !selectedTagFilter
                           ? 'bg-[#FED74C] text-[#0C0A09] neo-shadow-sm scale-105'
                           : 'bg-[#FFF9F2] text-[#4A4A4A] hover:text-[#0C0A09]'
                       }`}
                     >
-                      {filter}
+                      Todas as Restrições
                     </button>
-                  );
-                })}
-              </div>
-            </div>
 
-            {/* CATEGORIAS POPULARES ESTILO IFOOD (GRID VISUAL COM CARDS ILUSTRADOS) */}
-            {!searchQuery && !selectedCategoryFilter && (
-              <div>
-                <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-xl sm:text-2xl font-black text-[#0C0A09] font-display flex items-center gap-2">
-                    <Utensils className="w-5 h-5 text-[#F57820]" />
-                    <span>Categorias Culinárias Populares</span>
-                  </h3>
-                  <span className="text-xs font-bold text-[#787878]">Estilo iFood Gourmet</span>
+                    {filterOptions.slice(1).map((filter) => {
+                      const isSelected = selectedTagFilter === filter;
+                      return (
+                        <button
+                          key={filter}
+                          onClick={() => {
+                            setSelectedTagFilter(isSelected ? null : filter);
+                          }}
+                          className={`px-4 py-2 rounded-xl text-xs font-black font-display neo-border-sm transition-all duration-200 whitespace-nowrap cursor-pointer hover:scale-105 active:scale-95 ${
+                            isSelected
+                              ? 'bg-[#FED74C] text-[#0C0A09] neo-shadow-sm scale-105'
+                              : 'bg-[#FFF9F2] text-[#4A4A4A] hover:text-[#0C0A09]'
+                          }`}
+                        >
+                          {filter}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                  {categoriesList.map((cat, idx) => (
-                    <div
-                      key={idx}
-                      onClick={() => setSelectedCategoryFilter(cat.name)}
-                      className="relative border-3 neo-border neo-shadow rounded-3xl overflow-hidden cursor-pointer transform hover:-translate-y-1.5 hover:scale-103 active:scale-95 transition-all duration-300 min-h-[160px] sm:min-h-[170px] flex flex-col justify-between p-4 group"
-                    >
-                      <img
-                        src={cat.img}
-                        alt={cat.name}
-                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/10 transition-opacity" />
-
-                      <div className="relative z-10">
-                        <span className="text-[10px] font-black uppercase text-[#0C0A09] bg-[#FED74C] neo-border-sm px-2.5 py-0.5 rounded-md inline-block font-display">
-                          {cat.tag}
-                        </span>
-                      </div>
-
-                      <div className="relative z-10">
-                        <h4 className="text-base sm:text-lg font-black text-white font-display leading-snug drop-shadow-md group-hover:text-[#FED74C] transition-colors">
-                          {cat.name}
-                        </h4>
-                      </div>
+                {/* CATEGORIAS POPULARES ESTILO IFOOD - AO CLICAR ABRE A PÁGINA DA CATEGORIA */}
+                {!searchQuery && (
+                  <div>
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-xl sm:text-2xl font-black text-[#0C0A09] font-display flex items-center gap-2">
+                        <Utensils className="w-5 h-5 text-[#F57820]" />
+                        <span>Categorias Culinárias Populares</span>
+                      </h3>
+                      <span className="text-xs font-bold text-[#787878]">Toque no card para abrir a categoria</span>
                     </div>
-                  ))}
-                </div>
-              </div>
-            )}
 
-            {/* RESULTADOS DA PESQUISA / CATEGORIA */}
-            <div>
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-xl sm:text-2xl font-black text-[#0C0A09] font-display flex items-center gap-2">
-                  <span>Pratos Encontrados</span>
-                  {(searchQuery || selectedCategoryFilter || selectedTagFilter) && (
-                    <button
-                      onClick={() => { setSearchQuery(''); setSelectedCategoryFilter(null); setSelectedTagFilter(null); }}
-                      className="text-xs font-bold text-[#F57820] underline ml-2 cursor-pointer"
-                    >
-                      Limpar Filtros ✕
-                    </button>
-                  )}
-                </h3>
-                <span className="text-xs font-bold text-[#787878] bg-white neo-border-sm px-3 py-1 rounded-full">
-                  {filteredRecipes.length} receitas
-                </span>
-              </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                      {categoriesList.map((cat, idx) => (
+                        <div
+                          key={idx}
+                          onClick={() => handleSelectCategoryPage(cat)}
+                          className="relative border-3 neo-border neo-shadow rounded-3xl overflow-hidden cursor-pointer transform hover:-translate-y-1.5 hover:scale-103 active:scale-95 transition-all duration-300 min-h-[160px] sm:min-h-[170px] flex flex-col justify-between p-4 group"
+                        >
+                          <img
+                            src={cat.img}
+                            alt={cat.name}
+                            className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/10 transition-opacity" />
 
-              {filteredRecipes.length > 0 ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {filteredRecipes.map((recipe) => (
-                    <div
-                      key={recipe.id}
-                      onClick={() => openRecipeModal(recipe)}
-                      className="group bg-white neo-border neo-shadow rounded-3xl overflow-hidden cursor-pointer transform hover:-translate-y-2 hover:shadow-2xl active:scale-98 transition-all duration-300 flex flex-col justify-between"
-                    >
-                      <div className="h-48 w-full relative neo-border-b bg-zinc-800 overflow-hidden">
-                        <img
-                          src={recipe.imageUrl}
-                          alt={recipe.title}
-                          className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
-                        />
+                          <div className="relative z-10">
+                            <span className="text-[10px] font-black uppercase text-[#0C0A09] bg-[#FED74C] neo-border-sm px-2.5 py-0.5 rounded-md inline-block font-display">
+                              {cat.tag}
+                            </span>
+                          </div>
 
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent flex items-end justify-between p-3">
-                          <span className="bg-white/90 backdrop-blur-xs neo-border-sm px-2.5 py-1 rounded-xl text-[11px] font-black text-[#0C0A09] flex items-center gap-1">
-                            <Clock className="w-3 h-3 text-[#0C0A09]" />
-                            <span>{recipe.time}</span>
-                          </span>
-
-                          <span className="bg-[#FED74C] neo-border-sm px-2.5 py-1 rounded-xl text-[11px] font-black text-[#0C0A09] flex items-center gap-1">
-                            <Star className="w-3 h-3 text-[#0C0A09] fill-[#0C0A09]" />
-                            <span>{recipe.rating}</span>
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="p-5 flex-1 flex flex-col justify-between">
-                        <div>
-                          <span className="text-[10px] font-black text-[#F57820] uppercase tracking-wider font-display block mb-1">
-                            {recipe.category}
-                          </span>
-
-                          <h3 className="text-lg font-black text-[#0C0A09] font-display leading-snug mb-2.5 group-hover:text-[#F57820] transition-colors line-clamp-2">
-                            {recipe.title}
-                          </h3>
-
-                          <div className="flex flex-wrap gap-1.5 mb-4">
-                            {recipe.tags.slice(0, 3).map((tag, idx) => (
-                              <span
-                                key={idx}
-                                className="bg-[#FFF9F2] neo-border-sm px-2 py-0.5 rounded-md text-[10px] font-bold text-[#0C0A09]"
-                              >
-                                {tag}
-                              </span>
-                            ))}
+                          <div className="relative z-10">
+                            <h4 className="text-base sm:text-lg font-black text-white font-display leading-snug drop-shadow-md group-hover:text-[#FED74C] transition-colors">
+                              {cat.name}
+                            </h4>
                           </div>
                         </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
-                        <div className="pt-3 border-t-2 border-zinc-100 flex items-center justify-between">
-                          <span className="text-xs font-bold text-[#4A4A4A]">
-                            {recipe.difficulty} • {recipe.calories}
-                          </span>
+                {/* RESULTADOS DA PESQUISA / FILTROS */}
+                <div>
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-xl sm:text-2xl font-black text-[#0C0A09] font-display flex items-center gap-2">
+                      <span>Pratos Encontrados</span>
+                      {(searchQuery || selectedTagFilter) && (
+                        <button
+                          onClick={handleClearAllSearchFilters}
+                          className="text-xs font-bold text-[#F57820] underline ml-2 cursor-pointer"
+                        >
+                          Limpar Filtros ✕
+                        </button>
+                      )}
+                    </h3>
+                    <span className="text-xs font-bold text-[#787878] bg-white neo-border-sm px-3 py-1 rounded-full">
+                      {filteredRecipes.length} receitas
+                    </span>
+                  </div>
 
-                          <span className="bg-[#FED74C] group-hover:bg-[#F57820] group-hover:text-white text-[#0C0A09] font-black text-xs px-3.5 py-1.5 rounded-xl neo-border-sm transition-all duration-200 font-display flex items-center gap-1">
-                            <span>Ver Prato</span>
-                            <ArrowRight className="w-3.5 h-3.5" />
-                          </span>
+                  {filteredRecipes.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                      {filteredRecipes.map((recipe) => (
+                        <div
+                          key={recipe.id}
+                          onClick={() => openRecipeModal(recipe)}
+                          className="group bg-white neo-border neo-shadow rounded-3xl overflow-hidden cursor-pointer transform hover:-translate-y-2 hover:shadow-2xl active:scale-98 transition-all duration-300 flex flex-col justify-between"
+                        >
+                          <div className="h-48 w-full relative neo-border-b bg-zinc-800 overflow-hidden">
+                            <img
+                              src={recipe.imageUrl}
+                              alt={recipe.title}
+                              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                            />
+
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent flex items-end justify-between p-3">
+                              <span className="bg-white/90 backdrop-blur-xs neo-border-sm px-2.5 py-1 rounded-xl text-[11px] font-black text-[#0C0A09] flex items-center gap-1">
+                                <Clock className="w-3 h-3 text-[#0C0A09]" />
+                                <span>{recipe.time}</span>
+                              </span>
+
+                              <span className="bg-[#FED74C] neo-border-sm px-2.5 py-1 rounded-xl text-[11px] font-black text-[#0C0A09] flex items-center gap-1">
+                                <Star className="w-3 h-3 text-[#0C0A09] fill-[#0C0A09]" />
+                                <span>{recipe.rating}</span>
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="p-5 flex-1 flex flex-col justify-between">
+                            <div>
+                              <span className="text-[10px] font-black text-[#F57820] uppercase tracking-wider font-display block mb-1">
+                                {recipe.category}
+                              </span>
+
+                              <h3 className="text-lg font-black text-[#0C0A09] font-display leading-snug mb-2.5 group-hover:text-[#F57820] transition-colors line-clamp-2">
+                                {recipe.title}
+                              </h3>
+
+                              <div className="flex flex-wrap gap-1.5 mb-4">
+                                {recipe.tags.slice(0, 3).map((tag, idx) => (
+                                  <span
+                                    key={idx}
+                                    className="bg-[#FFF9F2] neo-border-sm px-2 py-0.5 rounded-md text-[10px] font-bold text-[#0C0A09]"
+                                  >
+                                    {tag}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+
+                            <div className="pt-3 border-t-2 border-zinc-100 flex items-center justify-between">
+                              <span className="text-xs font-bold text-[#4A4A4A]">
+                                {recipe.difficulty} • {recipe.calories}
+                              </span>
+
+                              <span className="bg-[#FED74C] group-hover:bg-[#F57820] group-hover:text-white text-[#0C0A09] font-black text-xs px-3.5 py-1.5 rounded-xl neo-border-sm transition-all duration-200 font-display flex items-center gap-1">
+                                <span>Ver Prato</span>
+                                <ArrowRight className="w-3.5 h-3.5" />
+                              </span>
+                            </div>
+                          </div>
                         </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="bg-[#FED74C] neo-border neo-shadow-lg rounded-3xl p-8 text-center flex flex-col items-center justify-center animate-spring-pop">
+                      <div className="w-16 h-16 mb-4">
+                        <NanoMascot scale={0.5} isFloating eyesOpen />
+                      </div>
+                      <h4 className="text-2xl font-black text-[#0C0A09] font-display mb-2">
+                        Nenhuma receita encontrada para essa busca!
+                      </h4>
+                      <p className="text-xs sm:text-sm font-semibold text-[#0C0A09] opacity-90 max-w-md mb-6">
+                        Que tal tentar buscar por termos como &quot;Frango&quot;, &quot;Salmão&quot; ou usar a nossa Geladeira IA com ingredientes disponíveis?
+                      </p>
+                      <div className="flex gap-3">
+                        <button
+                          onClick={handleClearAllSearchFilters}
+                          className="bg-[#0C0A09] text-white hover:bg-[#F57820] font-black text-xs sm:text-sm px-5 py-3 rounded-xl neo-border-sm font-display transition-colors cursor-pointer"
+                        >
+                          Limpar Pesquisa
+                        </button>
+                        <button
+                          onClick={() => handleTabChangeWithAnimation('aiFridge')}
+                          className="bg-white text-[#0C0A09] hover:bg-[#FFF9F2] font-black text-xs sm:text-sm px-5 py-3 rounded-xl neo-border-sm font-display transition-colors cursor-pointer flex items-center gap-2"
+                        >
+                          <Sparkles className="w-4 h-4 text-[#F57820]" />
+                          <span>Usar Geladeira IA</span>
+                        </button>
                       </div>
                     </div>
-                  ))}
+                  )}
                 </div>
-              ) : (
-                <div className="bg-[#FED74C] neo-border neo-shadow-lg rounded-3xl p-8 text-center flex flex-col items-center justify-center animate-spring-pop">
-                  <div className="w-16 h-16 mb-4">
-                    <NanoMascot scale={0.5} isFloating eyesOpen />
-                  </div>
-                  <h4 className="text-2xl font-black text-[#0C0A09] font-display mb-2">
-                    Nenhuma receita encontrada para essa busca!
-                  </h4>
-                  <p className="text-xs sm:text-sm font-semibold text-[#0C0A09] opacity-90 max-w-md mb-6">
-                    Que tal tentar buscar por termos como &quot;Frango&quot;, &quot;Salmão&quot; ou usar a nossa Geladeira IA com ingredientes disponíveis?
-                  </p>
-                  <button
-                    onClick={() => handleTabChangeWithAnimation('aiFridge')}
-                    className="bg-[#0C0A09] text-white hover:bg-[#F57820] font-black text-xs sm:text-sm px-6 py-3 rounded-xl neo-border-sm font-display transition-colors cursor-pointer flex items-center gap-2"
-                  >
-                    <Sparkles className="w-4 h-4 text-[#FED74C]" />
-                    <span>Usar Geladeira IA</span>
-                  </button>
-                </div>
-              )}
-            </div>
+              </>
+            )}
 
           </div>
         )}
