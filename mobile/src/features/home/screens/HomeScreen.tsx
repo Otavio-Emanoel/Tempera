@@ -19,6 +19,7 @@ import {
   MicrophoneIcon,
 } from '../../../components/common/VectorIcons';
 import { MOCK_RECIPES, RecipeItem } from '../../../data/mockRecipes';
+import { BottomTabBar, TabType } from '../../../components/common/BottomTabBar';
 
 interface HomeScreenProps {
   isGuest?: boolean;
@@ -40,11 +41,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onNavigateToRegister,
   onNavigateToLogin,
 }) => {
+  const [activeTab, setActiveTab] = useState<TabType>('home');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState('Todas');
   const [selectedRecipe, setSelectedRecipe] = useState<RecipeItem | null>(null);
   const [activeStepIndex, setActiveStepIndex] = useState(0);
   const [isCookingStepMode, setIsCookingStepMode] = useState(false);
+
+  // Estados da Geladeira com IA
+  const [fridgeInput, setFridgeInput] = useState('');
+  const [userIngredients, setUserIngredients] = useState<string[]>(['Ovos', 'Tomate', 'Queijo']);
+  const [isGeneratingAi, setIsGeneratingAi] = useState(false);
 
   const filterOptions = [
     'Todas',
@@ -56,17 +63,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     'Proteicas 💪',
   ];
 
-  const featuredRecipe = MOCK_RECIPES[0]; // Frango Grelhado Supremo
+  const featuredRecipe = MOCK_RECIPES[0];
 
   const filteredRecipes = MOCK_RECIPES.filter((recipe) => {
-    // Filtro por texto de busca
     const matchesSearch =
       searchQuery.trim() === '' ||
       recipe.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       recipe.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
       recipe.ingredients.some((i) => i.item.toLowerCase().includes(searchQuery.toLowerCase()));
 
-    // Filtro por tag / filtro selecionado
     let matchesFilter = true;
     if (selectedFilter === 'Rápidas ⚡') {
       matchesFilter = parseInt(recipe.time) <= 20;
@@ -85,6 +90,59 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     return matchesSearch && matchesFilter;
   });
 
+  const handleAddFridgeIngredient = () => {
+    if (!fridgeInput.trim()) return;
+    if (!userIngredients.includes(fridgeInput.trim())) {
+      setUserIngredients([...userIngredients, fridgeInput.trim()]);
+    }
+    setFridgeInput('');
+  };
+
+  const handleRemoveFridgeIngredient = (item: string) => {
+    setUserIngredients(userIngredients.filter((i) => i !== item));
+  };
+
+  const handleGenerateAiRecipe = () => {
+    if (userIngredients.length === 0) return;
+    setIsGeneratingAi(true);
+
+    setTimeout(() => {
+      setIsGeneratingAi(false);
+      const mainItems = userIngredients.slice(0, 3).join(', ');
+      const newRecipe: RecipeItem = {
+        id: Date.now().toString(),
+        title: `Especial Tempera: Delícia de ${mainItems}`,
+        category: 'Personalizada por IA',
+        time: '15 min',
+        difficulty: 'Fácil',
+        calories: '310 kcal',
+        servings: 2,
+        rating: 5.0,
+        reviewsCount: 1,
+        tags: ['Personalizada', 'Sem Desperdício', 'IA Gemini'],
+        backgroundColor: '#FED74C',
+        emoji: '🍳',
+        imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
+        videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+        description: `Receita criada em tempo real pela IA do Tempera utilizando seus ingredientes selecionados: ${userIngredients.join(', ')}.`,
+        author: {
+          name: 'Mascote Nano & IA',
+          avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
+          role: 'Chef Assistente por IA',
+        },
+        ingredients: userIngredients.map((item) => ({ item, amount: 'Porção a gosto', icon: '🥗' })),
+        steps: [
+          { stepNumber: 1, title: 'Higienização e Corte', description: `Separe e higienize cuidadosamente: ${userIngredients.join(', ')}.` },
+          { stepNumber: 2, title: 'Refogado Inicial', description: 'Aqueça uma frigideira com azeite de oliva e alho fatiado por 2 minutos em fogo médio.' },
+          { stepNumber: 3, title: 'Cozimento e Tempero', description: 'Incorpore os ingredientes e deixe grelhar até ficarem macios e levemente dourados.' },
+          { stepNumber: 4, title: 'Servir com Hands-Free', description: 'Navegue pelos passos usando voz ou acenando as mãos!' },
+        ],
+        nutrition: { carbs: '28g', protein: '18g', fat: '10g', fiber: '5g' },
+      };
+      setSelectedRecipe(newRecipe);
+    }, 1200);
+  };
+
   const openRecipeModal = (recipe: RecipeItem) => {
     setSelectedRecipe(recipe);
     setActiveStepIndex(0);
@@ -97,9 +155,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, !isGuest && { paddingBottom: 90 }]}
       >
-        {/* 1. CABEÇALHO DA TELA INICIAL (SEM "PERFIL 100% CALIBRADO") */}
+        {/* 1. CABEÇALHO */}
         <View style={styles.headerContainer}>
           <View style={styles.greetingCol}>
             <Text style={styles.greetingTitle}>Olá, Chef! 👨‍🍳</Text>
@@ -111,7 +169,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </View>
           </View>
 
-          {/* SE FOR VISITANTE, MOSTRA BOTÃO DE CRIAR CONTA */}
           {isGuest ? (
             <TouchableOpacity
               activeOpacity={0.8}
@@ -121,185 +178,312 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <Text style={styles.createAccountBtnText}>Criar Conta 🔒</Text>
             </TouchableOpacity>
           ) : (
-            <View style={styles.userAvatarCircle}>
+            <TouchableOpacity
+              onPress={() => setActiveTab('profile')}
+              style={styles.userAvatarCircle}
+            >
               <Text style={styles.userAvatarText}>TP</Text>
-            </View>
-          )}
-        </View>
-
-        {/* 2. BARRA DE PESQUISA INTERATIVA */}
-        <View style={styles.searchBarContainer}>
-          <Text style={styles.searchIconText}>🔍</Text>
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Buscar receitas, ingredientes (ex: Frango, Banana)..."
-            placeholderTextColor={theme.colors.textSecondary}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-          />
-          {searchQuery.length > 0 && (
-            <TouchableOpacity onPress={() => setSearchQuery('')} style={styles.clearSearchBtn}>
-              <Text style={styles.clearSearchText}>✕</Text>
             </TouchableOpacity>
           )}
         </View>
 
-        {/* 3. FILTROS DE CATEGORIA SCROLL HORIZONTAL */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filtersScrollContainer}
-        >
-          {filterOptions.map((filter) => {
-            const isSelected = selectedFilter === filter;
-            return (
-              <TouchableOpacity
-                key={filter}
-                activeOpacity={0.8}
-                onPress={() => setSelectedFilter(filter)}
-                style={[
-                  styles.filterChip,
-                  isSelected ? styles.filterChipSelected : styles.filterChipUnselected,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.filterChipText,
-                    isSelected ? styles.filterChipTextSelected : styles.filterChipTextUnselected,
-                  ]}
-                >
-                  {filter}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-
-        {/* 4. CARD DE DESTAQUE DA SEMANA (HERO RECIPE) */}
-        {!searchQuery && selectedFilter === 'Todas' && (
-          <TouchableOpacity
-            activeOpacity={0.9}
-            style={styles.featuredHeroCard}
-            onPress={() => openRecipeModal(featuredRecipe)}
-          >
-            <View style={styles.featuredImageWrapper}>
-              <Image
-                source={{ uri: featuredRecipe.imageUrl }}
-                style={styles.featuredImage}
-                resizeMode="cover"
+        {/* --- CONTEÚDO TAB: HOME --- */}
+        {activeTab === 'home' && (
+          <>
+            {/* BARRA DE PESQUISA */}
+            <View style={styles.searchBarContainer}>
+              <Text style={styles.searchIconText}>🔍</Text>
+              <TextInput
+                style={styles.searchInput}
+                placeholder="Buscar receitas, ingredientes (ex: Frango, Banana)..."
+                placeholderTextColor={theme.colors.textSecondary}
+                value={searchQuery}
+                onChangeText={setSearchQuery}
               />
-              <View style={styles.featuredBadgeTop}>
-                <Text style={styles.featuredBadgeTopText}>🔥 Destaque da Semana</Text>
-              </View>
-
-              <View style={styles.featuredTimeOverlay}>
-                <Text style={styles.featuredTimeOverlayText}>⏱️ {featuredRecipe.time}</Text>
-                <Text style={styles.featuredTimeOverlayText}>⭐ {featuredRecipe.rating}</Text>
-              </View>
+              {searchQuery.length > 0 && (
+                <TouchableOpacity onPress={() => setSearchQuery('')} style={styles.clearSearchBtn}>
+                  <Text style={styles.clearSearchText}>✕</Text>
+                </TouchableOpacity>
+              )}
             </View>
 
-            <View style={styles.featuredBody}>
-              <Text style={styles.featuredCategory}>{featuredRecipe.category}</Text>
-              <Text style={styles.featuredTitle}>{featuredRecipe.title}</Text>
-              <Text style={styles.featuredDescription} numberOfLines={2}>
-                {featuredRecipe.description}
-              </Text>
-
-              <View style={styles.featuredFooterRow}>
-                <Text style={styles.featuredAuthorText}>👨‍🍳 {featuredRecipe.author.name}</Text>
-                <View style={styles.startCookingBtnFeatured}>
-                  <Text style={styles.startCookingBtnFeaturedText}>Ver Prato →</Text>
-                </View>
-              </View>
-            </View>
-          </TouchableOpacity>
-        )}
-
-        {/* 5. BANNER DE COZINHA SEM AS MÃOS 🖐️🎙️ (HANDS-FREE MEDIAPIPE) */}
-        <View style={styles.handsFreeBannerCard}>
-          <View style={styles.bannerHeaderRow}>
-            <View style={styles.handsFreeBadge}>
-              <Text style={styles.handsFreeBadgeText}>RECURSO HANDS-FREE 🚀</Text>
-            </View>
-            <View style={styles.iconsRow}>
-              <View style={styles.miniIconCircle}>
-                <CameraIcon size={14} color={theme.colors.blackContour} />
-              </View>
-              <View style={styles.miniIconCircle}>
-                <MicrophoneIcon size={14} color={theme.colors.blackContour} />
-              </View>
-            </View>
-          </View>
-          <Text style={styles.bannerTitle}>Modo Cozinha Sem As Mãos</Text>
-          <Text style={styles.bannerSubtitle}>
-            Troque os passos das receitas acenando a mão diante da câmera ou por voz sem sujar a tela do celular!
-          </Text>
-        </View>
-
-        {/* 6. TÍTULO DA SEÇÃO DE RECEITAS */}
-        <View style={styles.sectionHeaderRow}>
-          <Text style={styles.sectionTitle}>Recomendadas para Você</Text>
-          <Text style={styles.sectionCountBadge}>{filteredRecipes.length} receitas</Text>
-        </View>
-
-        {/* 7. GRID / LISTA DE CARDS DE RECEITA COM IMAGENS REALISTAS */}
-        <View style={styles.recipesGridContainer}>
-          {filteredRecipes.map((recipe) => (
-            <TouchableOpacity
-              key={recipe.id}
-              activeOpacity={0.9}
-              style={styles.recipeCard}
-              onPress={() => openRecipeModal(recipe)}
+            {/* FILTROS SCROLL */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.filtersScrollContainer}
             >
-              {/* TOPO DO CARD COM IMAGEM HD */}
-              <View style={styles.recipeCardHero}>
-                <Image
-                  source={{ uri: recipe.imageUrl }}
-                  style={styles.recipeImage}
-                  resizeMode="cover"
-                />
-                <View style={styles.timeTag}>
-                  <Text style={styles.timeTagText}>⏱️ {recipe.time}</Text>
-                </View>
-                <View style={styles.ratingTag}>
-                  <Text style={styles.ratingTagText}>⭐ {recipe.rating}</Text>
-                </View>
-              </View>
+              {filterOptions.map((filter) => {
+                const isSelected = selectedFilter === filter;
+                return (
+                  <TouchableOpacity
+                    key={filter}
+                    activeOpacity={0.8}
+                    onPress={() => setSelectedFilter(filter)}
+                    style={[
+                      styles.filterChip,
+                      isSelected ? styles.filterChipSelected : styles.filterChipUnselected,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.filterChipText,
+                        isSelected ? styles.filterChipTextSelected : styles.filterChipTextUnselected,
+                      ]}
+                    >
+                      {filter}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
 
-              {/* CONTEÚDO DO CARD */}
-              <View style={styles.recipeCardBody}>
-                <View style={styles.recipeHeaderRow}>
-                  <Text style={styles.recipeCategory}>{recipe.category}</Text>
-                  <Text style={styles.recipeEmoji}>{recipe.emoji}</Text>
+            {/* DESTAQUE DA SEMANA */}
+            {!searchQuery && selectedFilter === 'Todas' && (
+              <TouchableOpacity
+                activeOpacity={0.9}
+                style={styles.featuredHeroCard}
+                onPress={() => openRecipeModal(featuredRecipe)}
+              >
+                <View style={styles.featuredImageWrapper}>
+                  <Image
+                    source={{ uri: featuredRecipe.imageUrl }}
+                    style={styles.featuredImage}
+                    resizeMode="cover"
+                  />
+                  <View style={styles.featuredBadgeTop}>
+                    <Text style={styles.featuredBadgeTopText}>🔥 Destaque da Semana</Text>
+                  </View>
+
+                  <View style={styles.featuredTimeOverlay}>
+                    <Text style={styles.featuredTimeOverlayText}>⏱️ {featuredRecipe.time}</Text>
+                    <Text style={styles.featuredTimeOverlayText}>⭐ {featuredRecipe.rating}</Text>
+                  </View>
                 </View>
 
-                <Text style={styles.recipeTitle} numberOfLines={2}>
-                  {recipe.title}
-                </Text>
+                <View style={styles.featuredBody}>
+                  <Text style={styles.featuredCategory}>{featuredRecipe.category}</Text>
+                  <Text style={styles.featuredTitle}>{featuredRecipe.title}</Text>
+                  <Text style={styles.featuredDescription} numberOfLines={2}>
+                    {featuredRecipe.description}
+                  </Text>
 
-                {/* TAGS DE DIETA & SAÚDE */}
-                <View style={styles.recipeTagsRow}>
-                  {recipe.tags.slice(0, 3).map((tag, idx) => (
-                    <View key={idx} style={styles.recipeTagBadge}>
-                      <Text style={styles.recipeTagBadgeText}>{tag}</Text>
+                  <View style={styles.featuredFooterRow}>
+                    <Text style={styles.featuredAuthorText}>👨‍🍳 {featuredRecipe.author.name}</Text>
+                    <View style={styles.startCookingBtnFeatured}>
+                      <Text style={styles.startCookingBtnFeaturedText}>Ver Prato →</Text>
                     </View>
-                  ))}
+                  </View>
                 </View>
+              </TouchableOpacity>
+            )}
 
-                {/* FOOTER DO CARD COM DIFICULDADE E BOTÃO */}
-                <View style={styles.recipeCardFooter}>
-                  <Text style={styles.recipeDifficulty}>👨‍🍳 {recipe.difficulty}</Text>
-                  <View style={styles.startCookingBtn}>
-                    <Text style={styles.startCookingBtnText}>Cozinhar →</Text>
+            {/* BANNER HANDS-FREE */}
+            <TouchableOpacity
+              onPress={() => setActiveTab('handsFree')}
+              style={styles.handsFreeBannerCard}
+            >
+              <View style={styles.bannerHeaderRow}>
+                <View style={styles.handsFreeBadge}>
+                  <Text style={styles.handsFreeBadgeText}>RECURSO HANDS-FREE 🚀</Text>
+                </View>
+                <View style={styles.iconsRow}>
+                  <View style={styles.miniIconCircle}>
+                    <CameraIcon size={14} color={theme.colors.blackContour} />
+                  </View>
+                  <View style={styles.miniIconCircle}>
+                    <MicrophoneIcon size={14} color={theme.colors.blackContour} />
                   </View>
                 </View>
               </View>
+              <Text style={styles.bannerTitle}>Modo Cozinha Sem As Mãos</Text>
+              <Text style={styles.bannerSubtitle}>
+                Troque os passos das receitas acenando a mão diante da câmera ou por voz sem sujar a tela!
+              </Text>
             </TouchableOpacity>
-          ))}
-        </View>
+
+            {/* TÍTULO */}
+            <View style={styles.sectionHeaderRow}>
+              <Text style={styles.sectionTitle}>Recomendadas para Você</Text>
+              <Text style={styles.sectionCountBadge}>{filteredRecipes.length} receitas</Text>
+            </View>
+
+            {/* GRID */}
+            <View style={styles.recipesGridContainer}>
+              {filteredRecipes.map((recipe) => (
+                <TouchableOpacity
+                  key={recipe.id}
+                  activeOpacity={0.9}
+                  style={styles.recipeCard}
+                  onPress={() => openRecipeModal(recipe)}
+                >
+                  <View style={styles.recipeCardHero}>
+                    <Image
+                      source={{ uri: recipe.imageUrl }}
+                      style={styles.recipeImage}
+                      resizeMode="cover"
+                    />
+                    <View style={styles.timeTag}>
+                      <Text style={styles.timeTagText}>⏱️ {recipe.time}</Text>
+                    </View>
+                    <View style={styles.ratingTag}>
+                      <Text style={styles.ratingTagText}>⭐ {recipe.rating}</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.recipeCardBody}>
+                    <View style={styles.recipeHeaderRow}>
+                      <Text style={styles.recipeCategory}>{recipe.category}</Text>
+                      <Text style={styles.recipeEmoji}>{recipe.emoji}</Text>
+                    </View>
+
+                    <Text style={styles.recipeTitle} numberOfLines={2}>
+                      {recipe.title}
+                    </Text>
+
+                    <View style={styles.recipeTagsRow}>
+                      {recipe.tags.slice(0, 3).map((tag, idx) => (
+                        <View key={idx} style={styles.recipeTagBadge}>
+                          <Text style={styles.recipeTagBadgeText}>{tag}</Text>
+                        </View>
+                      ))}
+                    </View>
+
+                    <View style={styles.recipeCardFooter}>
+                      <Text style={styles.recipeDifficulty}>👨‍🍳 {recipe.difficulty}</Text>
+                      <View style={styles.startCookingBtn}>
+                        <Text style={styles.startCookingBtnText}>Cozinhar →</Text>
+                      </View>
+                    </View>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </>
+        )}
+
+        {/* --- CONTEÚDO TAB: GELADEIRA IA --- */}
+        {activeTab === 'aiFridge' && (
+          <View style={styles.tabContainerBox}>
+            <Text style={styles.tabHeadingTitle}>⚡ Geladeira Inteligente IA</Text>
+            <Text style={styles.tabHeadingSubtitle}>
+              Insira os ingredientes disponíveis na sua casa e a IA do Tempera gera uma receita sob medida!
+            </Text>
+
+            <View style={styles.ingredientChipsRow}>
+              {userIngredients.map((item) => (
+                <View key={item} style={styles.ingredientChipItem}>
+                  <Text style={styles.ingredientChipText}>✓ {item}</Text>
+                  <TouchableOpacity onPress={() => handleRemoveFridgeIngredient(item)}>
+                    <Text style={styles.removeChipText}> ✕</Text>
+                  </TouchableOpacity>
+                </View>
+              ))}
+            </View>
+
+            <View style={styles.addIngredientInputRow}>
+              <TextInput
+                style={styles.addIngredientInput}
+                placeholder="Digitar ingrediente (ex: Espinafre, Alho)..."
+                placeholderTextColor={theme.colors.textSecondary}
+                value={fridgeInput}
+                onChangeText={setFridgeInput}
+              />
+              <TouchableOpacity onPress={handleAddFridgeIngredient} style={styles.addIngredientBtn}>
+                <Text style={styles.addIngredientBtnText}>+ Add</Text>
+              </TouchableOpacity>
+            </View>
+
+            <TouchableOpacity
+              onPress={handleGenerateAiRecipe}
+              disabled={isGeneratingAi || userIngredients.length === 0}
+              style={[styles.generateAiBtn, (isGeneratingAi || userIngredients.length === 0) && { opacity: 0.5 }]}
+            >
+              <Text style={styles.generateAiBtnText}>
+                {isGeneratingAi ? 'Gerando Receita por IA...' : '✨ Gerar Receita com IA Gemini →'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* --- CONTEÚDO TAB: HANDS-FREE --- */}
+        {activeTab === 'handsFree' && (
+          <View style={styles.tabContainerBox}>
+            <Text style={styles.tabHeadingTitle}>🖐️ Controle Hands-Free (Gestos & Voz)</Text>
+            <Text style={styles.tabHeadingSubtitle}>
+              Prepare pratos sem engordurar o seu celular usando visões de câmera MediaPipe e reconhecimento de voz!
+            </Text>
+
+            <View style={styles.handsFreeGuideCard}>
+              <Text style={styles.guideCardTitle}>🖐️ Comandos de Gestos com a Mão:</Text>
+              <Text style={styles.guideCardItem}>• Acenar para a Direita ➔ Avança para o próximo passo</Text>
+              <Text style={styles.guideCardItem}>• Acenar para a Esquerda ➔ Retorna ao passo anterior</Text>
+              <Text style={styles.guideCardItem}>• Palma Aberta Parada ➔ Pausa o tempo do cronômetro</Text>
+            </View>
+
+            <View style={styles.handsFreeGuideCard}>
+              <Text style={styles.guideCardTitle}>🎙️ Comandos por Voz:</Text>
+              <Text style={styles.guideCardItem}>• &quot;Nano, próximo passo&quot; ➔ Lê o próximo modo de preparo</Text>
+              <Text style={styles.guideCardItem}>• &quot;Nano, repetir ingredientes&quot; ➔ Lê a lista em áudio</Text>
+              <Text style={styles.guideCardItem}>• &quot;Nano, cronômetro de 5 minutos&quot; ➔ Liga o temporizador</Text>
+            </View>
+          </View>
+        )}
+
+        {/* --- CONTEÚDO TAB: PERFIL --- */}
+        {activeTab === 'profile' && (
+          <View style={styles.tabContainerBox}>
+            <View style={styles.profileHeaderRow}>
+              <View style={styles.profileBigAvatar}>
+                <Text style={styles.profileBigAvatarText}>TP</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.profileNameText}>Chef Tempera 👨‍🍳</Text>
+                <View style={styles.profileLevelBadge}>
+                  <Text style={styles.profileLevelBadgeText}>🏆 Nível 3: Mestre Culinário</Text>
+                </View>
+              </View>
+            </View>
+
+            <Text style={styles.profileSectionTitle}>Restrições Alimentares Salvas:</Text>
+            <View style={styles.profileTagsRow}>
+              <Text style={styles.profileTag}>Zero Lactose 🥛</Text>
+              <Text style={styles.profileTag}>Sem Glúten 🌾</Text>
+              <Text style={styles.profileTag}>Anti-inflamatório 🔥</Text>
+            </View>
+
+            <Text style={styles.profileSectionTitle}>Estatísticas da Cozinha:</Text>
+            <View style={styles.statsGrid}>
+              <View style={styles.statCard}>
+                <Text style={styles.statNumber}>14</Text>
+                <Text style={styles.statLabel}>Pratos Cozinhados</Text>
+              </View>
+              <View style={styles.statCard}>
+                <Text style={styles.statNumber}>28h</Text>
+                <Text style={styles.statLabel}>Cozinha Sem Sujeira</Text>
+              </View>
+              <View style={styles.statCard}>
+                <Text style={styles.statNumber}>4.9⭐</Text>
+                <Text style={styles.statLabel}>Nota Média</Text>
+              </View>
+            </View>
+
+            <TouchableOpacity
+              onPress={() => {
+                if (onNavigateToLogin) onNavigateToLogin();
+              }}
+              style={styles.logoutBtn}
+            >
+              <Text style={styles.logoutBtnText}>Sair da Conta / Desconectar 🚪</Text>
+            </TouchableOpacity>
+          </View>
+        )}
       </ScrollView>
 
-      {/* 8. MODAL DE DETALHES DE RECEITA E MODO COZINHA HANDS-FREE */}
+      {/* 9. NAVBAR INFERIOR ANIMADA NEO-BRUTALIST (EXIBIDA QUANDO LOGADO OU VISITANTE) */}
+      <BottomTabBar activeTab={activeTab} onTabChange={setActiveTab} />
+
+      {/* 10. MODAL DE RECEITA */}
       {selectedRecipe && (
         <Modal
           visible={!!selectedRecipe}
@@ -321,7 +505,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </View>
 
             <ScrollView contentContainerStyle={styles.modalScrollContent}>
-              {/* IMAGEM HEADER DO MODAL */}
               <View style={styles.modalImageContainer}>
                 <Image
                   source={{ uri: selectedRecipe.imageUrl }}
@@ -334,7 +517,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </View>
               </View>
 
-              {/* CARD HANDS-FREE STATUS NO MODAL */}
               <View style={styles.handsFreeModalBadge}>
                 <Text style={styles.handsFreeModalBadgeTitle}>
                   🎙️ Suporte a Controle por Voz & Gestos 🖐️
@@ -344,7 +526,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </Text>
               </View>
 
-              {/* MODO COZINHA PASSO A PASSO ATIVO */}
               {isCookingStepMode ? (
                 <View style={styles.cookingStepBox}>
                   <View style={styles.cookingStepHeaderRow}>
@@ -391,13 +572,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </View>
               ) : (
                 <>
-                  {/* DESCRIÇÃO DA RECEITA */}
                   <View style={styles.modalSection}>
                     <Text style={styles.modalSectionTitle}>Sobre a Receita</Text>
                     <Text style={styles.modalDescriptionText}>{selectedRecipe.description}</Text>
                   </View>
 
-                  {/* INGREDIENTES */}
                   <View style={styles.modalSection}>
                     <Text style={styles.modalSectionTitle}>
                       Ingredientes ({selectedRecipe.ingredients.length} itens)
@@ -412,7 +591,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     ))}
                   </View>
 
-                  {/* ETAPAS DE PREPARO */}
                   <View style={styles.modalSection}>
                     <Text style={styles.modalSectionTitle}>
                       Passos de Preparo ({selectedRecipe.steps.length} etapas)
@@ -430,7 +608,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     ))}
                   </View>
 
-                  {/* TABELA NUTRICIONAL */}
                   <View style={styles.modalSection}>
                     <Text style={styles.modalSectionTitle}>Informações Nutricionais</Text>
                     <View style={styles.nutritionGrid}>
@@ -455,7 +632,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </>
               )}
 
-              {/* BOTÃO START COOKING HANDS-FREE */}
               {!isCookingStepMode && (
                 <TouchableOpacity
                   activeOpacity={0.9}
@@ -564,6 +740,233 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.sizes.sm,
     fontWeight: theme.typography.weights.black,
     color: theme.colors.blackContour,
+  },
+
+  /* TAB BOX CONTAINER */
+  tabContainerBox: {
+    backgroundColor: theme.colors.whiteChef,
+    borderRadius: theme.borderRadius.lg,
+    borderWidth: 2.5,
+    borderColor: theme.colors.blackContour,
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.md,
+    shadowColor: theme.colors.blackContour,
+    shadowOffset: { width: 4, height: 4 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 4,
+  },
+  tabHeadingTitle: {
+    fontSize: theme.typography.sizes.lg,
+    fontWeight: theme.typography.weights.black,
+    color: theme.colors.blackContour,
+    marginBottom: 4,
+  },
+  tabHeadingSubtitle: {
+    fontSize: theme.typography.sizes.xs,
+    fontWeight: theme.typography.weights.medium,
+    color: theme.colors.textSecondary,
+    marginBottom: theme.spacing.md,
+    lineHeight: 18,
+  },
+  ingredientChipsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: theme.spacing.md,
+  },
+  ingredientChipItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFF9F2',
+    borderWidth: 1.5,
+    borderColor: theme.colors.blackContour,
+    borderRadius: theme.borderRadius.sm,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  ingredientChipText: {
+    fontSize: 12,
+    fontWeight: theme.typography.weights.bold,
+    color: theme.colors.blackContour,
+  },
+  removeChipText: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: '#EF4444',
+  },
+  addIngredientInputRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: theme.spacing.md,
+  },
+  addIngredientInput: {
+    flex: 1,
+    backgroundColor: '#FFF9F2',
+    borderWidth: 1.8,
+    borderColor: theme.colors.blackContour,
+    borderRadius: theme.borderRadius.md,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    fontSize: 13,
+    fontWeight: theme.typography.weights.medium,
+    color: theme.colors.blackContour,
+  },
+  addIngredientBtn: {
+    backgroundColor: theme.colors.blackContour,
+    paddingHorizontal: 16,
+    justifyContent: 'center',
+    borderRadius: theme.borderRadius.md,
+  },
+  addIngredientBtnText: {
+    color: theme.colors.whiteChef,
+    fontSize: 12,
+    fontWeight: theme.typography.weights.black,
+  },
+  generateAiBtn: {
+    backgroundColor: theme.colors.secondary,
+    paddingVertical: 12,
+    borderRadius: theme.borderRadius.md,
+    borderWidth: 2,
+    borderColor: theme.colors.blackContour,
+    alignItems: 'center',
+  },
+  generateAiBtnText: {
+    color: theme.colors.whiteChef,
+    fontSize: 13,
+    fontWeight: theme.typography.weights.black,
+  },
+
+  /* HANDS FREE GUIDE */
+  handsFreeGuideCard: {
+    backgroundColor: '#E0F2FE',
+    borderWidth: 2,
+    borderColor: theme.colors.blackContour,
+    borderRadius: theme.borderRadius.md,
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.md,
+  },
+  guideCardTitle: {
+    fontSize: 13,
+    fontWeight: theme.typography.weights.black,
+    color: theme.colors.blackContour,
+    marginBottom: 6,
+  },
+  guideCardItem: {
+    fontSize: 12,
+    fontWeight: theme.typography.weights.medium,
+    color: theme.colors.blackContour,
+    marginBottom: 4,
+  },
+
+  /* PROFILE VIEW */
+  profileHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: theme.spacing.md,
+    paddingBottom: theme.spacing.sm,
+    borderBottomWidth: 1.5,
+    borderBottomColor: '#E2E8F0',
+  },
+  profileBigAvatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: theme.colors.primary,
+    borderWidth: 2.5,
+    borderColor: theme.colors.blackContour,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  profileBigAvatarText: {
+    fontSize: 20,
+    fontWeight: theme.typography.weights.black,
+    color: theme.colors.blackContour,
+  },
+  profileNameText: {
+    fontSize: theme.typography.sizes.md,
+    fontWeight: theme.typography.weights.black,
+    color: theme.colors.blackContour,
+  },
+  profileLevelBadge: {
+    backgroundColor: '#DCFCE7',
+    borderWidth: 1.2,
+    borderColor: theme.colors.blackContour,
+    borderRadius: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    alignSelf: 'flex-start',
+    marginTop: 2,
+  },
+  profileLevelBadgeText: {
+    fontSize: 10,
+    fontWeight: theme.typography.weights.bold,
+    color: theme.colors.blackContour,
+  },
+  profileSectionTitle: {
+    fontSize: 12,
+    fontWeight: theme.typography.weights.black,
+    color: theme.colors.blackContour,
+    marginBottom: 6,
+    marginTop: 6,
+  },
+  profileTagsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: theme.spacing.md,
+  },
+  profileTag: {
+    backgroundColor: '#FFF9F2',
+    borderWidth: 1.5,
+    borderColor: theme.colors.blackContour,
+    borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    fontSize: 11,
+    fontWeight: theme.typography.weights.bold,
+    color: theme.colors.blackContour,
+  },
+  statsGrid: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: theme.spacing.md,
+  },
+  statCard: {
+    flex: 1,
+    backgroundColor: '#FFF9F2',
+    borderWidth: 1.5,
+    borderColor: theme.colors.blackContour,
+    borderRadius: theme.borderRadius.sm,
+    padding: 8,
+    alignItems: 'center',
+  },
+  statNumber: {
+    fontSize: 14,
+    fontWeight: theme.typography.weights.black,
+    color: theme.colors.secondary,
+  },
+  statLabel: {
+    fontSize: 9,
+    fontWeight: theme.typography.weights.bold,
+    color: theme.colors.blackContour,
+    textAlign: 'center',
+    marginTop: 2,
+  },
+  logoutBtn: {
+    backgroundColor: '#FEE2E2',
+    borderWidth: 2,
+    borderColor: theme.colors.blackContour,
+    borderRadius: theme.borderRadius.md,
+    paddingVertical: 12,
+    alignItems: 'center',
+    marginTop: theme.spacing.sm,
+  },
+  logoutBtnText: {
+    fontSize: 12,
+    fontWeight: theme.typography.weights.black,
+    color: '#DC2626',
   },
 
   /* SEARCH BAR */
