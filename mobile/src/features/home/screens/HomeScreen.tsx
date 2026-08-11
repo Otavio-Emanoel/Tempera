@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import {
   Modal,
   Platform,
   StatusBar as RNStatusBar,
+  Animated,
 } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { theme } from '../../../constants/theme';
@@ -66,6 +67,47 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [selectedRecipe, setSelectedRecipe] = useState<RecipeItem | null>(null);
   const [activeStepIndex, setActiveStepIndex] = useState(0);
   const [isCookingStepMode, setIsCookingStepMode] = useState(false);
+
+  // Animação de Saída e Entrada na Troca de Abas
+  const tabFadeAnim = useRef(new Animated.Value(1)).current;
+  const tabSlideAnim = useRef(new Animated.Value(0)).current;
+
+  const handleTabChangeWithAnimation = (newTab: TabType) => {
+    if (newTab === activeTab) return;
+
+    // 1. Animação de Saída da Aba Atual
+    Animated.parallel([
+      Animated.timing(tabFadeAnim, {
+        toValue: 0,
+        duration: 140,
+        useNativeDriver: true,
+      }),
+      Animated.timing(tabSlideAnim, {
+        toValue: -10,
+        duration: 140,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      // 2. Troca de Aba
+      setActiveTab(newTab);
+      tabSlideAnim.setValue(15);
+
+      // 3. Animação de Entrada da Nova Aba
+      Animated.parallel([
+        Animated.timing(tabFadeAnim, {
+          toValue: 1,
+          duration: 220,
+          useNativeDriver: true,
+        }),
+        Animated.spring(tabSlideAnim, {
+          toValue: 0,
+          friction: 8,
+          tension: 45,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    });
+  };
 
   // Estados da Geladeira com IA
   const [fridgeInput, setFridgeInput] = useState('');
@@ -202,7 +244,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           ) : (
             <TouchableOpacity
               activeOpacity={0.7}
-              onPress={() => setActiveTab('profile')}
+              onPress={() => handleTabChangeWithAnimation('profile')}
               style={styles.userAvatarCircle}
             >
               <Text style={styles.userAvatarText}>TP</Text>
@@ -210,338 +252,346 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           )}
         </View>
 
-        {/* --- CONTEÚDO TAB: HOME --- */}
-        {activeTab === 'home' && (
-          <>
-            {/* BARRA DE PESQUISA */}
-            <View style={styles.searchBarContainer}>
-              <SearchIcon size={18} color={theme.colors.blackContour} />
-              <TextInput
-                style={styles.searchInput}
-                placeholder="Buscar receitas, ingredientes (ex: Frango, Salmão)..."
-                placeholderTextColor={theme.colors.textSecondary}
-                value={searchQuery}
-                onChangeText={setSearchQuery}
-              />
-              {searchQuery.length > 0 && (
-                <TouchableOpacity onPress={() => setSearchQuery('')} style={styles.clearSearchBtn}>
-                  <CloseIcon size={16} color="#787878" />
-                </TouchableOpacity>
-              )}
-            </View>
+        {/* CONTAINER DA ABA ANIMADO COM SAÍDA E ENTRADA */}
+        <Animated.View
+          style={{
+            opacity: tabFadeAnim,
+            transform: [{ translateY: tabSlideAnim }],
+          }}
+        >
+          {/* --- CONTEÚDO TAB: HOME --- */}
+          {activeTab === 'home' && (
+            <>
+              {/* BARRA DE PESQUISA */}
+              <View style={styles.searchBarContainer}>
+                <SearchIcon size={18} color={theme.colors.blackContour} />
+                <TextInput
+                  style={styles.searchInput}
+                  placeholder="Buscar receitas, ingredientes (ex: Frango, Salmão)..."
+                  placeholderTextColor={theme.colors.textSecondary}
+                  value={searchQuery}
+                  onChangeText={setSearchQuery}
+                />
+                {searchQuery.length > 0 && (
+                  <TouchableOpacity onPress={() => setSearchQuery('')} style={styles.clearSearchBtn}>
+                    <CloseIcon size={16} color="#787878" />
+                  </TouchableOpacity>
+                )}
+              </View>
 
-            {/* FILTROS SCROLL */}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.filtersScrollContainer}
-            >
-              {filterOptions.map((filter) => {
-                const isSelected = selectedFilter === filter;
-                return (
-                  <TouchableOpacity
-                    key={filter}
-                    activeOpacity={0.7}
-                    onPress={() => setSelectedFilter(filter)}
-                    style={[
-                      styles.filterChip,
-                      isSelected ? styles.filterChipSelected : styles.filterChipUnselected,
-                    ]}
-                  >
-                    <Text
+              {/* FILTROS SCROLL */}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.filtersScrollContainer}
+              >
+                {filterOptions.map((filter) => {
+                  const isSelected = selectedFilter === filter;
+                  return (
+                    <TouchableOpacity
+                      key={filter}
+                      activeOpacity={0.7}
+                      onPress={() => setSelectedFilter(filter)}
                       style={[
-                        styles.filterChipText,
-                        isSelected ? styles.filterChipTextSelected : styles.filterChipTextUnselected,
+                        styles.filterChip,
+                        isSelected ? styles.filterChipSelected : styles.filterChipUnselected,
                       ]}
                     >
-                      {filter}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
+                      <Text
+                        style={[
+                          styles.filterChipText,
+                          isSelected ? styles.filterChipTextSelected : styles.filterChipTextUnselected,
+                        ]}
+                      >
+                        {filter}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
 
-            {/* DESTAQUE DA SEMANA HERO */}
-            {!searchQuery && selectedFilter === 'Todas' && (
-              <TouchableOpacity
-                activeOpacity={0.9}
-                style={styles.featuredHeroCard}
-                onPress={() => openRecipeModal(featuredRecipe)}
-              >
-                <View style={styles.featuredImageWrapper}>
-                  <Image
-                    source={{ uri: featuredRecipe.imageUrl }}
-                    style={styles.featuredImage}
-                    resizeMode="cover"
-                  />
-                  <View style={styles.featuredBadgeTop}>
-                    <FlameIcon size={14} color={theme.colors.whiteChef} />
-                    <Text style={styles.featuredBadgeTopText}>Destaque da Semana</Text>
-                  </View>
-
-                  <View style={styles.featuredTimeOverlay}>
-                    <View style={styles.overlayItem}>
-                      <ClockIcon size={12} color={theme.colors.whiteChef} />
-                      <Text style={styles.featuredTimeOverlayText}>{featuredRecipe.time}</Text>
-                    </View>
-                    <View style={styles.overlayItem}>
-                      <StarIcon size={12} color={theme.colors.primary} />
-                      <Text style={styles.featuredTimeOverlayText}>{featuredRecipe.rating}</Text>
-                    </View>
-                  </View>
-                </View>
-
-                <View style={styles.featuredBody}>
-                  <Text style={styles.featuredCategory}>{featuredRecipe.category}</Text>
-                  <Text style={styles.featuredTitle}>{featuredRecipe.title}</Text>
-                  <Text style={styles.featuredDescription} numberOfLines={2}>
-                    {featuredRecipe.description}
-                  </Text>
-
-                  <View style={styles.featuredFooterRow}>
-                    <Text style={styles.featuredAuthorText}>{featuredRecipe.author.name}</Text>
-                    <View style={styles.startCookingBtnFeatured}>
-                      <Text style={styles.startCookingBtnFeaturedText}>Ver Prato</Text>
-                      <ArrowRightIcon size={12} color={theme.colors.blackContour} />
-                    </View>
-                  </View>
-                </View>
-              </TouchableOpacity>
-            )}
-
-            {/* BANNER HANDS-FREE */}
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() => setActiveTab('handsFree')}
-              style={styles.handsFreeBannerCard}
-            >
-              <View style={styles.bannerHeaderRow}>
-                <View style={styles.handsFreeBadge}>
-                  <Text style={styles.handsFreeBadgeText}>RECURSO HANDS-FREE</Text>
-                </View>
-                <View style={styles.iconsRow}>
-                  <View style={styles.miniIconCircle}>
-                    <CameraIcon size={14} color={theme.colors.blackContour} />
-                  </View>
-                  <View style={styles.miniIconCircle}>
-                    <MicrophoneIcon size={14} color={theme.colors.blackContour} />
-                  </View>
-                </View>
-              </View>
-              <Text style={styles.bannerTitle}>Modo Cozinha Sem As Mãos</Text>
-              <Text style={styles.bannerSubtitle}>
-                Troque os passos das receitas acenando a mão diante da câmera ou por voz sem sujar a tela!
-              </Text>
-            </TouchableOpacity>
-
-            {/* TÍTULO DA SEÇÃO */}
-            <View style={styles.sectionHeaderRow}>
-              <Text style={styles.sectionTitle}>Recomendadas para Você</Text>
-              <Text style={styles.sectionCountBadge}>{filteredRecipes.length} receitas</Text>
-            </View>
-
-            {/* GRID DE CARDS DE RECEITA */}
-            <View style={styles.recipesGridContainer}>
-              {filteredRecipes.map((recipe) => (
+              {/* DESTAQUE DA SEMANA HERO */}
+              {!searchQuery && selectedFilter === 'Todas' && (
                 <TouchableOpacity
-                  key={recipe.id}
-                  activeOpacity={0.85}
-                  style={styles.recipeCard}
-                  onPress={() => openRecipeModal(recipe)}
+                  activeOpacity={0.9}
+                  style={styles.featuredHeroCard}
+                  onPress={() => openRecipeModal(featuredRecipe)}
                 >
-                  <View style={styles.recipeCardHero}>
+                  <View style={styles.featuredImageWrapper}>
                     <Image
-                      source={{ uri: recipe.imageUrl }}
-                      style={styles.recipeImage}
+                      source={{ uri: featuredRecipe.imageUrl }}
+                      style={styles.featuredImage}
                       resizeMode="cover"
                     />
-                    <View style={styles.timeTag}>
-                      <ClockIcon size={12} color={theme.colors.blackContour} />
-                      <Text style={styles.timeTagText}>{recipe.time}</Text>
+                    <View style={styles.featuredBadgeTop}>
+                      <FlameIcon size={14} color={theme.colors.whiteChef} />
+                      <Text style={styles.featuredBadgeTopText}>Destaque da Semana</Text>
                     </View>
-                    <View style={styles.ratingTag}>
-                      <StarIcon size={12} color={theme.colors.blackContour} />
-                      <Text style={styles.ratingTagText}>{recipe.rating}</Text>
+
+                    <View style={styles.featuredTimeOverlay}>
+                      <View style={styles.overlayItem}>
+                        <ClockIcon size={12} color={theme.colors.whiteChef} />
+                        <Text style={styles.featuredTimeOverlayText}>{featuredRecipe.time}</Text>
+                      </View>
+                      <View style={styles.overlayItem}>
+                        <StarIcon size={12} color={theme.colors.primary} />
+                        <Text style={styles.featuredTimeOverlayText}>{featuredRecipe.rating}</Text>
+                      </View>
                     </View>
                   </View>
 
-                  <View style={styles.recipeCardBody}>
-                    <Text style={styles.recipeCategory}>{recipe.category}</Text>
-
-                    <Text style={styles.recipeTitle} numberOfLines={2}>
-                      {recipe.title}
+                  <View style={styles.featuredBody}>
+                    <Text style={styles.featuredCategory}>{featuredRecipe.category}</Text>
+                    <Text style={styles.featuredTitle}>{featuredRecipe.title}</Text>
+                    <Text style={styles.featuredDescription} numberOfLines={2}>
+                      {featuredRecipe.description}
                     </Text>
 
-                    <View style={styles.recipeTagsRow}>
-                      {recipe.tags.slice(0, 3).map((tag, idx) => (
-                        <View key={idx} style={styles.recipeTagBadge}>
-                          <Text style={styles.recipeTagBadgeText}>{tag}</Text>
-                        </View>
-                      ))}
-                    </View>
-
-                    <View style={styles.recipeCardFooter}>
-                      <Text style={styles.recipeDifficulty}>{recipe.difficulty}</Text>
-                      <View style={styles.startCookingBtn}>
-                        <Text style={styles.startCookingBtnText}>Cozinhar</Text>
+                    <View style={styles.featuredFooterRow}>
+                      <Text style={styles.featuredAuthorText}>{featuredRecipe.author.name}</Text>
+                      <View style={styles.startCookingBtnFeatured}>
+                        <Text style={styles.startCookingBtnFeaturedText}>Ver Prato</Text>
                         <ArrowRightIcon size={12} color={theme.colors.blackContour} />
                       </View>
                     </View>
                   </View>
                 </TouchableOpacity>
-              ))}
-            </View>
-          </>
-        )}
+              )}
 
-        {/* --- CONTEÚDO TAB: GELADEIRA IA --- */}
-        {activeTab === 'aiFridge' && (
-          <View style={styles.tabContainerBox}>
-            <View style={styles.tabTitleRow}>
-              <SparklesIcon size={24} color={theme.colors.secondary} />
-              <Text style={styles.tabHeadingTitle}>Geladeira Inteligente IA</Text>
-            </View>
-            <Text style={styles.tabHeadingSubtitle}>
-              Insira os ingredientes disponíveis na sua casa e a IA do Tempera gera uma receita sob medida!
-            </Text>
-
-            <View style={styles.ingredientChipsRow}>
-              {userIngredients.map((item) => (
-                <View key={item} style={styles.ingredientChipItem}>
-                  <CheckIcon size={12} color="#16A34A" />
-                  <Text style={styles.ingredientChipText}>{item}</Text>
-                  <TouchableOpacity onPress={() => handleRemoveFridgeIngredient(item)}>
-                    <CloseIcon size={12} color="#EF4444" />
-                  </TouchableOpacity>
+              {/* BANNER HANDS-FREE */}
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => handleTabChangeWithAnimation('handsFree')}
+                style={styles.handsFreeBannerCard}
+              >
+                <View style={styles.bannerHeaderRow}>
+                  <View style={styles.handsFreeBadge}>
+                    <Text style={styles.handsFreeBadgeText}>RECURSO HANDS-FREE</Text>
+                  </View>
+                  <View style={styles.iconsRow}>
+                    <View style={styles.miniIconCircle}>
+                      <CameraIcon size={14} color={theme.colors.blackContour} />
+                    </View>
+                    <View style={styles.miniIconCircle}>
+                      <MicrophoneIcon size={14} color={theme.colors.blackContour} />
+                    </View>
+                  </View>
                 </View>
-              ))}
-            </View>
+                <Text style={styles.bannerTitle}>Modo Cozinha Sem As Mãos</Text>
+                <Text style={styles.bannerSubtitle}>
+                  Troque os passos das receitas acenando a mão diante da câmera ou por voz sem sujar a tela!
+                </Text>
+              </TouchableOpacity>
 
-            <View style={styles.addIngredientInputRow}>
-              <TextInput
-                style={styles.addIngredientInput}
-                placeholder="Digitar ingrediente (ex: Espinafre, Alho)..."
-                placeholderTextColor={theme.colors.textSecondary}
-                value={fridgeInput}
-                onChangeText={setFridgeInput}
-              />
-              <TouchableOpacity onPress={handleAddFridgeIngredient} style={styles.addIngredientBtn}>
-                <Text style={styles.addIngredientBtnText}>+ Add</Text>
+              {/* TÍTULO DA SEÇÃO */}
+              <View style={styles.sectionHeaderRow}>
+                <Text style={styles.sectionTitle}>Recomendadas para Você</Text>
+                <Text style={styles.sectionCountBadge}>{filteredRecipes.length} receitas</Text>
+              </View>
+
+              {/* GRID DE CARDS DE RECEITA */}
+              <View style={styles.recipesGridContainer}>
+                {filteredRecipes.map((recipe) => (
+                  <TouchableOpacity
+                    key={recipe.id}
+                    activeOpacity={0.85}
+                    style={styles.recipeCard}
+                    onPress={() => openRecipeModal(recipe)}
+                  >
+                    <View style={styles.recipeCardHero}>
+                      <Image
+                        source={{ uri: recipe.imageUrl }}
+                        style={styles.recipeImage}
+                        resizeMode="cover"
+                      />
+                      <View style={styles.timeTag}>
+                        <ClockIcon size={12} color={theme.colors.blackContour} />
+                        <Text style={styles.timeTagText}>{recipe.time}</Text>
+                      </View>
+                      <View style={styles.ratingTag}>
+                        <StarIcon size={12} color={theme.colors.blackContour} />
+                        <Text style={styles.ratingTagText}>{recipe.rating}</Text>
+                      </View>
+                    </View>
+
+                    <View style={styles.recipeCardBody}>
+                      <Text style={styles.recipeCategory}>{recipe.category}</Text>
+
+                      <Text style={styles.recipeTitle} numberOfLines={2}>
+                        {recipe.title}
+                      </Text>
+
+                      <View style={styles.recipeTagsRow}>
+                        {recipe.tags.slice(0, 3).map((tag, idx) => (
+                          <View key={idx} style={styles.recipeTagBadge}>
+                            <Text style={styles.recipeTagBadgeText}>{tag}</Text>
+                          </View>
+                        ))}
+                      </View>
+
+                      <View style={styles.recipeCardFooter}>
+                        <Text style={styles.recipeDifficulty}>{recipe.difficulty}</Text>
+                        <View style={styles.startCookingBtn}>
+                          <Text style={styles.startCookingBtnText}>Cozinhar</Text>
+                          <ArrowRightIcon size={12} color={theme.colors.blackContour} />
+                        </View>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </>
+          )}
+
+          {/* --- CONTEÚDO TAB: GELADEIRA IA --- */}
+          {activeTab === 'aiFridge' && (
+            <View style={styles.tabContainerBox}>
+              <View style={styles.tabTitleRow}>
+                <SparklesIcon size={24} color={theme.colors.secondary} />
+                <Text style={styles.tabHeadingTitle}>Geladeira Inteligente IA</Text>
+              </View>
+              <Text style={styles.tabHeadingSubtitle}>
+                Insira os ingredientes disponíveis na sua casa e a IA do Tempera gera uma receita sob medida!
+              </Text>
+
+              <View style={styles.ingredientChipsRow}>
+                {userIngredients.map((item) => (
+                  <View key={item} style={styles.ingredientChipItem}>
+                    <CheckIcon size={12} color="#16A34A" />
+                    <Text style={styles.ingredientChipText}>{item}</Text>
+                    <TouchableOpacity onPress={() => handleRemoveFridgeIngredient(item)}>
+                      <CloseIcon size={12} color="#EF4444" />
+                    </TouchableOpacity>
+                  </View>
+                ))}
+              </View>
+
+              <View style={styles.addIngredientInputRow}>
+                <TextInput
+                  style={styles.addIngredientInput}
+                  placeholder="Digitar ingrediente (ex: Espinafre, Alho)..."
+                  placeholderTextColor={theme.colors.textSecondary}
+                  value={fridgeInput}
+                  onChangeText={setFridgeInput}
+                />
+                <TouchableOpacity onPress={handleAddFridgeIngredient} style={styles.addIngredientBtn}>
+                  <Text style={styles.addIngredientBtnText}>+ Add</Text>
+                </TouchableOpacity>
+              </View>
+
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={handleGenerateAiRecipe}
+                disabled={isGeneratingAi || userIngredients.length === 0}
+                style={[styles.generateAiBtn, (isGeneratingAi || userIngredients.length === 0) && { opacity: 0.5 }]}
+              >
+                <SparklesIcon size={18} color={theme.colors.whiteChef} />
+                <Text style={styles.generateAiBtnText}>
+                  {isGeneratingAi ? 'Gerando Receita com IA...' : 'Gerar Receita com IA Inteligente'}
+                </Text>
+                <ArrowRightIcon size={16} color={theme.colors.whiteChef} />
               </TouchableOpacity>
             </View>
+          )}
 
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={handleGenerateAiRecipe}
-              disabled={isGeneratingAi || userIngredients.length === 0}
-              style={[styles.generateAiBtn, (isGeneratingAi || userIngredients.length === 0) && { opacity: 0.5 }]}
-            >
-              <SparklesIcon size={18} color={theme.colors.whiteChef} />
-              <Text style={styles.generateAiBtnText}>
-                {isGeneratingAi ? 'Gerando Receita com IA...' : 'Gerar Receita com IA Inteligente'}
+          {/* --- CONTEÚDO TAB: HANDS-FREE --- */}
+          {activeTab === 'handsFree' && (
+            <View style={styles.tabContainerBox}>
+              <View style={styles.tabTitleRow}>
+                <HandGestureIcon size={24} color="#0284C7" />
+                <Text style={styles.tabHeadingTitle}>Controle Hands-Free (Gestos & Voz)</Text>
+              </View>
+              <Text style={styles.tabHeadingSubtitle}>
+                Prepare pratos sem engordurar o seu celular usando visão de câmera MediaPipe e reconhecimento de voz!
               </Text>
-              <ArrowRightIcon size={16} color={theme.colors.whiteChef} />
-            </TouchableOpacity>
-          </View>
-        )}
 
-        {/* --- CONTEÚDO TAB: HANDS-FREE --- */}
-        {activeTab === 'handsFree' && (
-          <View style={styles.tabContainerBox}>
-            <View style={styles.tabTitleRow}>
-              <HandGestureIcon size={24} color="#0284C7" />
-              <Text style={styles.tabHeadingTitle}>Controle Hands-Free (Gestos & Voz)</Text>
-            </View>
-            <Text style={styles.tabHeadingSubtitle}>
-              Prepare pratos sem engordurar o seu celular usando visão de câmera MediaPipe e reconhecimento de voz!
-            </Text>
-
-            <View style={styles.handsFreeGuideCard}>
-              <View style={styles.guideCardTitleRow}>
-                <CameraIcon size={18} color="#0284C7" />
-                <Text style={styles.guideCardTitle}>Comandos de Gestos com a Mão:</Text>
+              <View style={styles.handsFreeGuideCard}>
+                <View style={styles.guideCardTitleRow}>
+                  <CameraIcon size={18} color="#0284C7" />
+                  <Text style={styles.guideCardTitle}>Comandos de Gestos com a Mão:</Text>
+                </View>
+                <Text style={styles.guideCardItem}>• Acenar para a Direita: Avança para o próximo passo</Text>
+                <Text style={styles.guideCardItem}>• Acenar para a Esquerda: Retorna ao passo anterior</Text>
+                <Text style={styles.guideCardItem}>• Palma Aberta Parada: Pausa o tempo do cronômetro</Text>
               </View>
-              <Text style={styles.guideCardItem}>• Acenar para a Direita: Avança para o próximo passo</Text>
-              <Text style={styles.guideCardItem}>• Acenar para a Esquerda: Retorna ao passo anterior</Text>
-              <Text style={styles.guideCardItem}>• Palma Aberta Parada: Pausa o tempo do cronômetro</Text>
-            </View>
 
-            <View style={styles.handsFreeGuideCardYellow}>
-              <View style={styles.guideCardTitleRow}>
-                <MicrophoneIcon size={18} color={theme.colors.blackContour} />
-                <Text style={styles.guideCardTitle}>Comandos por Voz:</Text>
+              <View style={styles.handsFreeGuideCardYellow}>
+                <View style={styles.guideCardTitleRow}>
+                  <MicrophoneIcon size={18} color={theme.colors.blackContour} />
+                  <Text style={styles.guideCardTitle}>Comandos por Voz:</Text>
+                </View>
+                <Text style={styles.guideCardItem}>• &quot;Próximo passo&quot;: Lê a próxima instrução</Text>
+                <Text style={styles.guideCardItem}>• &quot;Repetir ingredientes&quot;: Lê a lista em áudio</Text>
+                <Text style={styles.guideCardItem}>• &quot;Temporizador de 5 minutos&quot;: Liga o timer</Text>
               </View>
-              <Text style={styles.guideCardItem}>• &quot;Próximo passo&quot;: Lê a próxima instrução</Text>
-              <Text style={styles.guideCardItem}>• &quot;Repetir ingredientes&quot;: Lê a lista em áudio</Text>
-              <Text style={styles.guideCardItem}>• &quot;Temporizador de 5 minutos&quot;: Liga o timer</Text>
             </View>
-          </View>
-        )}
+          )}
 
-        {/* --- CONTEÚDO TAB: PERFIL --- */}
-        {activeTab === 'profile' && (
-          <View style={styles.tabContainerBox}>
-            <View style={styles.profileHeaderRow}>
-              <View style={styles.profileBigAvatar}>
-                <Text style={styles.profileBigAvatarText}>TP</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.profileNameText}>Chef Tempera</Text>
-                <View style={styles.profileLevelBadge}>
-                  <TrophyIcon size={12} color="#16A34A" />
-                  <Text style={styles.profileLevelBadgeText}>Nível 3: Mestre Culinário</Text>
+          {/* --- CONTEÚDO TAB: PERFIL --- */}
+          {activeTab === 'profile' && (
+            <View style={styles.tabContainerBox}>
+              <View style={styles.profileHeaderRow}>
+                <View style={styles.profileBigAvatar}>
+                  <Text style={styles.profileBigAvatarText}>TP</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.profileNameText}>Chef Tempera</Text>
+                  <View style={styles.profileLevelBadge}>
+                    <TrophyIcon size={12} color="#16A34A" />
+                    <Text style={styles.profileLevelBadgeText}>Nível 3: Mestre Culinário</Text>
+                  </View>
                 </View>
               </View>
-            </View>
 
-            <Text style={styles.profileSectionTitle}>Restrições Alimentares Salvas:</Text>
-            <View style={styles.profileTagsRow}>
-              <View style={styles.profileTagBadge}>
-                <MilkIcon size={14} color={theme.colors.blackContour} />
-                <Text style={styles.profileTagText}>Zero Lactose</Text>
+              <Text style={styles.profileSectionTitle}>Restrições Alimentares Salvas:</Text>
+              <View style={styles.profileTagsRow}>
+                <View style={styles.profileTagBadge}>
+                  <MilkIcon size={14} color={theme.colors.blackContour} />
+                  <Text style={styles.profileTagText}>Zero Lactose</Text>
+                </View>
+                <View style={styles.profileTagBadge}>
+                  <WheatIcon size={14} color={theme.colors.blackContour} />
+                  <Text style={styles.profileTagText}>Sem Glúten</Text>
+                </View>
+                <View style={styles.profileTagBadge}>
+                  <FlameIcon size={14} color={theme.colors.secondary} />
+                  <Text style={styles.profileTagText}>Anti-inflamatório</Text>
+                </View>
               </View>
-              <View style={styles.profileTagBadge}>
-                <WheatIcon size={14} color={theme.colors.blackContour} />
-                <Text style={styles.profileTagText}>Sem Glúten</Text>
-              </View>
-              <View style={styles.profileTagBadge}>
-                <FlameIcon size={14} color={theme.colors.secondary} />
-                <Text style={styles.profileTagText}>Anti-inflamatório</Text>
-              </View>
-            </View>
 
-            <Text style={styles.profileSectionTitle}>Estatísticas da Cozinha:</Text>
-            <View style={styles.statsGrid}>
-              <View style={styles.statCard}>
-                <Text style={styles.statNumber}>14</Text>
-                <Text style={styles.statLabel}>Pratos Cozinhados</Text>
+              <Text style={styles.profileSectionTitle}>Estatísticas da Cozinha:</Text>
+              <View style={styles.statsGrid}>
+                <View style={styles.statCard}>
+                  <Text style={styles.statNumber}>14</Text>
+                  <Text style={styles.statLabel}>Pratos Cozinhados</Text>
+                </View>
+                <View style={styles.statCard}>
+                  <Text style={styles.statNumber}>28h</Text>
+                  <Text style={styles.statLabel}>Cozinha Sem Sujeira</Text>
+                </View>
+                <View style={styles.statCard}>
+                  <Text style={styles.statNumber}>4.9</Text>
+                  <Text style={styles.statLabel}>Nota Média</Text>
+                </View>
               </View>
-              <View style={styles.statCard}>
-                <Text style={styles.statNumber}>28h</Text>
-                <Text style={styles.statLabel}>Cozinha Sem Sujeira</Text>
-              </View>
-              <View style={styles.statCard}>
-                <Text style={styles.statNumber}>4.9</Text>
-                <Text style={styles.statLabel}>Nota Média</Text>
-              </View>
-            </View>
 
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() => {
-                if (onNavigateToLogin) onNavigateToLogin();
-              }}
-              style={styles.logoutBtn}
-            >
-              <LogOutIcon size={16} color="#DC2626" />
-              <Text style={styles.logoutBtnText}>Sair da Conta / Desconectar</Text>
-            </TouchableOpacity>
-          </View>
-        )}
+              <TouchableOpacity
+                activeOpacity={0.8}
+                onPress={() => {
+                  if (onNavigateToLogin) onNavigateToLogin();
+                }}
+                style={styles.logoutBtn}
+              >
+                <LogOutIcon size={16} color="#DC2626" />
+                <Text style={styles.logoutBtnText}>Sair da Conta / Desconectar</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </Animated.View>
       </ScrollView>
 
       {/* NAVBAR INFERIOR ANIMADA */}
-      <BottomTabBar activeTab={activeTab} onTabChange={setActiveTab} />
+      <BottomTabBar activeTab={activeTab} onTabChange={handleTabChangeWithAnimation} />
 
       {/* MODAL DE RECEITAS */}
       {selectedRecipe && (

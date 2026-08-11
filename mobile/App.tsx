@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useState, useRef, useEffect } from 'react';
+import { StyleSheet, View, Animated } from 'react-native';
 import { SplashScreen } from './src/features/auth/screens/SplashScreen';
 import { AuthChoiceScreen } from './src/features/auth/screens/AuthChoiceScreen';
 import { LoginScreen } from './src/features/auth/screens/LoginScreen';
@@ -32,6 +32,47 @@ export default function App() {
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [isGuestUser, setIsGuestUser] = useState(true);
 
+  // Valores de Animação de Saída e Entrada entre Telas
+  const fadeAnim = useRef(new Animated.Value(1)).current;
+  const slideAnim = useRef(new Animated.Value(0)).current;
+
+  const navigateWithAnimation = (nextScreen: AuthScreenState) => {
+    if (nextScreen === currentScreen) return;
+
+    // 1. Animação de Saída (Exit)
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 180,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: -15,
+        duration: 180,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      // 2. Troca de Tela
+      setCurrentScreen(nextScreen);
+      slideAnim.setValue(20);
+
+      // 3. Animação de Entrada (Enter)
+      Animated.parallel([
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 250,
+          useNativeDriver: true,
+        }),
+        Animated.spring(slideAnim, {
+          toValue: 0,
+          friction: 7,
+          tension: 40,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    });
+  };
+
   const [surveyData, setSurveyData] = useState<{
     diseases: string[];
     diets: string[];
@@ -57,38 +98,36 @@ export default function App() {
   });
 
   const handleInitializationComplete = () => {
-    setCurrentScreen('authChoice');
+    navigateWithAnimation('authChoice');
   };
 
   const handleNavigateToLogin = () => {
     setIsGuestUser(false);
-    setCurrentScreen('login');
+    navigateWithAnimation('login');
   };
 
   const handleNavigateToRegister = () => {
     setIsGuestUser(false);
-    setCurrentScreen('register');
+    navigateWithAnimation('register');
   };
 
   const handleNavigateToGuest = () => {
     setIsGuestUser(true);
-    setCurrentScreen('guestSurveyOffer');
+    navigateWithAnimation('guestSurveyOffer');
   };
 
   const handleBackToAuthChoice = () => {
-    setCurrentScreen('authChoice');
+    navigateWithAnimation('authChoice');
   };
 
   const handleAcceptSurvey = () => {
-    setCurrentScreen('stepRestricoes');
+    navigateWithAnimation('stepRestricoes');
   };
 
-  // SE PULAR O QUESTIONÁRIO, VAI DIRETO PARA A HOMESCREEN
   const handleSkipSurvey = () => {
-    setCurrentScreen('home');
+    navigateWithAnimation('home');
   };
 
-  // PASSO 1 (DOENÇAS -> DIETAS -> ALERGIAS -> TEXTURAS) -> PASSO 2 (HABILIDADE)
   const handleNextFromRestricoes = (data: {
     diseases: string[];
     diets: string[];
@@ -102,19 +141,17 @@ export default function App() {
       allergies: data.allergies,
       textures: data.textures,
     }));
-    setCurrentScreen('stepHabilidade');
+    navigateWithAnimation('stepHabilidade');
   };
 
-  // PASSO 2 -> PASSO 3
   const handleNextFromHabilidade = (level: SkillLevel) => {
     setSurveyData((prev) => ({
       ...prev,
       skillLevel: level,
     }));
-    setCurrentScreen('stepPreferencias');
+    navigateWithAnimation('stepPreferencias');
   };
 
-  // PASSO 3 -> PASSO 4
   const handleNextFromPreferencias = (prefData: {
     cookingTime: CookingTimeOption;
     portions: number;
@@ -126,19 +163,17 @@ export default function App() {
       portions: prefData.portions,
       favoriteIngredients: prefData.favoriteIngredients,
     }));
-    setCurrentScreen('stepAcessibilidade');
+    navigateWithAnimation('stepAcessibilidade');
   };
 
-  // VOLTAR DO PASSO 2 PARA O PASSO 1
   const handleBackFromHabilidade = (currentLevel: SkillLevel) => {
     setSurveyData((prev) => ({
       ...prev,
       skillLevel: currentLevel,
     }));
-    setCurrentScreen('stepRestricoes');
+    navigateWithAnimation('stepRestricoes');
   };
 
-  // VOLTAR DO PASSO 3 PARA O PASSO 2
   const handleBackFromPreferencias = (currentData: {
     cookingTime: CookingTimeOption;
     portions: number;
@@ -150,10 +185,9 @@ export default function App() {
       portions: currentData.portions,
       favoriteIngredients: currentData.favoriteIngredients,
     }));
-    setCurrentScreen('stepHabilidade');
+    navigateWithAnimation('stepHabilidade');
   };
 
-  // VOLTAR DO PASSO 4 PARA O PASSO 3
   const handleBackFromAcessibilidade = (currentData: {
     cameraEnabled: boolean;
     micEnabled: boolean;
@@ -163,10 +197,9 @@ export default function App() {
       cameraEnabled: currentData.cameraEnabled,
       micEnabled: currentData.micEnabled,
     }));
-    setCurrentScreen('stepPreferencias');
+    navigateWithAnimation('stepPreferencias');
   };
 
-  // PASSO 4 -> EXIBE O MODAL CELEBRAÇÃO DO NANO E DEPOIS VAI PARA O FEED (HOMESCREEN)
   const handleFinishOnboarding = (accessData: {
     cameraEnabled: boolean;
     micEnabled: boolean;
@@ -182,91 +215,101 @@ export default function App() {
 
   const handleExploreRecipesFromModal = () => {
     setShowSuccessModal(false);
-    setCurrentScreen('home');
+    navigateWithAnimation('home');
   };
 
   const handleCreateAccountFromModal = () => {
     setShowSuccessModal(false);
     setIsGuestUser(false);
-    setCurrentScreen('register');
+    navigateWithAnimation('register');
   };
 
   return (
     <View style={styles.container}>
-      {currentScreen === 'splash' && (
-        <SplashScreen onInitializationComplete={handleInitializationComplete} />
-      )}
-      {currentScreen === 'authChoice' && (
-        <AuthChoiceScreen
-          onNavigateToLogin={handleNavigateToLogin}
-          onNavigateToRegister={handleNavigateToRegister}
-          onNavigateToGuest={handleNavigateToGuest}
-        />
-      )}
-      {currentScreen === 'login' && (
-        <LoginScreen
-          onBack={handleBackToAuthChoice}
-          onNavigateToRegister={handleNavigateToRegister}
-          onLoginSuccess={() => setCurrentScreen('home')}
-        />
-      )}
-      {currentScreen === 'register' && (
-        <RegisterScreen
-          onBack={handleBackToAuthChoice}
-          onNavigateToLogin={handleNavigateToLogin}
-          onRegisterSuccess={() => setCurrentScreen('home')}
-        />
-      )}
-      {currentScreen === 'guestSurveyOffer' && (
-        <GuestSurveyOfferScreen
-          onAcceptSurvey={handleAcceptSurvey}
-          onSkipSurvey={handleSkipSurvey}
-        />
-      )}
-      {currentScreen === 'stepRestricoes' && (
-        <StepRestricoesScreen
-          initialDiseases={surveyData.diseases}
-          initialDiets={surveyData.diets}
-          initialAllergies={surveyData.allergies}
-          initialTextures={surveyData.textures}
-          onBack={() => setCurrentScreen('guestSurveyOffer')}
-          onNextStep={handleNextFromRestricoes}
-        />
-      )}
-      {currentScreen === 'stepHabilidade' && (
-        <StepHabilidadeScreen
-          initialLevel={surveyData.skillLevel}
-          onBack={handleBackFromHabilidade}
-          onNextStep={handleNextFromHabilidade}
-        />
-      )}
-      {currentScreen === 'stepPreferencias' && (
-        <StepPreferenciasScreen
-          initialCookingTime={surveyData.cookingTime}
-          initialPortions={surveyData.portions}
-          initialFavoriteIngredients={surveyData.favoriteIngredients}
-          onBack={handleBackFromPreferencias}
-          onFinishOnboarding={handleNextFromPreferencias}
-        />
-      )}
-      {currentScreen === 'stepAcessibilidade' && (
-        <StepAcessibilidadeScreen
-          initialCameraEnabled={surveyData.cameraEnabled}
-          initialMicEnabled={surveyData.micEnabled}
-          onBack={handleBackFromAcessibilidade}
-          onFinishOnboarding={handleFinishOnboarding}
-        />
-      )}
-      {currentScreen === 'home' && (
-        <HomeScreen
-          isGuest={isGuestUser}
-          userPreferences={surveyData}
-          onNavigateToRegister={handleNavigateToRegister}
-          onNavigateToLogin={handleNavigateToLogin}
-        />
-      )}
+      <Animated.View
+        style={[
+          styles.animatedContentWrapper,
+          {
+            opacity: fadeAnim,
+            transform: [{ translateY: slideAnim }],
+          },
+        ]}
+      >
+        {currentScreen === 'splash' && (
+          <SplashScreen onInitializationComplete={handleInitializationComplete} />
+        )}
+        {currentScreen === 'authChoice' && (
+          <AuthChoiceScreen
+            onNavigateToLogin={handleNavigateToLogin}
+            onNavigateToRegister={handleNavigateToRegister}
+            onNavigateToGuest={handleNavigateToGuest}
+          />
+        )}
+        {currentScreen === 'login' && (
+          <LoginScreen
+            onBack={handleBackToAuthChoice}
+            onNavigateToRegister={handleNavigateToRegister}
+            onLoginSuccess={() => navigateWithAnimation('home')}
+          />
+        )}
+        {currentScreen === 'register' && (
+          <RegisterScreen
+            onBack={handleBackToAuthChoice}
+            onNavigateToLogin={handleNavigateToLogin}
+            onRegisterSuccess={() => navigateWithAnimation('home')}
+          />
+        )}
+        {currentScreen === 'guestSurveyOffer' && (
+          <GuestSurveyOfferScreen
+            onAcceptSurvey={handleAcceptSurvey}
+            onSkipSurvey={handleSkipSurvey}
+          />
+        )}
+        {currentScreen === 'stepRestricoes' && (
+          <StepRestricoesScreen
+            initialDiseases={surveyData.diseases}
+            initialDiets={surveyData.diets}
+            initialAllergies={surveyData.allergies}
+            initialTextures={surveyData.textures}
+            onBack={() => navigateWithAnimation('guestSurveyOffer')}
+            onNextStep={handleNextFromRestricoes}
+          />
+        )}
+        {currentScreen === 'stepHabilidade' && (
+          <StepHabilidadeScreen
+            initialLevel={surveyData.skillLevel}
+            onBack={handleBackFromHabilidade}
+            onNextStep={handleNextFromHabilidade}
+          />
+        )}
+        {currentScreen === 'stepPreferencias' && (
+          <StepPreferenciasScreen
+            initialCookingTime={surveyData.cookingTime}
+            initialPortions={surveyData.portions}
+            initialFavoriteIngredients={surveyData.favoriteIngredients}
+            onBack={handleBackFromPreferencias}
+            onFinishOnboarding={handleNextFromPreferencias}
+          />
+        )}
+        {currentScreen === 'stepAcessibilidade' && (
+          <StepAcessibilidadeScreen
+            initialCameraEnabled={surveyData.cameraEnabled}
+            initialMicEnabled={surveyData.micEnabled}
+            onBack={handleBackFromAcessibilidade}
+            onFinishOnboarding={handleFinishOnboarding}
+          />
+        )}
+        {currentScreen === 'home' && (
+          <HomeScreen
+            isGuest={isGuestUser}
+            userPreferences={surveyData}
+            onNavigateToRegister={handleNavigateToRegister}
+            onNavigateToLogin={handleNavigateToLogin}
+          />
+        )}
+      </Animated.View>
 
-      {/* MODAL DE CONCLUÍDO / NANO CELEBRAÇÃO */}
+      {/* MODAL DE CELEBRAÇÃO NANO */}
       <OnboardingSuccessModal
         visible={showSuccessModal}
         isGuest={isGuestUser}
@@ -281,5 +324,8 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: theme.colors.background,
+  },
+  animatedContentWrapper: {
+    flex: 1,
   },
 });

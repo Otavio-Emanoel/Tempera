@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
   tabBarCard: {
     flexDirection: 'row',
     backgroundColor: theme.colors.whiteChef,
-    borderRadius: theme.borderRadius.xl || 24,
+    borderRadius: theme.borderRadius.lg || 24,
     borderWidth: 2.5,
     borderColor: theme.colors.blackContour,
     padding: 6,

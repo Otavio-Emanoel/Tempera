@@ -22,7 +22,6 @@ import {
   Trophy,
   Wheat,
   Milk,
-  Leaf,
   RefreshCw,
   Camera,
   Mic,
@@ -47,6 +46,18 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
   const [selectedFilter, setSelectedFilter] = useState('Todas');
   const [selectedRecipe, setSelectedRecipe] = useState<RecipeItem | null>(null);
   const [activeTab, setActiveTab] = useState<NavTab>('home');
+  const [isTabExiting, setIsTabExiting] = useState(false);
+
+  // Função para alterar abas com animação de saída (pageExit) e entrada (pageEnter)
+  const handleTabChangeWithAnimation = (newTab: NavTab) => {
+    if (newTab === activeTab || isTabExiting) return;
+    setIsTabExiting(true);
+
+    setTimeout(() => {
+      setActiveTab(newTab);
+      setIsTabExiting(false);
+    }, 220);
+  };
 
   // Modo Cozinha Passo a Passo Interativo
   const [activeCookingStepIndex, setActiveCookingStepIndex] = useState(0);
@@ -158,8 +169,8 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
   return (
     <div className="min-h-screen w-full bg-[#FFF9F2] text-[#0C0A09] flex flex-col select-none animate-page-enter pb-28">
       
-      {/* 1. NAVBAR SUPERIOR RESPONSIVA COM ÍCONES VETORIAIS */}
-      <header className="w-full bg-[#FFFFFF] neo-border-b px-4 sm:px-8 py-3.5 sticky top-0 z-30 flex items-center justify-between shadow-xs animate-slide-down">
+      {/* 1. NAVBAR SUPERIOR RESPONSIVA */}
+      <header className="w-full bg-[#FFFFFF] neo-border-b px-4 sm:px-8 py-3.5 sticky top-0 z-30 flex items-center justify-between shadow-xs">
         
         {/* LOGO TEMPERA */}
         <div className="flex items-center gap-3 group cursor-pointer">
@@ -184,7 +195,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
         {/* NAVEGAÇÃO DE TABS DESKTOP */}
         <div className="hidden md:flex items-center gap-2 bg-[#FFF9F2] p-1.5 rounded-2xl neo-border-sm">
           <button
-            onClick={() => setActiveTab('home')}
+            onClick={() => handleTabChangeWithAnimation('home')}
             className={`px-4 py-2 rounded-xl font-black text-xs font-display transition-all duration-200 cursor-pointer flex items-center gap-2 ${
               activeTab === 'home'
                 ? 'bg-[#FED74C] text-[#0C0A09] neo-border-sm neo-shadow-sm scale-105'
@@ -195,7 +206,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
             <span>Início</span>
           </button>
           <button
-            onClick={() => setActiveTab('aiFridge')}
+            onClick={() => handleTabChangeWithAnimation('aiFridge')}
             className={`px-4 py-2 rounded-xl font-black text-xs font-display transition-all duration-200 cursor-pointer flex items-center gap-2 ${
               activeTab === 'aiFridge'
                 ? 'bg-[#FED74C] text-[#0C0A09] neo-border-sm neo-shadow-sm scale-105'
@@ -206,7 +217,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
             <span>Geladeira IA</span>
           </button>
           <button
-            onClick={() => setActiveTab('handsFree')}
+            onClick={() => handleTabChangeWithAnimation('handsFree')}
             className={`px-4 py-2 rounded-xl font-black text-xs font-display transition-all duration-200 cursor-pointer flex items-center gap-2 ${
               activeTab === 'handsFree'
                 ? 'bg-[#FED74C] text-[#0C0A09] neo-border-sm neo-shadow-sm scale-105'
@@ -218,7 +229,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
           </button>
           {!isGuest && (
             <button
-              onClick={() => setActiveTab('profile')}
+              onClick={() => handleTabChangeWithAnimation('profile')}
               className={`px-4 py-2 rounded-xl font-black text-xs font-display transition-all duration-200 cursor-pointer flex items-center gap-2 ${
                 activeTab === 'profile'
                   ? 'bg-[#FED74C] text-[#0C0A09] neo-border-sm neo-shadow-sm scale-105'
@@ -249,7 +260,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
             </button>
           ) : (
             <button
-              onClick={() => setActiveTab('profile')}
+              onClick={() => handleTabChangeWithAnimation('profile')}
               className="w-10 h-10 bg-[#FED74C] neo-border neo-shadow-sm rounded-full flex items-center justify-center font-black text-sm text-[#0C0A09] hover:scale-110 active:scale-95 transition-all duration-200 cursor-pointer"
             >
               TP
@@ -258,8 +269,8 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
         </div>
       </header>
 
-      {/* 2. CONTAINER PRINCIPAL DO FEED */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 flex flex-col gap-8">
+      {/* 2. CONTAINER PRINCIPAL DO FEED COM ANIMAÇÃO DE ENTRADA E SAÍDA DE ABAS */}
+      <main className={`flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 flex flex-col gap-8 ${isTabExiting ? 'animate-page-exit' : 'animate-page-enter'}`}>
         
         {/* HEADER DE BOAS-VINDAS E NANO MASCOTE ANIMADO */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8 transform hover:-translate-y-1 transition-all duration-300">
@@ -297,7 +308,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
         {/* --- CONTEÚDO TAB: HOME --- */}
         {activeTab === 'home' && (
           <>
-            {/* 3. DESTAQUE DO DIA (FEATURED HERO RECIPE CARD ANIMADO) */}
+            {/* 3. DESTAQUE DO DIA HERO CARD */}
             {!searchQuery && selectedFilter === 'Todas' && (
               <div className="w-full bg-[#FFFFFF] neo-border neo-shadow-lg rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 gap-0 transform hover:-translate-y-1.5 hover:shadow-2xl transition-all duration-300">
                 
@@ -377,7 +388,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
               </div>
             )}
 
-            {/* BANNER MODO HANDS-FREE COM ÍCONES VETORIAIS */}
+            {/* BANNER MODO HANDS-FREE */}
             <div className="bg-[#E0F2FE] neo-border neo-shadow rounded-3xl p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 transform hover:-translate-y-1 transition-all duration-300">
               <div className="flex items-start gap-4">
                 <div className="w-12 h-12 bg-white neo-border rounded-2xl flex items-center justify-center text-xl flex-shrink-0">
@@ -397,7 +408,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
               </div>
 
               <button
-                onClick={() => setActiveTab('handsFree')}
+                onClick={() => handleTabChangeWithAnimation('handsFree')}
                 className="w-full md:w-auto bg-[#0C0A09] hover:bg-[#F57820] active:scale-95 text-white font-black text-xs sm:text-sm px-5 py-3 rounded-xl neo-border-sm transition-all duration-200 font-display cursor-pointer flex items-center justify-center gap-2 flex-shrink-0"
               >
                 <span>Ver Comandos</span>
@@ -524,7 +535,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
 
         {/* --- CONTEÚDO TAB: GELADEIRA IA --- */}
         {activeTab === 'aiFridge' && (
-          <div className="bg-[#FFF9F2] neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8 animate-spring-pop">
+          <div className="bg-[#FFF9F2] neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 bg-[#FED74C] neo-border rounded-xl flex items-center justify-center text-xl">
                 <Sparkles className="w-6 h-6 text-[#F57820]" />
@@ -596,7 +607,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
 
         {/* --- CONTEÚDO TAB: HANDS-FREE --- */}
         {activeTab === 'handsFree' && (
-          <div className="bg-white neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8 animate-spring-pop flex flex-col gap-6">
+          <div className="bg-white neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8 flex flex-col gap-6">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 bg-[#E0F2FE] neo-border rounded-2xl flex items-center justify-center text-2xl">
                 <Hand className="w-6 h-6 text-[#0284C7]" />
@@ -645,7 +656,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
 
         {/* --- CONTEÚDO TAB: PERFIL --- */}
         {activeTab === 'profile' && (
-          <div className="bg-white neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8 animate-spring-pop flex flex-col gap-6">
+          <div className="bg-white neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8 flex flex-col gap-6">
             <div className="flex items-center gap-5 border-b-2 border-zinc-100 pb-6">
               <div className="w-16 h-16 bg-[#FED74C] neo-border rounded-full flex items-center justify-center font-black text-2xl text-[#0C0A09] font-display">
                 TP
@@ -716,8 +727,8 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
 
       </main>
 
-      {/* 8. NAVBAR INFERIOR FIXA E ANIMADA NEO-BRUTALIST COM ÍCONES VETORIAIS */}
-      <nav className="fixed bottom-4 left-4 right-4 max-w-md mx-auto z-40 bg-white neo-border neo-shadow-lg rounded-3xl p-2 flex items-center justify-between animate-slide-up">
+      {/* 8. NAVBAR INFERIOR FIXA E ANIMADA NEO-BRUTALIST */}
+      <nav className="fixed bottom-4 left-4 right-4 max-w-md mx-auto z-40 bg-white neo-border neo-shadow-lg rounded-3xl p-2 flex items-center justify-between">
         {[
           { id: 'home' as NavTab, label: 'Início', icon: Home },
           { id: 'aiFridge' as NavTab, label: 'Geladeira IA', icon: Sparkles },
@@ -729,7 +740,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => handleTabChangeWithAnimation(tab.id)}
               className={`flex-1 flex flex-col items-center justify-center py-2 px-2 rounded-2xl font-display transition-all duration-200 cursor-pointer active:scale-90 ${
                 isActive
                   ? 'bg-[#FED74C] neo-border-sm text-[#0C0A09] font-black scale-105 neo-shadow-sm'
@@ -743,7 +754,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
         })}
       </nav>
 
-      {/* 9. MODAL DE RECEITA COM VÍDEO & INTERAÇÃO COMPLETA */}
+      {/* 9. MODAL DE RECEITA */}
       {selectedRecipe && (
         <div
           className="fixed inset-0 z-50 bg-[#0C0A09]/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 select-none animate-fade-in"
