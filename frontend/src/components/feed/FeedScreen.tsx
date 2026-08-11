@@ -670,19 +670,25 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
                     <div
                       key={idx}
                       onClick={() => setSelectedCategoryFilter(cat.name)}
-                      className={`${cat.color} ${cat.border} border-3 neo-shadow rounded-3xl p-4 cursor-pointer transform hover:-translate-y-1.5 hover:scale-103 active:scale-95 transition-all duration-300 flex flex-col justify-between min-h-[140px] group relative overflow-hidden`}
+                      className="relative border-3 neo-border neo-shadow rounded-3xl overflow-hidden cursor-pointer transform hover:-translate-y-1.5 hover:scale-103 active:scale-95 transition-all duration-300 min-h-[160px] sm:min-h-[170px] flex flex-col justify-between p-4 group"
                     >
-                      <div className="z-10">
-                        <span className="text-[10px] font-black uppercase text-[#0C0A09] bg-white/80 backdrop-blur-xs px-2 py-0.5 rounded-md neo-border-sm inline-block font-display mb-1">
+                      <img
+                        src={cat.img}
+                        alt={cat.name}
+                        className="absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/10 transition-opacity" />
+
+                      <div className="relative z-10">
+                        <span className="text-[10px] font-black uppercase text-[#0C0A09] bg-[#FED74C] neo-border-sm px-2.5 py-0.5 rounded-md inline-block font-display">
                           {cat.tag}
                         </span>
-                        <h4 className="text-sm sm:text-base font-black text-[#0C0A09] font-display leading-tight group-hover:text-[#F57820] transition-colors">
-                          {cat.name}
-                        </h4>
                       </div>
 
-                      <div className="w-16 h-16 rounded-2xl neo-border-sm overflow-hidden self-end mt-2 group-hover:scale-110 transition-transform duration-300">
-                        <img src={cat.img} alt={cat.name} className="w-full h-full object-cover" />
+                      <div className="relative z-10">
+                        <h4 className="text-base sm:text-lg font-black text-white font-display leading-snug drop-shadow-md group-hover:text-[#FED74C] transition-colors">
+                          {cat.name}
+                        </h4>
                       </div>
                     </div>
                   ))}

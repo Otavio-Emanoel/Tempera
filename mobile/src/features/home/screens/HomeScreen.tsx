@@ -484,13 +484,20 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     {categoriesList.map((cat, idx) => (
                       <TouchableOpacity
                         key={idx}
-                        activeOpacity={0.8}
+                        activeOpacity={0.85}
                         onPress={() => setSelectedCategoryFilter(cat.name)}
-                        style={[styles.categoryCard, { backgroundColor: cat.color }]}
+                        style={styles.categoryCard}
                       >
-                        <Text style={styles.categoryBadgeText}>{cat.tag}</Text>
-                        <Text style={styles.categoryTitleText}>{cat.name}</Text>
-                        <Image source={{ uri: cat.img }} style={styles.categoryImage} resizeMode="cover" />
+                        <Image source={{ uri: cat.img }} style={styles.categoryCardBgImage} resizeMode="cover" />
+                        <View style={styles.categoryCardOverlay} />
+
+                        <View style={{ zIndex: 2 }}>
+                          <Text style={styles.categoryBadgeText}>{cat.tag}</Text>
+                        </View>
+
+                        <View style={{ zIndex: 2 }}>
+                          <Text style={styles.categoryTitleText}>{cat.name}</Text>
+                        </View>
                       </TouchableOpacity>
                     ))}
                   </View>
@@ -1035,38 +1042,57 @@ const styles = StyleSheet.create({
   },
   categoryCard: {
     width: '48%',
-    borderRadius: theme.borderRadius.md,
-    borderWidth: 2,
+    borderRadius: theme.borderRadius.lg,
+    borderWidth: 2.5,
     borderColor: theme.colors.blackContour,
-    padding: 10,
-    minHeight: 100,
+    height: 135,
     justifyContent: 'space-between',
     position: 'relative',
     overflow: 'hidden',
+    padding: 10,
+    shadowColor: theme.colors.blackContour,
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 4,
+  },
+  categoryCardBgImage: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+  },
+  categoryCardOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.5)',
   },
   categoryBadgeText: {
-    fontSize: 8,
+    fontSize: 9,
     fontWeight: theme.typography.weights.black,
     color: theme.colors.blackContour,
-    backgroundColor: 'rgba(255,255,255,0.85)',
+    backgroundColor: theme.colors.primary,
     alignSelf: 'flex-start',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
     borderRadius: 4,
+    borderWidth: 1.2,
+    borderColor: theme.colors.blackContour,
   },
   categoryTitleText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: theme.typography.weights.black,
-    color: theme.colors.blackContour,
+    color: theme.colors.whiteChef,
     marginTop: 4,
-  },
-  categoryImage: {
-    width: 44,
-    height: 44,
-    borderRadius: 10,
-    borderWidth: 1.5,
-    borderColor: theme.colors.blackContour,
-    alignSelf: 'flex-end',
+    textShadowColor: 'rgba(0, 0, 0, 0.75)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 2,
   },
 
   ingredientChipsRow: {
