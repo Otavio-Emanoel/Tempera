@@ -4,167 +4,7 @@ import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { NanoMascot } from '../mascot/NanoMascot';
-
-interface RecipeItem {
-  id: string;
-  title: string;
-  category: string;
-  time: string;
-  difficulty: string;
-  calories: string;
-  tags: string[];
-  backgroundColor: string;
-  emoji: string;
-  ingredients: string[];
-  steps: string[];
-}
-
-const SAMPLE_RECIPES: RecipeItem[] = [
-  {
-    id: '1',
-    title: 'Frango Grelhado com Ervas & Purê de Mandioquinha',
-    category: 'Almoço Prático',
-    time: '20 min',
-    difficulty: 'Fácil',
-    calories: '380 kcal',
-    tags: ['Zero Lactose', 'Sem Glúten', 'Proteico'],
-    backgroundColor: '#FEF3C7',
-    emoji: '🍗',
-    ingredients: [
-      '200g de peito de frango em filés',
-      '300g de mandioquinha cozida',
-      '1 colher (sopa) de azeite extra virgem',
-      'Ervas finas (alecrim, tomilho, salsa)',
-      'Sal rosa e pimenta-do-reino a gosto',
-    ],
-    steps: [
-      'Tempere os filés de frango com as ervas finas, alho picado, azeite e sal.',
-      'Amasse a mandioquinha ainda quente com um garfo até obter um purê cremoso.',
-      'Grelhe o frango em frigideira bem quente por 4 minutos de cada lado até dourar.',
-      'Sirva o frango suculento sobre o purê de mandioquinha e decore com ramos de tomilho.',
-    ],
-  },
-  {
-    id: '2',
-    title: 'Moqueca Vegana de Banana da Terra & Palmito',
-    category: 'Jantar Especial',
-    time: '30 min',
-    difficulty: 'Intermediário',
-    calories: '320 kcal',
-    tags: ['Vegano', 'Anti-inflamatório', 'Sem Glúten'],
-    backgroundColor: '#DCFCE7',
-    emoji: '🥘',
-    ingredients: [
-      '2 bananas da terra maduras em rodelas',
-      '1 vidro de palmito pupunha em rodelas grossas',
-      '200ml de leite de coco artesanal',
-      '1 pimentão vermelho e 1 amarelo fatiados',
-      '1 colher (sopa) de azeite de dendê e coentro novo',
-    ],
-    steps: [
-      'Em uma panela de barro ou funda, refogue a cebola, o alho e os pimentões no azeite de dendê.',
-      'Acomode as rodelas de banana da terra e o palmito em camadas.',
-      'Adicione o leite de coco, acerte o sal e deixe cozinhar em fogo brando por 15 minutos.',
-      'Finalize com bastante coentro fresco e sirva acompanhado de arroz integral.',
-    ],
-  },
-  {
-    id: '3',
-    title: 'Smoothie Bowl Antioxidante de Frutas Vermelhas',
-    category: 'Café da Manhã',
-    time: '10 min',
-    difficulty: 'Fácil',
-    calories: '210 kcal',
-    tags: ['Dieta MIND', 'Zero Lactose', 'Energético'],
-    backgroundColor: '#FCE7F3',
-    emoji: '🫐',
-    ingredients: [
-      '1 xícara de frutas vermelhas congeladas (mirtilos, morangos, amoras)',
-      '1 banana congelada fatiada',
-      '100ml de leite de amêndoas ou água de coco',
-      '1 colher (sopa) de sementes de chia',
-      'Topping: Granola artesanal e lascas de coco',
-    ],
-    steps: [
-      'Coloque as frutas vermelhas congeladas, a banana e o leite de amêndoas no liquidificador.',
-      'Bata em velocidade alta utilizando a função pulsar até virar um creme denso e aveludado.',
-      'Despeje o smoothie em uma tigela bonita.',
-      'Decore o topo com a granola crocante, chia e lascas de coco queimado.',
-    ],
-  },
-  {
-    id: '4',
-    title: 'Risoto Cremoso de Cogumelos & Cúrcuma',
-    category: 'Jantar Gourmet',
-    time: '35 min',
-    difficulty: 'Intermediário',
-    calories: '410 kcal',
-    tags: ['Baixo FODMAP', 'Sem Glúten', 'Chef Special'],
-    backgroundColor: '#E0F2FE',
-    emoji: '🍄',
-    ingredients: [
-      '1 xícara de arroz arbóreo',
-      '200g de cogumelos shimeji e paris fatiados',
-      '1 colher (chá) de cúrcuma pura (açafrão-da-terra)',
-      '750ml de caldo de legumes caseiro aquecido',
-      '2 colheres (sopa) de azeite e levedura nutricional',
-    ],
-    steps: [
-      'Refogue os cogumelos no azeite até dourarem e reserve metades para a finalização.',
-      'Na mesma panela, adicione o arroz arbóreo e a cúrcuma, tostando levemente por 2 minutos.',
-      'Adicione o caldo de legumes quente aos poucos, mexendo sempre até obter cremosidade.',
-      'Incorpore os cogumelos refogados e sirva imediatamente bem aquecido.',
-    ],
-  },
-  {
-    id: '5',
-    title: 'Panqueca de Aveia, Cacau 70% & Pasta de Amendoim',
-    category: 'Lanche FIT',
-    time: '12 min',
-    difficulty: 'Fácil',
-    calories: '290 kcal',
-    tags: ['Proteico', 'Sem Glúten', 'Rápido'],
-    backgroundColor: '#FEE2E2',
-    emoji: '🥞',
-    ingredients: [
-      '1 ovo caipira inteiro',
-      '2 colheres (sopa) de farinha de aveia sem glúten',
-      '1 colher (sopa) de cacau em pó 70%',
-      '1 colher (sopa) de pasta de amendoim integral',
-      'Mel de abelha ou stévia natural a gosto',
-    ],
-    steps: [
-      'Bata o ovo com a aveia e o cacau até obter uma massa uniforme.',
-      'Despeje em uma frigideira antiaderente untada com um pouco de óleo de coco.',
-      'Vire a panqueca quando começarem a formar bolhas no topo.',
-      'Recheie com a pasta de amendoim cremoso e sirva ainda quentinho.',
-    ],
-  },
-  {
-    id: '6',
-    title: 'Sopa Creme de Abóbora Cabotiá com Gengibre',
-    category: 'Jantar Leve',
-    time: '25 min',
-    difficulty: 'Fácil',
-    calories: '180 kcal',
-    tags: ['Anti-inflamatório', 'Baixo Carbo', 'Zero Lactose'],
-    backgroundColor: '#FFEDD5',
-    emoji: '🍲',
-    ingredients: [
-      '500g de abóbora cabotiá assada',
-      '1 pedaço pequeno de gengibre fresco ralado (1cm)',
-      '1 dente de alho amassado e cebola roxa',
-      '400ml de água purificada aquecida',
-      'Sementes de girassol tostadas para servir',
-    ],
-    steps: [
-      'Refogue o alho, a cebola e o gengibre no azeite em uma panela grande.',
-      'Adicione a abóbora cabotiá cozida e a água quente, deixando levantar fervura.',
-      'Bata no liquidificador ou mixer até virar um creme homogêneo e sedoso.',
-      'Sirva com sementes de girassol tostadas para dar uma textura crocante incomparável.',
-    ],
-  },
-];
+import { MOCK_RECIPES, RecipeItem } from '../../data/mockRecipes';
 
 interface FeedScreenProps {
   isGuest?: boolean;
@@ -180,13 +20,17 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState('Todas');
   const [selectedRecipe, setSelectedRecipe] = useState<RecipeItem | null>(null);
-  const [activeTab, setActiveTab] = useState<'feed' | 'aiFridge' | 'favorites'>('feed');
+  const [activeTab, setActiveTab] = useState<'feed' | 'aiFridge'>('feed');
+
+  // Modo Cozinha Passo a Passo Interativo dentro do Modal
+  const [activeCookingStepIndex, setActiveCookingStepIndex] = useState(0);
+  const [isCookingMode, setIsCookingMode] = useState(false);
+  const [isPlayingVideo, setIsPlayingVideo] = useState(false);
 
   // Estados da Geladeira Mágica IA no Feed
   const [fridgeInput, setFridgeInput] = useState('');
   const [userIngredients, setUserIngredients] = useState<string[]>(['Ovos', 'Tomate', 'Queijo']);
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
-  const [customAiRecipe, setCustomAiRecipe] = useState<RecipeItem | null>(null);
 
   const filterOptions = [
     'Todas',
@@ -198,13 +42,15 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
     'Proteicas 💪',
   ];
 
-  const filteredRecipes = SAMPLE_RECIPES.filter((recipe) => {
+  const featuredRecipe = MOCK_RECIPES[0]; // Frango Grelhado Supremo
+
+  const filteredRecipes = MOCK_RECIPES.filter((recipe) => {
     // Filtro por texto
     const matchesSearch =
       searchQuery.trim() === '' ||
       recipe.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       recipe.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      recipe.ingredients.some((i) => i.toLowerCase().includes(searchQuery.toLowerCase()));
+      recipe.ingredients.some((i) => i.item.toLowerCase().includes(searchQuery.toLowerCase()));
 
     // Filtro por categoria / tag
     let matchesFilter = true;
@@ -252,20 +98,38 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
         time: '15 min',
         difficulty: 'Fácil',
         calories: '310 kcal',
+        servings: 2,
+        rating: 5.0,
+        reviewsCount: 1,
         tags: ['Personalizada', 'Sem Desperdício', 'IA Gemini'],
         backgroundColor: '#FED74C',
         emoji: '🍳',
-        ingredients: userIngredients.map((item) => `Porção de ${item}`),
+        imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
+        videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+        description: `Receita criada em tempo real pela IA do Tempera utilizando seus ingredientes selecionados: ${userIngredients.join(', ')}.`,
+        author: {
+          name: 'Mascote Nano & IA Gemini',
+          avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
+          role: 'Chef Assistente por IA',
+        },
+        ingredients: userIngredients.map((item) => ({ item, amount: 'Porção a gosto', icon: '🥗' })),
         steps: [
-          `Separe e higienize os ingredientes: ${userIngredients.join(', ')}.`,
-          'Aqueça uma frigideira com um fio de azeite em fogo médio.',
-          'Grelhe e combine os ingredientes refogando por cerca de 8 a 10 minutos.',
-          'Utilize os comandos de voz ou acene a mão com o MediaPipe Hands para passar as etapas!',
+          { stepNumber: 1, title: 'Higienização e Corte', description: `Separe e higienize cuidadosamente: ${userIngredients.join(', ')}.` },
+          { stepNumber: 2, title: 'Refogado Inicial', description: 'Aqueça uma frigideira com azeite de oliva e alho fatiado por 2 minutos em fogo médio.' },
+          { stepNumber: 3, title: 'Cozimento e Tempero', description: 'Incorpore os ingredientes e deixe grelhar até ficarem macios e levemente dourados.' },
+          { stepNumber: 4, title: 'Servir com Hands-Free', description: 'Navegue pelos passos usando voz ou acenando as mãos!' },
         ],
+        nutrition: { carbs: '28g', protein: '18g', fat: '10g', fiber: '5g' },
       };
-      setCustomAiRecipe(newRecipe);
       setSelectedRecipe(newRecipe);
     }, 1200);
+  };
+
+  const openRecipeModal = (recipe: RecipeItem) => {
+    setSelectedRecipe(recipe);
+    setActiveCookingStepIndex(0);
+    setIsCookingMode(false);
+    setIsPlayingVideo(false);
   };
 
   return (
@@ -345,41 +209,119 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
       </header>
 
       {/* 2. CONTAINER PRINCIPAL DO FEED */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 flex flex-col gap-6">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 flex flex-col gap-8">
         
-        {/* HEADER DE BOAS-VINDAS E STATUS DO PERFIL */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8">
+        {/* HEADER DE BOAS-VINDAS E APRESENTAÇÃO */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 bg-white neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8">
           <div>
-            <div className="inline-flex items-center gap-2 bg-[#DCFCE7] neo-border-sm px-3 py-1 rounded-full text-xs font-black text-[#16A34A] mb-2 font-display">
-              <span className="w-2 h-2 rounded-full bg-[#16A34A] animate-pulse" />
-              <span>{isGuest ? 'Modo Visitante Ativo' : 'Perfil 100% Calibrado'}</span>
+            <div className="inline-flex items-center gap-2 bg-[#FED74C] neo-border-sm px-3.5 py-1 rounded-full text-xs font-black text-[#0C0A09] mb-3 font-display">
+              <span>✨ Feed Inteligente sem Contaminação Cruzada</span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl font-black text-[#0C0A09] font-display tracking-tight">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-[#0C0A09] font-display tracking-tight">
               Olá, Chef! 👨‍🍳
             </h1>
-            <p className="text-xs sm:text-sm font-semibold text-[#4A4A4A] mt-1 max-w-lg">
-              Pratos recomendados para suas preferências com suporte a viva-voz e gestos sem encostar na tela.
+            <p className="text-xs sm:text-sm font-semibold text-[#4A4A4A] mt-2 max-w-lg leading-relaxed">
+              Explore receitas exclusivas preparadas com imagens HD, vídeos demonstrativos de preparo, suporte a controle por gestos e leitura por viva-voz.
             </p>
           </div>
 
-          {/* BANNER MINI NANO */}
-          <div className="bg-[#FED74C] neo-border neo-shadow-sm rounded-2xl p-4 flex items-center gap-4 flex-shrink-0">
-            <div className="w-12 h-12 flex-shrink-0">
-              <NanoMascot scale={0.4} isFloating eyesOpen />
+          {/* NANO CAROUSEL MINI BANNER */}
+          <div className="bg-[#FED74C] neo-border neo-shadow-sm rounded-3xl p-5 flex items-center gap-4 flex-shrink-0 max-w-xs transform hover:rotate-1 transition-transform">
+            <div className="w-14 h-14 flex-shrink-0">
+              <NanoMascot scale={0.45} isFloating eyesOpen />
             </div>
             <div>
               <span className="text-xs font-black text-[#0C0A09] font-display block">
-                Dica do Nano:
+                Mascote Nano:
               </span>
-              <span className="text-xs font-bold text-[#0C0A09] opacity-90">
-                Acene a mão ou use a voz para cozinhar!
+              <span className="text-xs font-bold text-[#0C0A09] opacity-90 leading-tight block mt-0.5">
+                Escolha um prato e toque em &quot;Cozinhar&quot; para iniciar o modo assistido!
               </span>
             </div>
           </div>
         </div>
 
-        {/* BANNER RECURSO MODO HANDS-FREE (VOZ + GESTOS MEDIAPIPE) */}
+        {/* 3. DESTAQUE DO DIA (FEATURED HERO RECIPE CARD) */}
+        {activeTab === 'feed' && !searchQuery && selectedFilter === 'Todas' && (
+          <div className="w-full bg-[#FFFFFF] neo-border neo-shadow-lg rounded-3xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 gap-0 transform hover:-translate-y-1 transition-transform duration-300">
+            
+            {/* Lado Imagem Hero */}
+            <div className="lg:col-span-7 relative min-h-[260px] lg:min-h-[380px] bg-zinc-900 neo-border-b lg:neo-border-b-0 lg:neo-border-r overflow-hidden group">
+              <img
+                src={featuredRecipe.imageUrl}
+                alt={featuredRecipe.title}
+                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-between p-6">
+                <span className="bg-[#F57820] text-white neo-border-sm px-3.5 py-1 rounded-xl text-xs font-black self-start font-display">
+                  🔥 Destaque da Semana
+                </span>
+
+                <div className="flex items-center gap-3 text-white text-xs font-bold">
+                  <span className="bg-black/60 backdrop-blur-xs px-3 py-1.5 rounded-lg border border-white/20">
+                    ⏱️ {featuredRecipe.time}
+                  </span>
+                  <span className="bg-black/60 backdrop-blur-xs px-3 py-1.5 rounded-lg border border-white/20">
+                    ⭐ {featuredRecipe.rating} ({featuredRecipe.reviewsCount} avaliações)
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Lado Detalhes Hero */}
+            <div className="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between bg-[#FFF9F2]">
+              <div>
+                <span className="text-xs font-black text-[#F57820] uppercase font-display block mb-1">
+                  {featuredRecipe.category}
+                </span>
+
+                <h2 className="text-2xl sm:text-3xl font-black text-[#0C0A09] font-display tracking-tight leading-snug mb-3">
+                  {featuredRecipe.title}
+                </h2>
+
+                <p className="text-xs sm:text-sm font-medium text-[#4A4A4A] leading-relaxed mb-4">
+                  {featuredRecipe.description}
+                </p>
+
+                {/* Tags */}
+                <div className="flex flex-wrap gap-1.5 mb-6">
+                  {featuredRecipe.tags.map((tag, idx) => (
+                    <span
+                      key={idx}
+                      className="bg-white neo-border-sm px-2.5 py-1 rounded-lg text-xs font-bold text-[#0C0A09]"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* Botão de Ação */}
+              <div className="flex items-center justify-between pt-4 border-t-2 border-zinc-200">
+                <div className="flex items-center gap-2">
+                  <img
+                    src={featuredRecipe.author.avatar}
+                    alt={featuredRecipe.author.name}
+                    className="w-8 h-8 rounded-full border border-[#0C0A09] object-cover"
+                  />
+                  <span className="text-xs font-bold text-[#0C0A09]">{featuredRecipe.author.name}</span>
+                </div>
+
+                <button
+                  onClick={() => openRecipeModal(featuredRecipe)}
+                  className="bg-[#F57820] hover:bg-[#D8620D] text-white font-black text-xs sm:text-sm px-5 py-3 rounded-xl neo-border neo-shadow-sm font-display transition-colors cursor-pointer flex items-center gap-2"
+                >
+                  <span>Ver Receita Completa</span>
+                  <span>→</span>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        )}
+
+        {/* BANNER MODO HANDS-FREE (VOZ + GESTOS MEDIAPIPE) */}
         <div className="bg-[#E0F2FE] neo-border neo-shadow rounded-3xl p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
             <div className="w-12 h-12 bg-white neo-border rounded-2xl flex items-center justify-center text-2xl flex-shrink-0">
@@ -387,13 +329,13 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
             </div>
             <div>
               <div className="inline-block bg-[#0284C7] text-white text-[10px] font-black px-2.5 py-0.5 rounded-md neo-border-sm uppercase mb-1 font-display">
-                MediaPipe + Voice Active
+                Navegação Sem Contato
               </div>
               <h3 className="text-lg font-black text-[#0C0A09] font-display">
-                Cozinhe Sem Sujar a Tela
+                Tecnologia Hands-Free MediaPipe & Voz
               </h3>
               <p className="text-xs font-medium text-[#4A4A4A] max-w-xl">
-                Nossos sensores de visão computacional identificam seus gestos e comandos de voz para passar as etapas das receitas automaticamente!
+                Controle os passos da receita acenando a mão diante da câmera ou por voz sem engordurar o seu smartphone ou computador.
               </p>
             </div>
           </div>
@@ -402,12 +344,12 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
             onClick={() => setActiveTab('aiFridge')}
             className="w-full md:w-auto bg-[#0C0A09] hover:bg-[#F57820] text-white font-black text-xs sm:text-sm px-5 py-3 rounded-xl neo-border-sm transition-colors font-display cursor-pointer flex items-center justify-center gap-2 flex-shrink-0"
           >
-            <span>Gerar Receita por IA</span>
+            <span>Gerar com IA</span>
             <span>⚡</span>
           </button>
         </div>
 
-        {/* 3. NAVEGAÇÃO DE TABS MOBILE & BARRA DE BUSCA */}
+        {/* 4. BUSCA E FILTROS DE CATEGORIA */}
         <div className="flex flex-col gap-4">
           
           {/* BARRA DE PESQUISA INTERATIVA */}
@@ -417,7 +359,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar receitas, pratos, ingredientes (ex: Frango, Banana, Cogumelos)..."
+              placeholder="Buscar por receitas, ingredientes (ex: Frango, Salmão, Banana, Risoto)..."
               className="w-full bg-white neo-border neo-shadow-sm pl-12 pr-4 py-3.5 rounded-2xl font-medium text-sm text-[#0C0A09] placeholder-[#787878] focus:outline-none focus:border-[#F57820] transition-colors"
             />
             {searchQuery && (
@@ -452,7 +394,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
 
         </div>
 
-        {/* 4. SEÇÃO DA GELADEIRA MÁGICA IA (SE A TAB ESTIVER ATIVA OU ABAIXO) */}
+        {/* 5. ABA DA GELADEIRA COM IA */}
         {activeTab === 'aiFridge' && (
           <div className="bg-[#FFF9F2] neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8 animate-spring-pop">
             <div className="flex items-center gap-3 mb-4">
@@ -464,7 +406,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
                   Geladeira Inteligente Tempera IA
                 </h2>
                 <p className="text-xs font-semibold text-[#4A4A4A]">
-                  Insira o que você tem em casa e receba uma receita perfeita.
+                  Insira os ingredientes disponíveis na sua cozinha e crie receitas únicas.
                 </p>
               </div>
             </div>
@@ -492,7 +434,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
                 type="text"
                 value={fridgeInput}
                 onChange={(e) => setFridgeInput(e.target.value)}
-                placeholder="Digitar novo ingrediente (ex: Mandioquinha, Alho)..."
+                placeholder="Digitar novo ingrediente (ex: Espinafre, Queijo)..."
                 className="flex-1 bg-white neo-border-sm px-4 py-2.5 rounded-xl font-medium text-xs sm:text-sm text-[#0C0A09] placeholder-[#787878] focus:outline-none focus:border-[#F57820]"
               />
               <button
@@ -520,13 +462,13 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
           </div>
         )}
 
-        {/* 5. GRID DE CARDS DE RECEITAS DO FEED */}
+        {/* 6. GRID COM 10 CARDS DE RECEITAS REALISTAS */}
         <div className="flex items-center justify-between mt-2">
           <h2 className="text-xl sm:text-2xl font-black text-[#0C0A09] font-display">
-            Recomendadas para Você
+            Catálogo de Receitas Adaptativas
           </h2>
           <span className="text-xs font-bold text-[#787878] bg-white neo-border-sm px-3 py-1 rounded-full">
-            {filteredRecipes.length} pratos encontrados
+            {filteredRecipes.length} receitas disponíveis
           </span>
         </div>
 
@@ -535,7 +477,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
             <span className="text-5xl">🔍</span>
             <h3 className="text-xl font-black text-[#0C0A09] font-display">Nenhuma receita encontrada</h3>
             <p className="text-xs text-[#4A4A4A] font-semibold max-w-sm">
-              Tente buscar por outros ingredientes ou limpe o filtro selecionado acima.
+              Tente buscar por outros termos ou volte aos filtros principais.
             </p>
             <button
               onClick={() => {
@@ -552,40 +494,49 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
             {filteredRecipes.map((recipe) => (
               <div
                 key={recipe.id}
-                onClick={() => setSelectedRecipe(recipe)}
-                className="group bg-white neo-border neo-shadow rounded-3xl overflow-hidden cursor-pointer transform hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between"
+                onClick={() => openRecipeModal(recipe)}
+                className="group bg-white neo-border neo-shadow rounded-3xl overflow-hidden cursor-pointer transform hover:-translate-y-2 transition-all duration-300 flex flex-col justify-between"
               >
-                {/* HERO DO CARD COM EMOJI DE PRATO E COR PASTEL */}
-                <div
-                  className="h-40 w-full flex items-center justify-center relative neo-border-b"
-                  style={{ backgroundColor: recipe.backgroundColor }}
-                >
-                  <span className="text-6xl transform group-hover:scale-110 transition-transform duration-300">
-                    {recipe.emoji}
-                  </span>
-                  
-                  {/* TAG DE TEMPO */}
-                  <span className="absolute top-3 right-3 bg-white neo-border-sm px-2.5 py-1 rounded-xl text-xs font-black text-[#0C0A09]">
-                    ⏱️ {recipe.time}
-                  </span>
+                {/* HERO DO CARD COM IMAGEM HD */}
+                <div className="h-48 w-full relative neo-border-b bg-zinc-800 overflow-hidden">
+                  <img
+                    src={recipe.imageUrl}
+                    alt={recipe.title}
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                  />
+
+                  {/* OVERLAY TAGS */}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent flex items-end justify-between p-3">
+                    <span className="bg-white/90 backdrop-blur-xs neo-border-sm px-2.5 py-1 rounded-xl text-[11px] font-black text-[#0C0A09]">
+                      ⏱️ {recipe.time}
+                    </span>
+
+                    <span className="bg-[#FED74C] neo-border-sm px-2.5 py-1 rounded-xl text-[11px] font-black text-[#0C0A09]">
+                      ⭐ {recipe.rating}
+                    </span>
+                  </div>
                 </div>
 
                 {/* CONTEÚDO DO CARD */}
                 <div className="p-5 flex-1 flex flex-col justify-between">
                   <div>
-                    <span className="text-[10px] font-black text-[#787878] uppercase tracking-wider font-display block mb-1">
-                      {recipe.category}
-                    </span>
-                    <h3 className="text-lg font-black text-[#0C0A09] font-display leading-snug mb-3 group-hover:text-[#F57820] transition-colors">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-[10px] font-black text-[#F57820] uppercase tracking-wider font-display">
+                        {recipe.category}
+                      </span>
+                      <span className="text-xs">{recipe.emoji}</span>
+                    </div>
+
+                    <h3 className="text-lg font-black text-[#0C0A09] font-display leading-snug mb-2.5 group-hover:text-[#F57820] transition-colors line-clamp-2">
                       {recipe.title}
                     </h3>
 
                     {/* TAGS DA RECEITA */}
                     <div className="flex flex-wrap gap-1.5 mb-4">
-                      {recipe.tags.map((tag, idx) => (
+                      {recipe.tags.slice(0, 3).map((tag, idx) => (
                         <span
                           key={idx}
-                          className="bg-[#FFF9F2] neo-border-sm px-2.5 py-0.5 rounded-md text-[10px] font-bold text-[#0C0A09]"
+                          className="bg-[#FFF9F2] neo-border-sm px-2 py-0.5 rounded-md text-[10px] font-bold text-[#0C0A09]"
                         >
                           {tag}
                         </span>
@@ -596,10 +547,11 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
                   {/* FOOTER DO CARD */}
                   <div className="pt-3 border-t-2 border-zinc-100 flex items-center justify-between">
                     <span className="text-xs font-bold text-[#4A4A4A]">
-                      👨‍🍳 {recipe.difficulty}
+                      👨‍🍳 {recipe.difficulty} • {recipe.calories}
                     </span>
-                    <span className="bg-[#FED74C] group-hover:bg-[#F57820] group-hover:text-white text-[#0C0A09] font-black text-xs px-3 py-1.5 rounded-xl neo-border-sm transition-colors font-display flex items-center gap-1">
-                      <span>Cozinhar</span>
+
+                    <span className="bg-[#FED74C] group-hover:bg-[#F57820] group-hover:text-white text-[#0C0A09] font-black text-xs px-3.5 py-1.5 rounded-xl neo-border-sm transition-colors font-display flex items-center gap-1">
+                      <span>Ver Prato</span>
                       <span>→</span>
                     </span>
                   </div>
@@ -612,28 +564,25 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
 
       </main>
 
-      {/* 6. MODAL DE DETALHES DA RECEITA (COZINHA PASSO A PASSO COM VOZ E GESTOS) */}
+      {/* 7. MODAL EXPANDIDO DE RECEITA COM VÍDEO DEMONSTRATIVO & MODO PASSO A PASSO */}
       {selectedRecipe && (
         <div
-          className="fixed inset-0 z-50 bg-[#0C0A09]/70 backdrop-blur-xs flex items-center justify-center p-4 select-none animate-fade-in"
+          className="fixed inset-0 z-50 bg-[#0C0A09]/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 select-none animate-fade-in"
           onClick={() => setSelectedRecipe(null)}
         >
           <div
-            className="w-full max-w-2xl bg-white neo-border neo-shadow-lg rounded-3xl overflow-hidden flex flex-col max-h-[90vh] animate-spring-pop"
+            className="w-full max-w-3xl bg-white neo-border neo-shadow-lg rounded-3xl overflow-hidden flex flex-col max-h-[92vh] animate-spring-pop"
             onClick={(e) => e.stopPropagation()}
           >
             {/* HEADER DO MODAL */}
-            <div
-              className="p-6 neo-border-b relative flex items-center justify-between"
-              style={{ backgroundColor: selectedRecipe.backgroundColor }}
-            >
-              <div className="flex items-center gap-4">
-                <span className="text-5xl">{selectedRecipe.emoji}</span>
+            <div className="p-5 neo-border-b bg-[#FFF9F2] flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <span className="text-3xl">{selectedRecipe.emoji}</span>
                 <div>
-                  <span className="text-xs font-black bg-white px-2.5 py-0.5 rounded-md neo-border-sm uppercase font-display">
+                  <span className="text-[10px] font-black bg-[#FED74C] px-2.5 py-0.5 rounded-md neo-border-sm uppercase font-display">
                     {selectedRecipe.category}
                   </span>
-                  <h2 className="text-2xl font-black text-[#0C0A09] font-display mt-1">
+                  <h2 className="text-xl sm:text-2xl font-black text-[#0C0A09] font-display mt-0.5">
                     {selectedRecipe.title}
                   </h2>
                 </div>
@@ -648,74 +597,192 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
             </div>
 
             {/* CORPO DO MODAL */}
-            <div className="p-6 overflow-y-auto flex-1 flex flex-col gap-6">
+            <div className="p-5 sm:p-6 overflow-y-auto flex-1 flex flex-col gap-6">
               
-              {/* STATUS BAR DO MODO VIVA-VOZ */}
-              <div className="bg-[#FFF9F2] neo-border-sm p-4 rounded-2xl flex items-center justify-between">
+              {/* PLAYBACK DE VÍDEO DEMONSTRATIVO / IMAGEM HEADER */}
+              <div className="w-full h-56 sm:h-72 bg-black rounded-2xl neo-border relative overflow-hidden group">
+                {isPlayingVideo ? (
+                  <video
+                    controls
+                    autoPlay
+                    src={selectedRecipe.videoUrl}
+                    poster={selectedRecipe.imageUrl}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="relative w-full h-full">
+                    <img
+                      src={selectedRecipe.imageUrl}
+                      alt={selectedRecipe.title}
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                      <button
+                        onClick={() => setIsPlayingVideo(true)}
+                        className="bg-[#FED74C] hover:bg-[#F57820] hover:text-white text-[#0C0A09] font-black px-6 py-3 rounded-2xl neo-border neo-shadow transition-all duration-200 cursor-pointer font-display flex items-center gap-2 transform hover:scale-105"
+                      >
+                        <span className="text-xl">▶</span>
+                        <span>Assistir Vídeo do Preparo</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* BARRA DE NAVEGAÇÃO HANDS-FREE STATUS */}
+              <div className="bg-[#E0F2FE] neo-border-sm p-4 rounded-2xl flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <span className="w-3 h-3 rounded-full bg-[#16A34A] animate-ping" />
                   <span className="text-xs font-black text-[#0C0A09] font-display">
                     Modo Viva-Voz e Gestos Habilitado
                   </span>
                 </div>
-                <span className="text-xs font-bold text-[#F57820]">🖐️ Acene para avançar</span>
+                <span className="text-xs font-bold text-[#0284C7] bg-white px-3 py-1 rounded-xl neo-border-sm">
+                  🖐️ Acene diante da câmera
+                </span>
               </div>
 
-              {/* INGREDIENTES */}
-              <div>
-                <h3 className="text-base font-black text-[#0C0A09] font-display mb-3">
-                  Ingredientes Requeridos:
-                </h3>
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {selectedRecipe.ingredients.map((ing, idx) => (
-                    <li
-                      key={idx}
-                      className="bg-[#FFF9F2] neo-border-sm px-3.5 py-2 rounded-xl text-xs font-bold text-[#0C0A09] flex items-center gap-2"
+              {/* MODO PASSO A PASSO COZINHA HANDS-FREE SIMULADO */}
+              {isCookingMode ? (
+                <div className="bg-[#FFF9F2] neo-border neo-shadow p-6 rounded-3xl flex flex-col gap-4 animate-spring-pop">
+                  <div className="flex items-center justify-between border-b-2 border-zinc-200 pb-3">
+                    <span className="text-xs font-black bg-[#F57820] text-white px-3 py-1 rounded-xl font-display">
+                      Passo {activeCookingStepIndex + 1} de {selectedRecipe.steps.length}
+                    </span>
+                    <button
+                      onClick={() => setIsCookingMode(false)}
+                      className="text-xs font-bold text-[#787878] hover:text-[#0C0A09] underline"
                     >
-                      <span className="text-[#F57820]">✓</span>
-                      <span>{ing}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                      Sair do Modo Cozinha
+                    </button>
+                  </div>
 
-              {/* PASSO A PASSO */}
-              <div>
-                <h3 className="text-base font-black text-[#0C0A09] font-display mb-3">
-                  Modo de Preparo Assistido:
-                </h3>
-                <div className="flex flex-col gap-3">
-                  {selectedRecipe.steps.map((step, idx) => (
-                    <div
-                      key={idx}
-                      className="bg-white neo-border-sm p-4 rounded-2xl flex items-start gap-3"
-                    >
-                      <span className="w-7 h-7 bg-[#F57820] text-white font-black text-xs rounded-xl flex items-center justify-center flex-shrink-0 font-display">
-                        {idx + 1}
-                      </span>
-                      <p className="text-xs sm:text-sm font-semibold text-[#0C0A09] leading-relaxed pt-1">
-                        {step}
-                      </p>
+                  <h3 className="text-xl font-black text-[#0C0A09] font-display">
+                    {selectedRecipe.steps[activeCookingStepIndex]?.title}
+                  </h3>
+
+                  <p className="text-sm font-semibold text-[#0C0A09] leading-relaxed bg-white p-4 rounded-2xl neo-border-sm">
+                    {selectedRecipe.steps[activeCookingStepIndex]?.description}
+                  </p>
+
+                  {selectedRecipe.steps[activeCookingStepIndex]?.tip && (
+                    <div className="bg-[#FEF3C7] neo-border-sm p-3 rounded-xl text-xs font-bold text-[#0C0A09]">
+                      💡 Dica do Chef: {selectedRecipe.steps[activeCookingStepIndex]?.tip}
                     </div>
-                  ))}
+                  )}
+
+                  {/* CONTROLES SIMULADOS DE GESTOS / VOZ */}
+                  <div className="flex items-center justify-between pt-2">
+                    <button
+                      disabled={activeCookingStepIndex === 0}
+                      onClick={() => setActiveCookingStepIndex(activeCookingStepIndex - 1)}
+                      className="bg-white disabled:opacity-40 font-black text-xs px-4 py-2.5 rounded-xl neo-border-sm font-display cursor-pointer"
+                    >
+                      ← Passo Anterior
+                    </button>
+
+                    <button
+                      disabled={activeCookingStepIndex === selectedRecipe.steps.length - 1}
+                      onClick={() => setActiveCookingStepIndex(activeCookingStepIndex + 1)}
+                      className="bg-[#FED74C] hover:bg-[#F57820] hover:text-white disabled:opacity-40 font-black text-xs px-5 py-2.5 rounded-xl neo-border neo-shadow-sm font-display cursor-pointer transition-colors"
+                    >
+                      Próximo Passo (Gesto 🖐️) →
+                    </button>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <>
+                  {/* INGREDIENTES */}
+                  <div>
+                    <h3 className="text-base font-black text-[#0C0A09] font-display mb-3">
+                      Ingredientes Requeridos ({selectedRecipe.ingredients.length} itens):
+                    </h3>
+                    <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {selectedRecipe.ingredients.map((ing, idx) => (
+                        <li
+                          key={idx}
+                          className="bg-[#FFF9F2] neo-border-sm px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#0C0A09] flex items-center justify-between"
+                        >
+                          <span className="flex items-center gap-2">
+                            <span>{ing.icon || '✓'}</span>
+                            <span>{ing.item}</span>
+                          </span>
+                          <span className="text-[#F57820] font-black">{ing.amount}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {/* ETAPAS DE PREPARO */}
+                  <div>
+                    <h3 className="text-base font-black text-[#0C0A09] font-display mb-3">
+                      Etapas de Preparo ({selectedRecipe.steps.length} passos):
+                    </h3>
+                    <div className="flex flex-col gap-3">
+                      {selectedRecipe.steps.map((step) => (
+                        <div
+                          key={step.stepNumber}
+                          className="bg-white neo-border-sm p-4 rounded-2xl flex items-start gap-3"
+                        >
+                          <span className="w-7 h-7 bg-[#F57820] text-white font-black text-xs rounded-xl flex items-center justify-center flex-shrink-0 font-display mt-0.5">
+                            {step.stepNumber}
+                          </span>
+                          <div className="flex-1">
+                            <h4 className="text-xs font-black text-[#0C0A09] font-display mb-0.5">
+                              {step.title}
+                            </h4>
+                            <p className="text-xs font-medium text-[#4A4A4A] leading-relaxed">
+                              {step.description}
+                            </p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* TABELA NUTRICIONAL */}
+                  <div>
+                    <h3 className="text-base font-black text-[#0C0A09] font-display mb-3">
+                      Informações Nutricionais por Porção:
+                    </h3>
+                    <div className="grid grid-cols-4 gap-2">
+                      <div className="bg-[#FFF9F2] neo-border-sm p-3 rounded-xl text-center">
+                        <span className="text-[10px] font-black text-[#787878] block uppercase">Carboidratos</span>
+                        <span className="text-sm font-black text-[#0C0A09] font-display">{selectedRecipe.nutrition.carbs}</span>
+                      </div>
+                      <div className="bg-[#FFF9F2] neo-border-sm p-3 rounded-xl text-center">
+                        <span className="text-[10px] font-black text-[#787878] block uppercase">Proteínas</span>
+                        <span className="text-sm font-black text-[#0C0A09] font-display">{selectedRecipe.nutrition.protein}</span>
+                      </div>
+                      <div className="bg-[#FFF9F2] neo-border-sm p-3 rounded-xl text-center">
+                        <span className="text-[10px] font-black text-[#787878] block uppercase">Gorduras</span>
+                        <span className="text-sm font-black text-[#0C0A09] font-display">{selectedRecipe.nutrition.fat}</span>
+                      </div>
+                      <div className="bg-[#FFF9F2] neo-border-sm p-3 rounded-xl text-center">
+                        <span className="text-[10px] font-black text-[#787878] block uppercase">Fibras</span>
+                        <span className="text-sm font-black text-[#0C0A09] font-display">{selectedRecipe.nutrition.fiber}</span>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
 
             </div>
 
             {/* FOOTER DO MODAL */}
             <div className="p-4 bg-[#FFF9F2] neo-border-t flex items-center justify-between">
               <span className="text-xs font-bold text-[#787878]">
-                ⏱️ Duração: {selectedRecipe.time} • {selectedRecipe.calories}
+                ⏱️ Tempo total: {selectedRecipe.time} • {selectedRecipe.calories}
               </span>
               <button
                 onClick={() => {
-                  alert('Iniciando Cozinha Interativa com MediaPipe Hands e Comandos de Voz!');
-                  setSelectedRecipe(null);
+                  setIsCookingMode(true);
+                  setActiveCookingStepIndex(0);
                 }}
-                className="bg-[#F57820] hover:bg-[#D8620D] text-white font-black text-xs sm:text-sm px-6 py-2.5 rounded-xl neo-border neo-shadow-sm font-display transition-colors cursor-pointer"
+                className="bg-[#F57820] hover:bg-[#D8620D] text-white font-black text-xs sm:text-sm px-6 py-3 rounded-xl neo-border neo-shadow-sm font-display transition-colors cursor-pointer flex items-center gap-2"
               >
-                Iniciar Cozinha Interativa 🚀
+                <span>Iniciar Modo Cozinha Hands-Free</span>
+                <span>🚀</span>
               </button>
             </div>
 
