@@ -2,9 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AuthService } from './auth.service.js';
 import { UserRole, CulinaryLiteracyLevel } from './auth.schema.js';
 import * as firebaseConfig from '../../config/firebase.js';
-import * as envConfig from '../../config/env.js';
 import { AppError } from '../../errors/AppError.js';
-import { ErrorCode } from '../../errors/errorCodes.js';
+import type { DecodedIdToken } from 'firebase-admin/auth';
 
 vi.mock('../../config/firebase.js', () => ({
   getDb: vi.fn(),
@@ -87,16 +86,18 @@ describe('AuthService', () => {
     });
 
     it('deve lançar AppError com AUTH_EMAIL_ALREADY_IN_USE se o e-mail já existir', async () => {
-      const firebaseError: any = new Error('The email address is already in use');
-      firebaseError.code = 'auth/email-already-exists';
+      const firebaseError = Object.assign(new Error('The email address is already in use'), {
+        code: 'auth/email-already-exists',
+      });
       mockFirebaseAuth.createUser.mockRejectedValue(firebaseError);
 
       await expect(
         authService.register({
           email: 'duplicate@tempera.com.br',
           password: 'Password123',
+          culinaryLiteracyLevel: CulinaryLiteracyLevel.BEGINNER,
         })
-      ).rejects.toThrowError(AppError);
+      ).rejects.toThrow(AppError);
     });
   });
 
@@ -146,7 +147,7 @@ describe('AuthService', () => {
           email: 'test@tempera.com.br',
           password: 'WrongPassword',
         })
-      ).rejects.toThrowError(AppError);
+      ).rejects.toThrow(AppError);
     });
   });
 
@@ -168,7 +169,7 @@ describe('AuthService', () => {
       const profile = await authService.getOrCreateProfile({
         uid: 'user-uid-123',
         email: 'test@tempera.com.br',
-      } as any);
+      } as DecodedIdToken);
 
       expect(profile).toEqual(existingProfile);
       expect(mockDocRef.set).not.toHaveBeenCalled();
@@ -184,7 +185,7 @@ describe('AuthService', () => {
       const profile = await authService.getOrCreateProfile({
         uid: 'user-uid-123',
         email: 'test@tempera.com.br',
-      } as any);
+      } as DecodedIdToken);
 
       expect(profile.uid).toBe('user-uid-123');
       expect(profile.role).toBe(UserRole.USER);
@@ -226,7 +227,7 @@ describe('AuthService', () => {
 
       expect(updated.displayName).toBe('Updated Name');
       expect(updated.dietaryRestrictions).toEqual(['gluten', 'lactose']);
-      expect(updated.accessibilitySettings.voiceControlEnabled).toBe(true);
+      expect(updated.accessibilitySettings?.voiceControlEnabled).toBe(true);
       expect(mockDocRef.set).toHaveBeenCalledWith(
         expect.objectContaining({
           displayName: 'Updated Name',
@@ -241,7 +242,7 @@ describe('AuthService', () => {
 
       await expect(
         authService.updateProfile('non-existent-uid', { displayName: 'New' })
-      ).rejects.toThrowError(AppError);
+      ).rejects.toThrow(AppError);
     });
   });
 });
