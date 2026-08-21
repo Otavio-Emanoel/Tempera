@@ -1,0 +1,17 @@
+node_modules
+dist
+.git
+.gitignore
+.env
+*.log
+firestore-debug.log
+ui-debug.log
+.firebase
+serviceAccountKey.json
+*service-account*.json
+*.pem
+.DS_Store
+README.md
+docs
+tests
+vitest.config.ts

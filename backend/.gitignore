@@ -2,7 +2,10 @@ node_modules
 dist
 .env
 *.log
-firebase.json
+firestore-debug.log
+ui-debug.log
+.firebase
 serviceAccountKey.json
 *service-account*.json
 *.pem
+.DS_Store

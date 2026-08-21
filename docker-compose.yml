@@ -1,0 +1,49 @@
+services:
+  # ==========================================
+  # Serviço 1: Firebase Local Emulator Suite
+  # (Auth: 9099 | Firestore: 8080 | UI: 4000)
+  # ==========================================
+  firebase-emulator:
+    build:
+      context: ./backend
+      dockerfile: firebase-emulator.Dockerfile
+    container_name: tempera-firebase-emulator
+    ports:
+      - "4000:4000" # Emulator Web UI
+      - "8080:8080" # Firestore Emulator
+      - "9099:9099" # Firebase Auth Emulator
+    volumes:
+      - ./backend/firebase.json:/app/firebase.json:ro
+      - ./backend/firestore.rules:/app/firestore.rules:ro
+      - ./backend/.firebaserc:/app/.firebaserc:ro
+    restart: unless-stopped
+    networks:
+      - tempera-network
+
+  # ==========================================
+  # Serviço 2: Backend Fastify API (Tempera)
+  # ==========================================
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: tempera-api
+    ports:
+      - "3333:3333" # Fastify REST API
+    environment:
+      - NODE_ENV=development
+      - PORT=3333
+      - HOST=0.0.0.0
+      - CORS_ORIGIN=*
+      - FIREBASE_PROJECT_ID=tempera-b2025
+      - FIREBASE_AUTH_EMULATOR_HOST=firebase-emulator:9099
+      - FIRESTORE_EMULATOR_HOST=firebase-emulator:8080
+    depends_on:
+      - firebase-emulator
+    restart: unless-stopped
+    networks:
+      - tempera-network
+
+networks:
+  tempera-network:
+    driver: bridge
