@@ -1,0 +1,137 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import fastify, { type FastifyInstance } from 'fastify';
+import { registerAuthPlugin } from './auth.js';
+import * as firebaseConfig from '../config/firebase.js';
+
+vi.mock('../config/firebase.js', () => ({
+  getFirebaseAuth: vi.fn(),
+  getDb: vi.fn(),
+}));
+
+describe('Auth Plugin & RBAC Middlewares', () => {
+  let app: FastifyInstance;
+
+  const mockFirebaseAuth = {
+    verifyIdToken: vi.fn(),
+  };
+
+  beforeEach(async () => {
+    vi.clearAllMocks();
+    vi.mocked(firebaseConfig.getFirebaseAuth).mockReturnValue(mockFirebaseAuth as any);
+
+    app = fastify();
+    await app.register(registerAuthPlugin);
+
+    // Rota protegida com autenticação simples
+    app.get('/test-auth', {
+      preHandler: app.authenticate,
+    }, async (request) => {
+      return { user: request.user };
+    });
+
+    // Rota protegida com RBAC de Administrador
+    app.get('/test-admin', {
+      preHandler: [app.authenticate, app.requireAdmin],
+    }, async (request) => {
+      return { status: 'admin-authorized', user: request.user };
+    });
+
+    await app.ready();
+  });
+
+  describe('authenticate decorator', () => {
+    it('deve retornar 401 se o header Authorization não for enviado', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/test-auth',
+      });
+
+      expect(response.statusCode).toBe(401);
+      expect(response.json()).toEqual(
+        expect.objectContaining({
+          error: 'Unauthorized',
+          message: expect.stringContaining('Token de autenticação não fornecido'),
+        })
+      );
+    });
+
+    it('deve autenticar com sucesso quando um token JWT válido for fornecido', async () => {
+      const decodedMock = { uid: 'user-123', email: 'user@tempera.com.br' };
+      mockFirebaseAuth.verifyIdToken.mockResolvedValue(decodedMock);
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/test-auth',
+        headers: {
+          authorization: 'Bearer valid-firebase-token-xyz',
+        },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json().user).toEqual(decodedMock);
+    });
+
+    it('deve retornar 401 se o token for inválido ou expirado', async () => {
+      mockFirebaseAuth.verifyIdToken.mockRejectedValue(new Error('Token expired'));
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/test-auth',
+        headers: {
+          authorization: 'Bearer expired-token',
+        },
+      });
+
+      expect(response.statusCode).toBe(401);
+      expect(response.json()).toEqual(
+        expect.objectContaining({
+          error: 'Unauthorized',
+          message: 'Token de autenticação inválido ou expirado.',
+        })
+      );
+    });
+  });
+
+  describe('requireAdmin decorator (RBAC)', () => {
+    it('deve retornar 403 se o usuário autenticado não for ADMIN', async () => {
+      const normalUserToken = { uid: 'user-123', email: 'user@tempera.com.br', role: 'USER', admin: false };
+      mockFirebaseAuth.verifyIdToken.mockResolvedValue(normalUserToken);
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/test-admin',
+        headers: {
+          authorization: 'Bearer user-token',
+        },
+      });
+
+      expect(response.statusCode).toBe(403);
+      expect(response.json()).toEqual(
+        expect.objectContaining({
+          error: 'Forbidden',
+          message: expect.stringContaining('Apenas administradores'),
+        })
+      );
+    });
+
+    it('deve permitir acesso com sucesso quando o usuário possuir claim admin ou role ADMIN', async () => {
+      const adminUserToken = { uid: 'admin-123', email: 'admin@tempera.com.br', role: 'ADMIN', admin: true };
+      mockFirebaseAuth.verifyIdToken.mockResolvedValue(adminUserToken);
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/test-admin',
+        headers: {
+          authorization: 'Bearer admin-token',
+        },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toEqual(
+        expect.objectContaining({
+          status: 'admin-authorized',
+        })
+      );
+    });
+  });
+});

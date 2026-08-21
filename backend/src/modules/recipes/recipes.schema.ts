@@ -79,7 +79,7 @@ export type ListRecipesQueryDTO = z.infer<typeof listRecipesQuerySchema>;
 
 // Query para navegação sequencial de passos (voz/gestos)
 export const nextStepQuerySchema = z.object({
-  currentStep: z.coerce.number().int().nonnegative().optional().default(-1),
+  currentStep: z.coerce.number().int().min(-1).optional().default(-1),
 });
 
 export type NextStepQueryDTO = z.infer<typeof nextStepQuerySchema>;

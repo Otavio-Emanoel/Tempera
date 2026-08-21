@@ -1,0 +1,140 @@
+import { describe, it, expect } from 'vitest';
+import {
+  registerSchema,
+  loginSchema,
+  updateProfileSchema,
+  CulinaryLiteracyLevel,
+  UserRole,
+} from './auth.schema.js';
+
+describe('Auth Schemas Validation', () => {
+  describe('registerSchema', () => {
+    it('deve validar com sucesso um payload válido de cadastro', () => {
+      const validData = {
+        email: 'chef@tempera.com.br',
+        password: 'Password123',
+        displayName: 'Chef Tempera',
+        birthDate: '1995-05-20',
+        culinaryLiteracyLevel: CulinaryLiteracyLevel.INTERMEDIATE,
+        dietaryRestrictions: ['gluten', 'lactose'],
+        textureAversions: ['crocante'],
+        accessibilitySettings: {
+          voiceControlEnabled: true,
+          gestureControlEnabled: false,
+          highContrastMode: false,
+          largeFont: true,
+        },
+      };
+
+      const result = registerSchema.safeParse(validData);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.email).toBe(validData.email);
+        expect(result.data.culinaryLiteracyLevel).toBe(CulinaryLiteracyLevel.INTERMEDIATE);
+      }
+    });
+
+    it('deve aplicar o valor padrão BEGINNER para culinaryLiteracyLevel quando não fornecido', () => {
+      const minimalData = {
+        email: 'iniciante@tempera.com.br',
+        password: 'SecretPassword123',
+      };
+
+      const result = registerSchema.safeParse(minimalData);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.culinaryLiteracyLevel).toBe(CulinaryLiteracyLevel.BEGINNER);
+      }
+    });
+
+    it('deve rejeitar e-mail inválido', () => {
+      const invalidData = {
+        email: 'email-invalido',
+        password: 'Password123',
+      };
+
+      const result = registerSchema.safeParse(invalidData);
+      expect(result.success).toBe(false);
+    });
+
+    it('deve rejeitar senha com menos de 6 caracteres', () => {
+      const invalidData = {
+        email: 'user@tempera.com.br',
+        password: '123',
+      };
+
+      const result = registerSchema.safeParse(invalidData);
+      expect(result.success).toBe(false);
+    });
+
+    it('deve rejeitar formato de data de nascimento inválido', () => {
+      const invalidData = {
+        email: 'user@tempera.com.br',
+        password: 'Password123',
+        birthDate: '20-05-1995', // Formato incorreto (espera YYYY-MM-DD)
+      };
+
+      const result = registerSchema.safeParse(invalidData);
+      expect(result.success).toBe(false);
+    });
+  });
+
+  describe('loginSchema', () => {
+    it('deve validar login com email e senha válidos', () => {
+      const validData = {
+        email: 'user@tempera.com.br',
+        password: 'MyStrongPassword123',
+      };
+
+      const result = loginSchema.safeParse(validData);
+      expect(result.success).toBe(true);
+    });
+
+    it('deve rejeitar login com email vazio ou formato inválido', () => {
+      const invalidData = {
+        email: 'invalid-email',
+        password: 'Password123',
+      };
+
+      const result = loginSchema.safeParse(invalidData);
+      expect(result.success).toBe(false);
+    });
+
+    it('deve rejeitar login com senha vazia', () => {
+      const invalidData = {
+        email: 'user@tempera.com.br',
+        password: '',
+      };
+
+      const result = loginSchema.safeParse(invalidData);
+      expect(result.success).toBe(false);
+    });
+  });
+
+  describe('updateProfileSchema', () => {
+    it('deve permitir atualização parcial de campos de preferências', () => {
+      const updateData = {
+        displayName: 'Novo Nome',
+        culinaryLiteracyLevel: CulinaryLiteracyLevel.ADVANCED,
+        dietaryRestrictions: ['amendoim'],
+        accessibilitySettings: {
+          gestureControlEnabled: true,
+        },
+      };
+
+      const result = updateProfileSchema.safeParse(updateData);
+      expect(result.success).toBe(true);
+    });
+
+    it('deve aceitar photoURL nula ou válida', () => {
+      const withValidUrl = updateProfileSchema.safeParse({ photoURL: 'https://images.tempera.com/avatar.png' });
+      expect(withValidUrl.success).toBe(true);
+
+      const withNullUrl = updateProfileSchema.safeParse({ photoURL: null });
+      expect(withNullUrl.success).toBe(true);
+
+      const withInvalidUrl = updateProfileSchema.safeParse({ photoURL: 'not-a-url' });
+      expect(withInvalidUrl.success).toBe(false);
+    });
+  });
+});
