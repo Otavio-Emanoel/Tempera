@@ -1,5 +1,14 @@
 import { z } from 'zod';
 
+// Sanitiza strings removendo tags HTML e scripts para prevenir XSS
+export function sanitizeText(value: string): string {
+  return value
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
+    .replace(/<[^>]*>?/gm, '')
+    .trim();
+}
+
 // Permissões/Roles de Usuário
 export enum UserRole {
   USER = 'USER',
@@ -39,12 +48,12 @@ const dateStringRegex = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d{3})?Z?)?$/;
 
 // Schema de atualização de perfil do usuário via API
 export const updateProfileSchema = z.object({
-  displayName: z.string().min(2, 'Nome deve ter no mínimo 2 caracteres').optional(),
+  displayName: z.string().min(2, 'Nome deve ter no mínimo 2 caracteres').transform(sanitizeText).optional(),
   photoURL: z.string().url('URL da foto inválida').nullable().optional(),
   birthDate: z.string().regex(dateStringRegex, 'Data de nascimento inválida (use o formato YYYY-MM-DD)').nullable().optional(),
   culinaryLiteracyLevel: z.nativeEnum(CulinaryLiteracyLevel).optional(),
-  dietaryRestrictions: z.array(z.string()).optional(),
-  textureAversions: z.array(z.string()).optional(),
+  dietaryRestrictions: z.array(z.string().transform(sanitizeText)).optional(),
+  textureAversions: z.array(z.string().transform(sanitizeText)).optional(),
   accessibilitySettings: z.object({
     voiceControlEnabled: z.boolean().optional(),
     gestureControlEnabled: z.boolean().optional(),
@@ -59,11 +68,11 @@ export type UpdateProfileDTO = z.infer<typeof updateProfileSchema>;
 export const registerSchema = z.object({
   email: z.string().email('E-mail inválido'),
   password: z.string().min(6, 'A senha deve ter no mínimo 6 caracteres'),
-  displayName: z.string().min(2, 'O nome deve ter no mínimo 2 caracteres').optional(),
+  displayName: z.string().min(2, 'O nome deve ter no mínimo 2 caracteres').transform(sanitizeText).optional(),
   birthDate: z.string().regex(dateStringRegex, 'Data de nascimento inválida (use o formato YYYY-MM-DD)').optional(),
   culinaryLiteracyLevel: z.nativeEnum(CulinaryLiteracyLevel).default(CulinaryLiteracyLevel.BEGINNER),
-  dietaryRestrictions: z.array(z.string()).optional(),
-  textureAversions: z.array(z.string()).optional(),
+  dietaryRestrictions: z.array(z.string().transform(sanitizeText)).optional(),
+  textureAversions: z.array(z.string().transform(sanitizeText)).optional(),
   accessibilitySettings: z.object({
     voiceControlEnabled: z.boolean().optional(),
     gestureControlEnabled: z.boolean().optional(),
@@ -81,4 +90,3 @@ export const loginSchema = z.object({
 });
 
 export type LoginDTO = z.infer<typeof loginSchema>;
-

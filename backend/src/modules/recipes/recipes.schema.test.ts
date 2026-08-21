@@ -4,21 +4,32 @@ import {
   updateRecipeSchema,
   listRecipesQuerySchema,
   nextStepQuerySchema,
+  sanitizeText,
 } from './recipes.schema.js';
 import { CulinaryLiteracyLevel } from '../auth/auth.schema.js';
 
-describe('Recipes Schemas Validation', () => {
+describe('Recipes Schemas Validation & Sanitization', () => {
+  describe('sanitizeText', () => {
+    it('deve remover tags HTML potencialmente maliciosas de strings', () => {
+      const malicious = '<script>alert("xss")</script>Receita Saudável<img src=x onerror=alert(1)>';
+      const clean = sanitizeText(malicious);
+      expect(clean).toBe('Receita Saudável');
+      expect(clean).not.toContain('<script>');
+      expect(clean).not.toContain('<img');
+    });
+  });
+
   describe('createRecipeSchema', () => {
-    it('deve validar com sucesso uma receita completa', () => {
-      const validRecipe = {
-        title: 'Moqueca Vegana',
-        description: 'Moqueca deliciosa feita com palmito e leite de coco',
+    it('deve validar com sucesso uma receita completa e sanitizar campos de texto', () => {
+      const recipeWithHtml = {
+        title: '<b>Moqueca Vegana</b>',
+        description: '<p>Moqueca deliciosa com palmito</p>',
         ingredients: [
           { name: 'Palmito pupunha', quantity: '500g' },
           { name: 'Leite de coco', quantity: '200ml' },
         ],
         steps: [
-          { order: 0, instruction: 'Corte os palmitos em rodelas.', estimatedTimeMinutes: 5 },
+          { order: 0, instruction: '<script>alert(1)</script>Corte os palmitos em rodelas.', estimatedTimeMinutes: 5 },
           { order: 1, instruction: 'Refogue com temperos e adicione o leite de coco.', estimatedTimeMinutes: 15 },
         ],
         tags: ['vegano', 'sem-gluten'],
@@ -27,8 +38,13 @@ describe('Recipes Schemas Validation', () => {
         difficultyLevel: CulinaryLiteracyLevel.BEGINNER,
       };
 
-      const result = createRecipeSchema.safeParse(validRecipe);
+      const result = createRecipeSchema.safeParse(recipeWithHtml);
       expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.title).toBe('Moqueca Vegana');
+        expect(result.data.description).toBe('Moqueca deliciosa com palmito');
+        expect(result.data.steps[0].instruction).toBe('Corte os palmitos em rodelas.');
+      }
     });
 
     it('deve rejeitar receita sem ingredientes', () => {
@@ -57,9 +73,9 @@ describe('Recipes Schemas Validation', () => {
   });
 
   describe('listRecipesQuerySchema', () => {
-    it('deve transformar string de tags separadas por vírgula em array de strings', () => {
+    it('deve transformar string de tags separadas por vírgula em array de strings e sanitizar', () => {
       const query = {
-        tags: 'vegano, sem-gluten , rapido',
+        tags: 'vegano, sem-gluten , <b>rapido</b>',
         limit: '15',
       };
 

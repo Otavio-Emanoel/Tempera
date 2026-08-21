@@ -1,6 +1,15 @@
 import { z } from 'zod';
 import { CulinaryLiteracyLevel } from '../auth/auth.schema.js';
 
+// Sanitiza strings removendo tags HTML e conteúdo de scripts para prevenir XSS
+export function sanitizeText(value: string): string {
+  return value
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
+    .replace(/<[^>]*>?/gm, '')
+    .trim();
+}
+
 // Ingrediente de uma receita
 export interface RecipeIngredient {
   name: string;
@@ -32,25 +41,25 @@ export interface Recipe {
 }
 
 const ingredientSchema = z.object({
-  name: z.string().min(1, 'Nome do ingrediente é obrigatório'),
-  quantity: z.string().min(1, 'Quantidade é obrigatória'),
+  name: z.string().min(1, 'Nome do ingrediente é obrigatório').transform(sanitizeText),
+  quantity: z.string().min(1, 'Quantidade é obrigatória').transform(sanitizeText),
 });
 
 const stepSchema = z.object({
   order: z.number().int().nonnegative(),
-  instruction: z.string().min(1, 'Instrução do passo é obrigatória'),
+  instruction: z.string().min(1, 'Instrução do passo é obrigatória').transform(sanitizeText),
   estimatedTimeMinutes: z.number().nonnegative().optional(),
 });
 
 // Schema de criação de receita
 export const createRecipeSchema = z.object({
-  title: z.string().min(2, 'Título deve ter no mínimo 2 caracteres'),
-  description: z.string().min(1, 'Descrição é obrigatória'),
+  title: z.string().min(2, 'Título deve ter no mínimo 2 caracteres').transform(sanitizeText),
+  description: z.string().min(1, 'Descrição é obrigatória').transform(sanitizeText),
   ingredients: z.array(ingredientSchema).min(1, 'Adicione ao menos um ingrediente'),
   steps: z.array(stepSchema).min(1, 'Adicione ao menos um passo'),
-  tags: z.array(z.string()).optional().default([]),
-  allergens: z.array(z.string()).optional().default([]),
-  textureTags: z.array(z.string()).optional().default([]),
+  tags: z.array(z.string().transform(sanitizeText)).optional().default([]),
+  allergens: z.array(z.string().transform(sanitizeText)).optional().default([]),
+  textureTags: z.array(z.string().transform(sanitizeText)).optional().default([]),
   difficultyLevel: z.nativeEnum(CulinaryLiteracyLevel).default(CulinaryLiteracyLevel.BEGINNER),
 });
 
@@ -63,13 +72,15 @@ export type UpdateRecipeDTO = z.infer<typeof updateRecipeSchema>;
 
 // Schema de query de listagem/busca de receitas
 export const listRecipesQuerySchema = z.object({
-  search: z.string().optional(),
+  search: z.string().optional().transform((s) => (s ? sanitizeText(s) : undefined)),
   tags: z
     .union([z.string(), z.array(z.string())])
     .optional()
     .transform((value) => {
       if (!value) return undefined;
-      return Array.isArray(value) ? value : value.split(',').map((tag) => tag.trim()).filter(Boolean);
+      return (Array.isArray(value) ? value : value.split(','))
+        .map((tag) => sanitizeText(tag))
+        .filter(Boolean);
     }),
   limit: z.coerce.number().int().positive().max(100).optional().default(20),
   cursor: z.string().optional(),

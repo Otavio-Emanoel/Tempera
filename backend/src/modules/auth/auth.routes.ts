@@ -2,8 +2,17 @@ import type { FastifyInstance } from 'fastify';
 import { registerHandler, loginHandler, getMeHandler, updateMeHandler } from './auth.controller.js';
 
 export async function authRoutes(app: FastifyInstance) {
+  // Configuração de Rate Limit estrito para rotas sensíveis de autenticação (proteção contra brute-force)
+  const authRateLimitConfig = {
+    rateLimit: {
+      max: 10,
+      timeWindow: '1 minute',
+    },
+  };
+
   // Rotas Públicas (Sem necessidade de Token Bearer)
   app.post('/register', {
+    config: authRateLimitConfig,
     schema: {
       tags: ['Auth'],
       summary: 'Realiza o cadastro de um novo usuário',
@@ -66,6 +75,7 @@ export async function authRoutes(app: FastifyInstance) {
   }, registerHandler);
 
   app.post('/login', {
+    config: authRateLimitConfig,
     schema: {
       tags: ['Auth'],
       summary: 'Realiza o login com e-mail e senha',
@@ -210,4 +220,3 @@ export async function authRoutes(app: FastifyInstance) {
     }, updateMeHandler);
   });
 }
-

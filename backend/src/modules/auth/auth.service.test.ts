@@ -2,10 +2,19 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AuthService } from './auth.service.js';
 import { UserRole, CulinaryLiteracyLevel } from './auth.schema.js';
 import * as firebaseConfig from '../../config/firebase.js';
+import * as envConfig from '../../config/env.js';
+import { AppError } from '../../errors/AppError.js';
+import { ErrorCode } from '../../errors/errorCodes.js';
 
 vi.mock('../../config/firebase.js', () => ({
   getDb: vi.fn(),
   getFirebaseAuth: vi.fn(),
+}));
+
+vi.mock('../../config/env.js', () => ({
+  env: {
+    FIREBASE_WEB_API_KEY: 'test-web-api-key',
+  },
 }));
 
 describe('AuthService', () => {
@@ -75,6 +84,69 @@ describe('AuthService', () => {
       );
       expect(result.customToken).toBe('custom-jwt-token-xyz');
       expect(result.user.uid).toBe('user-uid-123');
+    });
+
+    it('deve lançar AppError com AUTH_EMAIL_ALREADY_IN_USE se o e-mail já existir', async () => {
+      const firebaseError: any = new Error('The email address is already in use');
+      firebaseError.code = 'auth/email-already-exists';
+      mockFirebaseAuth.createUser.mockRejectedValue(firebaseError);
+
+      await expect(
+        authService.register({
+          email: 'duplicate@tempera.com.br',
+          password: 'Password123',
+        })
+      ).rejects.toThrowError(AppError);
+    });
+  });
+
+  describe('login', () => {
+    it('deve validar a senha com a API do Firebase e retornar tokens se correto', async () => {
+      // Mock global fetch para simular Identity Toolkit API
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          idToken: 'firebase-id-token',
+          refreshToken: 'firebase-refresh-token',
+          localId: 'user-uid-123',
+        }),
+      });
+
+      mockDocRef.get.mockResolvedValue({
+        exists: true,
+        data: () => ({
+          uid: 'user-uid-123',
+          email: 'test@tempera.com.br',
+          role: UserRole.USER,
+        }),
+      });
+      mockFirebaseAuth.createCustomToken.mockResolvedValue('custom-jwt-token');
+
+      const result = await authService.login({
+        email: 'test@tempera.com.br',
+        password: 'CorrectPassword123',
+      });
+
+      expect(global.fetch).toHaveBeenCalled();
+      expect(result.idToken).toBe('firebase-id-token');
+      expect(result.customToken).toBe('custom-jwt-token');
+      expect(result.user.uid).toBe('user-uid-123');
+    });
+
+    it('deve lançar erro AUTH_INVALID_CREDENTIALS se a senha estiver incorreta', async () => {
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: false,
+        json: async () => ({
+          error: { message: 'INVALID_LOGIN_CREDENTIALS' },
+        }),
+      });
+
+      await expect(
+        authService.login({
+          email: 'test@tempera.com.br',
+          password: 'WrongPassword',
+        })
+      ).rejects.toThrowError(AppError);
     });
   });
 
@@ -164,12 +236,12 @@ describe('AuthService', () => {
       );
     });
 
-    it('deve lançar erro se o perfil não existir no Firestore', async () => {
+    it('deve lançar AppError se o perfil não existir no Firestore', async () => {
       mockDocRef.get.mockResolvedValue({ exists: false });
 
       await expect(
         authService.updateProfile('non-existent-uid', { displayName: 'New' })
-      ).rejects.toThrow('Perfil de usuário não encontrado.');
+      ).rejects.toThrowError(AppError);
     });
   });
 });

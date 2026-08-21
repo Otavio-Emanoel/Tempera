@@ -1,15 +1,20 @@
 import type { FastifyInstance } from 'fastify';
 // @ts-ignore
 import fastifyRateLimit from '@fastify/rate-limit';
+import { ErrorCode, ErrorNumericCode } from '../errors/errorCodes.js';
 
 export async function registerRateLimit(app: FastifyInstance) {
   await app.register(fastifyRateLimit, {
-    max: 100, // Máximo de 100 requisições por janela de tempo
-    timeWindow: '1 minute', // Janela de 1 minuto por IP
+    global: true,
+    max: 100, // Limite global padrão: 100 requisições por minuto por IP
+    timeWindow: '1 minute',
     errorResponseBuilder: () => ({
       statusCode: 429,
+      code: ErrorCode.RATE_LIMIT_EXCEEDED,
+      numericCode: ErrorNumericCode[ErrorCode.RATE_LIMIT_EXCEEDED],
       error: 'Too Many Requests',
       message: 'Você atingiu o limite de requisições por minuto. Por favor, aguarde antes de tentar novamente.',
+      timestamp: new Date().toISOString(),
     }),
   });
 }

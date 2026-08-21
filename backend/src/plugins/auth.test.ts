@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import fastify, { type FastifyInstance } from 'fastify';
 import { registerAuthPlugin } from './auth.js';
 import * as firebaseConfig from '../config/firebase.js';
+import { ErrorCode } from '../errors/errorCodes.js';
 
 vi.mock('../config/firebase.js', () => ({
   getFirebaseAuth: vi.fn(),
@@ -40,7 +41,7 @@ describe('Auth Plugin & RBAC Middlewares', () => {
   });
 
   describe('authenticate decorator', () => {
-    it('deve retornar 401 se o header Authorization não for enviado', async () => {
+    it('deve retornar 401 e code AUTH_TOKEN_MISSING se o header Authorization não for enviado', async () => {
       const response = await app.inject({
         method: 'GET',
         url: '/test-auth',
@@ -49,8 +50,9 @@ describe('Auth Plugin & RBAC Middlewares', () => {
       expect(response.statusCode).toBe(401);
       expect(response.json()).toEqual(
         expect.objectContaining({
+          statusCode: 401,
+          code: ErrorCode.AUTH_TOKEN_MISSING,
           error: 'Unauthorized',
-          message: expect.stringContaining('Token de autenticação não fornecido'),
         })
       );
     });
@@ -71,29 +73,30 @@ describe('Auth Plugin & RBAC Middlewares', () => {
       expect(response.json().user).toEqual(decodedMock);
     });
 
-    it('deve retornar 401 se o token for inválido ou expirado', async () => {
-      mockFirebaseAuth.verifyIdToken.mockRejectedValue(new Error('Token expired'));
+    it('deve retornar 401 e code AUTH_TOKEN_INVALID se o token for inválido', async () => {
+      mockFirebaseAuth.verifyIdToken.mockRejectedValue(new Error('Token signature invalid'));
 
       const response = await app.inject({
         method: 'GET',
         url: '/test-auth',
         headers: {
-          authorization: 'Bearer expired-token',
+          authorization: 'Bearer invalid-token',
         },
       });
 
       expect(response.statusCode).toBe(401);
       expect(response.json()).toEqual(
         expect.objectContaining({
+          statusCode: 401,
+          code: ErrorCode.AUTH_TOKEN_INVALID,
           error: 'Unauthorized',
-          message: 'Token de autenticação inválido ou expirado.',
         })
       );
     });
   });
 
   describe('requireAdmin decorator (RBAC)', () => {
-    it('deve retornar 403 se o usuário autenticado não for ADMIN', async () => {
+    it('deve retornar 403 e code AUTH_FORBIDDEN_ADMIN se o usuário autenticado não for ADMIN', async () => {
       const normalUserToken = { uid: 'user-123', email: 'user@tempera.com.br', role: 'USER', admin: false };
       mockFirebaseAuth.verifyIdToken.mockResolvedValue(normalUserToken);
 
@@ -108,8 +111,9 @@ describe('Auth Plugin & RBAC Middlewares', () => {
       expect(response.statusCode).toBe(403);
       expect(response.json()).toEqual(
         expect.objectContaining({
+          statusCode: 403,
+          code: ErrorCode.AUTH_FORBIDDEN_ADMIN,
           error: 'Forbidden',
-          message: expect.stringContaining('Apenas administradores'),
         })
       );
     });

@@ -1,6 +1,8 @@
 import { getDb, getFirebaseAuth } from '../../config/firebase.js';
 import { UserRole, type UserProfile } from '../auth/auth.schema.js';
 import type { UpdateUserRoleDTO } from './admin.schema.js';
+import { AppError } from '../../errors/AppError.js';
+import { ErrorCode } from '../../errors/errorCodes.js';
 
 export class AdminService {
   private collectionName = 'users';
@@ -26,7 +28,7 @@ export class AdminService {
     try {
       await auth.getUser(targetUid);
     } catch {
-      throw new Error('Usuário não encontrado no Firebase Auth.');
+      throw AppError.notFound('Usuário não encontrado no Firebase Auth.', ErrorCode.AUTH_USER_NOT_FOUND);
     }
 
     const isAdmin = dto.role === UserRole.ADMIN;
@@ -42,7 +44,7 @@ export class AdminService {
     const doc = await userRef.get();
 
     if (!doc.exists) {
-      throw new Error('Perfil de usuário não encontrado no Firestore.');
+      throw AppError.notFound('Perfil de usuário não encontrado no Firestore.', ErrorCode.USER_PROFILE_NOT_FOUND);
     }
 
     const now = new Date().toISOString();
@@ -56,7 +58,6 @@ export class AdminService {
 
     await userRef.set(updatedProfile, { merge: true });
 
-    console.log(`🛡️ Role do usuário ${targetUid} alterada com sucesso para: ${dto.role}`);
     return updatedProfile;
   }
 }

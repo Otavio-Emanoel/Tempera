@@ -1,4 +1,5 @@
-import fastify from 'fastify';
+import fastify, { type FastifyError, type FastifyReply, type FastifyRequest } from 'fastify';
+import { ZodError } from 'zod';
 import { registerCors } from './plugins/cors.js';
 import { registerSwagger } from './plugins/swagger.js';
 import { registerAuthPlugin } from './plugins/auth.js';
@@ -6,6 +7,8 @@ import { registerHelmet } from './plugins/helmet.js';
 import { registerRateLimit } from './plugins/rate-limit.js';
 import { appRoutes } from './routes/index.js';
 import { initializeFirebase } from './config/firebase.js';
+import { AppError } from './errors/AppError.js';
+import { ErrorCode } from './errors/errorCodes.js';
 
 export async function buildApp() {
   const app = fastify({
@@ -24,9 +27,47 @@ export async function buildApp() {
   await registerSwagger(app);
   await app.register(registerAuthPlugin);
 
+  // Handler Global de Erros Estruturados (Error Taxonomy & i18n)
+  app.setErrorHandler((error: FastifyError | AppError | Error, request: FastifyRequest, reply: FastifyReply) => {
+    // 1. Instâncias da classe AppError
+    if (error instanceof AppError) {
+      return reply.status(error.statusCode).send(error.toJSON());
+    }
+
+    // 2. Erros de validação do Zod
+    if (error instanceof ZodError) {
+      const appError = AppError.badRequest(
+        'Dados de entrada inválidos.',
+        ErrorCode.VALIDATION_ERROR,
+        error.format()
+      );
+      return reply.status(400).send(appError.toJSON());
+    }
+
+    // 3. Erros do Fastify (ex: 429 Rate Limit ou 404 Route Not Found)
+    if ('statusCode' in error && typeof error.statusCode === 'number') {
+      const code = error.statusCode === 429 ? ErrorCode.RATE_LIMIT_EXCEEDED : ErrorCode.BAD_REQUEST;
+      const appError = new AppError(error.statusCode, code, error.message);
+      return reply.status(error.statusCode).send(appError.toJSON());
+    }
+
+    // 4. Erros internos não tratados (Loga o stack trace internamente e retorna resposta segura ao cliente)
+    request.log.error(error);
+    const internalError = AppError.internal('Ocorreu um erro interno no servidor.');
+    return reply.status(500).send(internalError.toJSON());
+  });
+
+  // Handler para Rotas Não Encontradas (404)
+  app.setNotFoundHandler((request: FastifyRequest, reply: FastifyReply) => {
+    const notFoundError = AppError.notFound(
+      `Rota ${request.method} ${request.url} não encontrada.`,
+      ErrorCode.NOT_FOUND
+    );
+    return reply.status(404).send(notFoundError.toJSON());
+  });
+
   // Registrar Rotas com prefixo global '/api'
   await app.register(appRoutes, { prefix: '/api' });
 
   return app;
 }
-

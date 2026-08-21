@@ -2,6 +2,8 @@ import { getDb, getFirebaseAuth } from '../../config/firebase.js';
 import { env } from '../../config/env.js';
 import { UserRole, CulinaryLiteracyLevel, type UserProfile, type UpdateProfileDTO, type RegisterDTO, type LoginDTO } from './auth.schema.js';
 import type { DecodedIdToken } from 'firebase-admin/auth';
+import { AppError } from '../../errors/AppError.js';
+import { ErrorCode } from '../../errors/errorCodes.js';
 
 export class AuthService {
   private collectionName = 'users';
@@ -12,12 +14,27 @@ export class AuthService {
   async register(dto: RegisterDTO): Promise<{ user: UserProfile; customToken: string }> {
     const auth = getFirebaseAuth();
 
-    // 1. Criar a conta no Firebase Auth
-    const userRecord = await auth.createUser({
-      email: dto.email,
-      password: dto.password,
-      displayName: dto.displayName,
-    });
+    let userRecord;
+    try {
+      // 1. Criar a conta no Firebase Auth
+      userRecord = await auth.createUser({
+        email: dto.email,
+        password: dto.password,
+        displayName: dto.displayName,
+      });
+    } catch (err: any) {
+      if (err.code === 'auth/email-already-exists' || err.code === 'auth/email-already-in-use') {
+        throw AppError.conflict(
+          'Este e-mail já está cadastrado no sistema.',
+          ErrorCode.AUTH_EMAIL_ALREADY_IN_USE
+        );
+      }
+      throw AppError.badRequest(
+        'Falha ao criar conta de usuário.',
+        ErrorCode.BAD_REQUEST,
+        err.message
+      );
+    }
 
     const now = new Date().toISOString();
 
@@ -57,25 +74,25 @@ export class AuthService {
 
   /**
    * Realiza o login com email e senha.
-   * Caso `FIREBASE_WEB_API_KEY` esteja disponível, valida a senha via Identity Toolkit API.
-   * Em qualquer caso, gera o Custom Token de sessão para o usuário.
+   * Valida a senha obrigatoriamente através da Identity Toolkit API do Firebase.
+   * Lança erro explícito caso a senha esteja incorreta ou a chave Web API não esteja configurada.
    */
   async login(dto: LoginDTO): Promise<{ user: UserProfile; customToken: string; idToken?: string; refreshToken?: string }> {
-    const auth = getFirebaseAuth();
-
-    // 1. Buscar conta de usuário pelo email no Firebase Auth
-    let userRecord;
-    try {
-      userRecord = await auth.getUserByEmail(dto.email);
-    } catch {
-      throw new Error('E-mail ou senha inválidos.');
+    // 1. A chave Web API é estritamente obrigatória para validação de senha
+    if (!env.FIREBASE_WEB_API_KEY) {
+      throw new AppError(
+        503,
+        ErrorCode.AUTH_SERVICE_UNCONFIGURED,
+        'Serviço de autenticação por senha temporariamente indisponível (FIREBASE_WEB_API_KEY não configurada).'
+      );
     }
 
-    let idToken: string | undefined;
-    let refreshToken: string | undefined;
+    // 2. Fazer verificação estrita de senha via Firebase Identity REST API
+    let idToken: string;
+    let refreshToken: string;
+    let localId: string;
 
-    // 2. Se a Web API Key estiver configurada, faz a verificação da senha via Firebase Identity REST API
-    if (env.FIREBASE_WEB_API_KEY) {
+    try {
       const response = await fetch(
         `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${env.FIREBASE_WEB_API_KEY}`,
         {
@@ -89,19 +106,34 @@ export class AuthService {
         }
       );
 
-      const data = (await response.json()) as { idToken?: string; refreshToken?: string; error?: { message: string } };
+      const data = (await response.json()) as {
+        idToken?: string;
+        refreshToken?: string;
+        localId?: string;
+        error?: { message: string };
+      };
 
-      if (!response.ok || data.error) {
-        throw new Error('E-mail ou senha inválidos.');
+      if (!response.ok || data.error || !data.idToken || !data.localId) {
+        throw AppError.unauthorized(
+          'E-mail ou senha incorretos.',
+          ErrorCode.AUTH_INVALID_CREDENTIALS
+        );
       }
 
       idToken = data.idToken;
-      refreshToken = data.refreshToken;
+      refreshToken = data.refreshToken || '';
+      localId = data.localId;
+    } catch (err) {
+      if (err instanceof AppError) throw err;
+      throw AppError.unauthorized(
+        'E-mail ou senha incorretos.',
+        ErrorCode.AUTH_INVALID_CREDENTIALS
+      );
     }
 
     // 3. Buscar ou criar perfil do usuário no Firestore
     const db = getDb();
-    const doc = await db.collection(this.collectionName).doc(userRecord.uid).get();
+    const doc = await db.collection(this.collectionName).doc(localId).get();
 
     let user: UserProfile;
 
@@ -110,10 +142,10 @@ export class AuthService {
     } else {
       const now = new Date().toISOString();
       user = {
-        uid: userRecord.uid,
-        email: userRecord.email || dto.email,
-        displayName: userRecord.displayName || null,
-        photoURL: userRecord.photoURL || null,
+        uid: localId,
+        email: dto.email,
+        displayName: null,
+        photoURL: null,
         birthDate: null,
         role: UserRole.USER,
         culinaryLiteracyLevel: CulinaryLiteracyLevel.BEGINNER,
@@ -128,11 +160,12 @@ export class AuthService {
         createdAt: now,
         updatedAt: now,
       };
-      await db.collection(this.collectionName).doc(userRecord.uid).set(user);
+      await db.collection(this.collectionName).doc(localId).set(user);
     }
 
     // 4. Gerar Custom Token assinado do Firebase
-    const customToken = await auth.createCustomToken(userRecord.uid);
+    const auth = getFirebaseAuth();
+    const customToken = await auth.createCustomToken(localId);
 
     return {
       user,
@@ -203,7 +236,7 @@ export class AuthService {
     const doc = await userRef.get();
 
     if (!doc.exists) {
-      throw new Error('Perfil de usuário não encontrado.');
+      throw AppError.notFound('Perfil de usuário não encontrado.', ErrorCode.USER_PROFILE_NOT_FOUND);
     }
 
     const existingProfile = doc.data() as UserProfile;
@@ -229,4 +262,3 @@ export class AuthService {
 }
 
 export const authService = new AuthService();
-

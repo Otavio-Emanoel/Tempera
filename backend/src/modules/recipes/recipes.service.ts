@@ -1,6 +1,8 @@
 import { getDb } from '../../config/firebase.js';
 import type { UserProfile } from '../auth/auth.schema.js';
 import type { CreateRecipeDTO, ListRecipesQueryDTO, Recipe, RecipeStep, UpdateRecipeDTO } from './recipes.schema.js';
+import { AppError } from '../../errors/AppError.js';
+import { ErrorCode } from '../../errors/errorCodes.js';
 
 export interface ListRecipesResult {
   items: Recipe[];
@@ -18,7 +20,7 @@ function normalizeText(value: string): string {
   return value
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '');
+    .replace(/[\u0300-\u036f]/g, '');
 }
 
 // Verifica se há interseção entre dois arrays (usado no filtro de restrições/aversões)
@@ -70,7 +72,7 @@ export class RecipesService {
     const doc = await docRef.get();
 
     if (!doc.exists) {
-      throw new Error('Receita não encontrada.');
+      throw AppError.notFound('Receita não encontrada.', ErrorCode.RECIPE_NOT_FOUND);
     }
 
     const existing = doc.data() as Recipe;
@@ -93,7 +95,7 @@ export class RecipesService {
     const doc = await docRef.get();
 
     if (!doc.exists) {
-      throw new Error('Receita não encontrada.');
+      throw AppError.notFound('Receita não encontrada.', ErrorCode.RECIPE_NOT_FOUND);
     }
 
     await docRef.delete();
@@ -116,7 +118,7 @@ export class RecipesService {
 
     if (query.search) {
       const lower = normalizeText(query.search);
-      ref = ref.endAt(lower + '');
+      ref = ref.endAt(lower + '\uf8ff');
       ref = query.cursor ? ref.startAfter(query.cursor) : ref.startAt(lower);
     } else if (query.cursor) {
       ref = ref.startAfter(query.cursor);
@@ -148,7 +150,7 @@ export class RecipesService {
   async getNextStep(id: string, currentStep: number): Promise<NextStepResult> {
     const recipe = await this.getById(id);
     if (!recipe) {
-      throw new Error('Receita não encontrada.');
+      throw AppError.notFound('Receita não encontrada.', ErrorCode.RECIPE_NOT_FOUND);
     }
 
     const sortedSteps = [...recipe.steps].sort((a, b) => a.order - b.order);
