@@ -2,15 +2,15 @@ FROM node:20-alpine
 
 WORKDIR /app
 
-# Firestore emulator requires Java JRE and bash
+# Firestore e Storage emulators requerem Java JRE e bash
 RUN apk add --no-cache openjdk17-jre bash curl
 
-# Install firebase-tools globally
+# Instalar firebase-tools globalmente
 RUN npm install -g firebase-tools
 
-# Copy configuration files
-COPY firebase.json firestore.rules .firebaserc ./
+# Copiar arquivos de configuração
+COPY firebase.json firestore.rules storage.rules .firebaserc ./
 
-EXPOSE 4000 8080 9099
+EXPOSE 4000 8080 9099 9199
 
 CMD ["firebase", "emulators:start", "--project", "tempera-b2025"]

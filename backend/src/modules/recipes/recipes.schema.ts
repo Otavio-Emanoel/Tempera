@@ -25,11 +25,12 @@ export interface RecipeIngredient {
   quantity: string;
 }
 
-// Passo estruturado de uma receita (base para navegação por voz/gestos)
+// Passo estruturado de uma receita (base para navegação por voz/gestos e vídeo)
 export interface RecipeStep {
   order: number;
   instruction: string;
   estimatedTimeMinutes?: number;
+  videoUrl?: string; // Vídeo demonstrativo do passo no Storage
 }
 
 // Documento de receita armazenado no Firestore (coleção 'recipes')
@@ -46,7 +47,8 @@ export interface Recipe {
   difficultyLevel: CulinaryLiteracyLevel;
   estimatedTimeMinutes?: number; // Tempo total estimado em minutos
   servings?: number; // Rendimento de porções
-  imageUrl?: string; // Foto de capa da receita
+  imageUrl?: string; // Foto de capa da receita no Storage
+  videoUrl?: string; // Vídeo geral ou trailer do prato no Storage
   nutrition?: RecipeNutrition; // Tabela nutricional
   isOfficial: boolean; // True se for receita oficial da equipe Tempera
   authorName: string; // Nome público do autor (ex: 'Tempera Oficial' ou 'Equipe Tempera')
@@ -64,6 +66,7 @@ const stepSchema = z.object({
   order: z.number().int().nonnegative(),
   instruction: z.string().min(1, 'Instrução do passo é obrigatória').transform(sanitizeText),
   estimatedTimeMinutes: z.number().nonnegative().optional(),
+  videoUrl: z.string().url().optional(),
 });
 
 export const recipeNutritionSchema = z.object({
@@ -87,6 +90,7 @@ export const createRecipeSchema = z.object({
   estimatedTimeMinutes: z.number().int().positive().optional().default(30),
   servings: z.number().int().positive().optional().default(2),
   imageUrl: z.string().url().optional(),
+  videoUrl: z.string().url().optional(),
   nutrition: recipeNutritionSchema.optional(),
   isOfficial: z.boolean().optional().default(true),
   authorName: z.string().transform(sanitizeText).optional().default('Tempera Oficial'),

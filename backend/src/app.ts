@@ -6,6 +6,7 @@ import { registerAuthPlugin } from './plugins/auth.js';
 import { registerHelmet } from './plugins/helmet.js';
 import { registerRateLimit } from './plugins/rate-limit.js';
 import { registerCompress } from './plugins/compress.js';
+import { registerMultipart } from './plugins/multipart.js';
 import { appRoutes } from './routes/index.js';
 import { initializeFirebase } from './config/firebase.js';
 import { AppError } from './errors/AppError.js';
@@ -16,11 +17,12 @@ export async function buildApp() {
     logger: true,
   });
 
-  // Inicializar Conexões (Firebase Admin & Firestore)
+  // Inicializar Conexões (Firebase Admin, Firestore e Storage)
   initializeFirebase();
 
   // Registrar Plugins de Performance e Segurança
   await registerCompress(app);
+  await registerMultipart(app);
   await registerHelmet(app);
   await registerRateLimit(app);
   await registerCors(app);

@@ -1,6 +1,7 @@
 import { initializeApp, cert, getApps, type App } from 'firebase-admin/app';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 import { getAuth, type Auth } from 'firebase-admin/auth';
+import { getStorage, type Storage } from 'firebase-admin/storage';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { env } from './env.js';
@@ -8,27 +9,26 @@ import { env } from './env.js';
 let firebaseApp: App | undefined;
 let firestoreDb: Firestore | undefined;
 let firebaseAuth: Auth | undefined;
+let firebaseStorage: Storage | undefined;
 
 /**
- * Inicializa a conexão desacoplada com o Firebase Admin SDK.
- * Suporta quatro métodos de inicialização:
- * 1. Firebase Local Emulator Suite (detectado via FIRESTORE_EMULATOR_HOST / FIREBASE_AUTH_EMULATOR_HOST)
- * 2. Arquivo de Service Account (indicado via `FIREBASE_SERVICE_ACCOUNT_PATH`)
- * 3. Credenciais via Variáveis de Ambiente (`FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`)
- * 4. Application Default Credentials (ADC)
+ * Inicializa a conexão desacoplada com o Firebase Admin SDK (Auth, Firestore e Storage).
  */
-export function initializeFirebase(): { app: App; db: Firestore; auth: Auth } {
+export function initializeFirebase(): { app: App; db: Firestore; auth: Auth; storage: Storage } {
   if (getApps().length > 0) {
     const existingApp = getApps()[0];
     return {
       app: existingApp,
       db: getFirestore(existingApp),
       auth: getAuth(existingApp),
+      storage: getStorage(existingApp),
     };
   }
 
   const isEmulator = Boolean(
-    process.env.FIRESTORE_EMULATOR_HOST || process.env.FIREBASE_AUTH_EMULATOR_HOST
+    process.env.FIRESTORE_EMULATOR_HOST ||
+    process.env.FIREBASE_AUTH_EMULATOR_HOST ||
+    process.env.FIREBASE_STORAGE_EMULATOR_HOST
   );
 
   let credentialOptions;
@@ -40,6 +40,9 @@ export function initializeFirebase(): { app: App; db: Firestore; auth: Auth } {
     }
     if (process.env.FIRESTORE_EMULATOR_HOST) {
       console.log(`   📦 Firestore Emulator: ${process.env.FIRESTORE_EMULATOR_HOST}`);
+    }
+    if (process.env.FIREBASE_STORAGE_EMULATOR_HOST) {
+      console.log(`   🪣 Storage Emulator: ${process.env.FIREBASE_STORAGE_EMULATOR_HOST}`);
     }
   } else {
     // Método 2: Caminho para o arquivo serviceAccountKey.json
@@ -63,21 +66,26 @@ export function initializeFirebase(): { app: App; db: Firestore; auth: Auth } {
     }
   }
 
-  // Inicializa o App do Firebase
+  const projectId = env.FIREBASE_PROJECT_ID || 'tempera-b2025';
+
+  // Inicializa o App do Firebase com Bucket padrão
   firebaseApp = initializeApp({
-    projectId: env.FIREBASE_PROJECT_ID || 'tempera-b2025',
+    projectId,
+    storageBucket: `${projectId}.appspot.com`,
     ...(credentialOptions && { credential: credentialOptions }),
   });
 
   firestoreDb = getFirestore(firebaseApp);
   firebaseAuth = getAuth(firebaseApp);
+  firebaseStorage = getStorage(firebaseApp);
 
-  console.log('🔥 Firebase Admin SDK inicializado com sucesso.');
+  console.log('🔥 Firebase Admin SDK (Auth, Firestore, Storage) inicializado com sucesso.');
 
   return {
     app: firebaseApp,
     db: firestoreDb,
     auth: firebaseAuth,
+    storage: firebaseStorage,
   };
 }
 
@@ -101,4 +109,15 @@ export function getFirebaseAuth(): Auth {
     return auth;
   }
   return firebaseAuth;
+}
+
+/**
+ * Getter desacoplado para obter a instância do Firebase Storage.
+ */
+export function getFirebaseStorage(): Storage {
+  if (!firebaseStorage) {
+    const { storage } = initializeFirebase();
+    return storage;
+  }
+  return firebaseStorage;
 }
