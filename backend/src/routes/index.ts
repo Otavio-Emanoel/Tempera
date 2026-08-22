@@ -10,12 +10,14 @@ import { aiRoutes } from '../modules/ai/ai.routes.js';
 import { mediaRoutes } from '../modules/media/media.routes.js';
 import { paymentRoutes } from '../modules/payments/payment.routes.js';
 import { shoppingListRoutes } from '../modules/shopping-list/shopping-list.routes.js';
+import { reviewsRoutes } from '../modules/reviews/reviews.routes.js';
 
 export async function appRoutes(app: FastifyInstance) {
   await app.register(healthRoutes);
   await app.register(authRoutes, { prefix: '/auth' });
   await app.register(adminRoutes, { prefix: '/admin' });
   await app.register(recipesRoutes, { prefix: '/recipes' });
+  await app.register(reviewsRoutes, { prefix: '/recipes' });
   await app.register(categoriesRoutes, { prefix: '/categories' });
   await app.register(favoritesRoutes, { prefix: '/recipes/favorites' });
   await app.register(gamificationRoutes, { prefix: '/gamification' });

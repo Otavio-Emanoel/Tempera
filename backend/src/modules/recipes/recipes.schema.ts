@@ -51,6 +51,9 @@ export interface Recipe {
   imageUrl?: string; // Foto de capa da receita no Storage
   videoUrl?: string; // Vídeo geral ou trailer do prato no Storage
   nutrition?: RecipeNutrition; // Tabela nutricional
+  averageRating?: number; // Média de avaliação da comunidade de 1.0 a 5.0 estrelas
+  totalReviews?: number; // Quantidade total de avaliações recebidas
+  inclusiveHighlights?: string[]; // Destaques inclusivos mais votados
   isOfficial: boolean; // True se for receita oficial da equipe Tempera
   authorName: string; // Nome público do autor (ex: 'Tempera Oficial' ou 'Equipe Tempera')
   createdBy: string; // UID do membro da equipe que cadastrou no Firestore (para auditoria)
