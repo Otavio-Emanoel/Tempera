@@ -60,17 +60,22 @@ describe('RecipesService', () => {
         difficultyLevel: CulinaryLiteracyLevel.BEGINNER,
       };
 
-      const result = await recipesService.create(recipeDTO, 'admin-uid');
+      const result = await recipesService.create(recipeDTO, 'team-member-uid-456');
 
       expect(mockFirestore.collection).toHaveBeenCalledWith('recipes');
       expect(mockDocRef.set).toHaveBeenCalledWith(
         expect.objectContaining({
           title: 'Frango com Ervas Finas',
           titleLower: 'frango com ervas finas',
-          createdBy: 'admin-uid',
+          isOfficial: true,
+          authorName: 'Tempera Oficial',
+          createdBy: 'team-member-uid-456',
         })
       );
       expect(result.id).toBe('recipe-doc-123');
+      expect(result.isOfficial).toBe(true);
+      expect(result.authorName).toBe('Tempera Oficial');
+      expect(result.createdBy).toBe('team-member-uid-456');
     });
   });
 

@@ -56,6 +56,8 @@ export class RecipesService {
       servings: dto.servings ?? 2,
       imageUrl: dto.imageUrl,
       nutrition: dto.nutrition,
+      isOfficial: dto.isOfficial ?? true,
+      authorName: dto.authorName ?? 'Tempera Oficial',
       createdBy: uid,
       createdAt: now,
       updatedAt: now,
@@ -88,6 +90,8 @@ export class RecipesService {
       title: dto.title ?? existing.title,
       titleLower: dto.title ? normalizeText(dto.title) : existing.titleLower,
       nutrition: dto.nutrition ? { ...existing.nutrition, ...dto.nutrition } : existing.nutrition,
+      isOfficial: dto.isOfficial !== undefined ? dto.isOfficial : existing.isOfficial,
+      authorName: dto.authorName !== undefined ? dto.authorName : existing.authorName,
       updatedAt: now,
     };
 

@@ -48,7 +48,9 @@ export interface Recipe {
   servings?: number; // Rendimento de porções
   imageUrl?: string; // Foto de capa da receita
   nutrition?: RecipeNutrition; // Tabela nutricional
-  createdBy: string;
+  isOfficial: boolean; // True se for receita oficial da equipe Tempera
+  authorName: string; // Nome público do autor (ex: 'Tempera Oficial' ou 'Equipe Tempera')
+  createdBy: string; // UID do membro da equipe que cadastrou no Firestore (para auditoria)
   createdAt: string;
   updatedAt: string;
 }
@@ -86,6 +88,8 @@ export const createRecipeSchema = z.object({
   servings: z.number().int().positive().optional().default(2),
   imageUrl: z.string().url().optional(),
   nutrition: recipeNutritionSchema.optional(),
+  isOfficial: z.boolean().optional().default(true),
+  authorName: z.string().transform(sanitizeText).optional().default('Tempera Oficial'),
 });
 
 export type CreateRecipeDTO = z.input<typeof createRecipeSchema>;

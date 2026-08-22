@@ -3,7 +3,7 @@ import { recipesService } from '../modules/recipes/recipes.service.js';
 import { CulinaryLiteracyLevel } from '../modules/auth/auth.schema.js';
 import type { CreateRecipeDTO } from '../modules/recipes/recipes.schema.js';
 
-const SEED_AUTHOR_UID = 'system-seed';
+const SEED_AUTHOR_UID = 'tempera-team-admin-uid';
 
 const sampleRecipes: CreateRecipeDTO[] = [
   {
@@ -34,6 +34,8 @@ const sampleRecipes: CreateRecipeDTO[] = [
       fat: '6g',
       fiber: '5g',
     },
+    isOfficial: true,
+    authorName: 'Tempera Oficial',
   },
   {
     title: 'Bolo de Cenoura com Cobertura de Chocolate',
@@ -65,6 +67,8 @@ const sampleRecipes: CreateRecipeDTO[] = [
       fat: '12g',
       fiber: '3g',
     },
+    isOfficial: true,
+    authorName: 'Tempera Oficial',
   },
   {
     title: 'Salada Crocante de Grão-de-Bico',
@@ -93,6 +97,8 @@ const sampleRecipes: CreateRecipeDTO[] = [
       fat: '9g',
       fiber: '7g',
     },
+    isOfficial: true,
+    authorName: 'Tempera Oficial',
   },
   {
     title: 'Purê de Batata Cremoso',
@@ -121,6 +127,8 @@ const sampleRecipes: CreateRecipeDTO[] = [
       fat: '7g',
       fiber: '3g',
     },
+    isOfficial: true,
+    authorName: 'Tempera Oficial',
   },
   {
     title: 'Frango Grelhado com Ervas Finas',
@@ -149,6 +157,8 @@ const sampleRecipes: CreateRecipeDTO[] = [
       fat: '11g',
       fiber: '1g',
     },
+    isOfficial: true,
+    authorName: 'Tempera Oficial',
   },
   {
     title: 'Smoothie Energético de Frutas Vermelhas',
@@ -176,17 +186,19 @@ const sampleRecipes: CreateRecipeDTO[] = [
       fat: '4g',
       fiber: '5g',
     },
+    isOfficial: true,
+    authorName: 'Tempera Oficial',
   },
 ];
 
 async function runSeed() {
-  console.log('🌱 Iniciando seed de receitas de exemplo com informações nutricionais e tags...');
+  console.log('🌱 Iniciando seed de receitas de exemplo oficiais da Equipe Tempera...');
 
   initializeFirebase();
 
   for (const recipe of sampleRecipes) {
     const created = await recipesService.create(recipe, SEED_AUTHOR_UID);
-    console.log(`✅ Receita criada: ${created.title} (${created.nutrition?.calories || 'N/A'}) [ID: ${created.id}]`);
+    console.log(`✅ Receita criada: "${created.title}" por [${created.authorName}] (Auditoria UID: ${created.createdBy})`);
   }
 
   console.log(`🎉 Seed finalizada com sucesso! ${sampleRecipes.length} receitas criadas.`);

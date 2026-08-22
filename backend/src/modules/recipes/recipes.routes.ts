@@ -53,7 +53,9 @@ const recipeResponseSchema = {
         fiber: { type: 'string' },
       },
     },
-    createdBy: { type: 'string' },
+    isOfficial: { type: 'boolean', description: 'True se for receita com selo oficial Tempera' },
+    authorName: { type: 'string', description: 'Nome público exibido do autor' },
+    createdBy: { type: 'string', description: 'UID do membro da equipe que cadastrou no Firestore' },
     createdAt: { type: 'string' },
     updatedAt: { type: 'string' },
   },
@@ -105,6 +107,8 @@ const recipeBodySchema = {
         fiber: { type: 'string' },
       },
     },
+    isOfficial: { type: 'boolean', default: true },
+    authorName: { type: 'string', default: 'Tempera Oficial' },
   },
 };
 
@@ -199,7 +203,7 @@ export async function recipesRoutes(app: FastifyInstance) {
     adminApp.post('/', {
       schema: {
         tags: ['Recipes'],
-        summary: 'Cadastra uma nova receita (Requer Admin)',
+        summary: 'Cadastra uma nova receita oficial (Requer Admin)',
         security: [{ bearerAuth: [] }],
         body: recipeBodySchema,
         response: { 201: recipeResponseSchema },
