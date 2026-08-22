@@ -7,7 +7,7 @@ const envSchema = z.object({
   HOST: z.string().default('0.0.0.0'),
   CORS_ORIGIN: z.string().default('*'),
 
-  // Configurações do Firebase (Opcionais no schema, mas validadas caso estejam presentes)
+  // Configurações do Firebase
   FIREBASE_PROJECT_ID: z.string().optional(),
   FIREBASE_CLIENT_EMAIL: z.string().optional(),
   FIREBASE_PRIVATE_KEY: z.string().optional(),
@@ -17,6 +17,12 @@ const envSchema = z.object({
   // Configurações opcionais para Seed de Admin
   ADMIN_EMAIL: z.string().email().optional(),
   ADMIN_PASSWORD: z.string().min(6).optional(),
+
+  // Configurações da Camada de IA (Ollama Local vs Google Gemini Nuvem)
+  AI_PROVIDER: z.enum(['ollama', 'gemini']).default('ollama'),
+  GOOGLE_GENERATIVE_AI_API_KEY: z.string().optional(),
+  OLLAMA_BASE_URL: z.string().default('http://localhost:11434/v1'),
+  OLLAMA_MODEL: z.string().default('qwen2.5:1.5b'),
 });
 
 const _env = envSchema.safeParse(process.env);

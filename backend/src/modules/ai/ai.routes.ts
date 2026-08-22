@@ -1,0 +1,156 @@
+import type { FastifyInstance } from 'fastify';
+import {
+  generateFromFridgeHandler,
+  substituteIngredientHandler,
+  getNanoTipHandler,
+} from './ai.controller.js';
+
+export async function aiRoutes(app: FastifyInstance) {
+  // Rotas de IA autenticadas para aplicar o perfil do usuário e controlar cota
+  app.addHook('onRequest', app.authenticate);
+
+  const aiRateLimit = {
+    rateLimit: {
+      max: 20,
+      timeWindow: '1 minute',
+    },
+  };
+
+  // Gerar receita a partir da Geladeira Inteligente
+  app.post('/generate-from-fridge', {
+    config: aiRateLimit,
+    schema: {
+      tags: ['AI'],
+      summary: 'Gera uma receita personalizada e segura a partir dos ingredientes informados pelo usuário',
+      security: [{ bearerAuth: [] }],
+      body: {
+        type: 'object',
+        required: ['ingredients'],
+        properties: {
+          ingredients: {
+            type: 'array',
+            items: { type: 'string' },
+            description: 'Lista de ingredientes disponíveis na despensa ou geladeira',
+          },
+          mealType: { type: 'string', default: 'refeição rápida' },
+          maxTimeMinutes: { type: 'number', default: 30 },
+        },
+      },
+      response: {
+        200: {
+          description: 'Receita gerada com sucesso pela IA',
+          type: 'object',
+          properties: {
+            title: { type: 'string' },
+            description: { type: 'string' },
+            ingredients: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  name: { type: 'string' },
+                  quantity: { type: 'string' },
+                  isFromFridge: { type: 'boolean' },
+                },
+              },
+            },
+            steps: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  order: { type: 'number' },
+                  instruction: { type: 'string' },
+                  estimatedTimeMinutes: { type: 'number' },
+                },
+              },
+            },
+            estimatedTimeMinutes: { type: 'number' },
+            difficultyLevel: { type: 'string', enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] },
+            tags: { type: 'array', items: { type: 'string' } },
+            nutrition: {
+              type: 'object',
+              properties: {
+                calories: { type: 'string' },
+                carbs: { type: 'string' },
+                protein: { type: 'string' },
+                fat: { type: 'string' },
+                fiber: { type: 'string' },
+              },
+            },
+            nanoTip: { type: 'string' },
+          },
+        },
+      },
+    },
+  }, generateFromFridgeHandler);
+
+  // Sugestões de substituição inteligente
+  app.post('/substitute', {
+    config: aiRateLimit,
+    schema: {
+      tags: ['AI'],
+      summary: 'Sugere alternativas saudáveis e inclusivas para substituir um ingrediente alergênico ou indisponível',
+      security: [{ bearerAuth: [] }],
+      body: {
+        type: 'object',
+        required: ['targetIngredient'],
+        properties: {
+          targetIngredient: { type: 'string', description: 'Ingrediente a ser substituído (ex: leite, ovo, farinha de trigo)' },
+          reason: { type: 'string', description: 'Motivo (ex: intolerância à lactose, vegano)' },
+          recipeContext: { type: 'string', description: 'Prato ou contexto (ex: bolo de chocolate, molho branco)' },
+        },
+      },
+      response: {
+        200: {
+          description: 'Substituições sugeridas',
+          type: 'object',
+          properties: {
+            targetIngredient: { type: 'string' },
+            options: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  name: { type: 'string' },
+                  ratio: { type: 'string' },
+                  textureImpact: { type: 'string' },
+                  preparationTip: { type: 'string' },
+                },
+              },
+            },
+            nanoAdvice: { type: 'string' },
+          },
+        },
+      },
+    },
+  }, substituteIngredientHandler);
+
+  // Dica rápida do Mascote Nano
+  app.post('/nano-tip', {
+    config: aiRateLimit,
+    schema: {
+      tags: ['AI'],
+      summary: 'Solicita uma dica didática ou orientação de segurança ao Mascote Nano',
+      security: [{ bearerAuth: [] }],
+      body: {
+        type: 'object',
+        required: ['topic'],
+        properties: {
+          topic: { type: 'string', description: 'Dúvida ou tema culinário' },
+        },
+      },
+      response: {
+        200: {
+          description: 'Dica do Mascote Nano',
+          type: 'object',
+          properties: {
+            topic: { type: 'string' },
+            tip: { type: 'string' },
+            safetyWarning: { type: 'string', nullable: true },
+          },
+        },
+      },
+    },
+  }, getNanoTipHandler);
+}

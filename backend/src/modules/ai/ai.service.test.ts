@@ -1,0 +1,164 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { AiService } from './ai.service.js';
+import * as aiModule from 'ai';
+import { CulinaryLiteracyLevel, UserRole, type UserProfile } from '../auth/auth.schema.js';
+import { AppError } from '../../errors/AppError.js';
+
+vi.mock('ai', () => ({
+  generateObject: vi.fn(),
+}));
+
+vi.mock('./ai.provider.js', () => ({
+  getAiModel: vi.fn().mockReturnValue('mock-model'),
+}));
+
+describe('AiService', () => {
+  let aiService: AiService;
+
+  const mockUserProfile: UserProfile = {
+    uid: 'user-123',
+    email: 'test@tempera.com.br',
+    displayName: 'Chef João',
+    photoURL: null,
+    birthDate: null,
+    role: UserRole.USER,
+    culinaryLiteracyLevel: CulinaryLiteracyLevel.BEGINNER,
+    diseases: ['diabetes'],
+    diets: ['vegetariano'],
+    dietaryRestrictions: ['gluten'],
+    textureAversions: ['viscoso'],
+    preferredCookingTime: '20min',
+    defaultPortions: 2,
+    favoriteIngredients: ['cogumelos'],
+    completedRecipesCount: 2,
+    achievements: ['FIRST_DISH'],
+    accessibilitySettings: {
+      voiceControlEnabled: true,
+      gestureControlEnabled: false,
+      highContrastMode: false,
+      largeFont: false,
+    },
+    createdAt: '',
+    updatedAt: '',
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    aiService = new AiService();
+  });
+
+  describe('generateRecipeFromFridge', () => {
+    it('deve gerar uma receita estruturada a partir dos ingredientes e contexto inclusivo do usuário', async () => {
+      const mockGeneratedRecipe = {
+        title: 'Omelete de Forno com Tomate e Queijo Minas',
+        description: 'Receita rápida, sem glúten e vegetariana rica em proteínas.',
+        ingredients: [
+          { name: 'Ovos', quantity: '3 unidades', isFromFridge: true },
+          { name: 'Tomate picado', quantity: '1 unidade', isFromFridge: true },
+          { name: 'Queijo minas', quantity: '50g', isFromFridge: true },
+          { name: 'Azeite', quantity: '1 colher de chá', isFromFridge: false },
+        ],
+        steps: [
+          { order: 0, instruction: 'Bata os ovos em uma tigela.', estimatedTimeMinutes: 2 },
+          { order: 1, instruction: 'Adicione o tomate e o queijo.', estimatedTimeMinutes: 2 },
+          { order: 2, instruction: 'Asse na frigideira untada por 8 minutos.', estimatedTimeMinutes: 8 },
+        ],
+        estimatedTimeMinutes: 12,
+        difficultyLevel: 'BEGINNER' as const,
+        tags: ['sem-gluten', 'vegetariano', 'rapido'],
+        nutrition: {
+          calories: '260 kcal',
+          carbs: '4g',
+          protein: '20g',
+          fat: '16g',
+          fiber: '1g',
+        },
+        nanoTip: '💡 O Nano dá a dica: tampe a frigideira para o queijo derreter por igual!',
+      };
+
+      vi.mocked(aiModule.generateObject).mockResolvedValue({
+        object: mockGeneratedRecipe,
+      } as any);
+
+      const result = await aiService.generateRecipeFromFridge(
+        {
+          ingredients: ['Ovos', 'Tomate', 'Queijo minas'],
+          mealType: 'lanche rápido',
+          maxTimeMinutes: 15,
+        },
+        mockUserProfile
+      );
+
+      expect(result.title).toBe('Omelete de Forno com Tomate e Queijo Minas');
+      expect(result.ingredients).toHaveLength(4);
+      expect(result.nutrition.protein).toBe('20g');
+      expect(aiModule.generateObject).toHaveBeenCalledWith(
+        expect.objectContaining({
+          model: 'mock-model',
+          prompt: expect.stringContaining('diabetes'),
+        })
+      );
+    });
+
+    it('deve lançar AppError 503 se o serviço de IA falhar', async () => {
+      vi.mocked(aiModule.generateObject).mockRejectedValue(new Error('Connection refused to Ollama'));
+
+      await expect(
+        aiService.generateRecipeFromFridge({ ingredients: ['Ovos'] }, null)
+      ).rejects.toThrow(AppError);
+    });
+  });
+
+  describe('substituteIngredient', () => {
+    it('deve retornar opções de substituição inclusivas', async () => {
+      const mockSubstitution = {
+        targetIngredient: 'Creme de leite',
+        options: [
+          {
+            name: 'Leite de coco culinário',
+            ratio: '1:1',
+            textureImpact: 'Mantém a cremosidade e adiciona aroma leve.',
+            preparationTip: 'Use em temperatura ambiente.',
+          },
+        ],
+        nanoAdvice: 'O Nano recomenda adicionar um toque de limão para equilibrar!',
+      };
+
+      vi.mocked(aiModule.generateObject).mockResolvedValue({
+        object: mockSubstitution,
+      } as any);
+
+      const result = await aiService.substituteIngredient(
+        {
+          targetIngredient: 'Creme de leite',
+          reason: 'intolerância à lactose',
+          recipeContext: 'molho branco',
+        },
+        mockUserProfile
+      );
+
+      expect(result.targetIngredient).toBe('Creme de leite');
+      expect(result.options).toHaveLength(1);
+      expect(result.options[0].name).toBe('Leite de coco culinário');
+    });
+  });
+
+  describe('getNanoTip', () => {
+    it('deve retornar uma dica culinária do Mascote Nano', async () => {
+      const mockTip = {
+        topic: 'Como cortar cebola sem chorar',
+        tip: 'Deixe a cebola na geladeira por 15 minutos antes de cortar e use uma faca bem afiada!',
+        safetyWarning: 'Mantenha os dedos curvados como uma garra ao segurar a cebola.',
+      };
+
+      vi.mocked(aiModule.generateObject).mockResolvedValue({
+        object: mockTip,
+      } as any);
+
+      const result = await aiService.getNanoTip({ topic: 'cebola' }, mockUserProfile);
+
+      expect(result.tip).toContain('geladeira');
+      expect(result.safetyWarning).toContain('dedos');
+    });
+  });
+});

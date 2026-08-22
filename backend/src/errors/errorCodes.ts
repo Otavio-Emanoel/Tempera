@@ -27,6 +27,9 @@ export enum ErrorCode {
   RECIPE_NOT_FOUND = 'RECIPE_NOT_FOUND',
   USER_PROFILE_NOT_FOUND = 'USER_PROFILE_NOT_FOUND',
 
+  // Serviços de Inteligência Artificial (503xx)
+  AI_SERVICE_UNAVAILABLE = 'AI_SERVICE_UNAVAILABLE',
+
   // Erros Internos / Terceiros (500xx)
   INTERNAL_SERVER_ERROR = 'INTERNAL_SERVER_ERROR',
   FIREBASE_ERROR = 'FIREBASE_ERROR',
@@ -51,6 +54,7 @@ export const ErrorNumericCode: Record<ErrorCode, number> = {
   [ErrorCode.NOT_FOUND]: 40400,
   [ErrorCode.RECIPE_NOT_FOUND]: 40410,
   [ErrorCode.USER_PROFILE_NOT_FOUND]: 40402,
+  [ErrorCode.AI_SERVICE_UNAVAILABLE]: 50310,
   [ErrorCode.INTERNAL_SERVER_ERROR]: 50000,
   [ErrorCode.FIREBASE_ERROR]: 50201,
 };
