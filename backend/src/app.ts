@@ -5,6 +5,7 @@ import { registerSwagger } from './plugins/swagger.js';
 import { registerAuthPlugin } from './plugins/auth.js';
 import { registerHelmet } from './plugins/helmet.js';
 import { registerRateLimit } from './plugins/rate-limit.js';
+import { registerCompress } from './plugins/compress.js';
 import { appRoutes } from './routes/index.js';
 import { initializeFirebase } from './config/firebase.js';
 import { AppError } from './errors/AppError.js';
@@ -18,7 +19,8 @@ export async function buildApp() {
   // Inicializar Conexões (Firebase Admin & Firestore)
   initializeFirebase();
 
-  // Registrar Plugins de Segurança
+  // Registrar Plugins de Performance e Segurança
+  await registerCompress(app);
   await registerHelmet(app);
   await registerRateLimit(app);
   await registerCors(app);
