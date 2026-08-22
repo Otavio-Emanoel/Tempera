@@ -10,12 +10,15 @@ import {
   type MediaFolder,
   type UploadMediaResponse,
 } from './media.schema.js';
+import { validateMagicBytes } from './media.validator.js';
+import { sanitizeAndOptimizeImage, checkContentModeration } from './media.moderation.js';
 import { AppError } from '../../errors/AppError.js';
 import { ErrorCode } from '../../errors/errorCodes.js';
 
 export class MediaService {
   /**
-   * Realiza o upload seguro de uma imagem ou vídeo para o Firebase Cloud Storage.
+   * Realiza o upload seguro de uma imagem ou vídeo para o Firebase Cloud Storage
+   * com validação de Magic Bytes, sanitização anti-malware, remoção de GPS e moderação.
    */
   async uploadFile(
     fileBuffer: Buffer,
@@ -24,55 +27,91 @@ export class MediaService {
     folder: MediaFolder = 'recipes',
     uid: string
   ): Promise<UploadMediaResponse> {
-    // 1. Validar tipo MIME permitido
-    if (!ALLOWED_MIME_TYPES.includes(mimeType.toLowerCase())) {
+    const normalizedMime = mimeType.toLowerCase();
+
+    // 1. Validar tipo MIME declarado
+    if (!ALLOWED_MIME_TYPES.includes(normalizedMime)) {
       throw AppError.badRequest(
         `Tipo de arquivo não permitido (${mimeType}). Formatos suportados: JPG, PNG, WEBP, MP4, WEBM, MOV.`,
         ErrorCode.VALIDATION_ERROR
       );
     }
 
-    // 2. Validar tamanho máximo de acordo com o tipo
-    const sizeBytes = fileBuffer.length;
-    if (ALLOWED_IMAGE_MIME_TYPES.includes(mimeType) && sizeBytes > MAX_IMAGE_SIZE_BYTES) {
+    // 2. Validar assinatura real de bytes (Magic Bytes) para impedir scripts ou vírus disfarçados
+    const isSignatureValid = validateMagicBytes(fileBuffer, normalizedMime);
+    if (!isSignatureValid) {
       throw AppError.badRequest(
-        `Imagem muito grande (${(sizeBytes / 1024 / 1024).toFixed(1)}MB). O limite é de 10MB.`,
-        ErrorCode.VALIDATION_ERROR
-      );
-    }
-    if (ALLOWED_VIDEO_MIME_TYPES.includes(mimeType) && sizeBytes > MAX_VIDEO_SIZE_BYTES) {
-      throw AppError.badRequest(
-        `Vídeo muito grande (${(sizeBytes / 1024 / 1024).toFixed(1)}MB). O limite é de 50MB.`,
+        'Assinatura de arquivo inválida ou arquivo corrompido (falha na validação de Magic Bytes).',
         ErrorCode.VALIDATION_ERROR
       );
     }
 
-    // 3. Montar caminho único seguro
-    const ext = extname(originalFilename) || this.getExtensionFromMime(mimeType);
-    const uniqueFilename = `${Date.now()}-${randomUUID()}${ext}`;
+    // 3. Validar limite de tamanho inicial
+    const initialSizeBytes = fileBuffer.length;
+    if (ALLOWED_IMAGE_MIME_TYPES.includes(normalizedMime) && initialSizeBytes > MAX_IMAGE_SIZE_BYTES) {
+      throw AppError.badRequest(
+        `Imagem muito grande (${(initialSizeBytes / 1024 / 1024).toFixed(1)}MB). O limite é de 10MB.`,
+        ErrorCode.VALIDATION_ERROR
+      );
+    }
+    if (ALLOWED_VIDEO_MIME_TYPES.includes(normalizedMime) && initialSizeBytes > MAX_VIDEO_SIZE_BYTES) {
+      throw AppError.badRequest(
+        `Vídeo muito grande (${(initialSizeBytes / 1024 / 1024).toFixed(1)}MB). O limite é de 50MB.`,
+        ErrorCode.VALIDATION_ERROR
+      );
+    }
+
+    let finalBuffer = fileBuffer;
+    let finalContentType = normalizedMime;
+    let finalExt = extname(originalFilename) || this.getExtensionFromMime(normalizedMime);
+    let finalSizeBytes = initialSizeBytes;
+
+    // 4. Se for imagem: sanitizar pixels, remover GPS/EXIF e otimizar para WebP
+    if (ALLOWED_IMAGE_MIME_TYPES.includes(normalizedMime)) {
+      // 4.1 Moderação de conteúdo
+      const moderation = await checkContentModeration(fileBuffer);
+      if (!moderation.isSafe) {
+        throw AppError.badRequest(
+          'A imagem foi bloqueada por conter conteúdo impróprio ou não condizente com as diretrizes do Tempera.',
+          ErrorCode.CONTENT_MODERATION_BLOCKED,
+          moderation.reason
+        );
+      }
+
+      // 4.2 Sanitização e conversão WebP
+      const optimized = await sanitizeAndOptimizeImage(fileBuffer);
+      finalBuffer = optimized.buffer;
+      finalContentType = optimized.contentType;
+      finalExt = optimized.extension;
+      finalSizeBytes = optimized.sizeBytes;
+    }
+
+    // 5. Montar caminho seguro com UUID
+    const uniqueFilename = `${Date.now()}-${randomUUID()}${finalExt}`;
     const storagePath = `tempera/${folder}/${uniqueFilename}`;
 
-    // 4. Salvar no Bucket do Firebase Storage
+    // 6. Salvar no Bucket do Firebase Storage
     const bucket = getFirebaseStorage().bucket();
     const file = bucket.file(storagePath);
 
-    await file.save(fileBuffer, {
+    await file.save(finalBuffer, {
       metadata: {
-        contentType: mimeType,
+        contentType: finalContentType,
         metadata: {
           originalFilename,
           uploadedBy: uid,
           uploadedAt: new Date().toISOString(),
+          sanitized: 'true',
         },
       },
       resumable: false,
     });
 
-    // 5. Tornar acessível publicamente para consumo no mobile
+    // 7. Tornar acessível publicamente para consumo no mobile
     try {
       await file.makePublic();
     } catch {
-      // No emulador local, makePublic pode ser no-op
+      // No emulador local, makePublic é no-op
     }
 
     const publicUrl = file.publicUrl ? file.publicUrl() : `https://storage.googleapis.com/${bucket.name}/${storagePath}`;
@@ -80,8 +119,8 @@ export class MediaService {
     return {
       url: publicUrl,
       filename: uniqueFilename,
-      contentType: mimeType,
-      sizeBytes,
+      contentType: finalContentType,
+      sizeBytes: finalSizeBytes,
       folder,
       isPublic: true,
       uploadedAt: new Date().toISOString(),
@@ -91,6 +130,7 @@ export class MediaService {
   private getExtensionFromMime(mimeType: string): string {
     switch (mimeType.toLowerCase()) {
       case 'image/jpeg':
+      case 'image/jpg':
         return '.jpg';
       case 'image/png':
         return '.png';

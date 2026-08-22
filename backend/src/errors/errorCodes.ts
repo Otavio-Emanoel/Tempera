@@ -15,9 +15,10 @@ export enum ErrorCode {
   AUTH_USER_NOT_FOUND = 'AUTH_USER_NOT_FOUND',
   AUTH_SERVICE_UNCONFIGURED = 'AUTH_SERVICE_UNCONFIGURED',
 
-  // Validação de Dados (400xx)
+  // Validação de Dados & Moderação (400xx)
   VALIDATION_ERROR = 'VALIDATION_ERROR',
   BAD_REQUEST = 'BAD_REQUEST',
+  CONTENT_MODERATION_BLOCKED = 'CONTENT_MODERATION_BLOCKED',
 
   // Rate Limiting (429xx)
   RATE_LIMIT_EXCEEDED = 'RATE_LIMIT_EXCEEDED',
@@ -50,6 +51,7 @@ export const ErrorNumericCode: Record<ErrorCode, number> = {
   [ErrorCode.AUTH_SERVICE_UNCONFIGURED]: 50301,
   [ErrorCode.VALIDATION_ERROR]: 40001,
   [ErrorCode.BAD_REQUEST]: 40000,
+  [ErrorCode.CONTENT_MODERATION_BLOCKED]: 40020,
   [ErrorCode.RATE_LIMIT_EXCEEDED]: 42901,
   [ErrorCode.NOT_FOUND]: 40400,
   [ErrorCode.RECIPE_NOT_FOUND]: 40410,
