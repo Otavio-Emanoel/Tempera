@@ -6,6 +6,12 @@ export async function mediaRoutes(app: FastifyInstance) {
   app.addHook('onRequest', app.authenticate);
 
   app.post('/upload', {
+    config: {
+      rateLimit: {
+        max: 10,
+        timeWindow: '1 minute',
+      },
+    },
     schema: {
       tags: ['Media'],
       summary: 'Realiza o upload de uma imagem ou vídeo para o Firebase Cloud Storage',

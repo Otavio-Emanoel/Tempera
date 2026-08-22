@@ -37,9 +37,23 @@ export class RecipesService {
     return getDb().collection(this.collectionName);
   }
 
-  async create(dto: CreateRecipeDTO, uid: string): Promise<Recipe> {
+  /**
+   * Cria uma nova receita no sistema.
+   * Regra de segurança: Apenas administradores podem criar receitas com selo oficial (isOfficial: true).
+   */
+  async create(
+    dto: CreateRecipeDTO,
+    uid: string,
+    isAdmin: boolean = false,
+    authorDisplayName?: string | null
+  ): Promise<Recipe> {
     const now = new Date().toISOString();
     const docRef = this.collection.doc();
+
+    const isOfficial = isAdmin ? (dto.isOfficial ?? true) : false;
+    const authorName = isAdmin
+      ? (dto.authorName ?? 'Tempera Oficial')
+      : (authorDisplayName || 'Membro Tempera');
 
     const recipe: Recipe = {
       id: docRef.id,
@@ -57,8 +71,8 @@ export class RecipesService {
       imageUrl: dto.imageUrl,
       videoUrl: dto.videoUrl,
       nutrition: dto.nutrition,
-      isOfficial: dto.isOfficial ?? true,
-      authorName: dto.authorName ?? 'Tempera Oficial',
+      isOfficial,
+      authorName,
       createdBy: uid,
       createdAt: now,
       updatedAt: now,
@@ -74,7 +88,18 @@ export class RecipesService {
     return doc.data() as Recipe;
   }
 
-  async update(id: string, dto: UpdateRecipeDTO): Promise<Recipe> {
+  /**
+   * Atualiza uma receita existente.
+   * Regra de segurança (Broken Access Control):
+   * Usuários normais só podem editar receitas criadas por eles mesmos (createdBy === requesterUid).
+   * Administradores têm permissão para moderar e editar qualquer receita.
+   */
+  async update(
+    id: string,
+    dto: UpdateRecipeDTO,
+    requesterUid: string,
+    isAdmin: boolean = false
+  ): Promise<Recipe> {
     const docRef = this.collection.doc(id);
     const doc = await docRef.get();
 
@@ -83,6 +108,14 @@ export class RecipesService {
     }
 
     const existing = doc.data() as Recipe;
+
+    if (!isAdmin && existing.createdBy !== requesterUid) {
+      throw AppError.forbidden(
+        'Acesso negado. Você só tem permissão para editar as receitas criadas por você.',
+        ErrorCode.AUTH_FORBIDDEN_ADMIN
+      );
+    }
+
     const now = new Date().toISOString();
 
     const updated: Recipe = {
@@ -93,8 +126,8 @@ export class RecipesService {
       nutrition: dto.nutrition ? { ...existing.nutrition, ...dto.nutrition } : existing.nutrition,
       imageUrl: dto.imageUrl !== undefined ? dto.imageUrl : existing.imageUrl,
       videoUrl: dto.videoUrl !== undefined ? dto.videoUrl : existing.videoUrl,
-      isOfficial: dto.isOfficial !== undefined ? dto.isOfficial : existing.isOfficial,
-      authorName: dto.authorName !== undefined ? dto.authorName : existing.authorName,
+      isOfficial: isAdmin ? (dto.isOfficial !== undefined ? dto.isOfficial : existing.isOfficial) : existing.isOfficial,
+      authorName: isAdmin ? (dto.authorName !== undefined ? dto.authorName : existing.authorName) : existing.authorName,
       updatedAt: now,
     };
 
@@ -102,12 +135,25 @@ export class RecipesService {
     return updated;
   }
 
-  async delete(id: string): Promise<void> {
+  /**
+   * Remove uma receita do sistema.
+   * Regra de segurança: Apenas o criador da receita ou administradores podem excluí-la.
+   */
+  async delete(id: string, requesterUid: string, isAdmin: boolean = false): Promise<void> {
     const docRef = this.collection.doc(id);
     const doc = await docRef.get();
 
     if (!doc.exists) {
       throw AppError.notFound('Receita não encontrada.', ErrorCode.RECIPE_NOT_FOUND);
+    }
+
+    const existing = doc.data() as Recipe;
+
+    if (!isAdmin && existing.createdBy !== requesterUid) {
+      throw AppError.forbidden(
+        'Acesso negado. Você só tem permissão para excluir as receitas criadas por você.',
+        ErrorCode.AUTH_FORBIDDEN_ADMIN
+      );
     }
 
     await docRef.delete();
@@ -157,8 +203,6 @@ export class RecipesService {
 
   /**
    * Navegação sequencial de passos (base para comandos de voz/gestos).
-   * Acesso O(n log n) apenas para ordenar os passos (n é pequeno por receita);
-   * a busca do próximo passo em si é uma varredura trivial sobre esse array já ordenado.
    */
   async getNextStep(id: string, currentStep: number): Promise<NextStepResult> {
     const recipe = await this.getById(id);

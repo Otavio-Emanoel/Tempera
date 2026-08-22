@@ -22,7 +22,16 @@ export async function createRecipeHandler(request: FastifyRequest, reply: Fastif
     return reply.status(400).send(error.toJSON());
   }
 
-  const recipe = await recipesService.create(bodyValidation.data, request.user.uid);
+  const isAdmin = Boolean(request.user?.admin === true || request.user?.role === 'ADMIN');
+  const userProfile = await authService.getOrCreateProfile(request.user);
+
+  const recipe = await recipesService.create(
+    bodyValidation.data,
+    request.user.uid,
+    isAdmin,
+    userProfile.displayName
+  );
+
   return reply.status(201).send(recipe);
 }
 
@@ -68,13 +77,15 @@ export async function updateRecipeHandler(request: FastifyRequest, reply: Fastif
     return reply.status(400).send(error.toJSON());
   }
 
-  const recipe = await recipesService.update(id, bodyValidation.data);
+  const isAdmin = Boolean(request.user?.admin === true || request.user?.role === 'ADMIN');
+  const recipe = await recipesService.update(id, bodyValidation.data, request.user.uid, isAdmin);
   return reply.status(200).send(recipe);
 }
 
 export async function deleteRecipeHandler(request: FastifyRequest, reply: FastifyReply) {
   const { id } = request.params as { id: string };
-  await recipesService.delete(id);
+  const isAdmin = Boolean(request.user?.admin === true || request.user?.role === 'ADMIN');
+  await recipesService.delete(id, request.user.uid, isAdmin);
   return reply.status(204).send();
 }
 

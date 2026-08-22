@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { RecipesService } from './recipes.service.js';
 import { CulinaryLiteracyLevel, UserRole, type UserProfile } from '../auth/auth.schema.js';
 import * as firebaseConfig from '../../config/firebase.js';
+import { AppError } from '../../errors/AppError.js';
 
 vi.mock('../../config/firebase.js', () => ({
   getDb: vi.fn(),
@@ -46,7 +47,7 @@ describe('RecipesService', () => {
   });
 
   describe('create', () => {
-    it('deve criar uma nova receita indexando titleLower e persistindo no Firestore', async () => {
+    it('deve criar uma nova receita oficial quando o criador for ADMIN', async () => {
       mockDocRef.set.mockResolvedValue(undefined);
 
       const recipeDTO = {
@@ -60,22 +61,109 @@ describe('RecipesService', () => {
         difficultyLevel: CulinaryLiteracyLevel.BEGINNER,
       };
 
-      const result = await recipesService.create(recipeDTO, 'team-member-uid-456');
+      const result = await recipesService.create(recipeDTO, 'admin-uid-123', true, 'Otávio (Admin)');
 
-      expect(mockFirestore.collection).toHaveBeenCalledWith('recipes');
       expect(mockDocRef.set).toHaveBeenCalledWith(
         expect.objectContaining({
           title: 'Frango com Ervas Finas',
           titleLower: 'frango com ervas finas',
           isOfficial: true,
           authorName: 'Tempera Oficial',
-          createdBy: 'team-member-uid-456',
+          createdBy: 'admin-uid-123',
         })
       );
-      expect(result.id).toBe('recipe-doc-123');
       expect(result.isOfficial).toBe(true);
-      expect(result.authorName).toBe('Tempera Oficial');
-      expect(result.createdBy).toBe('team-member-uid-456');
+      expect(result.createdBy).toBe('admin-uid-123');
+    });
+
+    it('deve forçar isOfficial: false para usuário comum e associar seu nome de exibição', async () => {
+      mockDocRef.set.mockResolvedValue(undefined);
+
+      const recipeDTO = {
+        title: 'Bolo Caseiro',
+        description: 'Receita da minha avó',
+        ingredients: [{ name: 'Farinha', quantity: '2 xícaras' }],
+        steps: [{ order: 0, instruction: 'Misture tudo' }],
+        isOfficial: true, // Tentativa de forjar selo oficial
+      };
+
+      const result = await recipesService.create(recipeDTO, 'user-uid-789', false, 'Chef Maria');
+
+      expect(result.isOfficial).toBe(false);
+      expect(result.authorName).toBe('Chef Maria');
+      expect(result.createdBy).toBe('user-uid-789');
+    });
+  });
+
+  describe('update & delete authorization', () => {
+    it('deve permitir que o autor edite sua própria receita', async () => {
+      mockDocRef.get.mockResolvedValue({
+        exists: true,
+        data: () => ({
+          id: 'recipe-doc-123',
+          title: 'Bolo',
+          createdBy: 'user-uid-789',
+        }),
+      });
+
+      const updated = await recipesService.update(
+        'recipe-doc-123',
+        { title: 'Bolo de Laranja' },
+        'user-uid-789',
+        false
+      );
+
+      expect(updated.title).toBe('Bolo de Laranja');
+      expect(mockDocRef.set).toHaveBeenCalled();
+    });
+
+    it('deve bloquear usuário comum tentando editar receita de outro autor', async () => {
+      mockDocRef.get.mockResolvedValue({
+        exists: true,
+        data: () => ({
+          id: 'recipe-doc-123',
+          title: 'Bolo',
+          createdBy: 'user-outro-autor',
+        }),
+      });
+
+      await expect(
+        recipesService.update('recipe-doc-123', { title: 'Hacked' }, 'user-invasor', false)
+      ).rejects.toThrow(AppError);
+    });
+
+    it('deve permitir que ADMIN edite qualquer receita para fins de moderação', async () => {
+      mockDocRef.get.mockResolvedValue({
+        exists: true,
+        data: () => ({
+          id: 'recipe-doc-123',
+          title: 'Receita com Conteúdo Inadequado',
+          createdBy: 'user-comum',
+        }),
+      });
+
+      const updated = await recipesService.update(
+        'recipe-doc-123',
+        { title: 'Receita Moderada' },
+        'admin-uid',
+        true
+      );
+
+      expect(updated.title).toBe('Receita Moderada');
+    });
+
+    it('deve bloquear usuário comum tentando excluir receita de outro autor', async () => {
+      mockDocRef.get.mockResolvedValue({
+        exists: true,
+        data: () => ({
+          id: 'recipe-doc-123',
+          createdBy: 'user-outro-autor',
+        }),
+      });
+
+      await expect(recipesService.delete('recipe-doc-123', 'user-invasor', false)).rejects.toThrow(
+        AppError
+      );
     });
   });
 

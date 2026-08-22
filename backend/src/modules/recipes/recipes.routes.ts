@@ -33,6 +33,7 @@ const recipeResponseSchema = {
           order: { type: 'number' },
           instruction: { type: 'string' },
           estimatedTimeMinutes: { type: 'number' },
+          videoUrl: { type: 'string', nullable: true },
         },
       },
     },
@@ -43,6 +44,7 @@ const recipeResponseSchema = {
     estimatedTimeMinutes: { type: 'number' },
     servings: { type: 'number' },
     imageUrl: { type: 'string', nullable: true },
+    videoUrl: { type: 'string', nullable: true },
     nutrition: {
       type: 'object',
       properties: {
@@ -87,6 +89,7 @@ const recipeBodySchema = {
           order: { type: 'number' },
           instruction: { type: 'string' },
           estimatedTimeMinutes: { type: 'number' },
+          videoUrl: { type: 'string' },
         },
       },
     },
@@ -97,6 +100,7 @@ const recipeBodySchema = {
     estimatedTimeMinutes: { type: 'number' },
     servings: { type: 'number' },
     imageUrl: { type: 'string' },
+    videoUrl: { type: 'string' },
     nutrition: {
       type: 'object',
       properties: {
@@ -107,14 +111,13 @@ const recipeBodySchema = {
         fiber: { type: 'string' },
       },
     },
-    isOfficial: { type: 'boolean', default: true },
-    authorName: { type: 'string', default: 'Tempera Oficial' },
+    isOfficial: { type: 'boolean', default: false },
+    authorName: { type: 'string' },
   },
 };
 
 export async function recipesRoutes(app: FastifyInstance) {
-  // Todas as rotas de receitas exigem autenticação (necessário para aplicar
-  // o filtro de restrições/aversões do perfil do usuário logado)
+  // Todas as rotas de receitas exigem autenticação
   app.addHook('onRequest', app.authenticate);
 
   app.get('/', {
@@ -187,6 +190,7 @@ export async function recipesRoutes(app: FastifyInstance) {
                 order: { type: 'number' },
                 instruction: { type: 'string' },
                 estimatedTimeMinutes: { type: 'number' },
+                videoUrl: { type: 'string', nullable: true },
               },
             },
             totalSteps: { type: 'number' },
@@ -196,45 +200,40 @@ export async function recipesRoutes(app: FastifyInstance) {
     },
   }, getNextStepHandler);
 
-  // Rotas de escrita: exigem privilégio de administrador
-  app.register(async (adminApp) => {
-    adminApp.addHook('onRequest', adminApp.requireAdmin);
+  app.post('/', {
+    schema: {
+      tags: ['Recipes'],
+      summary: 'Cadastra uma nova receita (Comunidade ou Oficial)',
+      security: [{ bearerAuth: [] }],
+      body: recipeBodySchema,
+      response: { 201: recipeResponseSchema },
+    },
+  }, createRecipeHandler);
 
-    adminApp.post('/', {
-      schema: {
-        tags: ['Recipes'],
-        summary: 'Cadastra uma nova receita oficial (Requer Admin)',
-        security: [{ bearerAuth: [] }],
-        body: recipeBodySchema,
-        response: { 201: recipeResponseSchema },
+  app.patch('/:id', {
+    schema: {
+      tags: ['Recipes'],
+      summary: 'Atualiza uma receita existente (Apenas autor ou Admin)',
+      security: [{ bearerAuth: [] }],
+      params: {
+        type: 'object',
+        properties: { id: { type: 'string' } },
       },
-    }, createRecipeHandler);
+      body: { ...recipeBodySchema, required: [] },
+      response: { 200: recipeResponseSchema },
+    },
+  }, updateRecipeHandler);
 
-    adminApp.patch('/:id', {
-      schema: {
-        tags: ['Recipes'],
-        summary: 'Atualiza uma receita existente (Requer Admin)',
-        security: [{ bearerAuth: [] }],
-        params: {
-          type: 'object',
-          properties: { id: { type: 'string' } },
-        },
-        body: { ...recipeBodySchema, required: [] },
-        response: { 200: recipeResponseSchema },
+  app.delete('/:id', {
+    schema: {
+      tags: ['Recipes'],
+      summary: 'Remove uma receita (Apenas autor ou Admin)',
+      security: [{ bearerAuth: [] }],
+      params: {
+        type: 'object',
+        properties: { id: { type: 'string' } },
       },
-    }, updateRecipeHandler);
-
-    adminApp.delete('/:id', {
-      schema: {
-        tags: ['Recipes'],
-        summary: 'Remove uma receita (Requer Admin)',
-        security: [{ bearerAuth: [] }],
-        params: {
-          type: 'object',
-          properties: { id: { type: 'string' } },
-        },
-        response: { 204: { description: 'Receita removida com sucesso', type: 'null' } },
-      },
-    }, deleteRecipeHandler);
-  });
+      response: { 204: { description: 'Receita removida com sucesso', type: 'null' } },
+    },
+  }, deleteRecipeHandler);
 }

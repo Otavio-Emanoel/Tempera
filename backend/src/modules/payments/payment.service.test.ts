@@ -143,5 +143,10 @@ describe('PaymentService', () => {
         { merge: true }
       );
     });
+
+    it('deve lançar AppError quando a cobrança não for encontrada', async () => {
+      mockPaymentDoc.exists = false;
+      await expect(paymentService.mockApprovePayment('non-existent')).rejects.toThrow(AppError);
+    });
   });
 });

@@ -75,6 +75,12 @@ export async function paymentRoutes(app: FastifyInstance) {
     }, getSubscriptionStatusHandler);
 
     protectedRoutes.post('/create-pix', {
+      config: {
+        rateLimit: {
+          max: 10,
+          timeWindow: '1 minute',
+        },
+      },
       schema: {
         tags: ['Payments'],
         summary: 'Gera uma cobrança PIX para assinar o plano Tempera Chef',
@@ -93,6 +99,12 @@ export async function paymentRoutes(app: FastifyInstance) {
     }, createPixChargeHandler);
 
     protectedRoutes.post('/rewarded-ad-unlock', {
+      config: {
+        rateLimit: {
+          max: 10,
+          timeWindow: '1 minute',
+        },
+      },
       schema: {
         tags: ['Payments'],
         summary: 'Concede +1 receita de IA após o usuário assistir a um anúncio de 15 segundos',

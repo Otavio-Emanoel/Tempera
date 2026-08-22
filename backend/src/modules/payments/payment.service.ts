@@ -242,6 +242,14 @@ export class PaymentService {
    * Endpoint Sandbox para aprovação instantânea de pagamentos de teste no ambiente local do TCC.
    */
   async mockApprovePayment(paymentId: string): Promise<{ success: boolean; subscription: UserSubscriptionData }> {
+    // Regra de segurança: Bloquear aprovação de sandbox em ambiente de produção com gateway real
+    if (env.NODE_ENV === 'production' && env.PAYMENT_PROVIDER !== 'mock') {
+      throw AppError.forbidden(
+        'O endpoint de aprovação Sandbox está desabilitado em ambiente de produção.',
+        ErrorCode.AUTH_FORBIDDEN_ADMIN
+      );
+    }
+
     const paymentDoc = await this.paymentsCollection.doc(paymentId).get();
 
     if (!paymentDoc.exists) {
