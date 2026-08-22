@@ -1,5 +1,5 @@
 import { getDb } from '../../config/firebase.js';
-import type { UserProfile } from '../auth/auth.schema.js';
+import { CulinaryLiteracyLevel, type UserProfile } from '../auth/auth.schema.js';
 import type { CreateRecipeDTO, ListRecipesQueryDTO, Recipe, RecipeStep, UpdateRecipeDTO } from './recipes.schema.js';
 import { AppError } from '../../errors/AppError.js';
 import { ErrorCode } from '../../errors/errorCodes.js';
@@ -51,7 +51,11 @@ export class RecipesService {
       tags: dto.tags ?? [],
       allergens: dto.allergens ?? [],
       textureTags: dto.textureTags ?? [],
-      difficultyLevel: dto.difficultyLevel,
+      difficultyLevel: dto.difficultyLevel ?? CulinaryLiteracyLevel.BEGINNER,
+      estimatedTimeMinutes: dto.estimatedTimeMinutes ?? 30,
+      servings: dto.servings ?? 2,
+      imageUrl: dto.imageUrl,
+      nutrition: dto.nutrition,
       createdBy: uid,
       createdAt: now,
       updatedAt: now,
@@ -83,6 +87,7 @@ export class RecipesService {
       ...dto,
       title: dto.title ?? existing.title,
       titleLower: dto.title ? normalizeText(dto.title) : existing.titleLower,
+      nutrition: dto.nutrition ? { ...existing.nutrition, ...dto.nutrition } : existing.nutrition,
       updatedAt: now,
     };
 
@@ -124,7 +129,8 @@ export class RecipesService {
       ref = ref.startAfter(query.cursor);
     }
 
-    ref = ref.limit(query.limit);
+    const pageLimit = query.limit ?? 20;
+    ref = ref.limit(pageLimit);
 
     const snapshot = await ref.get();
     let items = snapshot.docs.map((doc) => doc.data() as Recipe);
@@ -137,7 +143,7 @@ export class RecipesService {
       );
     }
 
-    const nextCursor = snapshot.docs.length === query.limit ? items[items.length - 1]?.titleLower ?? null : null;
+    const nextCursor = snapshot.docs.length === pageLimit ? items[items.length - 1]?.titleLower ?? null : null;
 
     return { items, nextCursor };
   }

@@ -173,8 +173,13 @@ describe('RecipesService', () => {
         birthDate: null,
         role: UserRole.USER,
         culinaryLiteracyLevel: CulinaryLiteracyLevel.BEGINNER,
+        diseases: [],
+        diets: [],
         dietaryRestrictions: ['amendoim'], // Usuário tem alergia a amendoim!
         textureAversions: [],
+        favoriteIngredients: [],
+        completedRecipesCount: 0,
+        achievements: [],
         accessibilitySettings: {
           voiceControlEnabled: false,
           gestureControlEnabled: false,

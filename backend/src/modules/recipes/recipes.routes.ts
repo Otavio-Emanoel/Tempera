@@ -40,6 +40,19 @@ const recipeResponseSchema = {
     allergens: { type: 'array', items: { type: 'string' } },
     textureTags: { type: 'array', items: { type: 'string' } },
     difficultyLevel: { type: 'string', enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] },
+    estimatedTimeMinutes: { type: 'number' },
+    servings: { type: 'number' },
+    imageUrl: { type: 'string', nullable: true },
+    nutrition: {
+      type: 'object',
+      properties: {
+        calories: { type: 'string' },
+        carbs: { type: 'string' },
+        protein: { type: 'string' },
+        fat: { type: 'string' },
+        fiber: { type: 'string' },
+      },
+    },
     createdBy: { type: 'string' },
     createdAt: { type: 'string' },
     updatedAt: { type: 'string' },
@@ -79,6 +92,19 @@ const recipeBodySchema = {
     allergens: { type: 'array', items: { type: 'string' } },
     textureTags: { type: 'array', items: { type: 'string' } },
     difficultyLevel: { type: 'string', enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] },
+    estimatedTimeMinutes: { type: 'number' },
+    servings: { type: 'number' },
+    imageUrl: { type: 'string' },
+    nutrition: {
+      type: 'object',
+      properties: {
+        calories: { type: 'string' },
+        carbs: { type: 'string' },
+        protein: { type: 'string' },
+        fat: { type: 'string' },
+        fiber: { type: 'string' },
+      },
+    },
   },
 };
 

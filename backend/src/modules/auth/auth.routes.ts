@@ -25,8 +25,13 @@ export async function authRoutes(app: FastifyInstance) {
           displayName: { type: 'string' },
           birthDate: { type: 'string', description: 'Data de nascimento no formato YYYY-MM-DD' },
           culinaryLiteracyLevel: { type: 'string', enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'], default: 'BEGINNER' },
+          diseases: { type: 'array', items: { type: 'string' } },
+          diets: { type: 'array', items: { type: 'string' } },
           dietaryRestrictions: { type: 'array', items: { type: 'string' } },
           textureAversions: { type: 'array', items: { type: 'string' } },
+          preferredCookingTime: { type: 'string', default: '30min' },
+          defaultPortions: { type: 'number', default: 2 },
+          favoriteIngredients: { type: 'array', items: { type: 'string' } },
           accessibilitySettings: {
             type: 'object',
             properties: {
@@ -52,8 +57,15 @@ export async function authRoutes(app: FastifyInstance) {
                 photoURL: { type: 'string', nullable: true },
                 birthDate: { type: 'string', nullable: true },
                 culinaryLiteracyLevel: { type: 'string', enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] },
+                diseases: { type: 'array', items: { type: 'string' } },
+                diets: { type: 'array', items: { type: 'string' } },
                 dietaryRestrictions: { type: 'array', items: { type: 'string' } },
                 textureAversions: { type: 'array', items: { type: 'string' } },
+                preferredCookingTime: { type: 'string' },
+                defaultPortions: { type: 'number' },
+                favoriteIngredients: { type: 'array', items: { type: 'string' } },
+                completedRecipesCount: { type: 'number' },
+                achievements: { type: 'array', items: { type: 'string' } },
                 accessibilitySettings: {
                   type: 'object',
                   properties: {
@@ -101,8 +113,15 @@ export async function authRoutes(app: FastifyInstance) {
                 photoURL: { type: 'string', nullable: true },
                 birthDate: { type: 'string', nullable: true },
                 culinaryLiteracyLevel: { type: 'string', enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] },
+                diseases: { type: 'array', items: { type: 'string' } },
+                diets: { type: 'array', items: { type: 'string' } },
                 dietaryRestrictions: { type: 'array', items: { type: 'string' } },
                 textureAversions: { type: 'array', items: { type: 'string' } },
+                preferredCookingTime: { type: 'string' },
+                defaultPortions: { type: 'number' },
+                favoriteIngredients: { type: 'array', items: { type: 'string' } },
+                completedRecipesCount: { type: 'number' },
+                achievements: { type: 'array', items: { type: 'string' } },
                 accessibilitySettings: {
                   type: 'object',
                   properties: {
@@ -145,8 +164,15 @@ export async function authRoutes(app: FastifyInstance) {
               photoURL: { type: 'string', nullable: true },
               birthDate: { type: 'string', nullable: true },
               culinaryLiteracyLevel: { type: 'string', enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] },
+              diseases: { type: 'array', items: { type: 'string' } },
+              diets: { type: 'array', items: { type: 'string' } },
               dietaryRestrictions: { type: 'array', items: { type: 'string' } },
               textureAversions: { type: 'array', items: { type: 'string' } },
+              preferredCookingTime: { type: 'string' },
+              defaultPortions: { type: 'number' },
+              favoriteIngredients: { type: 'array', items: { type: 'string' } },
+              completedRecipesCount: { type: 'number' },
+              achievements: { type: 'array', items: { type: 'string' } },
               accessibilitySettings: {
                 type: 'object',
                 properties: {
@@ -176,8 +202,13 @@ export async function authRoutes(app: FastifyInstance) {
             photoURL: { type: 'string', nullable: true },
             birthDate: { type: 'string', nullable: true, description: 'Data de nascimento no formato YYYY-MM-DD' },
             culinaryLiteracyLevel: { type: 'string', enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] },
+            diseases: { type: 'array', items: { type: 'string' } },
+            diets: { type: 'array', items: { type: 'string' } },
             dietaryRestrictions: { type: 'array', items: { type: 'string' } },
             textureAversions: { type: 'array', items: { type: 'string' } },
+            preferredCookingTime: { type: 'string' },
+            defaultPortions: { type: 'number' },
+            favoriteIngredients: { type: 'array', items: { type: 'string' } },
             accessibilitySettings: {
               type: 'object',
               properties: {
@@ -200,8 +231,15 @@ export async function authRoutes(app: FastifyInstance) {
               photoURL: { type: 'string', nullable: true },
               birthDate: { type: 'string', nullable: true },
               culinaryLiteracyLevel: { type: 'string', enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] },
+              diseases: { type: 'array', items: { type: 'string' } },
+              diets: { type: 'array', items: { type: 'string' } },
               dietaryRestrictions: { type: 'array', items: { type: 'string' } },
               textureAversions: { type: 'array', items: { type: 'string' } },
+              preferredCookingTime: { type: 'string' },
+              defaultPortions: { type: 'number' },
+              favoriteIngredients: { type: 'array', items: { type: 'string' } },
+              completedRecipesCount: { type: 'number' },
+              achievements: { type: 'array', items: { type: 'string' } },
               accessibilitySettings: {
                 type: 'object',
                 properties: {

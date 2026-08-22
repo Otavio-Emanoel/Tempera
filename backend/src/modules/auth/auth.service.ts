@@ -38,7 +38,7 @@ export class AuthService {
 
     const now = new Date().toISOString();
 
-    // 2. Montar o perfil do usuário no Firestore
+    // 2. Montar o perfil do usuário no Firestore com todos os dados inclusivos
     const profile: UserProfile = {
       uid: userRecord.uid,
       email: userRecord.email || dto.email,
@@ -47,8 +47,15 @@ export class AuthService {
       birthDate: dto.birthDate || null,
       role: UserRole.USER,
       culinaryLiteracyLevel: dto.culinaryLiteracyLevel || CulinaryLiteracyLevel.BEGINNER,
+      diseases: dto.diseases || [],
+      diets: dto.diets || [],
       dietaryRestrictions: dto.dietaryRestrictions || [],
       textureAversions: dto.textureAversions || [],
+      preferredCookingTime: dto.preferredCookingTime || '30min',
+      defaultPortions: dto.defaultPortions || 2,
+      favoriteIngredients: dto.favoriteIngredients || [],
+      completedRecipesCount: 0,
+      achievements: [],
       accessibilitySettings: {
         voiceControlEnabled: dto.accessibilitySettings?.voiceControlEnabled ?? false,
         gestureControlEnabled: dto.accessibilitySettings?.gestureControlEnabled ?? false,
@@ -149,8 +156,15 @@ export class AuthService {
         birthDate: null,
         role: UserRole.USER,
         culinaryLiteracyLevel: CulinaryLiteracyLevel.BEGINNER,
+        diseases: [],
+        diets: [],
         dietaryRestrictions: [],
         textureAversions: [],
+        preferredCookingTime: '30min',
+        defaultPortions: 2,
+        favoriteIngredients: [],
+        completedRecipesCount: 0,
+        achievements: [],
         accessibilitySettings: {
           voiceControlEnabled: false,
           gestureControlEnabled: false,
@@ -191,7 +205,6 @@ export class AuthService {
     // Se o usuário ainda não tiver um registro no Firestore, cria um padrão
     const now = new Date().toISOString();
     
-    // Tenta buscar dados mais completos do Firebase Auth se disponíveis
     let authUserDisplayName = decodedToken.name || null;
     let authUserPhoto = decodedToken.picture || null;
 
@@ -211,8 +224,15 @@ export class AuthService {
       birthDate: null,
       role: decodedToken.admin ? UserRole.ADMIN : UserRole.USER,
       culinaryLiteracyLevel: CulinaryLiteracyLevel.BEGINNER,
+      diseases: [],
+      diets: [],
       dietaryRestrictions: [],
       textureAversions: [],
+      preferredCookingTime: '30min',
+      defaultPortions: 2,
+      favoriteIngredients: [],
+      completedRecipesCount: 0,
+      achievements: [],
       accessibilitySettings: {
         voiceControlEnabled: false,
         gestureControlEnabled: false,
@@ -248,8 +268,13 @@ export class AuthService {
       photoURL: dto.photoURL !== undefined ? dto.photoURL : existingProfile.photoURL,
       birthDate: dto.birthDate !== undefined ? dto.birthDate : (existingProfile.birthDate || null),
       culinaryLiteracyLevel: dto.culinaryLiteracyLevel !== undefined ? dto.culinaryLiteracyLevel : (existingProfile.culinaryLiteracyLevel || CulinaryLiteracyLevel.BEGINNER),
-      dietaryRestrictions: dto.dietaryRestrictions !== undefined ? dto.dietaryRestrictions : existingProfile.dietaryRestrictions,
-      textureAversions: dto.textureAversions !== undefined ? dto.textureAversions : existingProfile.textureAversions,
+      diseases: dto.diseases !== undefined ? dto.diseases : (existingProfile.diseases || []),
+      diets: dto.diets !== undefined ? dto.diets : (existingProfile.diets || []),
+      dietaryRestrictions: dto.dietaryRestrictions !== undefined ? dto.dietaryRestrictions : (existingProfile.dietaryRestrictions || []),
+      textureAversions: dto.textureAversions !== undefined ? dto.textureAversions : (existingProfile.textureAversions || []),
+      preferredCookingTime: dto.preferredCookingTime !== undefined ? dto.preferredCookingTime : (existingProfile.preferredCookingTime || '30min'),
+      defaultPortions: dto.defaultPortions !== undefined ? dto.defaultPortions : (existingProfile.defaultPortions || 2),
+      favoriteIngredients: dto.favoriteIngredients !== undefined ? dto.favoriteIngredients : (existingProfile.favoriteIngredients || []),
       accessibilitySettings: dto.accessibilitySettings
         ? { ...existingProfile.accessibilitySettings, ...dto.accessibilitySettings }
         : existingProfile.accessibilitySettings,
