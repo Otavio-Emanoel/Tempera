@@ -6,6 +6,7 @@ import {
   updateRecipeHandler,
   deleteRecipeHandler,
   getNextStepHandler,
+  getForYouHandler,
 } from './recipes.controller.js';
 
 const recipeResponseSchema = {
@@ -58,6 +59,8 @@ const recipeResponseSchema = {
     isOfficial: { type: 'boolean', description: 'True se for receita com selo oficial Tempera' },
     authorName: { type: 'string', description: 'Nome público exibido do autor' },
     createdBy: { type: 'string', description: 'UID do membro da equipe que cadastrou no Firestore' },
+    matchScore: { type: 'number' },
+    recommendationReason: { type: 'string' },
     createdAt: { type: 'string' },
     updatedAt: { type: 'string' },
   },
@@ -146,6 +149,33 @@ export async function recipesRoutes(app: FastifyInstance) {
       },
     },
   }, listRecipesHandler);
+
+  // Rota do Algoritmo ForYou (registrada antes de /:id para evitar colisão de rota)
+  app.get('/for-you', {
+    schema: {
+      tags: ['Recipes'],
+      summary: 'Retorna o Feed ForYou personalizado baseado no momento do dia e preferências do usuário',
+      security: [{ bearerAuth: [] }],
+      querystring: {
+        type: 'object',
+        properties: {
+          limit: { type: 'number', default: 20 },
+          clientHour: { type: 'number', description: 'Hora local do cliente (0 a 23)' },
+        },
+      },
+      response: {
+        200: {
+          description: 'Feed ForYou personalizado',
+          type: 'object',
+          properties: {
+            timePeriod: { type: 'string' },
+            timeLabel: { type: 'string' },
+            items: { type: 'array', items: recipeResponseSchema },
+          },
+        },
+      },
+    },
+  }, getForYouHandler);
 
   app.get('/:id', {
     schema: {

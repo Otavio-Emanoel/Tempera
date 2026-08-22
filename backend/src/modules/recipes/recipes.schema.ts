@@ -58,6 +58,11 @@ export interface Recipe {
   updatedAt: string;
 }
 
+export interface ForYouRecipeItem extends Recipe {
+  matchScore: number;
+  recommendationReason: string;
+}
+
 const ingredientSchema = z.object({
   name: z.string().min(1, 'Nome do ingrediente é obrigatório').max(100, 'Nome muito longo').transform(sanitizeText),
   quantity: z.string().min(1, 'Quantidade é obrigatória').max(50, 'Quantidade muito longa').transform(sanitizeText),
@@ -122,6 +127,14 @@ export const listRecipesQuerySchema = z.object({
 });
 
 export type ListRecipesQueryDTO = z.input<typeof listRecipesQuerySchema>;
+
+// Schema de query para o algoritmo ForYou (Para Você)
+export const forYouQuerySchema = z.object({
+  limit: z.coerce.number().int().positive().max(50).optional().default(20),
+  clientHour: z.coerce.number().int().min(0).max(23).optional(),
+});
+
+export type ForYouQueryDTO = z.input<typeof forYouQuerySchema>;
 
 // Query para navegação sequencial de passos (voz/gestos)
 export const nextStepQuerySchema = z.object({

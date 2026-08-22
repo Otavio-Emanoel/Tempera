@@ -1,11 +1,13 @@
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import { recipesService } from './recipes.service.js';
+import { forYouService } from './for-you.service.js';
 import { authService } from '../auth/auth.service.js';
 import {
   createRecipeSchema,
   updateRecipeSchema,
   listRecipesQuerySchema,
   nextStepQuerySchema,
+  forYouQuerySchema,
 } from './recipes.schema.js';
 import { AppError } from '../../errors/AppError.js';
 import { ErrorCode } from '../../errors/errorCodes.js';
@@ -49,6 +51,23 @@ export async function listRecipesHandler(request: FastifyRequest, reply: Fastify
 
   const userProfile = await authService.getOrCreateProfile(request.user);
   const result = await recipesService.list(queryValidation.data, userProfile);
+  return reply.status(200).send(result);
+}
+
+export async function getForYouHandler(request: FastifyRequest, reply: FastifyReply) {
+  const queryValidation = forYouQuerySchema.safeParse(request.query);
+
+  if (!queryValidation.success) {
+    const error = AppError.badRequest(
+      'Parâmetros da consulta ForYou inválidos.',
+      ErrorCode.VALIDATION_ERROR,
+      queryValidation.error.format()
+    );
+    return reply.status(400).send(error.toJSON());
+  }
+
+  const userProfile = await authService.getOrCreateProfile(request.user);
+  const result = await forYouService.getForYouFeed(queryValidation.data, userProfile);
   return reply.status(200).send(result);
 }
 
