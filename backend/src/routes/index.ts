@@ -8,6 +8,7 @@ import { favoritesRoutes } from '../modules/favorites/favorites.routes.js';
 import { gamificationRoutes } from '../modules/gamification/gamification.routes.js';
 import { aiRoutes } from '../modules/ai/ai.routes.js';
 import { mediaRoutes } from '../modules/media/media.routes.js';
+import { paymentRoutes } from '../modules/payments/payment.routes.js';
 
 export async function appRoutes(app: FastifyInstance) {
   await app.register(healthRoutes);
@@ -19,4 +20,5 @@ export async function appRoutes(app: FastifyInstance) {
   await app.register(gamificationRoutes, { prefix: '/gamification' });
   await app.register(aiRoutes, { prefix: '/ai' });
   await app.register(mediaRoutes, { prefix: '/media' });
+  await app.register(paymentRoutes, { prefix: '/payments' });
 }

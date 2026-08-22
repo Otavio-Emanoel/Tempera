@@ -20,6 +20,10 @@ export enum ErrorCode {
   BAD_REQUEST = 'BAD_REQUEST',
   CONTENT_MODERATION_BLOCKED = 'CONTENT_MODERATION_BLOCKED',
 
+  // Pagamentos & Monetização (402xx)
+  PAYMENT_REQUIRED = 'PAYMENT_REQUIRED',
+  AI_QUOTA_EXCEEDED = 'AI_QUOTA_EXCEEDED',
+
   // Rate Limiting (429xx)
   RATE_LIMIT_EXCEEDED = 'RATE_LIMIT_EXCEEDED',
 
@@ -52,6 +56,8 @@ export const ErrorNumericCode: Record<ErrorCode, number> = {
   [ErrorCode.VALIDATION_ERROR]: 40001,
   [ErrorCode.BAD_REQUEST]: 40000,
   [ErrorCode.CONTENT_MODERATION_BLOCKED]: 40020,
+  [ErrorCode.PAYMENT_REQUIRED]: 40200,
+  [ErrorCode.AI_QUOTA_EXCEEDED]: 40201,
   [ErrorCode.RATE_LIMIT_EXCEEDED]: 42901,
   [ErrorCode.NOT_FOUND]: 40400,
   [ErrorCode.RECIPE_NOT_FOUND]: 40410,

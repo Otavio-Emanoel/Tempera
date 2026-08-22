@@ -23,6 +23,10 @@ const envSchema = z.object({
   GOOGLE_GENERATIVE_AI_API_KEY: z.string().optional(),
   OLLAMA_BASE_URL: z.string().default('http://localhost:11434/v1'),
   OLLAMA_MODEL: z.string().default('qwen2.5:1.5b'),
+
+  // Configurações do Sistema de Monetização e Pagamentos (Agnóstico)
+  PAYMENT_ENABLED: z.coerce.boolean().default(true),
+  PAYMENT_PROVIDER: z.enum(['mock', 'mercadopago', 'stripe', 'revenuecat']).default('mock'),
 });
 
 const _env = envSchema.safeParse(process.env);
