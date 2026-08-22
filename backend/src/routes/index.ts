@@ -11,6 +11,7 @@ import { mediaRoutes } from '../modules/media/media.routes.js';
 import { paymentRoutes } from '../modules/payments/payment.routes.js';
 import { shoppingListRoutes } from '../modules/shopping-list/shopping-list.routes.js';
 import { reviewsRoutes } from '../modules/reviews/reviews.routes.js';
+import { historyRoutes } from '../modules/history/history.routes.js';
 
 export async function appRoutes(app: FastifyInstance) {
   await app.register(healthRoutes);
@@ -21,6 +22,7 @@ export async function appRoutes(app: FastifyInstance) {
   await app.register(categoriesRoutes, { prefix: '/categories' });
   await app.register(favoritesRoutes, { prefix: '/recipes/favorites' });
   await app.register(gamificationRoutes, { prefix: '/gamification' });
+  await app.register(historyRoutes, { prefix: '/history' });
   await app.register(aiRoutes, { prefix: '/ai' });
   await app.register(mediaRoutes, { prefix: '/media' });
   await app.register(paymentRoutes, { prefix: '/payments' });
