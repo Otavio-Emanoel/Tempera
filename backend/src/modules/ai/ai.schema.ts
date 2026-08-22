@@ -1,13 +1,14 @@
 import { z } from 'zod';
 import { sanitizeText } from '../auth/auth.schema.js';
 
-// Schema de requisição da Geladeira Inteligente
+// Schema de requisição da Geladeira Inteligente (com limites de segurança anti-flooding)
 export const generateFromFridgeSchema = z.object({
   ingredients: z
-    .array(z.string().min(1).transform(sanitizeText))
-    .min(1, 'Informe pelo menos um ingrediente disponível na sua geladeira ou despensa'),
-  mealType: z.string().transform(sanitizeText).optional().default('refeição rápida'),
-  maxTimeMinutes: z.number().int().positive().optional().default(30),
+    .array(z.string().min(1).max(60, 'Nome de ingrediente muito longo').transform(sanitizeText))
+    .min(1, 'Informe pelo menos um ingrediente disponível na sua geladeira ou despensa')
+    .max(20, 'Máximo de 20 ingredientes por receita'),
+  mealType: z.string().max(60).transform(sanitizeText).optional().default('refeição rápida'),
+  maxTimeMinutes: z.number().int().positive().max(720).optional().default(30),
 });
 
 export type GenerateFromFridgeDTO = z.input<typeof generateFromFridgeSchema>;
@@ -47,9 +48,9 @@ export type GeneratedRecipeOutput = z.infer<typeof generatedRecipeOutputSchema>;
 
 // Schema de requisição de substituição de ingredientes
 export const substituteIngredientSchema = z.object({
-  targetIngredient: z.string().min(1, 'O ingrediente a ser substituído é obrigatório').transform(sanitizeText),
-  reason: z.string().transform(sanitizeText).optional().default('preferência ou alergia'),
-  recipeContext: z.string().transform(sanitizeText).optional().default('receita geral'),
+  targetIngredient: z.string().min(1, 'O ingrediente a ser substituído é obrigatório').max(60, 'Nome muito longo').transform(sanitizeText),
+  reason: z.string().max(100).transform(sanitizeText).optional().default('preferência ou alergia'),
+  recipeContext: z.string().max(100).transform(sanitizeText).optional().default('receita geral'),
 });
 
 export type SubstituteIngredientDTO = z.input<typeof substituteIngredientSchema>;
@@ -72,7 +73,7 @@ export type SubstitutionOutput = z.infer<typeof substitutionOutputSchema>;
 
 // Schema de requisição de dica rápida do Mascote Nano
 export const nanoTipSchema = z.object({
-  topic: z.string().min(2, 'Informe o tema ou dúvida culinária').transform(sanitizeText),
+  topic: z.string().min(2, 'Informe o tema ou dúvida culinária').max(100, 'Tema muito longo').transform(sanitizeText),
 });
 
 export type NanoTipDTO = z.input<typeof nanoTipSchema>;

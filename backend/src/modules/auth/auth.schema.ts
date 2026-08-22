@@ -1,11 +1,12 @@
 import { z } from 'zod';
 
-// Sanitiza strings removendo tags HTML e scripts para prevenir XSS
+// Sanitiza strings removendo tags HTML e blocos de scripts/estilos de forma linear (Prevenção de ReDoS e XSS)
 export function sanitizeText(value: string): string {
+  if (typeof value !== 'string') return '';
   return value
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
-    .replace(/<[^>]*>?/gm, '')
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<[^>]+>/g, '')
     .trim();
 }
 
@@ -55,17 +56,17 @@ const dateStringRegex = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d{3})?Z?)?$/;
 
 // Schema de atualização de perfil do usuário via API
 export const updateProfileSchema = z.object({
-  displayName: z.string().min(2, 'Nome deve ter no mínimo 2 caracteres').transform(sanitizeText).optional(),
+  displayName: z.string().min(2, 'Nome deve ter no mínimo 2 caracteres').max(60, 'Nome muito longo').transform(sanitizeText).optional(),
   photoURL: z.string().url('URL da foto inválida').nullable().optional(),
   birthDate: z.string().regex(dateStringRegex, 'Data de nascimento inválida (use o formato YYYY-MM-DD)').nullable().optional(),
   culinaryLiteracyLevel: z.nativeEnum(CulinaryLiteracyLevel).optional(),
-  diseases: z.array(z.string().transform(sanitizeText)).optional(),
-  diets: z.array(z.string().transform(sanitizeText)).optional(),
-  dietaryRestrictions: z.array(z.string().transform(sanitizeText)).optional(),
-  textureAversions: z.array(z.string().transform(sanitizeText)).optional(),
-  preferredCookingTime: z.string().transform(sanitizeText).optional(),
-  defaultPortions: z.number().int().positive().optional(),
-  favoriteIngredients: z.array(z.string().transform(sanitizeText)).optional(),
+  diseases: z.array(z.string().max(50).transform(sanitizeText)).max(20).optional(),
+  diets: z.array(z.string().max(50).transform(sanitizeText)).max(20).optional(),
+  dietaryRestrictions: z.array(z.string().max(50).transform(sanitizeText)).max(20).optional(),
+  textureAversions: z.array(z.string().max(50).transform(sanitizeText)).max(20).optional(),
+  preferredCookingTime: z.string().max(30).transform(sanitizeText).optional(),
+  defaultPortions: z.number().int().positive().max(100).optional(),
+  favoriteIngredients: z.array(z.string().max(50).transform(sanitizeText)).max(30).optional(),
   accessibilitySettings: z.object({
     voiceControlEnabled: z.boolean().optional(),
     gestureControlEnabled: z.boolean().optional(),
@@ -78,18 +79,18 @@ export type UpdateProfileDTO = z.input<typeof updateProfileSchema>;
 
 // Schema de Cadastro de Usuário
 export const registerSchema = z.object({
-  email: z.string().email('E-mail inválido'),
-  password: z.string().min(6, 'A senha deve ter no mínimo 6 caracteres'),
-  displayName: z.string().min(2, 'O nome deve ter no mínimo 2 caracteres').transform(sanitizeText).optional(),
+  email: z.string().email('E-mail inválido').max(100),
+  password: z.string().min(6, 'A senha deve ter no mínimo 6 caracteres').max(128, 'Senha muito longa'),
+  displayName: z.string().min(2, 'O nome deve ter no mínimo 2 caracteres').max(60).transform(sanitizeText).optional(),
   birthDate: z.string().regex(dateStringRegex, 'Data de nascimento inválida (use o formato YYYY-MM-DD)').optional(),
   culinaryLiteracyLevel: z.nativeEnum(CulinaryLiteracyLevel).optional().default(CulinaryLiteracyLevel.BEGINNER),
-  diseases: z.array(z.string().transform(sanitizeText)).optional().default([]),
-  diets: z.array(z.string().transform(sanitizeText)).optional().default([]),
-  dietaryRestrictions: z.array(z.string().transform(sanitizeText)).optional().default([]),
-  textureAversions: z.array(z.string().transform(sanitizeText)).optional().default([]),
-  preferredCookingTime: z.string().transform(sanitizeText).optional().default('30min'),
-  defaultPortions: z.number().int().positive().optional().default(2),
-  favoriteIngredients: z.array(z.string().transform(sanitizeText)).optional().default([]),
+  diseases: z.array(z.string().max(50).transform(sanitizeText)).max(20).optional().default([]),
+  diets: z.array(z.string().max(50).transform(sanitizeText)).max(20).optional().default([]),
+  dietaryRestrictions: z.array(z.string().max(50).transform(sanitizeText)).max(20).optional().default([]),
+  textureAversions: z.array(z.string().max(50).transform(sanitizeText)).max(20).optional().default([]),
+  preferredCookingTime: z.string().max(30).transform(sanitizeText).optional().default('30min'),
+  defaultPortions: z.number().int().positive().max(100).optional().default(2),
+  favoriteIngredients: z.array(z.string().max(50).transform(sanitizeText)).max(30).optional().default([]),
   accessibilitySettings: z.object({
     voiceControlEnabled: z.boolean().optional(),
     gestureControlEnabled: z.boolean().optional(),
@@ -102,8 +103,8 @@ export type RegisterDTO = z.input<typeof registerSchema>;
 
 // Schema de Login com E-mail e Senha
 export const loginSchema = z.object({
-  email: z.string().email('E-mail inválido'),
-  password: z.string().min(1, 'A senha é obrigatória'),
+  email: z.string().email('E-mail inválido').max(100),
+  password: z.string().min(1, 'A senha é obrigatória').max(128),
 });
 
 export type LoginDTO = z.input<typeof loginSchema>;

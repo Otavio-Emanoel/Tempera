@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import { CulinaryLiteracyLevel } from '../auth/auth.schema.js';
 
-// Sanitiza strings removendo tags HTML e conteúdo de scripts para prevenir XSS
+// Sanitiza strings removendo tags HTML e blocos de scripts/estilos de forma linear (Prevenção de ReDoS e XSS)
 export function sanitizeText(value: string): string {
+  if (typeof value !== 'string') return '';
   return value
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
-    .replace(/<[^>]*>?/gm, '')
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<[^>]+>/g, '')
     .trim();
 }
 
@@ -58,42 +59,42 @@ export interface Recipe {
 }
 
 const ingredientSchema = z.object({
-  name: z.string().min(1, 'Nome do ingrediente é obrigatório').transform(sanitizeText),
-  quantity: z.string().min(1, 'Quantidade é obrigatória').transform(sanitizeText),
+  name: z.string().min(1, 'Nome do ingrediente é obrigatório').max(100, 'Nome muito longo').transform(sanitizeText),
+  quantity: z.string().min(1, 'Quantidade é obrigatória').max(50, 'Quantidade muito longa').transform(sanitizeText),
 });
 
 const stepSchema = z.object({
-  order: z.number().int().nonnegative(),
-  instruction: z.string().min(1, 'Instrução do passo é obrigatória').transform(sanitizeText),
-  estimatedTimeMinutes: z.number().nonnegative().optional(),
+  order: z.number().int().nonnegative().max(100),
+  instruction: z.string().min(1, 'Instrução do passo é obrigatória').max(1000, 'Instrução muito longa').transform(sanitizeText),
+  estimatedTimeMinutes: z.number().nonnegative().max(720).optional(),
   videoUrl: z.string().url().optional(),
 });
 
 export const recipeNutritionSchema = z.object({
-  calories: z.string().transform(sanitizeText).optional(),
-  carbs: z.string().transform(sanitizeText).optional(),
-  protein: z.string().transform(sanitizeText).optional(),
-  fat: z.string().transform(sanitizeText).optional(),
-  fiber: z.string().transform(sanitizeText).optional(),
+  calories: z.string().max(30).transform(sanitizeText).optional(),
+  carbs: z.string().max(30).transform(sanitizeText).optional(),
+  protein: z.string().max(30).transform(sanitizeText).optional(),
+  fat: z.string().max(30).transform(sanitizeText).optional(),
+  fiber: z.string().max(30).transform(sanitizeText).optional(),
 });
 
 // Schema de criação de receita
 export const createRecipeSchema = z.object({
-  title: z.string().min(2, 'Título deve ter no mínimo 2 caracteres').transform(sanitizeText),
-  description: z.string().min(1, 'Descrição é obrigatória').transform(sanitizeText),
-  ingredients: z.array(ingredientSchema).min(1, 'Adicione ao menos um ingrediente'),
-  steps: z.array(stepSchema).min(1, 'Adicione ao menos um passo'),
-  tags: z.array(z.string().transform(sanitizeText)).optional().default([]),
-  allergens: z.array(z.string().transform(sanitizeText)).optional().default([]),
-  textureTags: z.array(z.string().transform(sanitizeText)).optional().default([]),
+  title: z.string().min(2, 'Título deve ter no mínimo 2 caracteres').max(100, 'Título muito longo').transform(sanitizeText),
+  description: z.string().min(1, 'Descrição é obrigatória').max(2000, 'Descrição muito longa').transform(sanitizeText),
+  ingredients: z.array(ingredientSchema).min(1, 'Adicione ao menos um ingrediente').max(50, 'Máximo 50 ingredientes'),
+  steps: z.array(stepSchema).min(1, 'Adicione ao menos um passo').max(50, 'Máximo 50 passos'),
+  tags: z.array(z.string().max(50).transform(sanitizeText)).max(20).optional().default([]),
+  allergens: z.array(z.string().max(50).transform(sanitizeText)).max(20).optional().default([]),
+  textureTags: z.array(z.string().max(50).transform(sanitizeText)).max(20).optional().default([]),
   difficultyLevel: z.nativeEnum(CulinaryLiteracyLevel).optional().default(CulinaryLiteracyLevel.BEGINNER),
-  estimatedTimeMinutes: z.number().int().positive().optional().default(30),
-  servings: z.number().int().positive().optional().default(2),
+  estimatedTimeMinutes: z.number().int().positive().max(720).optional().default(30),
+  servings: z.number().int().positive().max(100).optional().default(2),
   imageUrl: z.string().url().optional(),
   videoUrl: z.string().url().optional(),
   nutrition: recipeNutritionSchema.optional(),
-  isOfficial: z.boolean().optional().default(true),
-  authorName: z.string().transform(sanitizeText).optional().default('Tempera Oficial'),
+  isOfficial: z.boolean().optional().default(false),
+  authorName: z.string().max(100).transform(sanitizeText).optional(),
 });
 
 export type CreateRecipeDTO = z.input<typeof createRecipeSchema>;
@@ -105,7 +106,7 @@ export type UpdateRecipeDTO = z.input<typeof updateRecipeSchema>;
 
 // Schema de query de listagem/busca de receitas
 export const listRecipesQuerySchema = z.object({
-  search: z.string().optional().transform((s) => (s ? sanitizeText(s) : undefined)),
+  search: z.string().max(50, 'Termo de busca muito longo').optional().transform((s) => (s ? sanitizeText(s) : undefined)),
   tags: z
     .union([z.string(), z.array(z.string())])
     .optional()
@@ -113,17 +114,18 @@ export const listRecipesQuerySchema = z.object({
       if (!value) return undefined;
       return (Array.isArray(value) ? value : value.split(','))
         .map((tag) => sanitizeText(tag))
-        .filter(Boolean);
+        .filter(Boolean)
+        .slice(0, 10);
     }),
   limit: z.coerce.number().int().positive().max(100).optional().default(20),
-  cursor: z.string().optional(),
+  cursor: z.string().max(100).optional(),
 });
 
 export type ListRecipesQueryDTO = z.input<typeof listRecipesQuerySchema>;
 
 // Query para navegação sequencial de passos (voz/gestos)
 export const nextStepQuerySchema = z.object({
-  currentStep: z.coerce.number().int().min(-1).optional().default(-1),
+  currentStep: z.coerce.number().int().min(-1).max(100).optional().default(-1),
 });
 
 export type NextStepQueryDTO = z.input<typeof nextStepQuerySchema>;

@@ -15,6 +15,11 @@ import { ErrorCode } from './errors/errorCodes.js';
 export async function buildApp() {
   const app = fastify({
     logger: true,
+    // Blindagem contra DoS, Slowloris e JSON Bombs
+    bodyLimit: 512 * 1024, // 512 KB limite global para payloads JSON
+    connectionTimeout: 10000, // 10s para fechar sockets inativos
+    keepAliveTimeout: 5000, // 5s timeout de keep-alive
+    requestTimeout: 15000, // 15s tempo máximo para resolução de requisições
   });
 
   // Inicializar Conexões (Firebase Admin, Firestore e Storage)
