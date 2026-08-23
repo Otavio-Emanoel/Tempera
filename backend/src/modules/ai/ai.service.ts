@@ -12,6 +12,7 @@ import {
   nanoTipOutputSchema,
 } from './ai.schema.js';
 import type { UserProfile } from '../auth/auth.schema.js';
+import { sanitizeAiIngredientsList, sanitizeIngredientForAi } from './ai.sanitizer.js';
 import { AppError } from '../../errors/AppError.js';
 import { ErrorCode } from '../../errors/errorCodes.js';
 
@@ -44,7 +45,8 @@ export class AiService {
     profile?: UserProfile | null
   ): Promise<GeneratedRecipeOutput> {
     const userContext = this.buildUserContext(profile);
-    const ingredientsList = dto.ingredients.join(', ');
+    const sanitizedIngredients = sanitizeAiIngredientsList(dto.ingredients);
+    const ingredientsList = sanitizedIngredients.join(', ');
 
     const prompt = `
 Você é o Mascote Nano, o robô chef assistente do aplicativo Tempera!
@@ -90,12 +92,15 @@ Diretrizes Obrigatórias:
     profile?: UserProfile | null
   ): Promise<SubstitutionOutput> {
     const userContext = this.buildUserContext(profile);
+    const target = sanitizeIngredientForAi(dto.targetIngredient);
+    const reason = sanitizeIngredientForAi(dto.reason);
+    const context = sanitizeIngredientForAi(dto.recipeContext);
 
     const prompt = `
 Você é o Mascote Nano do Tempera, especialista em gastronomia inclusiva e adaptações culinárias.
-O usuário precisa de sugestões para substituir o ingrediente: "${dto.targetIngredient}".
-Motivo da substituição: "${dto.reason}"
-Contexto do prato ou receita: "${dto.recipeContext}"
+O usuário precisa de sugestões para substituir o ingrediente: "${target}".
+Motivo da substituição: "${reason}"
+Contexto do prato ou receita: "${context}"
 
 Perfil do Usuário:
 ${userContext}
@@ -126,12 +131,13 @@ Forneça até 3 alternativas viáveis e acessíveis no mercado brasileiro, indic
    */
   async getNanoTip(dto: NanoTipDTO, profile?: UserProfile | null): Promise<NanoTipOutput> {
     const userContext = this.buildUserContext(profile);
+    const topic = sanitizeIngredientForAi(dto.topic);
 
     const prompt = `
 Você é o Mascote Nano do Tempera! Um robozinho chef super amigável, acolhedor e atencioso.
 Responda à dúvida culinária do usuário de forma simples, objetiva e sem termos difíceis.
 
-Dúvida ou tema: "${dto.topic}"
+Dúvida ou tema: "${topic}"
 
 Perfil do Usuário:
 ${userContext}

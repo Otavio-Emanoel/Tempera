@@ -1,12 +1,17 @@
 import { z } from 'zod';
 
-// Sanitiza strings removendo tags HTML e blocos de scripts/estilos de forma linear (Prevenção de ReDoS e XSS)
+// Sanitiza strings removendo tags HTML, scripts, manipuladores de eventos e caracteres de controle (Prevenção de XSS, ReDoS e Injeções)
 export function sanitizeText(value: string): string {
   if (typeof value !== 'string') return '';
   return value
-    .replace(/<script[\s\S]*?<\/script>/gi, '')
-    .replace(/<style[\s\S]*?<\/style>/gi, '')
-    .replace(/<[^>]+>/g, '')
+    .replace(/\0/g, '') // Remove caracteres nulos
+    .replace(/[\u0000-\u0008\u000B-\u000C\u000E-\u001F\u007F]/g, '') // Remove caracteres de controle ASCII perigosos
+    .replace(/<script[\s\S]*?<\/script>/gi, '') // Remove blocos de script completos
+    .replace(/<style[\s\S]*?<\/style>/gi, '') // Remove blocos de estilo completos
+    .replace(/<iframe[\s\S]*?<\/iframe>/gi, '') // Remove iframes
+    .replace(/<[^>]+>/g, '') // Remove todas as tags HTML restantes
+    .replace(/(?:javascript|vbscript|data\s*:\s*text\/html):/gi, '') // Remove esquemas de URI perigosos
+    .replace(/\bon\w+\s*=/gi, '') // Remove manipuladores de evento HTML (ex: onerror=, onclick=)
     .trim();
 }
 

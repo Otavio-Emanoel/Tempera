@@ -137,4 +137,20 @@ describe('Auth Schemas Validation', () => {
       expect(withInvalidUrl.success).toBe(false);
     });
   });
+
+  describe('sanitizeText', () => {
+    it('deve limpar tags de script, iframe, manipuladores de evento e esquemas javascript', async () => {
+      const { sanitizeText } = await import('./auth.schema.js');
+      const attack = '<script>alert("xss")</script><iframe src="evil.com"></iframe><img src=x onerror=alert(1)>javascript:steal() Feijão';
+      const cleaned = sanitizeText(attack);
+      expect(cleaned).toBe('steal() Feijão');
+    });
+
+    it('deve remover caracteres nulos e caracteres de controle perigosos', async () => {
+      const { sanitizeText } = await import('./auth.schema.js');
+      const attack = 'Arroz\0\u0007 com \u001Fbrócolis';
+      const cleaned = sanitizeText(attack);
+      expect(cleaned).toBe('Arroz com brócolis');
+    });
+  });
 });

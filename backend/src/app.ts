@@ -5,6 +5,7 @@ import { registerSwagger } from './plugins/swagger.js';
 import { registerAuthPlugin } from './plugins/auth.js';
 import { registerHelmet } from './plugins/helmet.js';
 import { registerRateLimit } from './plugins/rate-limit.js';
+import { registerSecurityShield } from './plugins/security-shield.js';
 import { registerCompress } from './plugins/compress.js';
 import { registerMultipart } from './plugins/multipart.js';
 import { appRoutes } from './routes/index.js';
@@ -31,10 +32,11 @@ export async function buildApp() {
   await registerSwagger(app);
   await app.register(registerAuthPlugin);
 
-  // Registrar Plugins de Performance e Segurança (com Rate Limit por Conta e Dispositivo)
+  // Registrar Plugins de Performance e Segurança (com Rate Limit, Security Shield e Anti-Pollution)
   await registerCompress(app);
   await registerMultipart(app);
   await registerHelmet(app);
+  await app.register(registerSecurityShield);
   await registerRateLimit(app);
   await registerCors(app);
 
