@@ -16,18 +16,18 @@ export async function createJobHandler(request: FastifyRequest, reply: FastifyRe
     return reply.status(400).send(error.toJSON());
   }
 
-  const job = jobsService.enqueueJob(bodyValidation.data);
+  const job = jobsService.enqueueJob(bodyValidation.data, request.user.uid);
   return reply.status(202).send(job);
 }
 
 export async function getJobStatusHandler(request: FastifyRequest<{ Params: { id: string } }>, reply: FastifyReply) {
   const { id } = request.params;
-  const job = jobsService.getJobStatus(id);
+  const job = jobsService.getJobStatus(id, request.user);
   return reply.status(200).send(job);
 }
 
 export async function listJobsHandler(request: FastifyRequest, reply: FastifyReply) {
-  const jobs = jobsService.listRecentJobs();
+  const jobs = jobsService.listRecentJobs(request.user);
   return reply.status(200).send({
     total: jobs.length,
     jobs,

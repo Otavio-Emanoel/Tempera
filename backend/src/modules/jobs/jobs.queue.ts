@@ -23,11 +23,12 @@ export class TaskQueue {
   }
 
   /**
-   * Enfileira uma nova tarefa assíncrona para execução em background.
+   * Enfileira uma nova tarefa assíncrona vinculada a um usuário.
    */
   enqueue<TPayload = any, TResult = any>(
     type: string,
     payload: TPayload,
+    userId = 'anonymous',
     maxAttempts = 3
   ): JobRecord<TPayload, TResult> {
     const id = randomUUID();
@@ -35,6 +36,7 @@ export class TaskQueue {
 
     const job: JobRecord<TPayload, TResult> = {
       id,
+      userId,
       type,
       status: JobStatus.PENDING,
       payload,
@@ -65,10 +67,13 @@ export class TaskQueue {
   }
 
   /**
-   * Lista os jobs mais recentes.
+   * Lista os jobs filtrados por usuário (ou todos se userId for omitido).
    */
-  listJobs(limit = 20): JobRecord[] {
-    const all = Array.from(this.jobs.values());
+  listJobs(userId?: string, limit = 20): JobRecord[] {
+    let all = Array.from(this.jobs.values());
+    if (userId) {
+      all = all.filter((j) => j.userId === userId);
+    }
     return all.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, limit);
   }
 

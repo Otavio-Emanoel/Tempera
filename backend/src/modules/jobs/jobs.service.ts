@@ -3,6 +3,12 @@ import { JobType, type JobRecord, type CreateJobDTO } from './jobs.schema.js';
 import { AppError } from '../../errors/AppError.js';
 import { ErrorCode } from '../../errors/errorCodes.js';
 
+export interface RequesterContext {
+  uid: string;
+  role?: string;
+  admin?: boolean;
+}
+
 export class JobsService {
   constructor() {
     this.registerDefaultHandlers();
@@ -15,7 +21,6 @@ export class JobsService {
     // 1. Otimização assíncrona de mídia
     taskQueue.registerHandler(JobType.OPTIMIZE_RECIPE_MEDIA, async (payload: { fileCount?: number }) => {
       const count = payload?.fileCount || 1;
-      // Simula processamento em lote
       await new Promise((resolve) => setTimeout(resolve, 50));
       return {
         processedFiles: count,
@@ -61,28 +66,43 @@ export class JobsService {
   }
 
   /**
-   * Enfileira uma nova tarefa assíncrona.
+   * Enfileira uma nova tarefa assíncrona vinculada ao usuário autenticado.
    */
-  enqueueJob(dto: CreateJobDTO): JobRecord {
-    return taskQueue.enqueue(dto.type, dto.payload, dto.maxAttempts);
+  enqueueJob(dto: CreateJobDTO, userId: string): JobRecord {
+    return taskQueue.enqueue(dto.type, dto.payload, userId, dto.maxAttempts);
   }
 
   /**
-   * Obtém o status e resultado de um job específico.
+   * Obtém o status de um job com checagem de autorização Anti-BOLA/IDOR.
    */
-  getJobStatus(jobId: string): JobRecord {
+  getJobStatus(jobId: string, requester: RequesterContext): JobRecord {
     const job = taskQueue.getJob(jobId);
     if (!job) {
       throw AppError.notFound('Tarefa assíncrona não encontrada.', ErrorCode.NOT_FOUND);
     }
+
+    const isAdmin = requester.admin === true || requester.role === 'ADMIN';
+    const isOwner = job.userId === requester.uid;
+
+    if (!isOwner && !isAdmin) {
+      throw AppError.forbidden(
+        'Você não tem permissão para visualizar o status desta tarefa.',
+        ErrorCode.AUTH_UNAUTHORIZED
+      );
+    }
+
     return job;
   }
 
   /**
-   * Lista os jobs mais recentes.
+   * Lista jobs: usuários comuns veem apenas os seus próprios; administradores veem todos.
    */
-  listRecentJobs(limit = 20): JobRecord[] {
-    return taskQueue.listJobs(limit);
+  listRecentJobs(requester: RequesterContext, limit = 20): JobRecord[] {
+    const isAdmin = requester.admin === true || requester.role === 'ADMIN';
+    if (isAdmin) {
+      return taskQueue.listJobs(undefined, limit);
+    }
+    return taskQueue.listJobs(requester.uid, limit);
   }
 }
 

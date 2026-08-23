@@ -9,6 +9,7 @@ const jobSchema = {
   type: 'object',
   properties: {
     id: { type: 'string' },
+    userId: { type: 'string' },
     type: { type: 'string' },
     status: { type: 'string', enum: ['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED'] },
     payload: { type: 'object', additionalProperties: true },

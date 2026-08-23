@@ -17,6 +17,7 @@ export enum JobType {
 
 export interface JobRecord<TPayload = any, TResult = any> {
   id: string;
+  userId: string; // Autor da tarefa (isolamento por usuário)
   type: JobType | string;
   status: JobStatus;
   payload: TPayload;
