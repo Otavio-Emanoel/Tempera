@@ -31,6 +31,13 @@ export interface AdminMetricsSummary {
     avgDurationMs: number;
     byProvider: Record<string, number>;
   };
+  jobs: {
+    totalJobs: number;
+    completed: number;
+    failed: number;
+    avgDurationMs: number;
+    byType: Record<string, number>;
+  };
 }
 
 export class MetricsCollector {
@@ -39,6 +46,8 @@ export class MetricsCollector {
   private securityEvents = new Map<string, number>();
   private aiOperations = new Map<string, number>();
   private aiLatenciesMs: number[] = [];
+  private jobExecutions = new Map<string, number>();
+  private jobLatenciesMs: number[] = [];
 
   private readonly maxLatencySamples = 1000; // Ring buffer de amostras de latência
 
@@ -75,6 +84,19 @@ export class MetricsCollector {
     this.aiLatenciesMs.push(durationMs);
     if (this.aiLatenciesMs.length > this.maxLatencySamples) {
       this.aiLatenciesMs.shift();
+    }
+  }
+
+  /**
+   * Registra a execução de um job assíncrono em background.
+   */
+  recordJobExecution(type: string, status: 'completed' | 'failed', durationMs: number) {
+    const key = `${type}:${status}`;
+    this.jobExecutions.set(key, (this.jobExecutions.get(key) || 0) + 1);
+
+    this.jobLatenciesMs.push(durationMs);
+    if (this.jobLatenciesMs.length > this.maxLatencySamples) {
+      this.jobLatenciesMs.shift();
     }
   }
 
@@ -141,6 +163,21 @@ export class MetricsCollector {
 
     const aiLatencies = this.calculatePercentiles(this.aiLatenciesMs);
 
+    let totalJobs = 0;
+    let jobsCompleted = 0;
+    let jobsFailed = 0;
+    const jobsByType: Record<string, number> = {};
+
+    this.jobExecutions.forEach((count, key) => {
+      totalJobs += count;
+      const [type, status] = key.split(':');
+      if (status === 'completed') jobsCompleted += count;
+      else if (status === 'failed') jobsFailed += count;
+      jobsByType[type] = (jobsByType[type] || 0) + count;
+    });
+
+    const jobLatencies = this.calculatePercentiles(this.jobLatenciesMs);
+
     return {
       uptimeSeconds: Math.floor(process.uptime()),
       timestamp: new Date().toISOString(),
@@ -166,6 +203,13 @@ export class MetricsCollector {
         successRatePercent: totalAi > 0 ? Number(((totalAiSuccess / totalAi) * 100).toFixed(1)) : 100,
         avgDurationMs: aiLatencies.avg,
         byProvider: aiByProvider,
+      },
+      jobs: {
+        totalJobs,
+        completed: jobsCompleted,
+        failed: jobsFailed,
+        avgDurationMs: jobLatencies.avg,
+        byType: jobsByType,
       },
     };
   }
@@ -230,6 +274,21 @@ export class MetricsCollector {
       });
     }
 
+    lines.push(
+      '',
+      '# HELP background_jobs_total Total de tarefas assincronas em background',
+      '# TYPE background_jobs_total counter'
+    );
+
+    if (this.jobExecutions.size === 0) {
+      lines.push('background_jobs_total{type="none",status="none"} 0');
+    } else {
+      this.jobExecutions.forEach((count, key) => {
+        const [type, status] = key.split(':');
+        lines.push(`background_jobs_total{type="${type}",status="${status}"} ${count}`);
+      });
+    }
+
     lines.push('');
     return lines.join('\n');
   }
@@ -243,6 +302,8 @@ export class MetricsCollector {
     this.securityEvents.clear();
     this.aiOperations.clear();
     this.aiLatenciesMs = [];
+    this.jobExecutions.clear();
+    this.jobLatenciesMs = [];
   }
 }
 

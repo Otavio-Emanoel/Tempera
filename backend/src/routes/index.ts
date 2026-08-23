@@ -13,6 +13,7 @@ import { shoppingListRoutes } from '../modules/shopping-list/shopping-list.route
 import { reviewsRoutes } from '../modules/reviews/reviews.routes.js';
 import { historyRoutes } from '../modules/history/history.routes.js';
 import { mealPlannerRoutes } from '../modules/meal-planner/meal-planner.routes.js';
+import { jobsRoutes } from '../modules/jobs/jobs.routes.js';
 
 export async function appRoutes(app: FastifyInstance) {
   await app.register(healthRoutes);
@@ -25,6 +26,7 @@ export async function appRoutes(app: FastifyInstance) {
   await app.register(gamificationRoutes, { prefix: '/gamification' });
   await app.register(historyRoutes, { prefix: '/history' });
   await app.register(mealPlannerRoutes, { prefix: '/meal-planner' });
+  await app.register(jobsRoutes, { prefix: '/jobs' });
   await app.register(aiRoutes, { prefix: '/ai' });
   await app.register(mediaRoutes, { prefix: '/media' });
   await app.register(paymentRoutes, { prefix: '/payments' });
