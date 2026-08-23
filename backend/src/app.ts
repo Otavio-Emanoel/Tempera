@@ -6,6 +6,7 @@ import { registerAuthPlugin } from './plugins/auth.js';
 import { registerHelmet } from './plugins/helmet.js';
 import { registerRateLimit } from './plugins/rate-limit.js';
 import { registerSecurityShield } from './plugins/security-shield.js';
+import { registerMetrics } from './plugins/metrics.js';
 import { registerCompress } from './plugins/compress.js';
 import { registerMultipart } from './plugins/multipart.js';
 import { appRoutes } from './routes/index.js';
@@ -28,8 +29,9 @@ export async function buildApp() {
   // Inicializar Conexões (Firebase Admin, Firestore e Storage)
   initializeFirebase();
 
-  // Registrar Plugins de Autenticação e Documentação primeiro
+  // Registrar Plugins de Autenticação, Métricas e Documentação primeiro
   await registerSwagger(app);
+  await app.register(registerMetrics);
   await app.register(registerAuthPlugin);
 
   // Registrar Plugins de Performance e Segurança (com Rate Limit, Security Shield e Anti-Pollution)

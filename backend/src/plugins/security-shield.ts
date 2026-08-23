@@ -72,6 +72,8 @@ export function validateTimestampWindow(timestampHeader?: string): { valid: bool
   return { valid: true };
 }
 
+import { metricsCollector } from '../modules/metrics/metrics.collector.js';
+
 const securityShieldPlugin: FastifyPluginAsync = async (app: FastifyInstance) => {
   // 1. Trilha Forense: Injetar X-Request-Id em todas as requisições e respostas
   app.addHook('onRequest', async (request: FastifyRequest, reply: FastifyReply) => {
@@ -86,6 +88,7 @@ const securityShieldPlugin: FastifyPluginAsync = async (app: FastifyInstance) =>
     if (request.body && typeof request.body === 'object') {
       const check = inspectObjectSecurity(request.body);
       if (!check.safe) {
+        metricsCollector.recordSecurityEvent(check.reason || 'prototype_pollution');
         const error = AppError.badRequest(
           check.reason || 'Payload JSON violou as diretrizes de segurança.',
           ErrorCode.VALIDATION_ERROR
@@ -99,6 +102,7 @@ const securityShieldPlugin: FastifyPluginAsync = async (app: FastifyInstance) =>
     if (timestampHeader) {
       const check = validateTimestampWindow(timestampHeader);
       if (!check.valid) {
+        metricsCollector.recordSecurityEvent('replay_attack_expired');
         const error = AppError.badRequest(
           check.reason || 'Requisição expirada (Anti-Replay).',
           ErrorCode.BAD_REQUEST

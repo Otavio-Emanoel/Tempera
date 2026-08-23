@@ -1,6 +1,7 @@
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import { adminService } from './admin.service.js';
 import { updateUserRoleSchema } from './admin.schema.js';
+import { metricsCollector } from '../metrics/metrics.collector.js';
 import { AppError } from '../../errors/AppError.js';
 import { ErrorCode } from '../../errors/errorCodes.js';
 
@@ -27,4 +28,9 @@ export async function updateUserRoleHandler(request: FastifyRequest<{ Params: { 
 
   const updatedUser = await adminService.setUserRole(uid, bodyValidation.data);
   return reply.status(200).send(updatedUser);
+}
+
+export async function getSystemMetricsHandler(request: FastifyRequest, reply: FastifyReply) {
+  const summary = metricsCollector.getAdminMetricsSummary();
+  return reply.status(200).send(summary);
 }

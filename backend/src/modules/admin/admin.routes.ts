@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import { listUsersHandler, updateUserRoleHandler } from './admin.controller.js';
+import { listUsersHandler, updateUserRoleHandler, getSystemMetricsHandler } from './admin.controller.js';
 
 export async function adminRoutes(app: FastifyInstance) {
   // Aplicar obrigatoriamente a verificação de Autenticação + Permissão de Admin
@@ -73,4 +73,19 @@ export async function adminRoutes(app: FastifyInstance) {
       },
     },
   }, updateUserRoleHandler);
+
+  // GET /api/admin/metrics
+  app.get('/metrics', {
+    schema: {
+      tags: ['Admin'],
+      summary: 'Obtém resumo consolidado de telemetria, latência e segurança em tempo real (Requer Admin)',
+      security: [{ bearerAuth: [] }],
+      response: {
+        200: {
+          type: 'object',
+          additionalProperties: true,
+        },
+      },
+    },
+  }, getSystemMetricsHandler);
 }

@@ -13,6 +13,8 @@ import {
 } from './ai.schema.js';
 import type { UserProfile } from '../auth/auth.schema.js';
 import { sanitizeAiIngredientsList, sanitizeIngredientForAi } from './ai.sanitizer.js';
+import { env } from '../../config/env.js';
+import { metricsCollector } from '../metrics/metrics.collector.js';
 import { AppError } from '../../errors/AppError.js';
 import { ErrorCode } from '../../errors/errorCodes.js';
 
@@ -44,6 +46,7 @@ export class AiService {
     dto: GenerateFromFridgeDTO,
     profile?: UserProfile | null
   ): Promise<GeneratedRecipeOutput> {
+    const start = Date.now();
     const userContext = this.buildUserContext(profile);
     const sanitizedIngredients = sanitizeAiIngredientsList(dto.ingredients);
     const ingredientsList = sanitizedIngredients.join(', ');
@@ -73,8 +76,10 @@ Diretrizes Obrigatórias:
         prompt,
       });
 
+      metricsCollector.recordAiOperation(env.AI_PROVIDER, 'fridge', 'success', Date.now() - start);
       return object;
     } catch (err: any) {
+      metricsCollector.recordAiOperation(env.AI_PROVIDER, 'fridge', 'error', Date.now() - start);
       console.error('❌ Erro no serviço de IA (Geladeira Inteligente):', err);
       throw new AppError(
         503,
@@ -91,6 +96,7 @@ Diretrizes Obrigatórias:
     dto: SubstituteIngredientDTO,
     profile?: UserProfile | null
   ): Promise<SubstitutionOutput> {
+    const start = Date.now();
     const userContext = this.buildUserContext(profile);
     const target = sanitizeIngredientForAi(dto.targetIngredient);
     const reason = sanitizeIngredientForAi(dto.reason);
@@ -115,8 +121,10 @@ Forneça até 3 alternativas viáveis e acessíveis no mercado brasileiro, indic
         prompt,
       });
 
+      metricsCollector.recordAiOperation(env.AI_PROVIDER, 'substitute', 'success', Date.now() - start);
       return object;
     } catch (err: any) {
+      metricsCollector.recordAiOperation(env.AI_PROVIDER, 'substitute', 'error', Date.now() - start);
       console.error('❌ Erro no serviço de IA (Substituição):', err);
       throw new AppError(
         503,
@@ -130,6 +138,7 @@ Forneça até 3 alternativas viáveis e acessíveis no mercado brasileiro, indic
    * Dica do Mascote Nano: Explicação didática e simplificada para iniciantes na cozinha.
    */
   async getNanoTip(dto: NanoTipDTO, profile?: UserProfile | null): Promise<NanoTipOutput> {
+    const start = Date.now();
     const userContext = this.buildUserContext(profile);
     const topic = sanitizeIngredientForAi(dto.topic);
 
@@ -152,8 +161,10 @@ Inclua orientações de segurança se houver manuseio de facas, superfícies que
         prompt,
       });
 
+      metricsCollector.recordAiOperation(env.AI_PROVIDER, 'tips', 'success', Date.now() - start);
       return object;
     } catch (err: any) {
+      metricsCollector.recordAiOperation(env.AI_PROVIDER, 'tips', 'error', Date.now() - start);
       console.error('❌ Erro no serviço de IA (Dica do Nano):', err);
       throw new AppError(
         503,
