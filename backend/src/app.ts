@@ -15,6 +15,8 @@ import { ErrorCode } from './errors/errorCodes.js';
 export async function buildApp() {
   const app = fastify({
     logger: true,
+    // Permite identificar com precisão o IP real do dispositivo atrás de Docker / Reverse Proxies
+    trustProxy: true,
     // Blindagem contra DoS, Slowloris e JSON Bombs
     bodyLimit: 512 * 1024, // 512 KB limite global para payloads JSON
     connectionTimeout: 10000, // 10s para fechar sockets inativos
@@ -25,16 +27,16 @@ export async function buildApp() {
   // Inicializar Conexões (Firebase Admin, Firestore e Storage)
   initializeFirebase();
 
-  // Registrar Plugins de Performance e Segurança
+  // Registrar Plugins de Autenticação e Documentação primeiro
+  await registerSwagger(app);
+  await app.register(registerAuthPlugin);
+
+  // Registrar Plugins de Performance e Segurança (com Rate Limit por Conta e Dispositivo)
   await registerCompress(app);
   await registerMultipart(app);
   await registerHelmet(app);
   await registerRateLimit(app);
   await registerCors(app);
-
-  // Registrar Plugins de Documentação e Autenticação
-  await registerSwagger(app);
-  await app.register(registerAuthPlugin);
 
   // Handler Global de Erros Estruturados (Error Taxonomy & i18n)
   app.setErrorHandler((error: FastifyError | AppError | Error, request: FastifyRequest, reply: FastifyReply) => {
