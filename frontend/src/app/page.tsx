@@ -1,20 +1,20 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import SplashScreen from '../components/splash/SplashScreen';
 import AuthChoiceScreen from '../components/auth/AuthChoiceScreen';
 import LoginScreen from '../components/auth/LoginScreen';
 import RegisterScreen from '../components/auth/RegisterScreen';
-import FeedScreen from '../components/feed/FeedScreen';
 
-type ScreenState = 'splash' | 'authChoice' | 'login' | 'register' | 'feed';
+type ScreenState = 'splash' | 'authChoice' | 'login' | 'register';
 
 export default function Home() {
+  const router = useRouter();
   const [currentScreen, setCurrentScreen] = useState<ScreenState>('splash');
   const [isExiting, setIsExiting] = useState(false);
-  const [isGuest, setIsGuest] = useState(true);
 
-  // Função para navegar entre telas com transição de saída e entrada
+  // Função para navegar entre telas com transição suave
   const navigateTo = (nextScreen: ScreenState) => {
     if (nextScreen === currentScreen) return;
     setIsExiting(true);
@@ -42,18 +42,15 @@ export default function Home() {
   };
 
   const handleNavigateToGuest = () => {
-    setIsGuest(true);
-    navigateTo('feed');
+    router.push('/feed');
   };
 
   const handleLoginSuccess = () => {
-    setIsGuest(false);
-    navigateTo('feed');
+    router.push('/feed');
   };
 
   const handleRegisterSuccess = () => {
-    setIsGuest(false);
-    navigateTo('feed');
+    router.push('/feed');
   };
 
   return (
@@ -90,15 +87,6 @@ export default function Home() {
             onNavigateToLogin={handleNavigateToLogin}
             onNavigateToGuest={handleNavigateToGuest}
             onRegisterSuccess={handleRegisterSuccess}
-          />
-        )}
-
-        {/* 5. TELA DE FEED PRINCIPAL ADAPTATIVO */}
-        {currentScreen === 'feed' && (
-          <FeedScreen
-            isGuest={isGuest}
-            onNavigateToAuthChoice={handleBackToAuthChoice}
-            onNavigateToRegister={handleNavigateToRegister}
           />
         )}
       </div>
