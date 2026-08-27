@@ -1,0 +1,195 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
+import { usePathname } from 'next/navigation';
+import {
+  Utensils,
+  Calendar,
+  ShoppingCart,
+  Sparkles,
+  Trophy,
+  History,
+  Crown,
+  User,
+  PlusCircle,
+  ShieldAlert,
+  Menu,
+  X,
+  Radio,
+} from 'lucide-react';
+import { tokenStorage } from '../../services/tokenStorage';
+import type { UserProfile } from '../../types/api';
+import { api } from '../../services/api';
+
+export const AppHeader: React.FC = () => {
+  const pathname = usePathname();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [user, setUser] = useState<UserProfile | null>(() => tokenStorage.getUser<UserProfile>());
+  const [apiOnline, setApiOnline] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    // Checar conexão com o backend Fastify
+    api.health.check()
+      .then(() => setApiOnline(true))
+      .catch(() => setApiOnline(false));
+  }, []);
+
+  const navLinks = [
+    { href: '/feed', label: 'Início', icon: Utensils },
+    { href: '/meal-planner', label: 'Planejador', icon: Calendar },
+    { href: '/shopping-list', label: 'Lista', icon: ShoppingCart },
+    { href: '/ai-fridge', label: 'Geladeira IA', icon: Sparkles },
+    { href: '/history', label: 'Meus Pratos', icon: History },
+    { href: '/achievements', label: 'Conquistas', icon: Trophy },
+    { href: '/subscription', label: 'Assinatura', icon: Crown },
+    ...(user?.role === 'ADMIN' ? [{ href: '/admin', label: 'Admin', icon: ShieldAlert }] : []),
+  ];
+
+  return (
+    <header className="w-full bg-white neo-border-b sticky top-0 z-40 shadow-xs">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+        
+        {/* LOGO & BRANDING */}
+        <Link href="/feed" className="flex items-center gap-2.5 group flex-shrink-0">
+          <div className="relative w-10 h-10 neo-border-sm rounded-xl overflow-hidden neo-shadow-sm bg-[#FED74C] flex items-center justify-center group-hover:rotate-6 transition-transform duration-200">
+            <Image
+              src="/tempera.webp"
+              alt="Nano Tempera"
+              width={40}
+              height={40}
+              className="object-cover w-full h-full"
+              priority
+            />
+          </div>
+          <div>
+            <span className="font-black text-xl text-[#0C0A09] font-display tracking-tight leading-none block group-hover:text-[#F57820] transition-colors">
+              Tempera
+            </span>
+            <span className="text-[10px] font-bold text-[#F57820] tracking-wider uppercase block leading-none mt-0.5">
+              Cozinha Adaptativa
+            </span>
+          </div>
+        </Link>
+
+        {/* DESKTOP NAVIGATION LINKS */}
+        <nav className="hidden lg:flex items-center gap-1 xl:gap-2">
+          {navLinks.map((link) => {
+            const isActive = pathname === link.href || (link.href !== '/feed' && pathname?.startsWith(link.href));
+            const Icon = link.icon;
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-display text-xs font-black transition-all duration-150 ${
+                  isActive
+                    ? 'bg-[#FED74C] text-[#0C0A09] neo-border-sm neo-shadow-sm'
+                    : 'text-[#4A4A4A] hover:bg-[#FFF9F2] hover:text-[#0C0A09]'
+                }`}
+              >
+                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#0C0A09]' : 'text-[#787878]'}`} />
+                <span>{link.label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* ACTIONS & USER PROFILE */}
+        <div className="flex items-center gap-2.5">
+          {/* API STATUS INDICATOR */}
+          <div
+            title={apiOnline ? 'API Fastify Conectada (Online)' : 'API Fastify Offline (Modo Local/Visitante)'}
+            className={`hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-full neo-border-sm text-[10px] font-black ${
+              apiOnline
+                ? 'bg-[#DCFCE7] text-[#16A34A] border-[#16A34A]'
+                : 'bg-[#FEE2E2] text-[#DC2626] border-[#DC2626]'
+            }`}
+          >
+            <Radio className="w-3 h-3 animate-pulse" />
+            <span>{apiOnline ? 'API ON' : 'API OFF'}</span>
+          </div>
+
+          {/* NOVA RECEITA (CTA) */}
+          <Link
+            href="/recipes/create"
+            className="hidden sm:flex items-center gap-1.5 bg-[#F57820] hover:bg-[#D8620D] text-white px-3.5 py-1.5 rounded-xl neo-border-sm neo-shadow-sm font-display text-xs font-black transition-transform active:scale-95"
+          >
+            <PlusCircle className="w-3.5 h-3.5" />
+            <span>Criar Receita</span>
+          </Link>
+
+          {/* PROFILE BUTTON */}
+          <Link
+            href="/profile"
+            className={`flex items-center gap-2 p-1 sm:px-3 sm:py-1.5 rounded-xl neo-border-sm font-display text-xs font-black transition-all ${
+              pathname === '/profile'
+                ? 'bg-[#FED74C] text-[#0C0A09] neo-shadow-sm'
+                : 'bg-white hover:bg-[#FFF9F2] text-[#0C0A09]'
+            }`}
+          >
+            <div className="w-7 h-7 rounded-lg bg-[#FED74C] neo-border-sm flex items-center justify-center overflow-hidden">
+              {user?.photoURL ? (
+                <Image src={user.photoURL} alt="Avatar" width={28} height={28} className="object-cover" />
+              ) : (
+                <User className="w-4 h-4 text-[#0C0A09]" />
+              )}
+            </div>
+            <span className="hidden md:inline max-w-[100px] truncate">
+              {user?.displayName || 'Cozinheiro'}
+            </span>
+          </Link>
+
+          {/* MOBILE HAMBURGER BUTTON */}
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="lg:hidden p-2 rounded-xl bg-[#FFF9F2] neo-border-sm text-[#0C0A09] cursor-pointer active:scale-95"
+            aria-label="Abrir menu"
+          >
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
+      </div>
+
+      {/* MOBILE DROPDOWN MENU */}
+      {mobileMenuOpen && (
+        <div className="lg:hidden bg-white neo-border-t px-4 pt-3 pb-6 space-y-2 animate-page-enter">
+          <div className="grid grid-cols-2 gap-2">
+            {navLinks.map((link) => {
+              const isActive = pathname === link.href;
+              const Icon = link.icon;
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center gap-2 p-2.5 rounded-xl font-display text-xs font-black ${
+                    isActive
+                      ? 'bg-[#FED74C] text-[#0C0A09] neo-border-sm'
+                      : 'bg-[#FFF9F2] text-[#4A4A4A]'
+                  }`}
+                >
+                  <Icon className="w-4 h-4 text-[#0C0A09]" />
+                  <span>{link.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+
+          <div className="pt-2 flex items-center justify-between gap-2">
+            <Link
+              href="/recipes/create"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex-1 flex items-center justify-center gap-2 bg-[#F57820] text-white p-2.5 rounded-xl neo-border-sm font-display text-xs font-black"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>Criar Nova Receita</span>
+            </Link>
+          </div>
+        </div>
+      )}
+    </header>
+  );
+};
+
+export default AppHeader;
