@@ -1,0 +1,576 @@
+import { tokenStorage } from './tokenStorage';
+import type {
+  Recipe,
+  UserProfile,
+  WeeklyPlan,
+  ShoppingListSummary,
+  ShoppingItem,
+  ShoppingCategory,
+  DayOfWeek,
+  MealSlot,
+  HistoryItem,
+  HistoryStats,
+  AchievementsResponse,
+  ReviewsSummary,
+  Review,
+  SubscriptionPlan,
+  SubscriptionStatus,
+  PixChargeResponse,
+  SystemMetrics,
+  UserRole,
+} from '../types/api';
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api';
+
+export class ApiError extends Error {
+  statusCode: number;
+  errorCode?: string;
+  details?: unknown;
+
+  constructor(message: string, statusCode: number, errorCode?: string, details?: unknown) {
+    super(message);
+    this.name = 'ApiError';
+    this.statusCode = statusCode;
+    this.errorCode = errorCode;
+    this.details = details;
+  }
+}
+
+async function request<T>(
+  endpoint: string,
+  options: RequestInit = {}
+): Promise<T> {
+  const token = tokenStorage.getToken();
+
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(options.headers as Record<string, string>),
+  };
+
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const url = `${API_BASE_URL}${endpoint}`;
+
+  try {
+    const response = await fetch(url, {
+      ...options,
+      headers,
+    });
+
+    if (response.status === 204) {
+      return null as T;
+    }
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new ApiError(
+        data.message || `Erro na requisição (${response.status})`,
+        response.status,
+        data.errorCode,
+        data.details
+      );
+    }
+
+    return data as T;
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw error;
+    }
+    // Erro de rede ou indisponibilidade do backend Fastify
+    throw new ApiError(
+      'Não foi possível conectar ao servidor Tempera API (http://localhost:3333). Verifique se o backend está em execução.',
+      0,
+      'NETWORK_ERROR'
+    );
+  }
+}
+
+export const api = {
+  // =====================
+  // 1. HEALTH & CONEXÃO
+  // =====================
+  health: {
+    check: async (): Promise<{ status: string }> => {
+      return request<{ status: string }>('/health');
+    },
+  },
+
+  // =====================
+  // 2. AUTENTICAÇÃO
+  // =====================
+  auth: {
+    login: async (credentials: { email: string; password: string }): Promise<{
+      user: UserProfile;
+      customToken?: string;
+      idToken?: string;
+      refreshToken?: string;
+    }> => {
+      const res = await request<{
+        user: UserProfile;
+        customToken?: string;
+        idToken?: string;
+        refreshToken?: string;
+      }>('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(credentials),
+      });
+
+      // Se idToken ou customToken vier, salva
+      const token = res.idToken || res.customToken;
+      if (token) tokenStorage.setToken(token);
+      if (res.user) tokenStorage.setUser(res.user);
+
+      return res;
+    },
+
+    register: async (data: {
+      email: string;
+      password: string;
+      displayName?: string;
+      birthDate?: string;
+      culinaryLiteracyLevel?: string;
+      diseases?: string[];
+      diets?: string[];
+      dietaryRestrictions?: string[];
+      textureAversions?: string[];
+    }): Promise<{ user: UserProfile; customToken?: string }> => {
+      const res = await request<{ user: UserProfile; customToken?: string }>('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+
+      if (res.customToken) tokenStorage.setToken(res.customToken);
+      if (res.user) tokenStorage.setUser(res.user);
+
+      return res;
+    },
+
+    getMe: async (): Promise<UserProfile> => {
+      const user = await request<UserProfile>('/auth/me');
+      tokenStorage.setUser(user);
+      return user;
+    },
+
+    updateMe: async (data: Partial<UserProfile>): Promise<UserProfile> => {
+      const user = await request<UserProfile>('/auth/me', {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      });
+      tokenStorage.setUser(user);
+      return user;
+    },
+
+    logout: (): void => {
+      tokenStorage.removeToken();
+    },
+  },
+
+  // =====================
+  // 3. RECEITAS
+  // =====================
+  recipes: {
+    list: async (params?: {
+      search?: string;
+      tags?: string;
+      limit?: number;
+      cursor?: string;
+    }): Promise<{ items: Recipe[]; nextCursor?: string | null }> => {
+      const query = new URLSearchParams();
+      if (params?.search) query.set('search', params.search);
+      if (params?.tags) query.set('tags', params.tags);
+      if (params?.limit) query.set('limit', String(params.limit));
+      if (params?.cursor) query.set('cursor', params.cursor);
+
+      const qs = query.toString();
+      return request<{ items: Recipe[]; nextCursor?: string | null }>(
+        `/recipes${qs ? `?${qs}` : ''}`
+      );
+    },
+
+    getForYou: async (clientHour?: number): Promise<{
+      timePeriod: string;
+      timeLabel: string;
+      items: Recipe[];
+    }> => {
+      const hour = clientHour ?? new Date().getHours();
+      return request<{ timePeriod: string; timeLabel: string; items: Recipe[] }>(
+        `/recipes/for-you?clientHour=${hour}`
+      );
+    },
+
+    getById: async (id: string): Promise<Recipe> => {
+      return request<Recipe>(`/recipes/${id}`);
+    },
+
+    getNextStep: async (id: string, currentStep: number): Promise<{
+      finished: boolean;
+      step?: {
+        order: number;
+        instruction: string;
+        estimatedTimeMinutes?: number;
+        videoUrl?: string | null;
+      } | null;
+      totalSteps: number;
+    }> => {
+      return request(`/recipes/${id}/next-step?currentStep=${currentStep}`);
+    },
+
+    create: async (data: Partial<Recipe>): Promise<Recipe> => {
+      return request<Recipe>('/recipes', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    update: async (id: string, data: Partial<Recipe>): Promise<Recipe> => {
+      return request<Recipe>(`/recipes/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      });
+    },
+
+    delete: async (id: string): Promise<void> => {
+      return request<void>(`/recipes/${id}`, {
+        method: 'DELETE',
+      });
+    },
+  },
+
+  // =====================
+  // 4. AVALIAÇÕES (REVIEWS)
+  // =====================
+  reviews: {
+    getSummary: async (recipeId: string): Promise<ReviewsSummary> => {
+      return request<ReviewsSummary>(`/recipes/${recipeId}/reviews`);
+    },
+
+    getMyReview: async (recipeId: string): Promise<Review> => {
+      return request<Review>(`/recipes/${recipeId}/reviews/me`);
+    },
+
+    createOrUpdate: async (
+      recipeId: string,
+      data: {
+        rating: number;
+        comment?: string;
+        inclusiveTags?: string[];
+        photoUrl?: string;
+      }
+    ): Promise<Review> => {
+      return request<Review>(`/recipes/${recipeId}/reviews`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    delete: async (recipeId: string): Promise<void> => {
+      return request<void>(`/recipes/${recipeId}/reviews`, {
+        method: 'DELETE',
+      });
+    },
+  },
+
+  // =====================
+  // 5. FAVORITOS
+  // =====================
+  favorites: {
+    list: async (): Promise<{ total: number; items: Recipe[] }> => {
+      return request<{ total: number; items: Recipe[] }>('/recipes/favorites');
+    },
+
+    toggle: async (recipeId: string): Promise<{
+      recipeId: string;
+      isFavorite: boolean;
+      message: string;
+    }> => {
+      return request(`/recipes/favorites/${recipeId}`, {
+        method: 'POST',
+      });
+    },
+
+    getStatus: async (recipeId: string): Promise<{ recipeId: string; isFavorite: boolean }> => {
+      return request(`/recipes/favorites/${recipeId}/status`);
+    },
+  },
+
+  // =====================
+  // 6. PLANEJADOR SEMANAL
+  // =====================
+  mealPlanner: {
+    getWeeklyPlan: async (): Promise<WeeklyPlan> => {
+      return request<WeeklyPlan>('/meal-planner');
+    },
+
+    setSlot: async (data: {
+      dayOfWeek: DayOfWeek;
+      slot: MealSlot;
+      recipeId?: string;
+      customTitle?: string;
+      notes?: string;
+    }): Promise<WeeklyPlan> => {
+      return request<WeeklyPlan>('/meal-planner/slot', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    removeSlot: async (data: {
+      dayOfWeek: DayOfWeek;
+      slot: MealSlot;
+    }): Promise<WeeklyPlan> => {
+      return request<WeeklyPlan>('/meal-planner/slot', {
+        method: 'DELETE',
+        body: JSON.stringify(data),
+      });
+    },
+
+    generateAiPlan: async (): Promise<WeeklyPlan> => {
+      return request<WeeklyPlan>('/meal-planner/generate-ai-plan', {
+        method: 'POST',
+      });
+    },
+
+    exportToShoppingList: async (): Promise<{
+      addedItemsCount: number;
+      recipesCount: number;
+    }> => {
+      return request('/meal-planner/to-shopping-list', {
+        method: 'POST',
+      });
+    },
+  },
+
+  // =====================
+  // 7. LISTA DE COMPRAS
+  // =====================
+  shoppingList: {
+    getSummary: async (): Promise<ShoppingListSummary> => {
+      return request<ShoppingListSummary>('/shopping-list');
+    },
+
+    addItem: async (item: {
+      name: string;
+      quantity: string;
+      category?: ShoppingCategory;
+    }): Promise<ShoppingItem> => {
+      return request<ShoppingItem>('/shopping-list', {
+        method: 'POST',
+        body: JSON.stringify(item),
+      });
+    },
+
+    addRecipe: async (data: {
+      recipeId: string;
+      selectedIngredients?: string[];
+    }): Promise<{ addedCount: number; items: ShoppingItem[] }> => {
+      return request('/shopping-list/add-recipe', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    updateItem: async (
+      id: string,
+      updates: Partial<{
+        name: string;
+        quantity: string;
+        category: ShoppingCategory;
+        checked: boolean;
+      }>
+    ): Promise<ShoppingItem> => {
+      return request<ShoppingItem>(`/shopping-list/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(updates),
+      });
+    },
+
+    deleteItem: async (id: string): Promise<void> => {
+      return request<void>(`/shopping-list/${id}`, {
+        method: 'DELETE',
+      });
+    },
+
+    clearChecked: async (): Promise<{ deletedCount: number }> => {
+      return request<{ deletedCount: number }>('/shopping-list/clear-checked', {
+        method: 'DELETE',
+      });
+    },
+
+    clearAll: async (): Promise<{ deletedCount: number }> => {
+      return request<{ deletedCount: number }>('/shopping-list/clear-all', {
+        method: 'DELETE',
+      });
+    },
+  },
+
+  // =====================
+  // 8. INTELIGÊNCIA ARTIFICIAL
+  // =====================
+  ai: {
+    generateFromFridge: async (data: {
+      ingredients: string[];
+      mealType?: string;
+      maxTimeMinutes?: number;
+    }): Promise<{
+      title: string;
+      description: string;
+      ingredients: { name: string; quantity: string; isFromFridge?: boolean }[];
+      steps: { order: number; instruction: string; estimatedTimeMinutes?: number }[];
+      estimatedTimeMinutes: number;
+      difficultyLevel: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
+      tags: string[];
+      nutrition?: Recipe['nutrition'];
+      nanoTip?: string;
+    }> => {
+      return request('/ai/generate-from-fridge', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    substitute: async (data: {
+      targetIngredient: string;
+      reason?: string;
+      recipeContext?: string;
+    }): Promise<{
+      targetIngredient: string;
+      options: {
+        name: string;
+        ratio: string;
+        textureImpact: string;
+        preparationTip: string;
+      }[];
+      nanoAdvice?: string;
+    }> => {
+      return request('/ai/substitute', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    nanoTip: async (topic: string): Promise<{
+      topic: string;
+      tip: string;
+      safetyWarning?: string | null;
+    }> => {
+      return request('/ai/nano-tip', {
+        method: 'POST',
+        body: JSON.stringify({ topic }),
+      });
+    },
+  },
+
+  // =====================
+  // 9. HISTÓRICO & MEUS PRATOS
+  // =====================
+  history: {
+    list: async (limit = 20): Promise<{ items: HistoryItem[]; total: number }> => {
+      return request<{ items: HistoryItem[]; total: number }>(`/history?limit=${limit}`);
+    },
+
+    getStats: async (): Promise<HistoryStats> => {
+      return request<HistoryStats>('/history/stats');
+    },
+
+    recordCooking: async (data: {
+      recipeId: string;
+      cookedImageUrl?: string;
+      notes?: string;
+      timeSpentMinutes?: number;
+    }): Promise<{ historyItem: HistoryItem; gamification?: unknown }> => {
+      return request('/history', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    delete: async (id: string): Promise<void> => {
+      return request<void>(`/history/${id}`, {
+        method: 'DELETE',
+      });
+    },
+  },
+
+  // =====================
+  // 10. GAMIFICAÇÃO & CONQUISTAS
+  // =====================
+  gamification: {
+    getAchievements: async (): Promise<AchievementsResponse> => {
+      return request<AchievementsResponse>('/gamification/achievements');
+    },
+
+    completeRecipe: async (
+      recipeId: string,
+      data?: { usedHandsFree?: boolean; notes?: string }
+    ): Promise<{
+      recipeId: string;
+      completedRecipesCount: number;
+      newAchievementsUnlocked: unknown[];
+      totalAchievementsUnlocked: number;
+      nanoFeedbackMessage: string;
+    }> => {
+      return request(`/gamification/recipes/${recipeId}/complete`, {
+        method: 'POST',
+        body: JSON.stringify(data || {}),
+      });
+    },
+  },
+
+  // =====================
+  // 11. PAGAMENTOS & ASSINATURA
+  // =====================
+  payments: {
+    getPlans: async (): Promise<{ plans: SubscriptionPlan[] }> => {
+      return request<{ plans: SubscriptionPlan[] }>('/payments/plans');
+    },
+
+    getSubscriptionStatus: async (): Promise<SubscriptionStatus> => {
+      return request<SubscriptionStatus>('/payments/subscription-status');
+    },
+
+    createPix: async (planId: 'tempera-chef-monthly' | 'tempera-chef-annual'): Promise<PixChargeResponse> => {
+      return request<PixChargeResponse>('/payments/create-pix', {
+        method: 'POST',
+        body: JSON.stringify({ planId }),
+      });
+    },
+
+    mockApprove: async (paymentId: string): Promise<{ success: boolean; message: string }> => {
+      return request('/payments/mock/approve', {
+        method: 'POST',
+        body: JSON.stringify({ paymentId }),
+      });
+    },
+
+    rewardedAdUnlock: async (): Promise<{ success: boolean; bonusRemaining: number }> => {
+      return request('/payments/rewarded-ad-unlock', {
+        method: 'POST',
+      });
+    },
+  },
+
+  // =====================
+  // 12. ADMIN & TELEMETRIA
+  // =====================
+  admin: {
+    getUsers: async (): Promise<{ total: number; users: UserProfile[] }> => {
+      return request<{ total: number; users: UserProfile[] }>('/admin/users');
+    },
+
+    updateUserRole: async (uid: string, role: UserRole): Promise<UserProfile> => {
+      return request<UserProfile>(`/admin/users/${uid}/role`, {
+        method: 'PATCH',
+        body: JSON.stringify({ role }),
+      });
+    },
+
+    getMetrics: async (): Promise<SystemMetrics> => {
+      return request<SystemMetrics>('/admin/metrics');
+    },
+  },
+};
+
+export default api;
