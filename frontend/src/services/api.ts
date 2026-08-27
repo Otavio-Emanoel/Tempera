@@ -568,7 +568,69 @@ export const api = {
     },
 
     getMetrics: async (): Promise<SystemMetrics> => {
-      return request<SystemMetrics>('/admin/metrics');
+      const raw = await request<any>('/admin/metrics');
+      if (raw && (raw.memoryUsage || raw.http)) {
+        return {
+          server: {
+            uptimeSeconds: raw.uptimeSeconds || 0,
+            nodeEnv: process.env.NODE_ENV || 'development',
+            heapUsedMB: raw.memoryUsage?.heapUsedMb || 0,
+            heapTotalMB: raw.memoryUsage?.heapTotalMb || 0,
+            rssMB: raw.memoryUsage?.rssMb || 0,
+          },
+          security: {
+            blockedIpCount: raw.security?.byReason?.['rate_limit_exceeded'] || 0,
+            rateLimitHits: raw.security?.byReason?.['rate_limit_exceeded'] || 0,
+            suspiciousRequestsBlocked: raw.security?.totalBlocked || 0,
+          },
+          httpLatencyPercentilesMs: {
+            p50: raw.http?.latencyMs?.p50 || 0,
+            p95: raw.http?.latencyMs?.p95 || 0,
+            p99: raw.http?.latencyMs?.p99 || 0,
+          },
+          aiEngine: {
+            totalCalls: raw.ai?.totalOperations || 0,
+            successRate: raw.ai?.successRatePercent || 100,
+            averageResponseTimeMs: raw.ai?.avgDurationMs || 0,
+          },
+        };
+      }
+      return raw as SystemMetrics;
+    },
+  },
+
+  // =====================
+  // 13. MÍDIA & UPLOAD
+  // =====================
+  media: {
+    upload: async (
+      file: File | Blob,
+      folder: 'recipes' | 'dishes' | 'avatars' = 'recipes'
+    ): Promise<{
+      url: string;
+      filename: string;
+      contentType: string;
+      sizeBytes: number;
+    }> => {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const token = tokenStorage.getToken();
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const res = await fetch(`${API_BASE_URL}/media/upload?folder=${folder}`, {
+        method: 'POST',
+        headers,
+        body: formData,
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new ApiError(errorData.message || 'Falha ao realizar upload de imagem', res.status);
+      }
+
+      return res.json();
     },
   },
 };
