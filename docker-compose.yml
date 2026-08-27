@@ -14,10 +14,11 @@ services:
       - "9099:9099" # Firebase Auth Emulator
       - "9199:9199" # Firebase Storage Emulator
     volumes:
-      - ./backend/firebase.json:/app/firebase.json:ro
-      - ./backend/firestore.rules:/app/firestore.rules:ro
-      - ./backend/storage.rules:/app/storage.rules:ro
-      - ./backend/.firebaserc:/app/.firebaserc:ro
+      - ./backend/firebase.json:/app/firebase.json:ro,z
+      - ./backend/firestore.rules:/app/firestore.rules:ro,z
+      - ./backend/firestore.indexes.json:/app/firestore.indexes.json:ro,z
+      - ./backend/storage.rules:/app/storage.rules:ro,z
+      - ./backend/.firebaserc:/app/.firebaserc:ro,z
     restart: unless-stopped
     networks:
       - tempera-network
