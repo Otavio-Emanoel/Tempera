@@ -21,6 +21,16 @@ export const metadata: Metadata = {
     "Plataforma culinária inteligente e acessível com controle por voz, navegação por gestos das mãos e IA personalizada para receitas.",
   keywords: ["culinária", "receitas", "IA", "acessibilidade", "voz", "gestos", "Tempera", "TCC"],
   authors: [{ name: "Grupo Tempera Etec Peruíbe" }],
+  icons: {
+    icon: [
+      { url: '/icon.png', sizes: '32x32', type: 'image/png' },
+      { url: '/tempera.webp', type: 'image/webp' },
+    ],
+    shortcut: '/tempera.webp',
+    apple: [
+      { url: '/apple-icon.png', sizes: '180x180', type: 'image/png' },
+    ],
+  },
 };
 
 export const viewport: Viewport = {
