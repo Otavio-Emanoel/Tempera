@@ -19,6 +19,7 @@ import {
   TrashIcon,
   PlusIcon,
   ArrowRightIcon,
+  ChefHatIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import type { WeeklyPlan, DayOfWeek, MealSlot } from '../../../types/api';
@@ -33,11 +34,11 @@ const DAYS_OF_WEEK: { id: DayOfWeek; label: string; short: string }[] = [
   { id: 'sunday', label: 'Domingo', short: 'DOM' },
 ];
 
-const MEAL_SLOTS: { id: MealSlot; title: string; emoji: string; time: string }[] = [
-  { id: 'breakfast', title: 'Café da Manhã', emoji: '🌅', time: '08:00' },
-  { id: 'lunch', title: 'Almoço Principal', emoji: '☀️', time: '12:30' },
-  { id: 'snack', title: 'Lanche da Tarde', emoji: '☕', time: '16:00' },
-  { id: 'dinner', title: 'Jantar Conforto', emoji: '🌙', time: '20:00' },
+const MEAL_SLOTS: { id: MealSlot; title: string; time: string }[] = [
+  { id: 'breakfast', title: 'Café da Manhã', time: '08:00' },
+  { id: 'lunch', title: 'Almoço Principal', time: '12:30' },
+  { id: 'snack', title: 'Lanche da Tarde', time: '16:00' },
+  { id: 'dinner', title: 'Jantar Conforto', time: '20:00' },
 ];
 
 interface MealPlannerScreenProps {
@@ -76,7 +77,7 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
       setIsGeneratingAi(true);
       const newPlan = await api.mealPlanner.generateAiPlan();
       setPlan(newPlan);
-      Alert.alert('✨ Cardápio Gerado!', 'A IA do Nano organizou refeições equilibradas respeitando suas preferências.');
+      Alert.alert('Cardápio Gerado!', 'A IA do Nano organizou refeições equilibradas respeitando suas preferências.');
     } catch (err: any) {
       Alert.alert('Erro na IA', err?.message || 'Não foi possível gerar o cardápio no momento.');
     } finally {
@@ -89,7 +90,7 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
       setIsExporting(true);
       const res = await api.mealPlanner.exportToShoppingList();
       Alert.alert(
-        '🛒 Lista de Compras Atualizada!',
+        'Lista de Compras Atualizada!',
         `${res.addedItemsCount} ingredientes do cardápio semanal foram adicionados à sua Lista de Compras.`,
         [
           { text: 'Ficar Aqui', style: 'cancel' },
@@ -223,7 +224,6 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
                 <View key={slot.id} style={styles.slotCard}>
                   <View style={styles.slotHeader}>
                     <View style={styles.slotTitleRow}>
-                      <Text style={styles.slotEmoji}>{slot.emoji}</Text>
                       <Text style={styles.slotTitle}>{slot.title}</Text>
                     </View>
                     <View style={styles.slotTimeBadge}>
@@ -238,7 +238,7 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
                         <Image source={{ uri: item.recipeImageUrl }} style={styles.mealImage} />
                       ) : (
                         <View style={[styles.mealImage, styles.mealPlaceholder]}>
-                          <Text style={{ fontSize: 24 }}>🍲</Text>
+                          <ChefHatIcon size={24} color="#0C0A09" />
                         </View>
                       )}
 
@@ -247,7 +247,7 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
                           {item.recipeTitle}
                         </Text>
                         {item.estimatedTimeMinutes && (
-                          <Text style={styles.mealTimeEst}>⏱️ ~{item.estimatedTimeMinutes} min de preparo</Text>
+                          <Text style={styles.mealTimeEst}>~{item.estimatedTimeMinutes} min de preparo</Text>
                         )}
 
                         <View style={styles.mealActionsRow}>

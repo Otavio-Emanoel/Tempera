@@ -22,14 +22,14 @@ import {
 import api from '../../../services/api';
 import type { ShoppingListSummary, ShoppingItem, ShoppingCategory } from '../../../types/api';
 
-const CATEGORY_META: Record<ShoppingCategory, { label: string; emoji: string; color: string }> = {
-  produce: { label: 'Hortifrúti', emoji: '🥬', color: '#DCFCE7' },
-  butchery: { label: 'Carnes & Aves', emoji: '🥩', color: '#FEE2E2' },
-  dairy: { label: 'Laticínios', emoji: '🧀', color: '#FEF3C7' },
-  pantry: { label: 'Mercearia & Grãos', emoji: '🌾', color: '#E0E7FF' },
-  spices: { label: 'Temperos & Ervas', emoji: '🧂', color: '#FFEDD5' },
-  bakery: { label: 'Padaria & Massas', emoji: '🥖', color: '#FCE7F3' },
-  other: { label: 'Outros Itens', emoji: '📦', color: '#F3F4F6' },
+const CATEGORY_META: Record<ShoppingCategory, { label: string; color: string }> = {
+  produce: { label: 'Hortifrúti', color: '#DCFCE7' },
+  butchery: { label: 'Carnes & Aves', color: '#FEE2E2' },
+  dairy: { label: 'Laticínios', color: '#FEF3C7' },
+  pantry: { label: 'Mercearia & Grãos', color: '#E0E7FF' },
+  spices: { label: 'Temperos & Ervas', color: '#FFEDD5' },
+  bakery: { label: 'Padaria & Massas', color: '#FCE7F3' },
+  other: { label: 'Outros Itens', color: '#F3F4F6' },
 };
 
 export const ShoppingListScreen: React.FC = () => {
@@ -206,7 +206,7 @@ export const ShoppingListScreen: React.FC = () => {
         ) : summary && summary.totalItems === 0 ? (
           <View style={styles.emptyContainer}>
             <View style={styles.emptyIconCircle}>
-              <Text style={{ fontSize: 32 }}>🛒</Text>
+              <ShoppingCartIcon size={32} color="#0C0A09" />
             </View>
             <Text style={styles.emptyTitle}>Sua lista está vazia!</Text>
             <Text style={styles.emptyDesc}>
@@ -218,7 +218,6 @@ export const ShoppingListScreen: React.FC = () => {
             {groupedCategories.map(({ category, meta, items }) => (
               <View key={category} style={styles.categorySection}>
                 <View style={[styles.categoryHeader, { backgroundColor: meta.color }]}>
-                  <Text style={styles.categoryEmoji}>{meta.emoji}</Text>
                   <Text style={styles.categoryTitle}>{meta.label}</Text>
                   <View style={styles.categoryBadge}>
                     <Text style={styles.categoryBadgeText}>{items.length}</Text>

@@ -30,11 +30,11 @@ interface FeedScreenProps {
 }
 
 const CATEGORIES = [
-  { id: 'all', label: 'Tudo', emoji: '🍽️' },
-  { id: 'zero-lactose', label: 'Zero Lactose', emoji: '🥛' },
-  { id: 'sem-gluten', label: 'Sem Glúten', emoji: '🌾' },
-  { id: 'rapida', label: 'Até 20min', emoji: '⚡' },
-  { id: 'proteico', label: 'Proteico', emoji: '💪' },
+  { id: 'all', label: 'Tudo' },
+  { id: 'zero-lactose', label: 'Zero Lactose' },
+  { id: 'sem-gluten', label: 'Sem Glúten' },
+  { id: 'rapida', label: 'Até 20min' },
+  { id: 'proteico', label: 'Proteico' },
 ];
 
 export const FeedScreen: React.FC<FeedScreenProps> = ({
@@ -132,7 +132,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
               <Image source={{ uri: forYouRecipe.imageUrl }} style={styles.forYouImage} />
             ) : (
               <View style={[styles.forYouImage, styles.imgPlaceholder]}>
-                <Text style={{ fontSize: 32 }}>🍲</Text>
+                <ChefHatIcon size={32} color="#0C0A09" />
               </View>
             )}
 
@@ -171,7 +171,6 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
                 onPress={() => setSelectedCat(cat.id)}
                 activeOpacity={0.7}
               >
-                <Text style={styles.catEmoji}>{cat.emoji}</Text>
                 <Text style={[styles.catText, isSelected && styles.catTextSelected]}>{cat.label}</Text>
               </TouchableOpacity>
             );
@@ -183,7 +182,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
           <Text style={styles.listTitle}>
             {selectedCat === 'all' ? 'Todas as Receitas' : 'Receitas Selecionadas'}
           </Text>
-          <Text style={styles.listCount}>{filteredRecipes.length} pratos</Text>
+          <Text style={styles.listCount}>{filteredRecipes.length} disponíveis</Text>
         </View>
 
         {loading ? (
@@ -193,7 +192,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
           </View>
         ) : filteredRecipes.length === 0 ? (
           <View style={styles.emptyBox}>
-            <Text style={{ fontSize: 36 }}>🔍</Text>
+            <SearchIcon size={36} color="#787878" />
             <Text style={styles.emptyTitle}>Nenhuma receita encontrada</Text>
             <Text style={styles.emptySub}>Tente buscar com outros termos ou selecione outra categoria.</Text>
           </View>
@@ -210,7 +209,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
                   <Image source={{ uri: item.imageUrl }} style={styles.cardImage} />
                 ) : (
                   <View style={[styles.cardImage, styles.imgPlaceholder]}>
-                    <Text style={{ fontSize: 24 }}>🍽️</Text>
+                    <ChefHatIcon size={24} color="#0C0A09" />
                   </View>
                 )}
 

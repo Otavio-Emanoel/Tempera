@@ -18,6 +18,7 @@ import {
   ClockIcon,
   ChefHatIcon,
   ArrowRightIcon,
+  CheckIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import type { Recipe } from '../../../types/api';
@@ -97,7 +98,7 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Banner do Nano */}
         <View style={styles.nanoCard}>
-          <Text style={styles.nanoTitle}>O que você tem em mãos hoje? 🥚🥦</Text>
+          <Text style={styles.nanoTitle}>O que você tem em mãos hoje?</Text>
           <Text style={styles.nanoDesc}>
             Selecione ou digite os itens da sua bancada. O Nano criará uma receita personalizada sem glúten ou alérgenos!
           </Text>
@@ -155,9 +156,16 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
                   onPress={() => toggleIngredient(ing)}
                   activeOpacity={0.7}
                 >
-                  <Text style={[styles.quickChipText, isSelected && styles.quickChipTextSelected]}>
-                    {isSelected ? `✓ ${ing}` : `+ ${ing}`}
-                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    {isSelected ? (
+                      <CheckIcon size={11} color="#0C0A09" />
+                    ) : (
+                      <Text style={styles.quickChipText}>+</Text>
+                    )}
+                    <Text style={[styles.quickChipText, isSelected && styles.quickChipTextSelected]}>
+                      {ing}
+                    </Text>
+                  </View>
                 </TouchableOpacity>
               );
             })}
