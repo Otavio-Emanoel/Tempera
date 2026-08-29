@@ -1,0 +1,70 @@
+import React, { useState } from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import type { RootStackParamList } from './types';
+
+import { AuthNavigator } from './AuthNavigator';
+import { MainTabNavigator } from './MainTabNavigator';
+import { RecipeDetailScreen } from '../features/recipes/screens/RecipeDetailScreen';
+import { CookingModeScreen } from '../features/recipes/screens/CookingModeScreen';
+import { CookingHistoryScreen } from '../features/history/screens/CookingHistoryScreen';
+import { AchievementsScreen } from '../features/gamification/screens/AchievementsScreen';
+import { SubscriptionScreen } from '../features/payments/screens/SubscriptionScreen';
+import { CreateRecipeScreen } from '../features/recipes/screens/CreateRecipeScreen';
+
+const RootStack = createNativeStackNavigator<RootStackParamList>();
+
+export const RootNavigator: React.FC = () => {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  return (
+    <NavigationContainer>
+      <RootStack.Navigator
+        screenOptions={{
+          headerShown: false,
+          animation: 'slide_from_right',
+        }}
+      >
+        {!isAuthenticated ? (
+          <RootStack.Screen name="Auth">
+            {() => <AuthNavigator onFinishAuth={() => setIsAuthenticated(true)} />}
+          </RootStack.Screen>
+        ) : (
+          <RootStack.Screen name="Main" component={MainTabNavigator} />
+        )}
+
+        {/* Telas Abertas em Stack sobrepostas */}
+        <RootStack.Screen
+          name="RecipeDetail"
+          component={RecipeDetailScreen}
+          options={{ animation: 'slide_from_bottom' }}
+        />
+        <RootStack.Screen
+          name="CookingMode"
+          component={CookingModeScreen}
+          options={{ animation: 'fade' }}
+        />
+        <RootStack.Screen
+          name="CookingHistory"
+          component={CookingHistoryScreen}
+          options={{ animation: 'slide_from_right' }}
+        />
+        <RootStack.Screen
+          name="Achievements"
+          component={AchievementsScreen}
+          options={{ animation: 'slide_from_right' }}
+        />
+        <RootStack.Screen
+          name="Subscription"
+          component={SubscriptionScreen}
+          options={{ animation: 'slide_from_bottom' }}
+        />
+        <RootStack.Screen
+          name="CreateRecipe"
+          component={CreateRecipeScreen}
+          options={{ animation: 'slide_from_bottom' }}
+        />
+      </RootStack.Navigator>
+    </NavigationContainer>
+  );
+};

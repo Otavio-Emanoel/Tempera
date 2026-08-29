@@ -1,0 +1,393 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  SafeAreaView,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
+  Alert,
+} from 'react-native';
+import { theme } from '../../../constants/theme';
+import {
+  UserIcon,
+  TrophyIcon,
+  ClockIcon,
+  CrownIcon,
+  ChefHatIcon,
+  LogOutIcon,
+  ArrowRightIcon,
+} from '../../../components/common/VectorIcons';
+import api from '../../../services/api';
+import { tokenStorage } from '../../../services/tokenStorage';
+import type { UserProfile } from '../../../types/api';
+
+interface ProfileScreenProps {
+  navigation: any;
+  onLogout?: () => void;
+}
+
+export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogout }) => {
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const loadProfile = async () => {
+      try {
+        setLoading(true);
+        const data = await api.auth.getMe();
+        setProfile(data);
+      } catch (err: any) {
+        Alert.alert('Erro', err?.message || 'Falha ao carregar perfil.');
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadProfile();
+  }, []);
+
+  const handleLogout = () => {
+    Alert.alert('Sair do Aplicativo', 'Tem certeza que deseja encerrar sua sessão?', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Sair',
+        style: 'destructive',
+        onPress: () => {
+          tokenStorage.removeToken();
+          if (onLogout) {
+            onLogout();
+          } else {
+            navigation.navigate('Auth', { screen: 'AuthChoice' });
+          }
+        },
+      },
+    ]);
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={styles.headerLeft}>
+          <View style={styles.headerIconContainer}>
+            <UserIcon size={24} color="#0C0A09" />
+          </View>
+          <View>
+            <Text style={styles.headerTitle}>Meu Perfil</Text>
+            <Text style={styles.headerSubtitle}>Preferências Culinárias & Saúde</Text>
+          </View>
+        </View>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {/* Card do Usuário */}
+        <View style={styles.userCard}>
+          <View style={styles.avatarCircle}>
+            <Text style={{ fontSize: 32 }}>👨‍🍳</Text>
+          </View>
+          <Text style={styles.userName}>{profile?.displayName || 'Chef Tempera'}</Text>
+          <Text style={styles.userEmail}>{profile?.email || 'usuario@tempera.app'}</Text>
+
+          <View style={styles.levelBadge}>
+            <ChefHatIcon size={14} color="#0C0A09" />
+            <Text style={styles.levelBadgeText}>
+              Nível: {profile?.culinaryLiteracyLevel || 'Intermediário'}
+            </Text>
+          </View>
+        </View>
+
+        {/* Atalhos para Módulos Especiais */}
+        <View style={styles.menuCard}>
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() => navigation.navigate('Achievements')}
+            activeOpacity={0.7}
+          >
+            <View style={[styles.menuIconCircle, { backgroundColor: '#FED74C' }]}>
+              <TrophyIcon size={18} color="#0C0A09" />
+            </View>
+            <View style={styles.menuTextContainer}>
+              <Text style={styles.menuItemTitle}>Conquistas & Troféus do Nano</Text>
+              <Text style={styles.menuItemSub}>Ver insígnias desbloqueadas na cozinha</Text>
+            </View>
+            <ArrowRightIcon size={16} color="#0C0A09" />
+          </TouchableOpacity>
+
+          <View style={styles.menuDivider} />
+
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() => navigation.navigate('CookingHistory')}
+            activeOpacity={0.7}
+          >
+            <View style={[styles.menuIconCircle, { backgroundColor: '#DCFCE7' }]}>
+              <ClockIcon size={18} color="#0C0A09" />
+            </View>
+            <View style={styles.menuTextContainer}>
+              <Text style={styles.menuItemTitle}>Meus Pratos & Histórico</Text>
+              <Text style={styles.menuItemSub}>Galeria de fotos e pratos finalizados</Text>
+            </View>
+            <ArrowRightIcon size={16} color="#0C0A09" />
+          </TouchableOpacity>
+
+          <View style={styles.menuDivider} />
+
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() => navigation.navigate('Subscription')}
+            activeOpacity={0.7}
+          >
+            <View style={[styles.menuIconCircle, { backgroundColor: '#FEF08A' }]}>
+              <CrownIcon size={18} color="#0C0A09" />
+            </View>
+            <View style={styles.menuTextContainer}>
+              <Text style={styles.menuItemTitle}>Assinatura Tempera Chef</Text>
+              <Text style={styles.menuItemSub}>Gerenciar plano e IA sem limites</Text>
+            </View>
+            <ArrowRightIcon size={16} color="#0C0A09" />
+          </TouchableOpacity>
+        </View>
+
+        {/* Restrições Alimentares Configuradas */}
+        <View style={styles.sectionCard}>
+          <Text style={styles.sectionTitle}>Suas Restrições Culinárias</Text>
+          <Text style={styles.sectionDesc}>
+            O Tempera filtra e adapta automaticamente todas as receitas para garantir sua segurança e conforto:
+          </Text>
+
+          <View style={styles.tagsWrap}>
+            {profile?.dietaryRestrictions && profile.dietaryRestrictions.length > 0 ? (
+              profile.dietaryRestrictions.map((tag, i) => (
+                <View key={i} style={[styles.tagBadge, { backgroundColor: '#FEE2E2' }]}>
+                  <Text style={styles.tagBadgeText}>🚫 {tag}</Text>
+                </View>
+              ))
+            ) : (
+              <View style={[styles.tagBadge, { backgroundColor: '#DCFCE7' }]}>
+                <Text style={styles.tagBadgeText}>✅ Sem alérgenos cadastrados</Text>
+              </View>
+            )}
+
+            {profile?.textureAversions && profile.textureAversions.length > 0 && (
+              profile.textureAversions.map((tex, i) => (
+                <View key={`tex_${i}`} style={[styles.tagBadge, { backgroundColor: '#FEF3C7' }]}>
+                  <Text style={styles.tagBadgeText}>🥄 Evita: {tex}</Text>
+                </View>
+              ))
+            )}
+          </View>
+        </View>
+
+        {/* Botão de Sair */}
+        <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.8}>
+          <LogOutIcon size={18} color="#EF4444" />
+          <Text style={styles.logoutBtnText}>Encerrar Sessão</Text>
+        </TouchableOpacity>
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#FFF9F2',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 12,
+    borderBottomWidth: 3,
+    borderBottomColor: '#0C0A09',
+    backgroundColor: '#FFF9F2',
+  },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  headerIconContainer: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#FED74C',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  headerSubtitle: {
+    fontSize: 12,
+    color: '#787878',
+    fontWeight: '500',
+  },
+  scrollContent: {
+    padding: 16,
+    gap: 16,
+    paddingBottom: 40,
+  },
+  userCard: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 3,
+    borderColor: '#0C0A09',
+    borderRadius: 18,
+    padding: 18,
+    alignItems: 'center',
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 4, height: 4 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  avatarCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: '#FED74C',
+    borderWidth: 3,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  userName: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  userEmail: {
+    fontSize: 12,
+    color: '#6B7280',
+    marginTop: 2,
+  },
+  levelBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#DCFCE7',
+    borderWidth: 1.8,
+    borderColor: '#0C0A09',
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    gap: 6,
+    marginTop: 10,
+  },
+  levelBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  menuCard: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    borderRadius: 16,
+    overflow: 'hidden',
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  menuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 14,
+    gap: 12,
+  },
+  menuIconCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menuTextContainer: {
+    flex: 1,
+  },
+  menuItemTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  menuItemSub: {
+    fontSize: 11,
+    color: '#6B7280',
+    marginTop: 1,
+  },
+  menuDivider: {
+    height: 1.5,
+    backgroundColor: '#F3F4F6',
+    marginHorizontal: 14,
+  },
+  sectionCard: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    borderRadius: 16,
+    padding: 16,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    gap: 8,
+  },
+  sectionTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  sectionDesc: {
+    fontSize: 12,
+    color: '#4B5563',
+    lineHeight: 17,
+  },
+  tagsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 4,
+  },
+  tagBadge: {
+    borderWidth: 1.8,
+    borderColor: '#0C0A09',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  tagBadgeText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#0C0A09',
+  },
+  logoutBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2.5,
+    borderColor: '#EF4444',
+    borderRadius: 14,
+    paddingVertical: 14,
+    gap: 8,
+    shadowColor: '#EF4444',
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 0,
+    marginTop: 6,
+  },
+  logoutBtnText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#EF4444',
+  },
+});
