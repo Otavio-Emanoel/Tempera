@@ -166,6 +166,43 @@ export const api = {
     logout: (): void => {
       tokenStorage.removeToken();
     },
+
+    uploadAvatar: async (file: File): Promise<{ user: UserProfile; photoURL: string }> => {
+      const token = tokenStorage.getToken();
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const res = await fetch(`${API_BASE_URL}/auth/avatar`, {
+        method: 'POST',
+        headers,
+        body: formData,
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new ApiError(
+          errorData.message || 'Falha ao atualizar foto de perfil.',
+          res.status,
+          errorData.code,
+          errorData.details
+        );
+      }
+
+      const data = await res.json();
+      if (data.user) tokenStorage.setUser(data.user);
+      return data;
+    },
+
+    removeAvatar: async (): Promise<{ user: UserProfile; message: string }> => {
+      const res = await request<{ user: UserProfile; message: string }>('/auth/avatar', {
+        method: 'DELETE',
+      });
+      if (res.user) tokenStorage.setUser(res.user);
+      return res;
+    },
   },
 
   // =====================

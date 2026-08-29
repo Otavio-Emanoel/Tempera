@@ -15,6 +15,10 @@ import {
   Check,
   AlertTriangle,
   HeartPulse,
+  Camera,
+  Trash2,
+  Loader2,
+  Upload,
 } from 'lucide-react';
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
@@ -66,6 +70,61 @@ export default function ProfilePage() {
   const [gestureControl, setGestureControl] = useState(true);
   const [highContrast, setHighContrast] = useState(false);
   const [largeFont, setLargeFont] = useState(false);
+
+  // Estados e ref para Avatar
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [avatarError, setAvatarError] = useState('');
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setAvatarError('');
+
+    // Validação estrita de formato
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      setAvatarError('Formato inválido. Envie uma imagem em JPG, PNG ou WebP.');
+      return;
+    }
+
+    // Validação estrita de tamanho (máx 5MB)
+    const MAX_SIZE = 5 * 1024 * 1024;
+    if (file.size > MAX_SIZE) {
+      setAvatarError(`Imagem muito grande (${(file.size / 1024 / 1024).toFixed(1)}MB). O limite é de 5MB.`);
+      return;
+    }
+
+    setIsUploadingAvatar(true);
+    try {
+      const res = await api.auth.uploadAvatar(file);
+      setProfile((prev) => (prev ? { ...prev, photoURL: res.photoURL } : null));
+      setSaveFeedback('✓ Foto de perfil atualizada com sucesso!');
+      setTimeout(() => setSaveFeedback(''), 4000);
+    } catch (err: any) {
+      setAvatarError(err.message || 'Falha ao processar e salvar foto de perfil.');
+    } finally {
+      setIsUploadingAvatar(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleRemoveAvatar = async () => {
+    if (!confirm('Deseja realmente remover sua foto de perfil?')) return;
+    setIsUploadingAvatar(true);
+    setAvatarError('');
+    try {
+      await api.auth.removeAvatar();
+      setProfile((prev) => (prev ? { ...prev, photoURL: null } : null));
+      setSaveFeedback('✓ Foto de perfil removida.');
+      setTimeout(() => setSaveFeedback(''), 4000);
+    } catch (err: any) {
+      setAvatarError(err.message || 'Falha ao remover foto de perfil.');
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -201,6 +260,85 @@ export default function ProfilePage() {
             <h2 className="text-base font-black text-[#0C0A09] font-display border-b pb-2">
               1. Identificação Culinária
             </h2>
+
+            {/* Foto de Perfil / Avatar Seguro */}
+            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 p-4 bg-[#FFF9F2] neo-border-sm rounded-2xl">
+              <div className="relative group">
+                <div className="w-24 h-24 rounded-full neo-border overflow-hidden bg-[#FED74C] flex items-center justify-center shadow-md relative">
+                  {profile?.photoURL ? (
+                    <img
+                      src={profile.photoURL}
+                      alt={displayName}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-4xl">👨‍🍳</span>
+                  )}
+                  {isUploadingAvatar && (
+                    <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-white">
+                      <Loader2 className="w-6 h-6 animate-spin text-[#FED74C]" />
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isUploadingAvatar}
+                  className="absolute bottom-0 right-0 bg-[#FF6B00] text-white p-2 rounded-full neo-border-sm hover:scale-110 active:scale-95 transition-transform cursor-pointer disabled:opacity-50"
+                  title="Alterar foto de perfil"
+                >
+                  <Camera className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex-1 text-center sm:text-left space-y-2">
+                <div>
+                  <h3 className="text-sm font-black text-[#0C0A09] font-display">
+                    Foto de Perfil do Cozinheiro
+                  </h3>
+                  <p className="text-xs text-[#787878] font-medium mt-0.5">
+                    Envie uma foto em formato JPG, PNG ou WebP (máx. 5MB). O Tempera corta e otimiza automaticamente para 512×512 sem metadados sensíveis.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 pt-1">
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleAvatarChange}
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={isUploadingAvatar}
+                    className="bg-white hover:bg-[#FFF3D6] text-[#0C0A09] px-3.5 py-1.5 rounded-xl neo-border-sm text-xs font-black flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all disabled:opacity-50"
+                  >
+                    <Upload className="w-3.5 h-3.5 text-[#FF6B00]" />
+                    <span>{isUploadingAvatar ? 'Enviando...' : 'Carregar Nova Foto'}</span>
+                  </button>
+
+                  {profile?.photoURL && (
+                    <button
+                      type="button"
+                      onClick={handleRemoveAvatar}
+                      disabled={isUploadingAvatar}
+                      className="bg-[#FEE2E2] hover:bg-[#FCA5A5] text-[#DC2626] px-3 py-1.5 rounded-xl neo-border-sm text-xs font-black flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all disabled:opacity-50"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Remover</span>
+                    </button>
+                  )}
+                </div>
+
+                {avatarError && (
+                  <p className="text-xs text-[#DC2626] font-black bg-[#FEE2E2] p-2 rounded-lg inline-block">
+                    ⚠️ {avatarError}
+                  </p>
+                )}
+              </div>
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
