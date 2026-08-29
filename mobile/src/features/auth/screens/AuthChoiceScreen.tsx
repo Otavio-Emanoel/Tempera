@@ -27,7 +27,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
   onNavigateToGuest,
 }) => {
   const [isLaughing, setIsLaughing] = useState(false);
-  const [laughText, setLaughText] = useState('🤣 HAHAHAHA!! 🐥💛');
+  const [laughText, setLaughText] = useState('HAHAHAHA!!');
 
   // Estado do Modal de Aviso para Entrar como Visitante / Sem Conta
   const [isGuestModalVisible, setIsGuestModalVisible] = useState(false);
@@ -298,13 +298,13 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
 
   const handleNanoPress = () => {
     const laughs = [
-      '🤣 HAHAHAHA!! 🐥💛',
-      '😂 Rindo até chorar!! 🐥',
-      '🍳 Huuum! Kkkkk! 😋',
-      '👨‍🍳 Hahaha! Vamos lá! 🎉',
-      '🐥 Hahaha! Adoro isso! 😂',
-      '🐥 Vamos cozinhar? 🍳',
-      '🐥💛',
+      'HAHAHAHA!!',
+      'Rindo até chorar!!',
+      'Huuum! Kkkkk!',
+      'Hahaha! Vamos lá!',
+      'Hahaha! Adoro isso!',
+      'Vamos cozinhar?',
+      'Pronto para cozinhar!',
     ];
     const randomLaugh = laughs[Math.floor(Math.random() * laughs.length)];
     setLaughText(randomLaugh);

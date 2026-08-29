@@ -7,7 +7,7 @@ import {
   Animated,
 } from 'react-native';
 import { theme } from '../../../constants/theme';
-import { HandGestureIcon, MicrophoneIcon } from '../../../components/common/VectorIcons';
+import { HandGestureIcon, MicrophoneIcon, CameraIcon } from '../../../components/common/VectorIcons';
 
 export const GestureDemoInteractive: React.FC = () => {
   const [activeDemo, setActiveDemo] = useState<'none' | 'gesture' | 'voice'>('none');
@@ -22,7 +22,7 @@ export const GestureDemoInteractive: React.FC = () => {
 
   const handleTestGesture = () => {
     setActiveDemo('gesture');
-    setDemoMessage('Gesto Detectado: Aceno para a Direita ➔ Próximo Passo!');
+    setDemoMessage('Gesto Detectado: Aceno para a Direita -> Próximo Passo!');
 
     handSlideX.setValue(-40);
     Animated.sequence([
@@ -33,12 +33,12 @@ export const GestureDemoInteractive: React.FC = () => {
 
   const handleTestVoice = () => {
     setActiveDemo('voice');
-    setDemoMessage('Comando de Voz Reconhecido: "Ei Chef Nano, próximo passo!"');
+    setDemoMessage('Voz Reconhecida: Comando "PRÓXIMO" acionado!');
 
+    voiceWaveScale.setValue(1);
     Animated.sequence([
-      Animated.timing(voiceWaveScale, { toValue: 1.4, duration: 150, useNativeDriver: true }),
-      Animated.timing(voiceWaveScale, { toValue: 0.8, duration: 120, useNativeDriver: true }),
-      Animated.spring(voiceWaveScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }),
+      Animated.timing(voiceWaveScale, { toValue: 1.35, duration: 250, useNativeDriver: true }),
+      Animated.spring(voiceWaveScale, { toValue: 1, friction: 3, tension: 150, useNativeDriver: true }),
     ]).start();
   };
 
@@ -73,7 +73,11 @@ export const GestureDemoInteractive: React.FC = () => {
 
           {activeDemo === 'none' && (
             <View style={styles.idleBadge}>
-              <Text style={styles.idleBadgeText}>📷 / 🎙️</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <CameraIcon size={14} color={theme.colors.blackContour} />
+                <Text style={styles.idleBadgeText}>/</Text>
+                <MicrophoneIcon size={14} color={theme.colors.blackContour} />
+              </View>
             </View>
           )}
 

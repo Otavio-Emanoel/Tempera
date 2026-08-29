@@ -308,7 +308,7 @@ export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
         ]}
       >
         <Animated.View style={{ transform: [{ rotate: nanoRotateDeg }], alignItems: 'center' }}>
-          {/* GOTA DE SUOR 💧 */}
+          {/* GOTA DE SUOR  */}
           <Animated.View
             style={[
               styles.sweatDropContainer,
@@ -343,13 +343,13 @@ export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
             {/* OLHOS DO NANO: (X X SE MORTO/KO, ESPIRAL SE LOUCO, OU NORMAL/PREOCUPADO) */}
             <View style={styles.eyesRowDoctor}>
               {isDeadKO ? (
-                // MODO DESMAIADO KO: OLHOS DE X X 😵
+                // MODO DESMAIADO KO: OLHOS DE X X 
                 <>
                   <XEye />
                   <XEye />
                 </>
               ) : isCrazyDizzy ? (
-                // MODO LOUCO (8+ RESTRIÇÕES): OLHOS DE ESPIRAL GIRATÓRIOS 🌀
+                // MODO LOUCO (8+ RESTRIÇÕES): OLHOS DE ESPIRAL GIRATÓRIOS 
                 <>
                   <View style={styles.eyeDoctorSpiral}>
                     <Animated.View style={[styles.spiralRingContainer, { transform: [{ rotate: spiralSpinDeg }] }]}>
@@ -381,7 +381,7 @@ export const DoctorNanoHeader: React.FC<DoctorNanoHeaderProps> = ({
             {/* BICO EM LOSANGO */}
             <View style={[styles.beakDoctor, isDeadKO ? styles.beakLimp : isCrazyDizzy && styles.beakDizzy]} />
 
-            {/* ESTETOSCÓPIO DE MÉDICO 🩺 */}
+            {/* ESTETOSCÓPIO DE MÉDICO  */}
             <Animated.View
               style={[
                 styles.stethoscopeContainer,
@@ -465,7 +465,7 @@ const styles = StyleSheet.create({
     zIndex: 60,
   },
 
-  /* GOTA DE SUOR 💧 */
+  /* GOTA DE SUOR  */
   sweatDropContainer: {
     position: 'absolute',
     top: 25,
@@ -607,7 +607,7 @@ const styles = StyleSheet.create({
     borderRadius: 1.8,
   },
 
-  /* OLHO ESPIRAL DE LOUCO (8+ RESTRIÇÕES 🌀) */
+  /* OLHO ESPIRAL DE LOUCO (8+ RESTRIÇÕES ) */
   eyeDoctorSpiral: {
     width: 14,
     height: 14,
@@ -657,7 +657,7 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '70deg' }, { scale: 1.1 }],
   },
 
-  /* ESTETOSCÓPIO DE MÉDICO 🩺 */
+  /* ESTETOSCÓPIO DE MÉDICO  */
   stethoscopeContainer: {
     position: 'absolute',
     bottom: -6,

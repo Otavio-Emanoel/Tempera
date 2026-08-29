@@ -40,7 +40,7 @@ export const OnboardingSuccessModal: React.FC<OnboardingSuccessModalProps> = ({
         useNativeDriver: true,
       }).start();
 
-      // Animação contínua do Nano pulando de alegria 🎉
+      // Animação contínua do Nano pulando de alegria 
       const bounceLoop = Animated.loop(
         Animated.sequence([
           Animated.timing(nanoBounceY, { toValue: -12, duration: 400, easing: Easing.out(Easing.quad), useNativeDriver: true }),
@@ -82,7 +82,7 @@ export const OnboardingSuccessModal: React.FC<OnboardingSuccessModalProps> = ({
               { transform: [{ scale: scaleAnim }] },
             ]}
           >
-            {/* ANIMAÇÃO DO NANO FELIZ CHEF 🎉 */}
+            {/* ANIMAÇÃO DO NANO FELIZ CHEF  */}
             <View style={styles.nanoCelebrationWrapper}>
               {/* CONFETES VOANDO AO REDOR */}
               <Animated.View
@@ -109,7 +109,7 @@ export const OnboardingSuccessModal: React.FC<OnboardingSuccessModalProps> = ({
                   <View style={styles.chefHatBase} />
                 </View>
 
-                {/* ROSTO DO NANO FELIZ 😃 */}
+                {/* ROSTO DO NANO FELIZ  */}
                 <View style={styles.nanoFaceHappy}>
                   <View style={styles.eyesRowHappy}>
                     <View style={styles.eyeHappyCurve} />
@@ -124,7 +124,7 @@ export const OnboardingSuccessModal: React.FC<OnboardingSuccessModalProps> = ({
             </View>
 
             {/* TÍTULO & MENSAGEM DO NANO */}
-            <Text style={styles.modalTitle}>Tudo Pronto! 🎉</Text>
+            <Text style={styles.modalTitle}>Tudo Pronto!</Text>
             <Text style={styles.nanoSpeechText}>
               "Oba! Seu perfil está 100% calibrado. Agora você pode aproveitar e cozinhar várias receitas incríveis sob medida para você!"
             </Text>
@@ -132,7 +132,7 @@ export const OnboardingSuccessModal: React.FC<OnboardingSuccessModalProps> = ({
             {/* ALERTA DE ARMAZENAMENTO LOCAL (SE FOR VISITANTE / SEM CONTA) */}
             {isGuest && (
               <View style={styles.guestNoticeBox}>
-                <Text style={styles.guestNoticeBadgeTitle}>📱 SALVO NESTE DISPOSITIVO</Text>
+                <Text style={styles.guestNoticeBadgeTitle}>SALVO NESTE DISPOSITIVO</Text>
                 <Text style={styles.guestNoticeText}>
                   Suas preferências estão salvas no aparelho. A qualquer momento você pode salvar na nuvem criando uma conta grátis!
                 </Text>
@@ -158,7 +158,7 @@ export const OnboardingSuccessModal: React.FC<OnboardingSuccessModalProps> = ({
                     { transform: [{ scale: btnScale }] },
                   ]}
                 >
-                  <Text style={styles.primaryButtonText}>Explorar Receitas no Feed 🍳</Text>
+                  <Text style={styles.primaryButtonText}>Explorar Receitas no Feed</Text>
                   <View style={styles.arrowBadge}>
                     <CheckIcon size={14} color={theme.colors.whiteChef} />
                   </View>
@@ -171,7 +171,7 @@ export const OnboardingSuccessModal: React.FC<OnboardingSuccessModalProps> = ({
                   style={styles.secondaryButton}
                   onPress={onCreateAccount}
                 >
-                  <Text style={styles.secondaryButtonText}>Criar uma Conta Grátis 🔒</Text>
+                  <Text style={styles.secondaryButtonText}>Criar uma Conta Grátis</Text>
                 </TouchableOpacity>
               )}
             </View>

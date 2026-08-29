@@ -27,7 +27,7 @@ export const SkillNanoHeader: React.FC<SkillNanoHeaderProps> = ({
   const nanoScaleAnim = useRef(new Animated.Value(1)).current;
   const panWobbleAnim = useRef(new Animated.Value(0)).current;
 
-  // Animação de Abrir e Fechar a Tampa da Bandeja (Cloche) no Nível 3 🍽️
+  // Animação de Abrir e Fechar a Tampa da Bandeja (Cloche) no Nível 3 ️
   const clocheDomeY = useRef(new Animated.Value(0)).current;
   const clocheDomeRotate = useRef(new Animated.Value(0)).current;
   const clocheMealScale = useRef(new Animated.Value(0.6)).current;
@@ -104,7 +104,7 @@ export const SkillNanoHeader: React.FC<SkillNanoHeaderProps> = ({
       ]),
     ]).start();
 
-    // 2. Se estiver no Nível 3 (MasterChef), LEVANTA A TAMPA DA BANDEJA ALTO E MOSTRA A COMIDA! 🍽️✨
+    // 2. Se estiver no Nível 3 (MasterChef), LEVANTA A TAMPA DA BANDEJA ALTO E MOSTRA A COMIDA! ️
     if (level === 2) {
       clocheDomeY.setValue(0);
       clocheDomeRotate.setValue(0);
@@ -196,7 +196,7 @@ export const SkillNanoHeader: React.FC<SkillNanoHeaderProps> = ({
                   </View>
                   <View style={styles.beakPanicked} />
 
-                  {/* FRIGIDEIRA COM OVO QUEBRADO E CASCA DENTRO DELE 🍳 */}
+                  {/* FRIGIDEIRA COM OVO QUEBRADO E CASCA DENTRO DELE  */}
                   <Animated.View
                     style={[
                       styles.skilletContainer,
@@ -238,7 +238,7 @@ export const SkillNanoHeader: React.FC<SkillNanoHeaderProps> = ({
                   </View>
                   <View style={styles.beakNormal} />
 
-                  {/* ESPÁTULA DE MADEIRA 🥄 */}
+                  {/* ESPÁTULA DE MADEIRA  */}
                   <View style={styles.spatulaContainer}>
                     <View style={styles.spatulaHandle} />
                     <View style={styles.spatulaHead} />
@@ -248,11 +248,11 @@ export const SkillNanoHeader: React.FC<SkillNanoHeaderProps> = ({
             )}
 
             {/* ==================================================== */}
-            {/* SKIN 3: NÍVEL 3 - MASTERCHEF (COROA DOURADA 👑 & BANDEJA CLOCHE) */}
+            {/* SKIN 3: NÍVEL 3 - MASTERCHEF (COROA DOURADA  & BANDEJA CLOCHE) */}
             {/* ==================================================== */}
             {level === 2 && (
               <View style={styles.skinContainer}>
-                {/* COROA DOURADA VETORIAL NO LUGAR DO CHAPÉU 👑 */}
+                {/* COROA DOURADA VETORIAL NO LUGAR DO CHAPÉU  */}
                 <View style={styles.crownWrapper}>
                   <View style={styles.crownPeaksRow}>
                     <View style={styles.crownPeakSideLeft} />
@@ -281,12 +281,12 @@ export const SkillNanoHeader: React.FC<SkillNanoHeaderProps> = ({
                   </View>
                   <View style={styles.beakMaster} />
 
-                  {/* PRATO GOURMET COM BANDEJA CLOCHE QUE ABRE E REVELA O ASSADO 🍽️✨ */}
+                  {/* PRATO GOURMET COM BANDEJA CLOCHE QUE ABRE E REVELA O ASSADO ️ */}
                   <View style={styles.clocheContainer}>
                     {/* BASE DO PRATO DE PRATA */}
                     <View style={styles.clochePlateBase} />
 
-                    {/* COMIDA GOURMET ASSADA REVELADA QUANDO A TAMPA SOBE 🍗 */}
+                    {/* COMIDA GOURMET ASSADA REVELADA QUANDO A TAMPA SOBE  */}
                     <Animated.View
                       style={[
                         styles.gourmetMealMeat,
@@ -619,7 +619,7 @@ const styles = StyleSheet.create({
     marginTop: -4,
   },
 
-  /* SKIN 3: MASTERCHEF (COROA DOURADA 👑 & BANDEJA CLOCHE) */
+  /* SKIN 3: MASTERCHEF (COROA DOURADA  & BANDEJA CLOCHE) */
   crownWrapper: {
     alignItems: 'center',
     zIndex: 25,
@@ -694,7 +694,7 @@ const styles = StyleSheet.create({
     zIndex: 15,
   },
 
-  /* BANDEJA CLOCHE QUE LEVANTA A TAMPA E REVELA O ASSADO 🍽️✨ */
+  /* BANDEJA CLOCHE QUE LEVANTA A TAMPA E REVELA O ASSADO ️ */
   clocheContainer: {
     position: 'absolute',
     bottom: -20,
@@ -740,7 +740,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 19,
   },
 
-  /* REFEIÇÃO GOURMET ASSADA REVELADA QUANDO A TAMPA SOBE 🍗 */
+  /* REFEIÇÃO GOURMET ASSADA REVELADA QUANDO A TAMPA SOBE  */
   gourmetMealMeat: {
     position: 'absolute',
     bottom: 5,

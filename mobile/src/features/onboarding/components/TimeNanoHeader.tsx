@@ -155,7 +155,7 @@ export const TimeNanoHeader: React.FC<TimeNanoHeaderProps> = ({
           {/* CHAPÉU DE TIMING COM RELÓGIO VETORIAL DOURADO NO TOPO */}
           <View style={styles.timeHatWrapper}>
             <View style={styles.timeHatTop}>
-              {/* MOSTRADOR DE RELÓGIO DE COZINHA ⏱️ */}
+              {/* MOSTRADOR DE RELÓGIO DE COZINHA ️ */}
               <View style={styles.clockDialFace}>
                 <Animated.View
                   style={[

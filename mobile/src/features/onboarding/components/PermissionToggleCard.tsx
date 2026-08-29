@@ -79,7 +79,7 @@ export const PermissionToggleCard: React.FC<PermissionToggleCardProps> = ({
             <Text style={styles.titleText}>{title}</Text>
             <View style={[styles.statusTag, enabled ? styles.statusTagActive : styles.statusTagInactive]}>
               <Text style={[styles.statusTagText, enabled ? styles.statusTagTextActive : styles.statusTagTextInactive]}>
-                {enabled ? 'ATIVADO ✓' : 'DESATIVADO'}
+                {enabled ? 'ATIVADO' : 'DESATIVADO'}
               </Text>
             </View>
           </View>

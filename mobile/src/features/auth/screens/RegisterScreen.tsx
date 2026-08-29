@@ -338,23 +338,23 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
 
   const handleRegisterSubmit = () => {
     if (!name.trim() || !email.trim() || !password.trim() || !confirmPassword.trim()) {
-      showAlert('Campos Incompletos! 😤', 'Por favor, preencha todos os campos do cadastro para continuar.');
+      showAlert('Campos Incompletos!', 'Por favor, preencha todos os campos do cadastro para continuar.');
       return;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email.trim())) {
-      showAlert('E-mail Inválido! 📧', 'Por favor, insira um e-mail válido para continuar (exemplo: usuario@email.com).');
+      showAlert('E-mail Inválido!', 'Por favor, insira um e-mail válido para continuar (exemplo: usuario@email.com).');
       return;
     }
 
     if (password.length < 6) {
-      showAlert('Senha Muito Curta! 🔐', 'Sua senha deve ter pelo menos 6 caracteres para garantir sua segurança.');
+      showAlert('Senha Muito Curta!', 'Sua senha deve ter pelo menos 6 caracteres para garantir sua segurança.');
       return;
     }
 
     if (password !== confirmPassword) {
-      showAlert('Senhas Diferentes! 🧐', 'As senhas informadas não correspondem. Por favor, verifique e tente novamente.');
+      showAlert('Senhas Diferentes!', 'As senhas informadas não correspondem. Por favor, verifique e tente novamente.');
       return;
     }
 
@@ -368,7 +368,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
     setTimeout(() => {
       setIsLoading(false);
       showAlert(
-        'Conta Criada! 🎉',
+        'Conta Criada!',
         `Seja muito bem-vindo ao Tempera, ${name}!`,
         () => {
           if (onRegisterSuccess) {

@@ -23,10 +23,10 @@ interface TimeOptionItem {
 }
 
 const TIME_OPTIONS: TimeOptionItem[] = [
-  { id: '15min', label: 'Vapt-Vupt', sublabel: 'Até 15 minutos', tag: 'Super Rápido ⚡' },
-  { id: '30min', label: 'Dia a Dia', sublabel: '15 a 30 minutos', tag: 'Equilibrado 🥗' },
-  { id: '60min', label: 'Sem Pressa', sublabel: '30 a 60 minutos', tag: 'Elaborado 🥘' },
-  { id: 'weekend', label: 'Fim de Semana', sublabel: 'Mais de 1 hora', tag: 'Gourmet 👨‍🍳' },
+  { id: '15min', label: 'Vapt-Vupt', sublabel: 'Até 15 minutos', tag: 'Super Rápido' },
+  { id: '30min', label: 'Dia a Dia', sublabel: '15 a 30 minutos', tag: 'Equilibrado' },
+  { id: '60min', label: 'Sem Pressa', sublabel: '30 a 60 minutos', tag: 'Elaborado' },
+  { id: 'weekend', label: 'Fim de Semana', sublabel: 'Mais de 1 hora', tag: 'Gourmet' },
 ];
 
 export const TimeSelector: React.FC<TimeSelectorProps> = ({

@@ -17,6 +17,7 @@ import { TimeNanoHeader, CookingTimeOption } from '../components/TimeNanoHeader'
 import { TimeSelector } from '../components/TimeSelector';
 import { PortionStepper } from '../components/PortionStepper';
 import { IngredientPreferencesSection } from '../components/IngredientPreferencesSection';
+import { CheckIcon } from '../../../components/common/VectorIcons';
 
 interface StepPreferenciasScreenProps {
   initialCookingTime?: CookingTimeOption;
@@ -236,7 +237,7 @@ export const StepPreferenciasScreen: React.FC<StepPreferenciasScreenProps> = ({
                   {isSmallDevice ? 'Continuar' : 'Concluir & Personalizar!'}
                 </Text>
                 <View style={styles.submitArrowBadge}>
-                  <Text style={styles.submitArrowText}>✓</Text>
+                  <CheckIcon size={14} color="#0C0A09" />
                 </View>
               </Animated.View>
             </TouchableOpacity>

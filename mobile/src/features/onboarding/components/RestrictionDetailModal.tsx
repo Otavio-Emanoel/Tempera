@@ -95,7 +95,7 @@ export const RestrictionDetailModal: React.FC<RestrictionDetailModalProps> = ({
                   <View style={styles.recommendedTagsRow}>
                     {item.recommended.map((food, idx) => (
                       <View key={idx} style={styles.foodTag}>
-                        <Text style={styles.foodTagText}>✓ {food}</Text>
+                        <Text style={styles.foodTagText}>• {food}</Text>
                       </View>
                     ))}
                   </View>

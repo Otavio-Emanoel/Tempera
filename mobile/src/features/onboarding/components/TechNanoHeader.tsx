@@ -73,7 +73,7 @@ export const TechNanoHeader: React.FC<TechNanoHeaderProps> = ({
   ).current;
 
   const handleNanoTap = () => {
-    // Pulo + Aceno de mão no ar 🖐️
+    // Pulo + Aceno de mão no ar ️
     Animated.parallel([
       Animated.sequence([
         Animated.timing(nanoTapScale, { toValue: 1.28, duration: 120, useNativeDriver: true }),
@@ -128,7 +128,7 @@ export const TechNanoHeader: React.FC<TechNanoHeaderProps> = ({
         ]}
       >
         <Animated.View style={{ transform: [{ rotate: nanoRotateDeg }], alignItems: 'center' }}>
-          {/* MÃOZINHA DE GESTO ACENANDO AO LADO DO NANO 🖐️ */}
+          {/* MÃOZINHA DE GESTO ACENANDO AO LADO DO NANO ️ */}
           <Animated.View
             style={[
               styles.wavingHandSide,
@@ -164,7 +164,7 @@ export const TechNanoHeader: React.FC<TechNanoHeaderProps> = ({
 
           {/* ROSTO DO TECH NANO COM HEADSET DE VOZ */}
           <View style={styles.nanoFaceTech}>
-            {/* HEADSET / MICROFONE DE VOZ LATERAL 🎧 */}
+            {/* HEADSET / MICROFONE DE VOZ LATERAL  */}
             <View style={styles.headsetBand} />
             <View style={styles.headsetEarpiece} />
             <View style={styles.headsetMicArm}>

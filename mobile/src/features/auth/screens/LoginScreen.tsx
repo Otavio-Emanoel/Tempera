@@ -342,13 +342,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
   const handleLoginSubmit = () => {
     if (!email.trim() || !password.trim()) {
-      showAlert('Campos Incompletos! 😤', 'Por favor, preencha seu e-mail e senha para continuar.');
+      showAlert('Campos Incompletos!', 'Por favor, preencha seu e-mail e senha para continuar.');
       return;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email.trim())) {
-      showAlert('E-mail Inválido! 📧', 'Por favor, insira um endereço de e-mail válido para continuar.');
+      showAlert('E-mail Inválido!', 'Por favor, insira um endereço de e-mail válido para continuar.');
       return;
     }
 
@@ -362,7 +362,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     setTimeout(() => {
       setIsLoading(false);
       showAlert(
-        'Login Realizado! 🎉',
+        'Login Realizado!',
         `Bem-vindo de volta ao Tempera! (Conta: ${email})`,
         () => {
           if (onLoginSuccess) {

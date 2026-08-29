@@ -372,7 +372,7 @@ export const GuestWarningModal: React.FC<GuestWarningModalProps> = ({
               </Animated.View>
 
               {/* TÍTULO E MENSAGEM */}
-              <Text style={styles.modalTitle}>Entrar sem conta? 📱</Text>
+              <Text style={styles.modalTitle}>Entrar sem conta?</Text>
               <Text style={styles.modalMessage}>
                 Suas receitas e preferências serão salvas <Text style={styles.highlightText}>apenas neste celular</Text>.
                 {'\n\n'}

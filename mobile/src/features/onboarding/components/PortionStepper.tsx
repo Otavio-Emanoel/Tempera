@@ -46,7 +46,7 @@ export const PortionStepper: React.FC<PortionStepperProps> = ({
     if (val === 1) return 'Só para mim (Porção Individual)';
     if (val === 2) return 'Casal / Dupla (Porção para 2)';
     if (val === 3 || val === 4) return 'Família Pequena / Média';
-    return 'Família Grande / Banquete 🍽️';
+    return 'Família Grande / Banquete';
   };
 
   return (

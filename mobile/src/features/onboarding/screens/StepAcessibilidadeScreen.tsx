@@ -16,7 +16,7 @@ import { theme } from '../../../constants/theme';
 import { TechNanoHeader } from '../components/TechNanoHeader';
 import { PermissionToggleCard } from '../components/PermissionToggleCard';
 import { GestureDemoInteractive } from '../components/GestureDemoInteractive';
-import { CameraIcon, MicrophoneIcon } from '../../../components/common/VectorIcons';
+import { CameraIcon, MicrophoneIcon, CheckIcon } from '../../../components/common/VectorIcons';
 
 interface StepAcessibilidadeScreenProps {
   initialCameraEnabled?: boolean;
@@ -205,10 +205,10 @@ export const StepAcessibilidadeScreen: React.FC<StepAcessibilidadeScreenProps> =
                 ]}
               >
                 <Text style={styles.submitButtonText}>
-                  {isSmallDevice ? 'Finalizar' : 'Finalizar & Cozinhar! 🎉'}
+                  {isSmallDevice ? 'Finalizar' : 'Finalizar & Cozinhar!'}
                 </Text>
                 <View style={styles.submitArrowBadge}>
-                  <Text style={styles.submitArrowText}>✓</Text>
+                  <CheckIcon size={14} color="#0C0A09" />
                 </View>
               </Animated.View>
             </TouchableOpacity>

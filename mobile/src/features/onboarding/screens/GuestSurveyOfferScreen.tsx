@@ -36,7 +36,7 @@ export const GuestSurveyOfferScreen: React.FC<GuestSurveyOfferScreenProps> = ({
   const heroExitY = useRef(new Animated.Value(0)).current;
   const cardExitY = useRef(new Animated.Value(0)).current;
 
-  // 2. Animação Contínua do Nano Detetive (Inspecionando com a Lupa 🕵️‍♂️🔍)
+  // 2. Animação Contínua do Nano Detetive (Inspecionando com a Lupa ️‍️)
   const nanoInspectRotate = useRef(new Animated.Value(0)).current;
   const lensZoomScale = useRef(new Animated.Value(1)).current;
 
@@ -182,7 +182,7 @@ export const GuestSurveyOfferScreen: React.FC<GuestSurveyOfferScreenProps> = ({
       ]),
     ]).start();
 
-    // Loop do Nano Detetive procurando sabores com a Lupa 🕵️‍♂️🔍
+    // Loop do Nano Detetive procurando sabores com a Lupa ️‍️
     const inspectLoop = Animated.loop(
       Animated.sequence([
         Animated.timing(nanoInspectRotate, { toValue: 1, duration: 800, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
@@ -238,7 +238,7 @@ export const GuestSurveyOfferScreen: React.FC<GuestSurveyOfferScreenProps> = ({
     if (onSkipSurvey) {
       handleExitAndNavigate(onSkipSurvey);
     } else {
-      Alert.alert('Indo para o Feed! 🍳', 'Aproveite as receitas gerais do Tempera!');
+      Alert.alert('Indo para o Feed!', 'Aproveite as receitas gerais do Tempera!');
     }
   };
 
@@ -283,7 +283,7 @@ export const GuestSurveyOfferScreen: React.FC<GuestSurveyOfferScreenProps> = ({
       <StatusBar style="dark" backgroundColor={theme.colors.background} />
 
       <Animated.View style={[styles.content, { opacity: screenFadeAnim }]}>
-        {/* HERO SECTION COM NANO DETETIVE 🕵️‍♂️🔍 */}
+        {/* HERO SECTION COM NANO DETETIVE ️‍️ */}
         <Animated.View
           style={[
             styles.heroSection,
@@ -326,7 +326,7 @@ export const GuestSurveyOfferScreen: React.FC<GuestSurveyOfferScreenProps> = ({
                 <View style={styles.detectiveHatBrim} />
               </View>
 
-              {/* ROSTO DO NANO COM LUPA EM FRENTE AO OLHO DIREITO 🔍 */}
+              {/* ROSTO DO NANO COM LUPA EM FRENTE AO OLHO DIREITO  */}
               <View style={styles.nanoFaceDetective}>
                 <View style={styles.eyesRowDetective}>
                   {/* Olho Esquerdo Normal */}
@@ -334,7 +334,7 @@ export const GuestSurveyOfferScreen: React.FC<GuestSurveyOfferScreenProps> = ({
                     <View style={styles.eyeReflectionDetective} />
                   </View>
 
-                  {/* Olho Direito Ampliado pela Lupa 🔍 */}
+                  {/* Olho Direito Ampliado pela Lupa  */}
                   <Animated.View
                     style={[
                       styles.magnifiedEyeContainer,
@@ -463,7 +463,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
 
-  /* AVATAR DO NANO DETETIVE (CHAPÉU FEDORA + LUPA 🕵️‍♂️🔍) */
+  /* AVATAR DO NANO DETETIVE (CHAPÉU FEDORA + LUPA ️‍️) */
   nanoAvatarContainer: {
     alignItems: 'center',
     marginBottom: theme.spacing.md,
@@ -542,7 +542,7 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
 
-  /* LUPA DE DETETIVE E OLHO AMPLIADO 🔍 */
+  /* LUPA DE DETETIVE E OLHO AMPLIADO  */
   magnifiedEyeContainer: {
     position: 'relative',
     alignItems: 'center',

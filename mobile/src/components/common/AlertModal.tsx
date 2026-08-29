@@ -34,7 +34,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
   const modalScale = useRef(new Animated.Value(0.7)).current;
   const modalTranslateY = useRef(new Animated.Value(50)).current;
 
-  // Animação da cabeça do Nano Bravo (Balanço de contrariedade 😤)
+  // Animação da cabeça do Nano Bravo (Balanço de contrariedade)
   const nanoStompRotate = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
