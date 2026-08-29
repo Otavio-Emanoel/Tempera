@@ -696,3 +696,103 @@ export const InfoCircleIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A0
     <View style={{ width: 2.5, height: 2.5, borderRadius: 1.25, backgroundColor: color, position: 'absolute', top: 2 }} />
   </View>
 );
+
+// 36. Ícone de Calendário (Planejador Semanal)
+export const CalendarIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: size * 0.85,
+        height: size * 0.8,
+        borderWidth: 2,
+        borderColor: color,
+        borderRadius: 4,
+        paddingTop: 3,
+        alignItems: 'center',
+      }}
+    >
+      <View style={{ width: '100%', height: 2, backgroundColor: color, marginBottom: 2 }} />
+      <View style={{ flexDirection: 'row', gap: 2, marginTop: 1 }}>
+        <View style={{ width: 2.5, height: 2.5, backgroundColor: color, borderRadius: 1 }} />
+        <View style={{ width: 2.5, height: 2.5, backgroundColor: color, borderRadius: 1 }} />
+        <View style={{ width: 2.5, height: 2.5, backgroundColor: color, borderRadius: 1 }} />
+      </View>
+    </View>
+  </View>
+);
+
+// 37. Ícone de Carrinho de Compras (Lista de Compras)
+export const ShoppingCartIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: size * 0.75,
+        height: size * 0.55,
+        borderWidth: 2,
+        borderColor: color,
+        borderTopWidth: 0,
+        borderBottomLeftRadius: 3,
+        borderBottomRightRadius: 3,
+        justifyContent: 'center',
+        alignItems: 'center',
+      }}
+    />
+    <View style={{ flexDirection: 'row', width: size * 0.6, justifyContent: 'space-between', marginTop: 1 }}>
+      <View style={{ width: 3.5, height: 3.5, borderRadius: 2, backgroundColor: color }} />
+      <View style={{ width: 3.5, height: 3.5, borderRadius: 2, backgroundColor: color }} />
+    </View>
+  </View>
+);
+
+// 38. Ícone de Mais / Adicionar
+export const PlusIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size * 0.75, height: 2.5, backgroundColor: color, borderRadius: 1 }} />
+    <View style={{ position: 'absolute', width: 2.5, height: size * 0.75, backgroundColor: color, borderRadius: 1 }} />
+  </View>
+);
+
+// 39. Ícone de Lixeira / Excluir
+export const TrashIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size * 0.8, height: 2, backgroundColor: color, marginBottom: 2 }} />
+    <View
+      style={{
+        width: size * 0.6,
+        height: size * 0.6,
+        borderWidth: 1.8,
+        borderColor: color,
+        borderTopWidth: 0,
+        borderBottomLeftRadius: 3,
+        borderBottomRightRadius: 3,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <View style={{ width: 1.5, height: size * 0.35, backgroundColor: color }} />
+    </View>
+  </View>
+);
+
+// 40. Ícone de Coroa (Assinatura / Chef)
+export const CrownIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: size * 0.85,
+        height: size * 0.55,
+        borderWidth: 2,
+        borderColor: color,
+        borderBottomLeftRadius: 3,
+        borderBottomRightRadius: 3,
+        backgroundColor: '#FED74C',
+      }}
+    />
+  </View>
+);
+
+// 41. Ícone de Atualizar / Recarregar
+export const RefreshIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: color, borderTopColor: 'transparent', alignItems: 'center', justifyContent: 'center' }} />
+);
+
