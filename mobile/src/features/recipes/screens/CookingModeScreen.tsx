@@ -63,7 +63,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
       }, 1000);
     } else if (timerSeconds === 0 && timerRunning) {
       setTimerRunning(false);
-      Alert.alert('⏰ Tempo Concluído!', 'O tempo deste passo do preparo finalizou.');
+      Alert.alert('Tempo Concluído!', 'O tempo deste passo do preparo finalizou.');
     }
     return () => clearInterval(interval);
   }, [timerRunning, timerSeconds]);
@@ -81,7 +81,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
     } else {
       // Concluiu todos os passos!
       Alert.alert(
-        '🎉 Prato Finalizado!',
+        'Prato Finalizado!',
         'Parabéns! Você concluiu o preparo da receita com o auxílio assistivo do Tempera.',
         [
           {
@@ -215,7 +215,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
           activeOpacity={0.8}
         >
           <Text style={styles.navBtnNextText}>
-            {currentStepIdx === steps.length - 1 ? 'Concluir Prato 🎉' : 'Próximo Passo'}
+            {currentStepIdx === steps.length - 1 ? 'Concluir Prato' : 'Próximo Passo'}
           </Text>
           <ArrowRightIcon size={18} color="#0C0A09" />
         </TouchableOpacity>

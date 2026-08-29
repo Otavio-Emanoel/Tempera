@@ -99,7 +99,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
             <Image source={{ uri: recipe.imageUrl }} style={styles.recipeHeroImage} />
           ) : (
             <View style={[styles.recipeHeroImage, styles.imagePlaceholder]}>
-              <Text style={{ fontSize: 48 }}>🍳</Text>
+              <ChefHatIcon size={48} color="#0C0A09" />
             </View>
           )}
 
@@ -176,7 +176,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
 
           {activeTab === 'ingredients' ? (
             <View style={styles.ingredientsList}>
-              <Text style={styles.checklistTip}>💡 Marque os itens que você já tem na cozinha:</Text>
+              <Text style={styles.checklistTip}>Dica: Marque os itens que você já tem na cozinha:</Text>
               {recipe.ingredients?.map((ing, idx) => {
                 const isChecked = !!checkedIngredients[idx];
                 return (

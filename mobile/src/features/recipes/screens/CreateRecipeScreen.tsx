@@ -116,7 +116,7 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
         steps: validSteps.map((inst, idx) => ({ order: idx + 1, instruction: inst.trim() })),
       });
 
-      Alert.alert('🎉 Receita Publicada!', 'Sua receita foi salva com sucesso no catálogo!', [
+      Alert.alert('Receita Publicada!', 'Sua receita foi salva com sucesso no catálogo!', [
         { text: 'OK', onPress: () => navigation.goBack() },
       ]);
     } catch (err: any) {

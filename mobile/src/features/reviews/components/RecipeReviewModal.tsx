@@ -22,13 +22,13 @@ interface RecipeReviewModalProps {
 }
 
 const INCLUSIVE_TAG_OPTIONS = [
-  { id: 'zero-lactose', label: '🌿 100% Sem Lactose' },
-  { id: 'sem-gluten', label: '🌾 100% Sem Glúten' },
-  { id: 'textura-macia', label: '🥄 Textura Macia' },
-  { id: 'textura-crocante', label: '🥨 Textura Crocante' },
-  { id: 'facil-iniciante', label: '👶 Fácil para Iniciante' },
-  { id: 'baixo-sodio', label: '🧂 Baixo Sódio' },
-  { id: 'acessivel-gestos', label: '🖐️ Fácil com Gestos' },
+  { id: 'zero-lactose', label: '100% Sem Lactose' },
+  { id: 'sem-gluten', label: '100% Sem Glúten' },
+  { id: 'textura-macia', label: 'Textura Macia' },
+  { id: 'textura-crocante', label: 'Textura Crocante' },
+  { id: 'facil-iniciante', label: 'Fácil para Iniciante' },
+  { id: 'baixo-sodio', label: 'Baixo Sódio' },
+  { id: 'acessivel-gestos', label: 'Fácil com Gestos' },
 ];
 
 export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
@@ -67,7 +67,7 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
       });
 
       Alert.alert(
-        '⭐ Avaliação Enviada!',
+        'Avaliação Enviada!',
         'Sua avaliação inclusiva ajuda outras pessoas a cozinharem com segurança e confiança!',
         [{ text: 'Maravilha!', onPress: onClose }]
       );
