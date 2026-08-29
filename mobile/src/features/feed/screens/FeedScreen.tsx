@@ -1,0 +1,550 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  SafeAreaView,
+  ScrollView,
+  TextInput,
+  TouchableOpacity,
+  Image,
+  ActivityIndicator,
+  Alert,
+} from 'react-native';
+import { theme } from '../../../constants/theme';
+import {
+  SearchIcon,
+  SparklesIcon,
+  ClockIcon,
+  FlameIcon,
+  ChefHatIcon,
+  PlusIcon,
+  ArrowRightIcon,
+} from '../../../components/common/VectorIcons';
+import api from '../../../services/api';
+import type { Recipe } from '../../../types/api';
+
+interface FeedScreenProps {
+  onNavigateToRecipe: (recipeId: string) => void;
+  onNavigateToCreateRecipe: () => void;
+}
+
+const CATEGORIES = [
+  { id: 'all', label: 'Tudo', emoji: '🍽️' },
+  { id: 'zero-lactose', label: 'Zero Lactose', emoji: '🥛' },
+  { id: 'sem-gluten', label: 'Sem Glúten', emoji: '🌾' },
+  { id: 'rapida', label: 'Até 20min', emoji: '⚡' },
+  { id: 'proteico', label: 'Proteico', emoji: '💪' },
+];
+
+export const FeedScreen: React.FC<FeedScreenProps> = ({
+  onNavigateToRecipe,
+  onNavigateToCreateRecipe,
+}) => {
+  const [search, setSearch] = useState('');
+  const [selectedCat, setSelectedCat] = useState('all');
+  const [recipes, setRecipes] = useState<Recipe[]>([]);
+  const [forYouRecipe, setForYouRecipe] = useState<Recipe | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const loadData = async () => {
+      try {
+        setLoading(true);
+        const [recipesRes, forYouRes] = await Promise.all([
+          api.recipes.list(),
+          api.recipes.getForYou(),
+        ]);
+        setRecipes(recipesRes.items);
+        if (forYouRes.items && forYouRes.items.length > 0) {
+          setForYouRecipe(forYouRes.items[0]);
+        }
+      } catch (err: any) {
+        Alert.alert('Erro ao carregar', err?.message || 'Falha ao buscar receitas.');
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadData();
+  }, []);
+
+  const filteredRecipes = recipes.filter((r) => {
+    const matchesSearch =
+      r.title.toLowerCase().includes(search.toLowerCase()) ||
+      r.description.toLowerCase().includes(search.toLowerCase());
+
+    if (!matchesSearch) return false;
+    if (selectedCat === 'all') return true;
+    if (selectedCat === 'zero-lactose') return r.tags.some((t) => t.toLowerCase().includes('lactose'));
+    if (selectedCat === 'sem-gluten') return r.tags.some((t) => t.toLowerCase().includes('glúten') || t.toLowerCase().includes('gluten'));
+    if (selectedCat === 'rapida') return r.estimatedTimeMinutes <= 20;
+    if (selectedCat === 'proteico') return r.tags.some((t) => t.toLowerCase().includes('proteico'));
+    return true;
+  });
+
+  return (
+    <SafeAreaView style={styles.container}>
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={styles.headerLeft}>
+          <Image
+            source={{ uri: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=120&q=80' }}
+            style={styles.headerLogo}
+          />
+          <View>
+            <Text style={styles.headerBrand}>Tempera</Text>
+            <Text style={styles.headerSub}>Cozinha Inclusiva & Assistiva</Text>
+          </View>
+        </View>
+
+        <TouchableOpacity style={styles.createBtn} onPress={onNavigateToCreateRecipe} activeOpacity={0.8}>
+          <PlusIcon size={16} color="#0C0A09" />
+          <Text style={styles.createBtnText}>Criar</Text>
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {/* Barra de Pesquisa */}
+        <View style={styles.searchBox}>
+          <SearchIcon size={18} color="#787878" />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Buscar receitas inclusivas, ingredientes..."
+            placeholderTextColor="#9CA3AF"
+            value={search}
+            onChangeText={setSearch}
+          />
+        </View>
+
+        {/* Recomendação da IA (ForYou) */}
+        {forYouRecipe && !search && (
+          <TouchableOpacity
+            style={styles.forYouCard}
+            onPress={() => onNavigateToRecipe(forYouRecipe.id)}
+            activeOpacity={0.85}
+          >
+            <View style={styles.forYouBadge}>
+              <SparklesIcon size={14} color="#0C0A09" />
+              <Text style={styles.forYouBadgeText}>RECOMENDAÇÃO INTELIGENTE DO DIA</Text>
+            </View>
+
+            {forYouRecipe.imageUrl ? (
+              <Image source={{ uri: forYouRecipe.imageUrl }} style={styles.forYouImage} />
+            ) : (
+              <View style={[styles.forYouImage, styles.imgPlaceholder]}>
+                <Text style={{ fontSize: 32 }}>🍲</Text>
+              </View>
+            )}
+
+            <View style={styles.forYouDetails}>
+              <Text style={styles.forYouTitle}>{forYouRecipe.title}</Text>
+              <Text style={styles.forYouDesc} numberOfLines={2}>
+                {forYouRecipe.description}
+              </Text>
+
+              <View style={styles.forYouMetaRow}>
+                <View style={styles.metaItem}>
+                  <ClockIcon size={13} color="#787878" />
+                  <Text style={styles.metaItemText}>{forYouRecipe.estimatedTimeMinutes} min</Text>
+                </View>
+                <View style={styles.metaItem}>
+                  <FlameIcon size={13} color="#787878" />
+                  <Text style={styles.metaItemText}>{forYouRecipe.nutrition?.calories || '320 kcal'}</Text>
+                </View>
+                <View style={styles.forYouCta}>
+                  <Text style={styles.forYouCtaText}>Cozinhar agora</Text>
+                  <ArrowRightIcon size={12} color="#0C0A09" />
+                </View>
+              </View>
+            </View>
+          </TouchableOpacity>
+        )}
+
+        {/* Categorias Rápidas */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.catScroll}>
+          {CATEGORIES.map((cat) => {
+            const isSelected = selectedCat === cat.id;
+            return (
+              <TouchableOpacity
+                key={cat.id}
+                style={[styles.catChip, isSelected && styles.catChipSelected]}
+                onPress={() => setSelectedCat(cat.id)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.catEmoji}>{cat.emoji}</Text>
+                <Text style={[styles.catText, isSelected && styles.catTextSelected]}>{cat.label}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
+        {/* Lista de Receitas */}
+        <View style={styles.listHeader}>
+          <Text style={styles.listTitle}>
+            {selectedCat === 'all' ? 'Todas as Receitas' : 'Receitas Selecionadas'}
+          </Text>
+          <Text style={styles.listCount}>{filteredRecipes.length} pratos</Text>
+        </View>
+
+        {loading ? (
+          <View style={styles.loadingBox}>
+            <ActivityIndicator size="large" color={theme.colors.primary} />
+            <Text style={styles.loadingText}>Carregando pratos do catálogo...</Text>
+          </View>
+        ) : filteredRecipes.length === 0 ? (
+          <View style={styles.emptyBox}>
+            <Text style={{ fontSize: 36 }}>🔍</Text>
+            <Text style={styles.emptyTitle}>Nenhuma receita encontrada</Text>
+            <Text style={styles.emptySub}>Tente buscar com outros termos ou selecione outra categoria.</Text>
+          </View>
+        ) : (
+          <View style={styles.recipesList}>
+            {filteredRecipes.map((item) => (
+              <TouchableOpacity
+                key={item.id}
+                style={styles.recipeCard}
+                onPress={() => onNavigateToRecipe(item.id)}
+                activeOpacity={0.8}
+              >
+                {item.imageUrl ? (
+                  <Image source={{ uri: item.imageUrl }} style={styles.cardImage} />
+                ) : (
+                  <View style={[styles.cardImage, styles.imgPlaceholder]}>
+                    <Text style={{ fontSize: 24 }}>🍽️</Text>
+                  </View>
+                )}
+
+                <View style={styles.cardContent}>
+                  <Text style={styles.cardTitle} numberOfLines={2}>
+                    {item.title}
+                  </Text>
+
+                  <View style={styles.cardBadgesRow}>
+                    <View style={styles.miniBadge}>
+                      <ClockIcon size={11} color="#0C0A09" />
+                      <Text style={styles.miniBadgeText}>{item.estimatedTimeMinutes} min</Text>
+                    </View>
+                    <View style={styles.miniBadge}>
+                      <ChefHatIcon size={11} color="#0C0A09" />
+                      <Text style={styles.miniBadgeText}>{item.difficultyLevel}</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.cardTagsRow}>
+                    {item.tags.slice(0, 2).map((t, i) => (
+                      <View key={i} style={styles.tagPill}>
+                        <Text style={styles.tagPillText}>{t}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#FFF9F2',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 12,
+    borderBottomWidth: 3,
+    borderBottomColor: '#0C0A09',
+    backgroundColor: '#FFF9F2',
+  },
+  headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  headerLogo: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+  },
+  headerBrand: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: '#0C0A09',
+  },
+  headerSub: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#787878',
+  },
+  createBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FED74C',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    gap: 4,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  createBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  scrollContent: {
+    padding: 16,
+    gap: 16,
+    paddingBottom: 40,
+  },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    height: 46,
+    gap: 10,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 13,
+    color: '#0C0A09',
+  },
+  forYouCard: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 3,
+    borderColor: '#0C0A09',
+    borderRadius: 18,
+    overflow: 'hidden',
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 4, height: 4 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  forYouBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FED74C',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderBottomWidth: 2,
+    borderBottomColor: '#0C0A09',
+    gap: 6,
+  },
+  forYouBadgeText: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: '#0C0A09',
+  },
+  forYouImage: {
+    width: '100%',
+    height: 160,
+  },
+  imgPlaceholder: {
+    backgroundColor: '#FED74C',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  forYouDetails: {
+    padding: 14,
+    gap: 6,
+  },
+  forYouTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  forYouDesc: {
+    fontSize: 12,
+    color: '#4B5563',
+    lineHeight: 17,
+  },
+  forYouMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  metaItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  metaItemText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#6B7280',
+  },
+  forYouCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FED74C',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    gap: 4,
+  },
+  forYouCtaText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  catScroll: {
+    gap: 8,
+    paddingVertical: 2,
+  },
+  catChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    gap: 6,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  catChipSelected: {
+    backgroundColor: '#FED74C',
+  },
+  catEmoji: {
+    fontSize: 14,
+  },
+  catText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#4B5563',
+  },
+  catTextSelected: {
+    color: '#0C0A09',
+    fontWeight: '800',
+  },
+  listHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 4,
+  },
+  listTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  listCount: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#787878',
+  },
+  loadingBox: {
+    paddingVertical: 40,
+    alignItems: 'center',
+    gap: 10,
+  },
+  loadingText: {
+    fontSize: 13,
+    color: '#787878',
+    fontWeight: '600',
+  },
+  emptyBox: {
+    paddingVertical: 40,
+    alignItems: 'center',
+    gap: 6,
+  },
+  emptyTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  emptySub: {
+    fontSize: 12,
+    color: '#6B7280',
+  },
+  recipesList: {
+    gap: 12,
+  },
+  recipeCard: {
+    flexDirection: 'row',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    borderRadius: 16,
+    overflow: 'hidden',
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  cardImage: {
+    width: 100,
+    height: 100,
+  },
+  cardContent: {
+    flex: 1,
+    padding: 10,
+    justifyContent: 'space-between',
+  },
+  cardTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  cardBadgesRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  miniBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F3F4F6',
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    gap: 3,
+  },
+  miniBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#0C0A09',
+  },
+  cardTagsRow: {
+    flexDirection: 'row',
+    gap: 4,
+  },
+  tagPill: {
+    backgroundColor: '#DCFCE7',
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  tagPillText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#15803D',
+  },
+});
