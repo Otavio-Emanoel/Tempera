@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
+  Image,
 } from 'react-native';
 import { theme } from '../../../constants/theme';
 import {
@@ -18,6 +19,8 @@ import {
   ChefHatIcon,
   LogOutIcon,
   ArrowRightIcon,
+  CameraIcon,
+  TrashIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import { tokenStorage } from '../../../services/tokenStorage';
@@ -46,6 +49,66 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
     };
     loadProfile();
   }, []);
+
+  const [isUpdatingAvatar, setIsUpdatingAvatar] = useState(false);
+
+  const handleAvatarOptions = () => {
+    Alert.alert('Foto de Perfil', 'Escolha como deseja atualizar sua foto de perfil:', [
+      {
+        text: 'Avatar Mascote Nano 🐾',
+        onPress: async () => {
+          try {
+            setIsUpdatingAvatar(true);
+            const photoURL = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80';
+            const updated = await api.auth.updateMe({ photoURL });
+            setProfile(updated);
+            Alert.alert('Sucesso', 'Foto de perfil atualizada!');
+          } catch (err: any) {
+            Alert.alert('Erro', err.message || 'Falha ao atualizar foto.');
+          } finally {
+            setIsUpdatingAvatar(false);
+          }
+        },
+      },
+      {
+        text: 'Avatar Chef Clássico 👨‍🍳',
+        onPress: async () => {
+          try {
+            setIsUpdatingAvatar(true);
+            const photoURL = 'https://images.unsplash.com/photo-1577219491135-ce391730fb2c?auto=format&fit=crop&w=400&q=80';
+            const updated = await api.auth.updateMe({ photoURL });
+            setProfile(updated);
+            Alert.alert('Sucesso', 'Foto de perfil atualizada!');
+          } catch (err: any) {
+            Alert.alert('Erro', err.message || 'Falha ao atualizar foto.');
+          } finally {
+            setIsUpdatingAvatar(false);
+          }
+        },
+      },
+      ...(profile?.photoURL
+        ? [
+            {
+              text: 'Remover Foto 🗑️',
+              style: 'destructive' as const,
+              onPress: async () => {
+                try {
+                  setIsUpdatingAvatar(true);
+                  await api.auth.removeAvatar();
+                  setProfile((prev) => (prev ? { ...prev, photoURL: undefined } : null));
+                  Alert.alert('Sucesso', 'Foto de perfil removida!');
+                } catch (err: any) {
+                  Alert.alert('Erro', err.message || 'Falha ao remover foto.');
+                } finally {
+                  setIsUpdatingAvatar(false);
+                }
+              },
+            },
+          ]
+        : []),
+      { text: 'Cancelar', style: 'cancel' },
+    ]);
+  };
 
   const handleLogout = () => {
     Alert.alert('Sair do Aplicativo', 'Tem certeza que deseja encerrar sua sessão?', [
@@ -81,13 +144,44 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Card do Usuário */}
+        {/* Card do Usuário com Avatar Seguro */}
         <View style={styles.userCard}>
-          <View style={styles.avatarCircle}>
-            <Text style={{ fontSize: 32 }}>👨‍🍳</Text>
+          <View style={styles.avatarWrapper}>
+            <View style={styles.avatarCircle}>
+              {profile?.photoURL ? (
+                <Image source={{ uri: profile.photoURL }} style={styles.avatarImg} />
+              ) : (
+                <Text style={{ fontSize: 32 }}>👨‍🍳</Text>
+              )}
+              {isUpdatingAvatar && (
+                <View style={styles.avatarLoadingOverlay}>
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                </View>
+              )}
+            </View>
+            <TouchableOpacity
+              style={styles.cameraBadge}
+              onPress={handleAvatarOptions}
+              disabled={isUpdatingAvatar}
+              activeOpacity={0.8}
+            >
+              <CameraIcon size={14} color="#FFFFFF" />
+            </TouchableOpacity>
           </View>
+
           <Text style={styles.userName}>{profile?.displayName || 'Chef Tempera'}</Text>
           <Text style={styles.userEmail}>{profile?.email || 'usuario@tempera.app'}</Text>
+
+          <TouchableOpacity
+            style={styles.changePhotoBtn}
+            onPress={handleAvatarOptions}
+            disabled={isUpdatingAvatar}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.changePhotoBtnText}>
+              {profile?.photoURL ? 'Alterar foto de perfil' : '+ Adicionar foto de perfil'}
+            </Text>
+          </TouchableOpacity>
 
           <View style={styles.levelBadge}>
             <ChefHatIcon size={14} color="#0C0A09" />
@@ -247,16 +341,48 @@ const styles = StyleSheet.create({
     shadowOpacity: 1,
     shadowRadius: 0,
   },
+  avatarWrapper: {
+    position: 'relative',
+    marginBottom: 8,
+  },
   avatarCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+    width: 80,
+    height: 80,
+    borderRadius: 40,
     backgroundColor: '#FED74C',
     borderWidth: 3,
     borderColor: '#0C0A09',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 8,
+    overflow: 'hidden',
+  },
+  avatarImg: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 38,
+  },
+  avatarLoadingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cameraBadge: {
+    position: 'absolute',
+    bottom: -2,
+    right: -2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#FF6B00',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 1, height: 1 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
   },
   userName: {
     fontSize: 18,
@@ -267,6 +393,20 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#6B7280',
     marginTop: 2,
+  },
+  changePhotoBtn: {
+    marginTop: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    backgroundColor: '#FFF9F2',
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+  },
+  changePhotoBtnText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#FF6B00',
   },
   levelBadge: {
     flexDirection: 'row',

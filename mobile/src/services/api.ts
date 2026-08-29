@@ -275,6 +275,48 @@ export const api = {
         body: JSON.stringify(data),
       });
     },
+
+    uploadAvatar: async (formData: FormData): Promise<{ user: UserProfile; photoURL: string }> => {
+      if (DATA_SOURCE === 'mock') {
+        const current = await api.auth.getMe();
+        const mockPhoto = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80';
+        const updated = { ...current, photoURL: mockPhoto };
+        tokenStorage.setUser(updated);
+        return { user: updated, photoURL: mockPhoto };
+      }
+      const token = tokenStorage.getToken();
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const res = await fetch(`${API_BASE_URL}/auth/avatar`, {
+        method: 'POST',
+        headers,
+        body: formData,
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Falha ao fazer upload da foto de perfil.');
+      }
+
+      const data = await res.json();
+      if (data.user) tokenStorage.setUser(data.user);
+      return data;
+    },
+
+    removeAvatar: async (): Promise<{ user: UserProfile; message: string }> => {
+      if (DATA_SOURCE === 'mock') {
+        const current = await api.auth.getMe();
+        const updated = { ...current, photoURL: undefined };
+        tokenStorage.setUser(updated);
+        return { user: updated, message: 'Foto de perfil removida com sucesso.' };
+      }
+      const res = await httpApiRequest<{ user: UserProfile; message: string }>('/auth/avatar', {
+        method: 'DELETE',
+      });
+      if (res.user) tokenStorage.setUser(res.user);
+      return res;
+    },
   },
 
   // 3. Receitas & Feed
