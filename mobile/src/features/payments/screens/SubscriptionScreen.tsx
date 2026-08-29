@@ -1,0 +1,627 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  SafeAreaView,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
+  Alert,
+  Modal,
+} from 'react-native';
+import { theme } from '../../../constants/theme';
+import {
+  CrownIcon,
+  CloseIcon,
+  CheckIcon,
+  SparklesIcon,
+  PlayIcon,
+} from '../../../components/common/VectorIcons';
+import api from '../../../services/api';
+import type { SubscriptionPlan, SubscriptionStatus, PixChargeResponse } from '../../../types/api';
+
+interface SubscriptionScreenProps {
+  navigation: any;
+}
+
+export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) => {
+  const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
+  const [status, setStatus] = useState<SubscriptionStatus | null>(null);
+  const [selectedPlanId, setSelectedPlanId] = useState<string>('tempera-chef-annual');
+  const [loading, setLoading] = useState(true);
+
+  // PIX Modal State
+  const [pixModalVisible, setPixModalVisible] = useState(false);
+  const [pixCharge, setPixCharge] = useState<PixChargeResponse | null>(null);
+  const [isGeneratingPix, setIsGeneratingPix] = useState(false);
+  const [isSimulatingApproval, setIsSimulatingApproval] = useState(false);
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        setLoading(true);
+        const [plansData, statusData] = await Promise.all([
+          api.payments.getPlans(),
+          api.payments.getSubscriptionStatus(),
+        ]);
+        setPlans(plansData.plans);
+        setStatus(statusData);
+      } catch (err: any) {
+        Alert.alert('Erro', err?.message || 'Falha ao carregar planos.');
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, []);
+
+  const handleGeneratePix = async () => {
+    try {
+      setIsGeneratingPix(true);
+      const charge = await api.payments.createPix(selectedPlanId);
+      setPixCharge(charge);
+      setPixModalVisible(true);
+    } catch (err: any) {
+      Alert.alert('Erro PIX', err?.message || 'Não foi possível gerar a cobrança PIX.');
+    } finally {
+      setIsGeneratingPix(false);
+    }
+  };
+
+  const handleApprovePix = async () => {
+    if (!pixCharge) return;
+    try {
+      setIsSimulatingApproval(true);
+      await api.payments.mockApprove(pixCharge.paymentId);
+      setPixModalVisible(false);
+      Alert.alert('🎉 Bem-vindo ao Tempera Chef!', 'Sua assinatura foi ativada com sucesso!');
+      const updatedStatus = await api.payments.getSubscriptionStatus();
+      setStatus(updatedStatus);
+    } catch (err: any) {
+      Alert.alert('Erro', err?.message || 'Falha ao aprovar pagamento.');
+    } finally {
+      setIsSimulatingApproval(false);
+    }
+  };
+
+  const handleRewardedAd = async () => {
+    try {
+      const res = await api.payments.rewardedAdUnlock();
+      Alert.alert(
+        '🎁 Receita Extra Desbloqueada!',
+        'Você assistiu ao vídeo de demonstração e ganhou +1 geração de IA gratuita para hoje!'
+      );
+      const updatedStatus = await api.payments.getSubscriptionStatus();
+      setStatus(updatedStatus);
+    } catch (err: any) {
+      Alert.alert('Erro', err?.message || 'Não foi possível resgatar o bônus.');
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      {/* TopBar */}
+      <View style={styles.topBar}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
+          <CloseIcon size={18} color="#0C0A09" />
+        </TouchableOpacity>
+        <Text style={styles.topBarTitle}>Planos & Assinatura</Text>
+        <View style={{ width: 38 }} />
+      </View>
+
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {/* Banner Hero */}
+        <View style={styles.heroCard}>
+          <View style={styles.crownCircle}>
+            <CrownIcon size={28} color="#0C0A09" />
+          </View>
+          <Text style={styles.heroTitle}>Seja um Tempera Chef</Text>
+          <Text style={styles.heroSubtitle}>
+            Potencialize sua rotina culinária com inteligência artificial ilimitada e navegação hands-free sem fronteiras.
+          </Text>
+        </View>
+
+        {/* Bônus Anúncio Recompensado */}
+        <View style={styles.adBonusCard}>
+          <View style={styles.adBonusLeft}>
+            <View style={styles.adPlayCircle}>
+              <PlayIcon size={16} color="#0C0A09" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.adBonusTitle}>Quer testar mais hoje?</Text>
+              <Text style={styles.adBonusSub}>Assista a um vídeo rápido de 15s e ganhe +1 receita de IA grátis.</Text>
+            </View>
+          </View>
+          <TouchableOpacity style={styles.adBonusBtn} onPress={handleRewardedAd} activeOpacity={0.8}>
+            <Text style={styles.adBonusBtnText}>Assistir (+1)</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Seleção de Planos */}
+        <Text style={styles.sectionHeader}>Escolha a melhor opção para você:</Text>
+
+        {loading ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={theme.colors.primary} />
+            <Text style={styles.loadingText}>Carregando opções...</Text>
+          </View>
+        ) : (
+          <View style={styles.plansContainer}>
+            {plans.map((plan) => {
+              const isSelected = selectedPlanId === plan.id;
+              const isAnnual = plan.id.includes('annual');
+
+              return (
+                <TouchableOpacity
+                  key={plan.id}
+                  style={[styles.planCard, isSelected && styles.planCardSelected]}
+                  onPress={() => setSelectedPlanId(plan.id)}
+                  activeOpacity={0.8}
+                >
+                  {isAnnual && (
+                    <View style={styles.discountBadge}>
+                      <Text style={styles.discountText}>ECONOMIZE 33%</Text>
+                    </View>
+                  )}
+
+                  <View style={styles.planHeader}>
+                    <View>
+                      <Text style={styles.planName}>{plan.name}</Text>
+                      <Text style={styles.planDesc}>{plan.description}</Text>
+                    </View>
+                    <View style={styles.planPriceBox}>
+                      <Text style={styles.planPrice}>R$ {plan.priceBrl.toFixed(2).replace('.', ',')}</Text>
+                      <Text style={styles.planPeriod}>/{plan.period.toLowerCase()}</Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.featuresList}>
+                    {plan.features.map((feat, idx) => (
+                      <View key={idx} style={styles.featureRow}>
+                        <View style={styles.featureCheck}>
+                          <CheckIcon size={12} color="#0C0A09" />
+                        </View>
+                        <Text style={styles.featureText}>{feat}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
+
+        {/* Botão de Checkout PIX */}
+        <TouchableOpacity
+          style={[styles.checkoutBtn, isGeneratingPix && styles.buttonDisabled]}
+          onPress={handleGeneratePix}
+          disabled={isGeneratingPix}
+          activeOpacity={0.8}
+        >
+          {isGeneratingPix ? (
+            <ActivityIndicator size="small" color="#0C0A09" />
+          ) : (
+            <>
+              <Text style={styles.checkoutBtnText}>Pagar Instantaneamente via PIX</Text>
+              <Text style={styles.checkoutBtnSub}>Liberação automática imediata</Text>
+            </>
+          )}
+        </TouchableOpacity>
+      </ScrollView>
+
+      {/* Modal PIX com QR Code e Copia-e-Cola */}
+      <Modal visible={pixModalVisible} transparent animationType="slide" onRequestClose={() => setPixModalVisible(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.pixModalCard}>
+            <View style={styles.pixModalHeader}>
+              <Text style={styles.pixModalTitle}>Pagamento via PIX</Text>
+              <TouchableOpacity
+                style={styles.pixCloseBtn}
+                onPress={() => setPixModalVisible(false)}
+                activeOpacity={0.7}
+              >
+                <CloseIcon size={16} color="#0C0A09" />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.pixBody}>
+              <Text style={styles.pixAmountText}>
+                Total: R$ {pixCharge?.amountBrl.toFixed(2).replace('.', ',')}
+              </Text>
+              <Text style={styles.pixInstructions}>
+                Copie o código abaixo ou escaneie o QR Code em seu aplicativo bancário:
+              </Text>
+
+              <View style={styles.qrCodePlaceholder}>
+                <Text style={{ fontSize: 44 }}>📲</Text>
+                <Text style={styles.qrCodeLabel}>QR Code Dinâmico Gerado</Text>
+              </View>
+
+              <View style={styles.pixPayloadBox}>
+                <Text style={styles.pixPayloadText} numberOfLines={2}>
+                  {pixCharge?.qrCodePayload || '00020126580014br.gov.bcb.pix...'}
+                </Text>
+              </View>
+
+              <TouchableOpacity
+                style={[styles.simulateBtn, isSimulatingApproval && styles.buttonDisabled]}
+                onPress={handleApprovePix}
+                disabled={isSimulatingApproval}
+                activeOpacity={0.8}
+              >
+                {isSimulatingApproval ? (
+                  <ActivityIndicator size="small" color="#0C0A09" />
+                ) : (
+                  <Text style={styles.simulateBtnText}>Simular Pagamento Aprovado (Sandbox)</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#FFF9F2',
+  },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 2.5,
+    borderBottomColor: '#0C0A09',
+    backgroundColor: '#FFF9F2',
+  },
+  backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  topBarTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  scrollContent: {
+    padding: 16,
+    gap: 16,
+    paddingBottom: 40,
+  },
+  heroCard: {
+    backgroundColor: '#FED74C',
+    borderWidth: 3,
+    borderColor: '#0C0A09',
+    borderRadius: 18,
+    padding: 18,
+    alignItems: 'center',
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 4, height: 4 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  crownCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  heroTitle: {
+    fontSize: 22,
+    fontWeight: '900',
+    color: '#0C0A09',
+    marginBottom: 4,
+  },
+  heroSubtitle: {
+    fontSize: 13,
+    color: '#374151',
+    textAlign: 'center',
+    lineHeight: 18,
+  },
+  adBonusCard: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    borderRadius: 14,
+    padding: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  adBonusLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+    marginRight: 8,
+  },
+  adPlayCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#FED74C',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  adBonusTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  adBonusSub: {
+    fontSize: 11,
+    color: '#6B7280',
+    marginTop: 2,
+  },
+  adBonusBtn: {
+    backgroundColor: '#22C55E',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  adBonusBtnText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  sectionHeader: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  loadingContainer: {
+    paddingVertical: 30,
+    alignItems: 'center',
+    gap: 8,
+  },
+  loadingText: {
+    fontSize: 13,
+    color: '#787878',
+    fontWeight: '600',
+  },
+  plansContainer: {
+    gap: 14,
+  },
+  planCard: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    borderRadius: 16,
+    padding: 16,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  planCardSelected: {
+    borderColor: '#F57820',
+    borderWidth: 3.5,
+    backgroundColor: '#FFFDF9',
+  },
+  discountBadge: {
+    position: 'absolute',
+    top: -12,
+    right: 16,
+    backgroundColor: '#F57820',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  discountText: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: '#FFFFFF',
+  },
+  planHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 12,
+  },
+  planName: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  planDesc: {
+    fontSize: 12,
+    color: '#6B7280',
+    marginTop: 2,
+  },
+  planPriceBox: {
+    alignItems: 'flex-end',
+  },
+  planPrice: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: '#F57820',
+  },
+  planPeriod: {
+    fontSize: 11,
+    color: '#787878',
+    fontWeight: '600',
+  },
+  featuresList: {
+    gap: 8,
+    borderTopWidth: 1.5,
+    borderTopColor: '#F3F4F6',
+    paddingTop: 10,
+  },
+  featureRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  featureCheck: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: '#DCFCE7',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  featureText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#374151',
+  },
+  checkoutBtn: {
+    backgroundColor: '#FED74C',
+    borderWidth: 3,
+    borderColor: '#0C0A09',
+    borderRadius: 16,
+    paddingVertical: 14,
+    alignItems: 'center',
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 4, height: 4 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    marginTop: 8,
+  },
+  checkoutBtnText: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#0C0A09',
+  },
+  checkoutBtnSub: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#4B5563',
+    marginTop: 2,
+  },
+  buttonDisabled: {
+    opacity: 0.6,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(12, 10, 9, 0.7)',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  pixModalCard: {
+    backgroundColor: '#FFF9F2',
+    borderWidth: 3,
+    borderColor: '#0C0A09',
+    borderRadius: 20,
+    padding: 18,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 5, height: 5 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  pixModalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderBottomWidth: 2,
+    borderBottomColor: '#0C0A09',
+    paddingBottom: 10,
+    marginBottom: 12,
+  },
+  pixModalTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  pixCloseBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pixBody: {
+    alignItems: 'center',
+    gap: 10,
+  },
+  pixAmountText: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#F57820',
+  },
+  pixInstructions: {
+    fontSize: 12,
+    color: '#4B5563',
+    textAlign: 'center',
+  },
+  qrCodePlaceholder: {
+    width: 130,
+    height: 130,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginVertical: 6,
+  },
+  qrCodeLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#787878',
+    marginTop: 4,
+  },
+  pixPayloadBox: {
+    width: '100%',
+    backgroundColor: '#F3F4F6',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    borderRadius: 8,
+    padding: 8,
+  },
+  pixPayloadText: {
+    fontSize: 10,
+    fontFamily: 'monospace',
+    color: '#6B7280',
+  },
+  simulateBtn: {
+    width: '100%',
+    backgroundColor: '#22C55E',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    borderRadius: 12,
+    paddingVertical: 12,
+    alignItems: 'center',
+    marginTop: 6,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  simulateBtnText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+});

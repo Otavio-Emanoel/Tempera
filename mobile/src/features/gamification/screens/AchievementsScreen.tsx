@@ -1,0 +1,398 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  SafeAreaView,
+  ScrollView,
+  TouchableOpacity,
+  ActivityIndicator,
+  Alert,
+} from 'react-native';
+import { theme } from '../../../constants/theme';
+import {
+  TrophyIcon,
+  CloseIcon,
+  CheckIcon,
+  LockIcon,
+  SparklesIcon,
+} from '../../../components/common/VectorIcons';
+import api from '../../../services/api';
+import type { AchievementsResponse, Achievement } from '../../../types/api';
+
+interface AchievementsScreenProps {
+  navigation: any;
+}
+
+export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigation }) => {
+  const [data, setData] = useState<AchievementsResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        setLoading(true);
+        const res = await api.gamification.getAchievements();
+        setData(res);
+      } catch (err: any) {
+        Alert.alert('Erro', err?.message || 'Falha ao carregar conquistas.');
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, []);
+
+  const achievements = data?.achievements || [];
+  const filtered =
+    selectedCategory === 'all'
+      ? achievements
+      : achievements.filter((a) => a.category.toLowerCase() === selectedCategory.toLowerCase());
+
+  const progressPercent = data && data.total > 0 ? (data.unlockedCount / data.total) * 100 : 0;
+
+  return (
+    <SafeAreaView style={styles.container}>
+      {/* TopBar */}
+      <View style={styles.topBar}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
+          <CloseIcon size={18} color="#0C0A09" />
+        </TouchableOpacity>
+        <Text style={styles.topBarTitle}>Conquistas do Nano</Text>
+        <View style={{ width: 38 }} />
+      </View>
+
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {/* Banner do Mascote Nano */}
+        <View style={styles.nanoBanner}>
+          <View style={styles.nanoBadge}>
+            <SparklesIcon size={14} color="#0C0A09" />
+            <Text style={styles.nanoBadgeText}>GAMIFICAÇÃO INCLUSIVA</Text>
+          </View>
+          <Text style={styles.nanoBannerTitle}>Celebre cada vitória culinária!</Text>
+          <Text style={styles.nanoBannerSub}>
+            Cozinhe novas receitas, experimente texturas seguras e use gestos hands-free para destravar novos troféus.
+          </Text>
+
+          {data && (
+            <View style={styles.progressBox}>
+              <View style={styles.progressHeader}>
+                <Text style={styles.progressLabel}>Progresso Geral</Text>
+                <Text style={styles.progressCount}>
+                  {data.unlockedCount} de {data.total} troféus ({Math.round(progressPercent)}%)
+                </Text>
+              </View>
+              <View style={styles.progressTrack}>
+                <View style={[styles.progressFill, { width: `${progressPercent}%` }]} />
+              </View>
+            </View>
+          )}
+        </View>
+
+        {/* Filtros por Categoria */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterScroll}>
+          {['all', 'Início', 'Acessibilidade', 'Saúde', 'Organização'].map((cat) => (
+            <TouchableOpacity
+              key={cat}
+              style={[styles.filterChip, selectedCategory === cat && styles.filterChipActive]}
+              onPress={() => setSelectedCategory(cat)}
+              activeOpacity={0.7}
+            >
+              <Text style={[styles.filterChipText, selectedCategory === cat && styles.filterChipTextActive]}>
+                {cat === 'all' ? '🏆 Todos os Troféus' : cat}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
+        {/* Grade de Conquistas */}
+        {loading ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={theme.colors.primary} />
+            <Text style={styles.loadingText}>Carregando galeria de troféus...</Text>
+          </View>
+        ) : (
+          <View style={styles.achievementsGrid}>
+            {filtered.map((item) => (
+              <View
+                key={item.id}
+                style={[styles.achievementCard, !item.unlocked && styles.achievementCardLocked]}
+              >
+                <View style={[styles.iconCircle, item.unlocked ? styles.iconCircleUnlocked : styles.iconCircleLocked]}>
+                  <Text style={{ fontSize: 26 }}>{item.icon}</Text>
+                  {item.unlocked ? (
+                    <View style={styles.badgeUnlocked}>
+                      <CheckIcon size={10} color="#0C0A09" />
+                    </View>
+                  ) : (
+                    <View style={styles.badgeLocked}>
+                      <LockIcon size={10} color="#FFFFFF" />
+                    </View>
+                  )}
+                </View>
+
+                <View style={styles.cardDetails}>
+                  <View style={styles.cardTitleRow}>
+                    <Text style={[styles.achievementTitle, !item.unlocked && styles.textLocked]}>
+                      {item.title}
+                    </Text>
+                    <View style={styles.categoryPill}>
+                      <Text style={styles.categoryPillText}>{item.category}</Text>
+                    </View>
+                  </View>
+                  <Text style={styles.achievementDesc}>{item.description}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#FFF9F2',
+  },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 2.5,
+    borderBottomColor: '#0C0A09',
+    backgroundColor: '#FFF9F2',
+  },
+  backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  topBarTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  scrollContent: {
+    padding: 16,
+    gap: 16,
+    paddingBottom: 40,
+  },
+  nanoBanner: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 3,
+    borderColor: '#0C0A09',
+    borderRadius: 18,
+    padding: 16,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 4, height: 4 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  nanoBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: '#FED74C',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 16,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    gap: 4,
+    marginBottom: 8,
+  },
+  nanoBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  nanoBannerTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#0C0A09',
+    marginBottom: 4,
+  },
+  nanoBannerSub: {
+    fontSize: 12,
+    color: '#4B5563',
+    lineHeight: 18,
+    marginBottom: 14,
+  },
+  progressBox: {
+    backgroundColor: '#FAFAF9',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 12,
+    padding: 12,
+  },
+  progressHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+  },
+  progressLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#0C0A09',
+  },
+  progressCount: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#F57820',
+  },
+  progressTrack: {
+    height: 8,
+    backgroundColor: '#E5E7EB',
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    backgroundColor: '#22C55E',
+  },
+  filterScroll: {
+    gap: 8,
+    paddingVertical: 2,
+  },
+  filterChip: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  filterChipActive: {
+    backgroundColor: '#FED74C',
+  },
+  filterChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#4B5563',
+  },
+  filterChipTextActive: {
+    color: '#0C0A09',
+    fontWeight: '800',
+  },
+  loadingContainer: {
+    paddingVertical: 40,
+    alignItems: 'center',
+    gap: 10,
+  },
+  loadingText: {
+    fontSize: 13,
+    color: '#787878',
+    fontWeight: '600',
+  },
+  achievementsGrid: {
+    gap: 12,
+  },
+  achievementCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    borderRadius: 16,
+    padding: 14,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    gap: 14,
+  },
+  achievementCardLocked: {
+    backgroundColor: '#F9FAFB',
+    opacity: 0.75,
+  },
+  iconCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconCircleUnlocked: {
+    backgroundColor: '#FED74C',
+  },
+  iconCircleLocked: {
+    backgroundColor: '#E5E7EB',
+  },
+  badgeUnlocked: {
+    position: 'absolute',
+    bottom: -2,
+    right: -2,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: '#22C55E',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeLocked: {
+    position: 'absolute',
+    bottom: -2,
+    right: -2,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: '#6B7280',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardDetails: {
+    flex: 1,
+    gap: 4,
+  },
+  cardTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  achievementTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  textLocked: {
+    color: '#6B7280',
+  },
+  categoryPill: {
+    backgroundColor: '#F3F4F6',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    borderRadius: 8,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  categoryPillText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#0C0A09',
+  },
+  achievementDesc: {
+    fontSize: 12,
+    color: '#4B5563',
+    lineHeight: 16,
+  },
+});

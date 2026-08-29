@@ -1,0 +1,350 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  SafeAreaView,
+  ScrollView,
+  TouchableOpacity,
+  Image,
+  ActivityIndicator,
+  Alert,
+} from 'react-native';
+import { theme } from '../../../constants/theme';
+import {
+  ChefHatIcon,
+  ClockIcon,
+  CloseIcon,
+  FlameIcon,
+  StarIcon,
+  CheckIcon,
+} from '../../../components/common/VectorIcons';
+import api from '../../../services/api';
+import type { HistoryItem, HistoryStats } from '../../../types/api';
+
+interface CookingHistoryScreenProps {
+  navigation: any;
+}
+
+export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navigation }) => {
+  const [items, setItems] = useState<HistoryItem[]>([]);
+  const [stats, setStats] = useState<HistoryStats | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        setLoading(true);
+        const [listData, statsData] = await Promise.all([
+          api.history.list(),
+          api.history.getStats(),
+        ]);
+        setItems(listData.items);
+        setStats(statsData);
+      } catch (err: any) {
+        Alert.alert('Erro', err?.message || 'Falha ao carregar histórico.');
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, []);
+
+  return (
+    <SafeAreaView style={styles.container}>
+      {/* TopBar */}
+      <View style={styles.topBar}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
+          <CloseIcon size={18} color="#0C0A09" />
+        </TouchableOpacity>
+        <Text style={styles.topBarTitle}>Meus Pratos & Histórico</Text>
+        <View style={{ width: 38 }} />
+      </View>
+
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {/* Cartões de Métricas */}
+        {stats && (
+          <View style={styles.metricsRow}>
+            <View style={styles.metricCard}>
+              <Text style={styles.metricNumber}>{stats.totalCooked}</Text>
+              <Text style={styles.metricLabel}>Pratos Preparados</Text>
+            </View>
+            <View style={[styles.metricCard, { backgroundColor: '#FED74C' }]}>
+              <Text style={styles.metricNumber}>{stats.cookedThisMonth}</Text>
+              <Text style={styles.metricLabel}>Cozinhados no Mês</Text>
+            </View>
+          </View>
+        )}
+
+        {/* Galeria Visual de Fotos */}
+        {stats && stats.recentPhotos.length > 0 && (
+          <View style={styles.galleryCard}>
+            <Text style={styles.sectionTitle}>📸 Galeria do Chef</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.galleryScroll}>
+              {stats.recentPhotos.map((photo) => (
+                <View key={photo.id} style={styles.photoItem}>
+                  <Image source={{ uri: photo.photoUrl }} style={styles.photoImg} />
+                  <Text style={styles.photoLabel} numberOfLines={1}>
+                    {photo.recipeTitle}
+                  </Text>
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+
+        {/* Timeline dos Preparos */}
+        <Text style={styles.sectionTitle}>Linha do Tempo Culinária</Text>
+
+        {loading ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={theme.colors.primary} />
+            <Text style={styles.loadingText}>Carregando pratos...</Text>
+          </View>
+        ) : items.length === 0 ? (
+          <View style={styles.emptyContainer}>
+            <Text style={{ fontSize: 36, marginBottom: 8 }}>🍳</Text>
+            <Text style={styles.emptyTitle}>Nenhum prato registrado ainda</Text>
+            <Text style={styles.emptySubtitle}>
+              Ao finalizar uma receita no Modo Cozinha, ela aparecerá aqui automaticamente!
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.itemsList}>
+            {items.map((item) => (
+              <View key={item.id} style={styles.historyCard}>
+                <View style={styles.historyHeader}>
+                  <Text style={styles.recipeTitle}>{item.recipeTitle}</Text>
+                  <View style={styles.timeBadge}>
+                    <ClockIcon size={12} color="#787878" />
+                    <Text style={styles.timeBadgeText}>
+                      {new Date(item.cookedAt).toLocaleDateString('pt-BR')}
+                    </Text>
+                  </View>
+                </View>
+
+                {item.notes && <Text style={styles.notesText}>"{item.notes}"</Text>}
+
+                <View style={styles.historyFooter}>
+                  {item.timeSpentMinutes && (
+                    <Text style={styles.timeSpentText}>⏱️ {item.timeSpentMinutes} min dedicados</Text>
+                  )}
+                  <View style={styles.tagsWrap}>
+                    {item.tags?.map((tag, idx) => (
+                      <View key={idx} style={styles.miniTag}>
+                        <Text style={styles.miniTagText}>{tag}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#FFF9F2',
+  },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 2.5,
+    borderBottomColor: '#0C0A09',
+    backgroundColor: '#FFF9F2',
+  },
+  backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  topBarTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  scrollContent: {
+    padding: 16,
+    gap: 16,
+    paddingBottom: 40,
+  },
+  metricsRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  metricCard: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    borderRadius: 14,
+    padding: 14,
+    alignItems: 'center',
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  metricNumber: {
+    fontSize: 28,
+    fontWeight: '900',
+    color: '#0C0A09',
+  },
+  metricLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#4B5563',
+    marginTop: 2,
+  },
+  galleryCard: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    borderRadius: 16,
+    padding: 14,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#0C0A09',
+    marginBottom: 10,
+  },
+  galleryScroll: {
+    gap: 10,
+  },
+  photoItem: {
+    width: 110,
+  },
+  photoImg: {
+    width: 110,
+    height: 90,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+  },
+  photoLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#0C0A09',
+    marginTop: 4,
+  },
+  loadingContainer: {
+    paddingVertical: 30,
+    alignItems: 'center',
+    gap: 8,
+  },
+  loadingText: {
+    fontSize: 13,
+    color: '#787878',
+    fontWeight: '600',
+  },
+  emptyContainer: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: '#D1D5DB',
+    borderRadius: 16,
+    padding: 24,
+    alignItems: 'center',
+  },
+  emptyTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  emptySubtitle: {
+    fontSize: 12,
+    color: '#6B7280',
+    textAlign: 'center',
+    marginTop: 4,
+    lineHeight: 18,
+  },
+  itemsList: {
+    gap: 12,
+  },
+  historyCard: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    borderRadius: 14,
+    padding: 14,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    gap: 8,
+  },
+  historyHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  recipeTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0C0A09',
+    flex: 1,
+    marginRight: 8,
+  },
+  timeBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  timeBadgeText: {
+    fontSize: 11,
+    color: '#787878',
+    fontWeight: '600',
+  },
+  notesText: {
+    fontSize: 12,
+    fontStyle: 'italic',
+    color: '#4B5563',
+    lineHeight: 17,
+  },
+  historyFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  timeSpentText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#0C0A09',
+  },
+  tagsWrap: {
+    flexDirection: 'row',
+    gap: 4,
+  },
+  miniTag: {
+    backgroundColor: '#DCFCE7',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  miniTagText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#0C0A09',
+  },
+});
