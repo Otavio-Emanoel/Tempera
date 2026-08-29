@@ -1,9 +1,12 @@
-import { getDb, getFirebaseAuth } from '../../config/firebase.js';
+import { getDb, getFirebaseAuth, getFirebaseStorage } from '../../config/firebase.js';
 import { env } from '../../config/env.js';
 import { UserRole, CulinaryLiteracyLevel, type UserProfile, type UpdateProfileDTO, type RegisterDTO, type LoginDTO } from './auth.schema.js';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import { AppError } from '../../errors/AppError.js';
 import { ErrorCode } from '../../errors/errorCodes.js';
+import { validateMagicBytes } from '../media/media.validator.js';
+import { optimizeAvatarImage, checkContentModeration } from '../media/media.moderation.js';
+import { ALLOWED_IMAGE_MIME_TYPES } from '../media/media.schema.js';
 
 export class AuthService {
   private collectionName = 'users';
@@ -283,6 +286,178 @@ export class AuthService {
 
     await userRef.set(updatedProfile, { merge: true });
     return updatedProfile;
+  }
+
+  /**
+   * Realiza o upload seguro da foto de perfil do usuário (Avatar):
+   * 1. Valida tipo MIME permitido (JPG, PNG, WebP).
+   * 2. Inspeciona Magic Bytes para barrar scripts maliciosos.
+   * 3. Limita o tamanho a no máximo 5MB.
+   * 4. Executa moderação de conteúdo.
+   * 5. Sanitiza e corta em 512x512 cover em WebP leve (Sharp).
+   * 6. Remove foto antiga do Storage para evitar arquivos órfãos.
+   * 7. Atualiza photoURL no Firestore e Firebase Auth.
+   */
+  async uploadAvatar(
+    uid: string,
+    fileBuffer: Buffer,
+    mimeType: string,
+    originalFilename: string
+  ): Promise<{ user: UserProfile; photoURL: string }> {
+    const normalizedMime = mimeType.toLowerCase();
+
+    // 1. Valida MIME declarado
+    if (!ALLOWED_IMAGE_MIME_TYPES.includes(normalizedMime)) {
+      throw AppError.badRequest(
+        `Formato não suportado (${mimeType}). Envie uma foto em JPG, PNG ou WebP.`,
+        ErrorCode.VALIDATION_ERROR
+      );
+    }
+
+    // 2. Valida Magic Bytes
+    if (!validateMagicBytes(fileBuffer, normalizedMime)) {
+      throw AppError.badRequest(
+        'Assinatura de arquivo inválida ou corrompida (falha na validação de Magic Bytes).',
+        ErrorCode.VALIDATION_ERROR
+      );
+    }
+
+    // 3. Valida tamanho (máx 5MB)
+    const MAX_AVATAR_SIZE_BYTES = 5 * 1024 * 1024;
+    if (fileBuffer.length > MAX_AVATAR_SIZE_BYTES) {
+      throw AppError.badRequest(
+        `A foto de perfil é muito grande (${(fileBuffer.length / 1024 / 1024).toFixed(1)}MB). O limite é de 5MB.`,
+        ErrorCode.VALIDATION_ERROR
+      );
+    }
+
+    // 4. Moderação de conteúdo
+    const moderation = await checkContentModeration(fileBuffer);
+    if (!moderation.isSafe) {
+      throw AppError.badRequest(
+        'A foto foi bloqueada por conter conteúdo impróprio ou não condizente com as diretrizes do Tempera.',
+        ErrorCode.CONTENT_MODERATION_BLOCKED,
+        moderation.reason
+      );
+    }
+
+    // 5. Sanitização, remoção de GPS/EXIF e conversão para WebP 512x512
+    const optimized = await optimizeAvatarImage(fileBuffer);
+
+    // 6. Buscar perfil para verificar se já existe foto antiga a ser deletada
+    const db = getDb();
+    const userRef = db.collection(this.collectionName).doc(uid);
+    const doc = await userRef.get();
+
+    if (!doc.exists) {
+      throw AppError.notFound('Perfil de usuário não encontrado.', ErrorCode.USER_PROFILE_NOT_FOUND);
+    }
+
+    const currentProfile = doc.data() as UserProfile;
+    const bucket = getFirebaseStorage().bucket();
+
+    // Remove foto antiga do storage se pertencer ao nosso padrão
+    if (currentProfile.photoURL && currentProfile.photoURL.includes('tempera/avatars/')) {
+      try {
+        const oldPathMatch = currentProfile.photoURL.match(/tempera\/avatars\/[^?#]+/);
+        if (oldPathMatch) {
+          const oldFile = bucket.file(oldPathMatch[0]);
+          await oldFile.delete({ ignoreNotFound: true }).catch(() => {});
+        }
+      } catch {
+        // Ignora erro ao deletar foto antiga
+      }
+    }
+
+    // 7. Salvar nova foto no Storage com nome sanitizado e UUID
+    const storagePath = `tempera/avatars/${uid}-${Date.now()}.webp`;
+    const newFile = bucket.file(storagePath);
+
+    await newFile.save(optimized.buffer, {
+      metadata: {
+        contentType: optimized.contentType,
+        metadata: {
+          originalFilename,
+          uploadedBy: uid,
+          uploadedAt: new Date().toISOString(),
+          sanitized: 'true',
+        },
+      },
+      resumable: false,
+    });
+
+    try {
+      await newFile.makePublic();
+    } catch {
+      // no-op no emulador
+    }
+
+    const publicUrl = newFile.publicUrl ? newFile.publicUrl() : `https://storage.googleapis.com/${bucket.name}/${storagePath}`;
+
+    // 8. Atualizar Firestore e Firebase Auth
+    const now = new Date().toISOString();
+    const updatedProfile: UserProfile = {
+      ...currentProfile,
+      photoURL: publicUrl,
+      updatedAt: now,
+    };
+
+    await userRef.set(updatedProfile, { merge: true });
+
+    try {
+      await getFirebaseAuth().updateUser(uid, { photoURL: publicUrl });
+    } catch {
+      // Ignora erro no Auth se emulador ou custom token
+    }
+
+    return { user: updatedProfile, photoURL: publicUrl };
+  }
+
+  /**
+   * Remove a foto de perfil do usuário:
+   * 1. Deleta o arquivo do Firebase Storage se existir.
+   * 2. Limpa o photoURL no Firestore e Firebase Auth.
+   */
+  async removeAvatar(uid: string): Promise<{ user: UserProfile; message: string }> {
+    const db = getDb();
+    const userRef = db.collection(this.collectionName).doc(uid);
+    const doc = await userRef.get();
+
+    if (!doc.exists) {
+      throw AppError.notFound('Perfil de usuário não encontrado.', ErrorCode.USER_PROFILE_NOT_FOUND);
+    }
+
+    const currentProfile = doc.data() as UserProfile;
+
+    if (currentProfile.photoURL && currentProfile.photoURL.includes('tempera/avatars/')) {
+      try {
+        const bucket = getFirebaseStorage().bucket();
+        const oldPathMatch = currentProfile.photoURL.match(/tempera\/avatars\/[^?#]+/);
+        if (oldPathMatch) {
+          const oldFile = bucket.file(oldPathMatch[0]);
+          await oldFile.delete({ ignoreNotFound: true }).catch(() => {});
+        }
+      } catch {
+        // Ignora erro ao deletar
+      }
+    }
+
+    const now = new Date().toISOString();
+    const updatedProfile: UserProfile = {
+      ...currentProfile,
+      photoURL: null,
+      updatedAt: now,
+    };
+
+    await userRef.set(updatedProfile, { merge: true });
+
+    try {
+      await getFirebaseAuth().updateUser(uid, { photoURL: null });
+    } catch {
+      // Ignora erro no Auth
+    }
+
+    return { user: updatedProfile, message: 'Foto de perfil removida com sucesso.' };
   }
 }
 

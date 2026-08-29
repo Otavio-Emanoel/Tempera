@@ -56,3 +56,29 @@ export async function updateMeHandler(request: FastifyRequest, reply: FastifyRep
   const updatedProfile = await authService.updateProfile(request.user.uid, bodyValidation.data);
   return reply.status(200).send(updatedProfile);
 }
+
+export async function uploadAvatarHandler(request: FastifyRequest, reply: FastifyReply) {
+  const data = await request.file();
+
+  if (!data) {
+    throw AppError.badRequest('Nenhum arquivo de imagem enviado.', ErrorCode.VALIDATION_ERROR);
+  }
+
+  const buffer = await data.toBuffer();
+  const originalFilename = data.filename || 'avatar-photo';
+  const mimeType = data.mimetype;
+
+  const result = await authService.uploadAvatar(
+    request.user.uid,
+    buffer,
+    mimeType,
+    originalFilename
+  );
+
+  return reply.status(200).send(result);
+}
+
+export async function removeAvatarHandler(request: FastifyRequest, reply: FastifyReply) {
+  const result = await authService.removeAvatar(request.user.uid);
+  return reply.status(200).send(result);
+}

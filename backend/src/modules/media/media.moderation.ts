@@ -46,6 +46,41 @@ export async function sanitizeAndOptimizeImage(inputBuffer: Buffer): Promise<Opt
 }
 
 /**
+ * Sanitiza e otimiza especificamente fotos de perfil (Avatares):
+ * 1. Corta em proporção quadrada perfeita (512x512 cover).
+ * 2. Remove todos os metadados EXIF/GPS para privacidade absoluta.
+ * 3. Converte para WebP 85% de qualidade (extremamente leve, ~30-50KB).
+ */
+export async function optimizeAvatarImage(inputBuffer: Buffer): Promise<OptimizedImageResult> {
+  try {
+    const pipeline = sharp(inputBuffer, { failOn: 'error' })
+      .rotate()
+      .resize({
+        width: 512,
+        height: 512,
+        fit: 'cover',
+        withoutEnlargement: false,
+      })
+      .webp({ quality: 85 });
+
+    const optimizedBuffer = await pipeline.toBuffer();
+
+    return {
+      buffer: optimizedBuffer,
+      contentType: 'image/webp',
+      extension: '.webp',
+      sizeBytes: optimizedBuffer.length,
+    };
+  } catch (err: any) {
+    console.error('❌ Falha ao processar foto de perfil com Sharp:', err.message);
+    throw AppError.badRequest(
+      'Arquivo de foto de perfil inválido, corrompido ou malicioso.',
+      ErrorCode.VALIDATION_ERROR
+    );
+  }
+}
+
+/**
  * Moderação Local de Conteúdo Adulto / NSFW (Custo Zero).
  * Inspeciona a integridade da imagem e avalia heurísticas de segurança visual.
  */

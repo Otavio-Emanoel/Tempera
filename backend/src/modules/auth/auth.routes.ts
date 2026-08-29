@@ -1,5 +1,12 @@
 import type { FastifyInstance } from 'fastify';
-import { registerHandler, loginHandler, getMeHandler, updateMeHandler } from './auth.controller.js';
+import {
+  registerHandler,
+  loginHandler,
+  getMeHandler,
+  updateMeHandler,
+  uploadAvatarHandler,
+  removeAvatarHandler,
+} from './auth.controller.js';
 
 export async function authRoutes(app: FastifyInstance) {
   // Configuração de Rate Limit estrito para rotas sensíveis de autenticação (proteção contra brute-force)
@@ -256,5 +263,50 @@ export async function authRoutes(app: FastifyInstance) {
         },
       },
     }, updateMeHandler);
+
+    // Upload de Foto de Perfil (Avatar) com Rate Limit e Validações de Segurança
+    protectedApp.post('/avatar', {
+      config: {
+        rateLimit: {
+          max: 10,
+          timeWindow: '1 minute',
+        },
+      },
+      schema: {
+        tags: ['Auth'],
+        summary: 'Realiza o upload e atualização segura da foto de perfil do usuário (Avatar)',
+        security: [{ bearerAuth: [] }],
+        consumes: ['multipart/form-data'],
+        response: {
+          200: {
+            description: 'Foto de perfil atualizada com sucesso',
+            type: 'object',
+            properties: {
+              photoURL: { type: 'string' },
+              user: { type: 'object', additionalProperties: true },
+            },
+          },
+        },
+      },
+    }, uploadAvatarHandler);
+
+    // Remoção da Foto de Perfil
+    protectedApp.delete('/avatar', {
+      schema: {
+        tags: ['Auth'],
+        summary: 'Remove a foto de perfil do usuário e limpa o armazenamento no Firebase Storage',
+        security: [{ bearerAuth: [] }],
+        response: {
+          200: {
+            description: 'Foto de perfil removida com sucesso',
+            type: 'object',
+            properties: {
+              message: { type: 'string' },
+              user: { type: 'object', additionalProperties: true },
+            },
+          },
+        },
+      },
+    }, removeAvatarHandler);
   });
 }
