@@ -1,0 +1,719 @@
+import { DATA_SOURCE, API_BASE_URL } from '../constants/env';
+import { tokenStorage } from './tokenStorage';
+import { MOCK_RECIPES } from '../data/mockRecipes';
+import type {
+  Recipe,
+  UserProfile,
+  WeeklyPlan,
+  ShoppingListSummary,
+  ShoppingItem,
+  DayOfWeek,
+  MealSlot,
+  HistoryItem,
+  HistoryStats,
+  AchievementsResponse,
+  ReviewsSummary,
+  Review,
+  SubscriptionPlan,
+  SubscriptionStatus,
+  PixChargeResponse,
+} from '../types/api';
+
+export class ApiError extends Error {
+  statusCode: number;
+  errorCode?: string;
+  details?: unknown;
+
+  constructor(message: string, statusCode: number, errorCode?: string, details?: unknown) {
+    super(message);
+    this.name = 'ApiError';
+    this.statusCode = statusCode;
+    this.errorCode = errorCode;
+    this.details = details;
+  }
+}
+
+// ==========================================
+// 1. REQUISIÇÃO HTTP REAL (Modo 'api')
+// ==========================================
+async function httpApiRequest<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  const token = tokenStorage.getToken();
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(options.headers as Record<string, string>),
+  };
+
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const url = `${API_BASE_URL}${endpoint}`;
+
+  try {
+    const response = await fetch(url, {
+      ...options,
+      headers,
+    });
+
+    if (response.status === 204) {
+      return null as T;
+    }
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new ApiError(
+        data.message || `Erro HTTP ${response.status} na API Tempera`,
+        response.status,
+        data.errorCode,
+        data.details
+      );
+    }
+
+    return data as T;
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    // Erro de rede estrito no modo API (sem fallback silencioso)
+    throw new ApiError(
+      `Falha de conexão com o servidor Tempera (${url}). Verifique se a API está online.`,
+      0,
+      'NETWORK_ERROR',
+      error
+    );
+  }
+}
+
+// ==========================================
+// 2. ESTADO DETERMINÍSTICO LOCAL (Modo 'mock')
+// ==========================================
+let mockShoppingItems: ShoppingItem[] = [
+  { id: 'm1', name: 'Peito de Frango em Cubos', quantity: '500g', category: 'butchery', checked: false, createdAt: new Date().toISOString() },
+  { id: 'm2', name: 'Mandioquinha fresca', quantity: '4 unidades', category: 'produce', checked: true, createdAt: new Date().toISOString() },
+  { id: 'm3', name: 'Azeite de Oliva Extra Virgem', quantity: '1 garrafa', category: 'pantry', checked: false, createdAt: new Date().toISOString() },
+  { id: 'm4', name: 'Alecrim e Tomilho fresco', quantity: '1 maço', category: 'spices', checked: false, createdAt: new Date().toISOString() },
+  { id: 'm5', name: 'Leite de Amêndoas (Zero Lactose)', quantity: '1 litro', category: 'dairy', checked: false, createdAt: new Date().toISOString() },
+];
+
+let mockWeeklyPlan: WeeklyPlan = {
+  monday: {
+    breakfast: { recipeTitle: 'Omelete de Ervas com Tomate', estimatedTimeMinutes: 10, isCustom: false, recipeImageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80' },
+    lunch: { recipeTitle: 'Frango Grelhado com Purê de Mandioquinha', estimatedTimeMinutes: 20, isCustom: false, recipeImageUrl: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=400&q=80' },
+    snack: null,
+    dinner: { recipeTitle: 'Sopa Creme de Abóbora com Gengibre', estimatedTimeMinutes: 15, isCustom: false, recipeImageUrl: 'https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?auto=format&fit=crop&w=400&q=80' },
+  },
+  tuesday: {
+    breakfast: { recipeTitle: 'Bowl de Frutas com Aveia Sem Glúten', estimatedTimeMinutes: 8, isCustom: true, recipeImageUrl: 'https://images.unsplash.com/photo-1511690656952-34342bb7c2f2?auto=format&fit=crop&w=400&q=80' },
+    lunch: null,
+    snack: null,
+    dinner: { recipeTitle: 'Salmão Selado com Aspargos Grelhados', estimatedTimeMinutes: 25, isCustom: false, recipeImageUrl: 'https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=400&q=80' },
+  },
+  wednesday: { breakfast: null, lunch: null, snack: null, dinner: null },
+  thursday: { breakfast: null, lunch: null, snack: null, dinner: null },
+  friday: { breakfast: null, lunch: null, snack: null, dinner: null },
+  saturday: { breakfast: null, lunch: null, snack: null, dinner: null },
+  sunday: { breakfast: null, lunch: null, snack: null, dinner: null },
+};
+
+let mockHistoryItems: HistoryItem[] = [
+  {
+    id: 'h1',
+    recipeId: '1',
+    recipeTitle: 'Frango Grelhado com Purê de Mandioquinha',
+    recipeImageUrl: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=800&q=80',
+    cookedImageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
+    notes: 'Ficou super saboroso e sem glúten! Usei azeite no lugar de manteiga.',
+    timeSpentMinutes: 22,
+    tags: ['Sem Glúten', 'Zero Lactose'],
+    cookedAt: '2026-08-25T19:30:00Z',
+  },
+  {
+    id: 'h2',
+    recipeId: '2',
+    recipeTitle: 'Salmão Selado com Legumes Grelhados',
+    recipeImageUrl: 'https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=800&q=80',
+    cookedImageUrl: 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=800&q=80',
+    notes: 'Textura macia perfeita para quem evita mastigação pesada.',
+    timeSpentMinutes: 18,
+    tags: ['Anti-inflamatório', 'Omega 3'],
+    cookedAt: '2026-08-20T20:15:00Z',
+  },
+];
+
+// Helper para converter MOCK_RECIPES do mobile para o schema Recipe
+const adaptedMockRecipes: Recipe[] = MOCK_RECIPES.map((r) => ({
+  id: r.id,
+  title: r.title,
+  description: r.description,
+  difficultyLevel: r.difficulty === 'Fácil' ? 'BEGINNER' : r.difficulty === 'Intermediário' ? 'INTERMEDIATE' : 'ADVANCED',
+  estimatedTimeMinutes: parseInt(r.time, 10) || 20,
+  servings: r.servings,
+  tags: r.tags,
+  imageUrl: r.imageUrl,
+  videoUrl: r.videoUrl,
+  ingredients: r.ingredients.map((ing) => ({ name: ing.item, quantity: ing.amount })),
+  steps: r.steps.map((st) => ({ order: st.stepNumber, instruction: st.description, estimatedTimeMinutes: 5 })),
+  nutrition: {
+    calories: r.calories,
+    carbs: r.nutrition.carbs,
+    protein: r.nutrition.protein,
+    fat: r.nutrition.fat,
+    fiber: r.nutrition.fiber,
+  },
+  isOfficial: true,
+  authorName: r.author.name,
+}));
+
+// ==========================================
+// 3. FACHADA UNIFICADA DE SERVIÇOS
+// ==========================================
+export const api = {
+  dataSource: DATA_SOURCE,
+
+  // 1. Health
+  health: {
+    check: async (): Promise<{ status: string }> => {
+      if (DATA_SOURCE === 'mock') return { status: 'mock-ok' };
+      return httpApiRequest<{ status: string }>('/health');
+    },
+  },
+
+  // 2. Autenticação & Perfil
+  auth: {
+    login: async (credentials: { email: string; password: string }): Promise<{ user: UserProfile; token: string }> => {
+      if (DATA_SOURCE === 'mock') {
+        const user: UserProfile = {
+          uid: 'usr_mock_123',
+          email: credentials.email,
+          displayName: 'Otávio Chef',
+          culinaryLiteracyLevel: 'INTERMEDIATE',
+          diseases: [],
+          diets: ['Zero Lactose'],
+          dietaryRestrictions: ['Lactose'],
+          textureAversions: ['Viscoso'],
+          preferredCookingTime: '20min',
+          defaultPortions: 2,
+          favoriteIngredients: ['Frango', 'Mandioquinha', 'Azeite'],
+          completedRecipesCount: 7,
+          achievements: ['primeiro-prato', 'mestre-gestos'],
+        };
+        tokenStorage.setToken('mock_jwt_token');
+        tokenStorage.setUser(user);
+        return { user, token: 'mock_jwt_token' };
+      }
+      const res = await httpApiRequest<{ user: UserProfile; customToken?: string; idToken?: string }>('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(credentials),
+      });
+      const token = res.idToken || res.customToken || '';
+      if (token) tokenStorage.setToken(token);
+      if (res.user) tokenStorage.setUser(res.user);
+      return { user: res.user, token };
+    },
+
+    register: async (data: any): Promise<{ user: UserProfile; token: string }> => {
+      if (DATA_SOURCE === 'mock') {
+        const user: UserProfile = {
+          uid: 'usr_mock_new',
+          email: data.email,
+          displayName: data.displayName || 'Novo Usuário',
+          culinaryLiteracyLevel: data.culinaryLiteracyLevel || 'BEGINNER',
+          diseases: data.diseases || [],
+          diets: data.diets || [],
+          dietaryRestrictions: data.dietaryRestrictions || [],
+          textureAversions: data.textureAversions || [],
+          preferredCookingTime: '30min',
+          defaultPortions: 2,
+          favoriteIngredients: [],
+          completedRecipesCount: 0,
+          achievements: ['primeiro-prato'],
+        };
+        tokenStorage.setToken('mock_jwt_token');
+        tokenStorage.setUser(user);
+        return { user, token: 'mock_jwt_token' };
+      }
+      const res = await httpApiRequest<{ user: UserProfile; customToken?: string }>('/auth/register', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+      const token = res.customToken || '';
+      if (token) tokenStorage.setToken(token);
+      if (res.user) tokenStorage.setUser(res.user);
+      return { user: res.user, token };
+    },
+
+    getMe: async (): Promise<UserProfile> => {
+      if (DATA_SOURCE === 'mock') {
+        const cached = tokenStorage.getUser<UserProfile>();
+        if (cached) return cached;
+        return {
+          uid: 'usr_mock_123',
+          email: 'usuario@tempera.app',
+          displayName: 'Otávio Chef',
+          culinaryLiteracyLevel: 'INTERMEDIATE',
+          diseases: [],
+          diets: ['Sem Glúten'],
+          dietaryRestrictions: ['Glúten'],
+          textureAversions: ['Muito Pastoso'],
+          preferredCookingTime: '25min',
+          defaultPortions: 2,
+          favoriteIngredients: ['Frango', 'Tomate'],
+          completedRecipesCount: 5,
+        };
+      }
+      return httpApiRequest<UserProfile>('/auth/me');
+    },
+
+    updateMe: async (data: Partial<UserProfile>): Promise<UserProfile> => {
+      if (DATA_SOURCE === 'mock') {
+        const current = await api.auth.getMe();
+        const updated = { ...current, ...data };
+        tokenStorage.setUser(updated);
+        return updated;
+      }
+      return httpApiRequest<UserProfile>('/auth/me', {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      });
+    },
+  },
+
+  // 3. Receitas & Feed
+  recipes: {
+    list: async (params?: { search?: string; tags?: string; limit?: number }): Promise<{ items: Recipe[] }> => {
+      if (DATA_SOURCE === 'mock') {
+        let list = [...adaptedMockRecipes];
+        if (params?.search) {
+          const q = params.search.toLowerCase();
+          list = list.filter((r) => r.title.toLowerCase().includes(q) || r.description.toLowerCase().includes(q));
+        }
+        return { items: list };
+      }
+      const query = new URLSearchParams();
+      if (params?.search) query.set('search', params.search);
+      if (params?.tags) query.set('tags', params.tags);
+      if (params?.limit) query.set('limit', String(params.limit));
+      const qs = query.toString();
+      return httpApiRequest<{ items: Recipe[] }>(`/recipes${qs ? `?${qs}` : ''}`);
+    },
+
+    getForYou: async (): Promise<{ items: Recipe[]; timeLabel: string }> => {
+      if (DATA_SOURCE === 'mock') {
+        return {
+          items: adaptedMockRecipes,
+          timeLabel: 'Almoço Adaptado ao seu Perfil',
+        };
+      }
+      return httpApiRequest<{ items: Recipe[]; timeLabel: string }>('/recipes/for-you');
+    },
+
+    getById: async (id: string): Promise<Recipe> => {
+      if (DATA_SOURCE === 'mock') {
+        const found = adaptedMockRecipes.find((r) => r.id === id) || adaptedMockRecipes[0];
+        return found;
+      }
+      return httpApiRequest<Recipe>(`/recipes/${id}`);
+    },
+
+    create: async (data: Partial<Recipe>): Promise<Recipe> => {
+      if (DATA_SOURCE === 'mock') {
+        const created: Recipe = {
+          id: `rec_${Date.now()}`,
+          title: data.title || 'Nova Receita',
+          description: data.description || '',
+          difficultyLevel: data.difficultyLevel || 'BEGINNER',
+          estimatedTimeMinutes: data.estimatedTimeMinutes || 30,
+          servings: data.servings || 2,
+          tags: data.tags || [],
+          ingredients: data.ingredients || [],
+          steps: data.steps || [],
+          imageUrl: data.imageUrl,
+          isOfficial: false,
+          createdAt: new Date().toISOString(),
+        };
+        adaptedMockRecipes.unshift(created);
+        return created;
+      }
+      return httpApiRequest<Recipe>('/recipes', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+  },
+
+  // 4. Planejador Semanal
+  mealPlanner: {
+    getWeeklyPlan: async (): Promise<WeeklyPlan> => {
+      if (DATA_SOURCE === 'mock') return { ...mockWeeklyPlan };
+      return httpApiRequest<WeeklyPlan>('/meal-planner');
+    },
+
+    setSlot: async (data: { dayOfWeek: DayOfWeek; slot: MealSlot; recipeId?: string; customTitle?: string }): Promise<WeeklyPlan> => {
+      if (DATA_SOURCE === 'mock') {
+        const recipe = adaptedMockRecipes.find((r) => r.id === data.recipeId);
+        mockWeeklyPlan = {
+          ...mockWeeklyPlan,
+          [data.dayOfWeek]: {
+            ...mockWeeklyPlan[data.dayOfWeek],
+            [data.slot]: {
+              recipeId: data.recipeId,
+              recipeTitle: data.customTitle || recipe?.title || 'Refeição Planejada',
+              recipeImageUrl: recipe?.imageUrl || null,
+              estimatedTimeMinutes: recipe?.estimatedTimeMinutes || 20,
+              isCustom: !data.recipeId,
+              updatedAt: new Date().toISOString(),
+            },
+          },
+        };
+        return { ...mockWeeklyPlan };
+      }
+      return httpApiRequest<WeeklyPlan>('/meal-planner/slot', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    removeSlot: async (data: { dayOfWeek: DayOfWeek; slot: MealSlot }): Promise<WeeklyPlan> => {
+      if (DATA_SOURCE === 'mock') {
+        mockWeeklyPlan = {
+          ...mockWeeklyPlan,
+          [data.dayOfWeek]: {
+            ...mockWeeklyPlan[data.dayOfWeek],
+            [data.slot]: null,
+          },
+        };
+        return { ...mockWeeklyPlan };
+      }
+      return httpApiRequest<WeeklyPlan>('/meal-planner/slot', {
+        method: 'DELETE',
+        body: JSON.stringify(data),
+      });
+    },
+
+    generateAiPlan: async (): Promise<WeeklyPlan> => {
+      if (DATA_SOURCE === 'mock') {
+        // Preenche dias vazios com receitas do catálogo mock
+        const days: DayOfWeek[] = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+        days.forEach((day, idx) => {
+          const rec = adaptedMockRecipes[idx % adaptedMockRecipes.length];
+          mockWeeklyPlan[day].lunch = {
+            recipeId: rec.id,
+            recipeTitle: rec.title,
+            recipeImageUrl: rec.imageUrl,
+            estimatedTimeMinutes: rec.estimatedTimeMinutes,
+            isCustom: false,
+            updatedAt: new Date().toISOString(),
+          };
+        });
+        return { ...mockWeeklyPlan };
+      }
+      return httpApiRequest<WeeklyPlan>('/meal-planner/generate-ai-plan', {
+        method: 'POST',
+      });
+    },
+
+    exportToShoppingList: async (): Promise<{ addedItemsCount: number }> => {
+      if (DATA_SOURCE === 'mock') {
+        mockShoppingItems.push(
+          { id: `gen_${Date.now()}_1`, name: 'Espinafre fresco', quantity: '1 maço', category: 'produce', checked: false, createdAt: new Date().toISOString() },
+          { id: `gen_${Date.now()}_2`, name: 'Filezinho de Salmão', quantity: '400g', category: 'butchery', checked: false, createdAt: new Date().toISOString() }
+        );
+        return { addedItemsCount: 2 };
+      }
+      return httpApiRequest('/meal-planner/to-shopping-list', {
+        method: 'POST',
+      });
+    },
+  },
+
+  // 5. Lista de Compras
+  shoppingList: {
+    getSummary: async (): Promise<ShoppingListSummary> => {
+      if (DATA_SOURCE === 'mock') {
+        const checked = mockShoppingItems.filter((i) => i.checked).length;
+        const grouped: ShoppingListSummary['groupedByCategory'] = {
+          produce: mockShoppingItems.filter((i) => i.category === 'produce'),
+          butchery: mockShoppingItems.filter((i) => i.category === 'butchery'),
+          dairy: mockShoppingItems.filter((i) => i.category === 'dairy'),
+          pantry: mockShoppingItems.filter((i) => i.category === 'pantry'),
+          spices: mockShoppingItems.filter((i) => i.category === 'spices'),
+          bakery: mockShoppingItems.filter((i) => i.category === 'bakery'),
+          other: mockShoppingItems.filter((i) => i.category === 'other'),
+        };
+        return {
+          totalItems: mockShoppingItems.length,
+          checkedItems: checked,
+          pendingItems: mockShoppingItems.length - checked,
+          items: [...mockShoppingItems],
+          groupedByCategory: grouped,
+        };
+      }
+      return httpApiRequest<ShoppingListSummary>('/shopping-list');
+    },
+
+    addItem: async (item: { name: string; quantity: string; category?: any }): Promise<ShoppingItem> => {
+      if (DATA_SOURCE === 'mock') {
+        const newItem: ShoppingItem = {
+          id: `item_${Date.now()}`,
+          name: item.name,
+          quantity: item.quantity,
+          category: item.category || 'pantry',
+          checked: false,
+          createdAt: new Date().toISOString(),
+        };
+        mockShoppingItems.unshift(newItem);
+        return newItem;
+      }
+      return httpApiRequest<ShoppingItem>('/shopping-list', {
+        method: 'POST',
+        body: JSON.stringify(item),
+      });
+    },
+
+    toggleCheck: async (id: string, checked: boolean): Promise<void> => {
+      if (DATA_SOURCE === 'mock') {
+        mockShoppingItems = mockShoppingItems.map((i) => (i.id === id ? { ...i, checked } : i));
+        return;
+      }
+      return httpApiRequest(`/shopping-list/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ checked }),
+      });
+    },
+
+    deleteItem: async (id: string): Promise<void> => {
+      if (DATA_SOURCE === 'mock') {
+        mockShoppingItems = mockShoppingItems.filter((i) => i.id !== id);
+        return;
+      }
+      return httpApiRequest(`/shopping-list/${id}`, { method: 'DELETE' });
+    },
+
+    clearChecked: async (): Promise<{ deletedCount: number }> => {
+      if (DATA_SOURCE === 'mock') {
+        const count = mockShoppingItems.filter((i) => i.checked).length;
+        mockShoppingItems = mockShoppingItems.filter((i) => !i.checked);
+        return { deletedCount: count };
+      }
+      return httpApiRequest<{ deletedCount: number }>('/shopping-list/clear-checked', { method: 'DELETE' });
+    },
+  },
+
+  // 6. Geladeira Inteligente IA
+  ai: {
+    generateFromFridge: async (ingredients: string[]): Promise<Recipe> => {
+      if (DATA_SOURCE === 'mock') {
+        await new Promise((r) => setTimeout(r, 900));
+        return {
+          id: `ai_recipe_${Date.now()}`,
+          title: `Refeição Criativa com ${ingredients.slice(0, 2).join(' e ')}`,
+          description: 'Receita rápida e saborosa desenvolvida sob medida pela IA do Tempera para aproveitar o que você tem na despensa.',
+          difficultyLevel: 'BEGINNER',
+          estimatedTimeMinutes: 20,
+          servings: 2,
+          imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
+          tags: ['Aproveitamento', 'IA Especializada', 'Rápida'],
+          ingredients: ingredients.map((ing) => ({ name: ing, quantity: 'A gosto', isFromFridge: true })),
+          steps: [
+            { order: 1, instruction: 'Higienize e corte todos os ingredientes disponíveis.', estimatedTimeMinutes: 5 },
+            { order: 2, instruction: 'Aqueça uma frigideira com um fio de azeite e refogue delicadamente.', estimatedTimeMinutes: 7 },
+            { order: 3, instruction: 'Ajuste os temperos com ervas a gosto e sirva quentinho.', estimatedTimeMinutes: 5 },
+          ],
+          nutrition: { calories: '310 kcal', carbs: '28g', protein: '18g', fat: '10g', fiber: '6g' },
+          isOfficial: false,
+        };
+      }
+      const res = await httpApiRequest<any>('/ai/generate-from-fridge', {
+        method: 'POST',
+        body: JSON.stringify({ ingredients }),
+      });
+      return {
+        id: `ai_rec_${Date.now()}`,
+        title: res.title,
+        description: res.description,
+        difficultyLevel: res.difficultyLevel || 'BEGINNER',
+        estimatedTimeMinutes: res.estimatedTimeMinutes || 20,
+        servings: 2,
+        tags: res.tags || ['IA Tempera'],
+        ingredients: res.ingredients || [],
+        steps: res.steps || [],
+        nutrition: res.nutrition,
+        imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
+      };
+    },
+  },
+
+  // 7. Histórico & Meus Pratos
+  history: {
+    list: async (): Promise<{ items: HistoryItem[]; total: number }> => {
+      if (DATA_SOURCE === 'mock') return { items: [...mockHistoryItems], total: mockHistoryItems.length };
+      return httpApiRequest<{ items: HistoryItem[]; total: number }>('/history');
+    },
+
+    getStats: async (): Promise<HistoryStats> => {
+      if (DATA_SOURCE === 'mock') {
+        return {
+          totalCooked: mockHistoryItems.length,
+          cookedThisMonth: mockHistoryItems.length,
+          topTags: [
+            { tag: 'Sem Glúten', count: 4 },
+            { tag: 'Zero Lactose', count: 3 },
+          ],
+          recentPhotos: mockHistoryItems
+            .filter((i) => i.cookedImageUrl)
+            .map((i) => ({ id: i.id, recipeTitle: i.recipeTitle, photoUrl: i.cookedImageUrl!, cookedAt: i.cookedAt })),
+        };
+      }
+      return httpApiRequest<HistoryStats>('/history/stats');
+    },
+
+    recordCooking: async (data: { recipeId: string; notes?: string; timeSpentMinutes?: number; cookedImageUrl?: string }): Promise<void> => {
+      if (DATA_SOURCE === 'mock') {
+        const recipe = adaptedMockRecipes.find((r) => r.id === data.recipeId) || adaptedMockRecipes[0];
+        mockHistoryItems.unshift({
+          id: `hist_${Date.now()}`,
+          recipeId: data.recipeId,
+          recipeTitle: recipe.title,
+          recipeImageUrl: recipe.imageUrl,
+          cookedImageUrl: data.cookedImageUrl,
+          notes: data.notes,
+          timeSpentMinutes: data.timeSpentMinutes,
+          tags: recipe.tags,
+          cookedAt: new Date().toISOString(),
+        });
+        return;
+      }
+      return httpApiRequest('/history', { method: 'POST', body: JSON.stringify(data) });
+    },
+  },
+
+  // 8. Gamificação & Conquistas
+  gamification: {
+    getAchievements: async (): Promise<AchievementsResponse> => {
+      if (DATA_SOURCE === 'mock') {
+        return {
+          total: 6,
+          unlockedCount: 3,
+          achievements: [
+            { id: '1', title: 'Primeiro Prato', description: 'Cozinhou a primeira receita no app', icon: '🍳', category: 'Início', unlocked: true },
+            { id: '2', title: 'Mestre dos Gestos', description: 'Cozinhou usando navegação Hands-Free', icon: '🖐️', category: 'Acessibilidade', unlocked: true },
+            { id: '3', title: 'Chef Inclusivo', description: 'Preparou 3 pratos sem alérgenos cadastrados', icon: '🌿', category: 'Saúde', unlocked: true },
+            { id: '4', title: 'Economista Semanal', description: 'Completou um plano semanal e fez as compras', icon: '🛒', category: 'Organização', unlocked: false },
+            { id: '5', title: 'Mestre da Agilidade', description: 'Preparou uma receita em menos de 15 minutos', icon: '⚡', category: 'Agilidade', unlocked: false },
+            { id: '6', title: 'Crítico Gastronômico', description: 'Avaliou 5 receitas com tags inclusivas', icon: '⭐', category: 'Comunidade', unlocked: false },
+          ],
+        };
+      }
+      return httpApiRequest<AchievementsResponse>('/gamification/achievements');
+    },
+  },
+
+  // 9. Avaliações (Reviews)
+  reviews: {
+    getSummary: async (recipeId: string): Promise<ReviewsSummary> => {
+      if (DATA_SOURCE === 'mock') {
+        return {
+          recipeId,
+          averageRating: 4.9,
+          totalReviews: 14,
+          starsBreakdown: { 5: 12, 4: 2, 3: 0, 2: 0, 1: 0 },
+          topInclusiveTags: [
+            { tag: 'zero-lactose', label: '100% Sem Lactose', count: 12 },
+            { tag: 'textura-macia', label: 'Textura Macia e Suave', count: 9 },
+            { tag: 'facil-iniciante', label: 'Fácil para Iniciantes', count: 7 },
+          ],
+          reviews: [
+            {
+              id: 'r1',
+              recipeId,
+              userId: 'u_1',
+              userDisplayName: 'Juliana Mendes',
+              rating: 5,
+              comment: 'Receita maravilhosa! A textura ficou super aveludada, sem nenhum grumo desagradável.',
+              inclusiveTags: ['zero-lactose', 'textura-macia'],
+              createdAt: '2026-08-22T14:00:00Z',
+            },
+          ],
+        };
+      }
+      return httpApiRequest<ReviewsSummary>(`/recipes/${recipeId}/reviews`);
+    },
+
+    create: async (recipeId: string, data: { rating: number; comment?: string; inclusiveTags: string[] }): Promise<void> => {
+      if (DATA_SOURCE === 'mock') return;
+      return httpApiRequest(`/recipes/${recipeId}/reviews`, { method: 'POST', body: JSON.stringify(data) });
+    },
+  },
+
+  // 10. Pagamentos & Assinatura
+  payments: {
+    getPlans: async (): Promise<{ plans: SubscriptionPlan[] }> => {
+      if (DATA_SOURCE === 'mock') {
+        return {
+          plans: [
+            {
+              id: 'tempera-chef-monthly',
+              name: 'Tempera Chef Mensal',
+              period: 'Mês',
+              priceBrl: 14.9,
+              description: 'Acesso ilimitado às IAs de receitas e planejador semanal avançado.',
+              features: ['Gerações de IA Ilimitadas', 'Navegação por Gestos Sem Limites', 'Sincronização em Nuvem', 'Suporte Prioritário'],
+              durationDays: 30,
+            },
+            {
+              id: 'tempera-chef-annual',
+              name: 'Tempera Chef Anual',
+              period: 'Ano',
+              priceBrl: 119.9,
+              description: 'Melhor custo-benefício (33% de desconto) para o ano inteiro.',
+              features: ['Economia de 33%', 'Todas as funções Pro ilimitadas', 'Acesso antecipado a novos recursos'],
+              durationDays: 365,
+            },
+          ],
+        };
+      }
+      return httpApiRequest<{ plans: SubscriptionPlan[] }>('/payments/plans');
+    },
+
+    getSubscriptionStatus: async (): Promise<SubscriptionStatus> => {
+      if (DATA_SOURCE === 'mock') {
+        return {
+          tier: 'FREE',
+          isActive: false,
+          aiQuotaLimit: 3,
+          aiQuotaUsed: 1,
+          aiQuotaRemaining: 2,
+        };
+      }
+      return httpApiRequest<SubscriptionStatus>('/payments/subscription-status');
+    },
+
+    createPix: async (planId: string): Promise<PixChargeResponse> => {
+      if (DATA_SOURCE === 'mock') {
+        return {
+          paymentId: `pix_mock_${Date.now()}`,
+          status: 'pending',
+          qrCodeBase64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+          qrCodePayload: '00020126580014br.gov.bcb.pix0136tempera-tcc-pix-mock-key520400005303986540514.905802BR5915Tempera Culinaria6009Sao Paulo62070503***6304E8A2',
+          amountBrl: planId.includes('annual') ? 119.9 : 14.9,
+          expiresInSeconds: 900,
+        };
+      }
+      return httpApiRequest<PixChargeResponse>('/payments/create-pix', {
+        method: 'POST',
+        body: JSON.stringify({ planId }),
+      });
+    },
+
+    mockApprove: async (paymentId: string): Promise<{ success: boolean; message: string }> => {
+      if (DATA_SOURCE === 'mock') return { success: true, message: 'Assinatura aprovada com sucesso no Sandbox!' };
+      return httpApiRequest('/payments/mock/approve', { method: 'POST', body: JSON.stringify({ paymentId }) });
+    },
+
+    rewardedAdUnlock: async (): Promise<{ success: boolean; bonusRemaining: number }> => {
+      if (DATA_SOURCE === 'mock') return { success: true, bonusRemaining: 1 };
+      return httpApiRequest('/payments/rewarded-ad-unlock', { method: 'POST' });
+    },
+  },
+};
+
+export default api;
