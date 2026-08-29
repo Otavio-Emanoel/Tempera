@@ -1,0 +1,458 @@
+import React, { useState, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  SafeAreaView,
+  TouchableOpacity,
+  ActivityIndicator,
+  Alert,
+} from 'react-native';
+import { theme } from '../../../constants/theme';
+import {
+  CloseIcon,
+  HandGestureIcon,
+  MicrophoneIcon,
+  PlayIcon,
+  RefreshIcon,
+  CheckIcon,
+  ArrowRightIcon,
+} from '../../../components/common/VectorIcons';
+import api from '../../../services/api';
+import type { Recipe } from '../../../types/api';
+
+interface CookingModeScreenProps {
+  route: { params: { recipeId: string } };
+  navigation: any;
+}
+
+export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, navigation }) => {
+  const recipeId = route?.params?.recipeId || '1';
+  const [recipe, setRecipe] = useState<Recipe | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [currentStepIdx, setCurrentStepIdx] = useState(0);
+
+  // Timer do Passo Atual
+  const [timerSeconds, setTimerSeconds] = useState(300); // 5 min padrão
+  const [timerRunning, setTimerRunning] = useState(false);
+
+  useEffect(() => {
+    const load = async () => {
+      try {
+        setLoading(true);
+        const data = await api.recipes.getById(recipeId);
+        setRecipe(data);
+        if (data.steps && data.steps.length > 0) {
+          const estMin = data.steps[0].estimatedTimeMinutes || 5;
+          setTimerSeconds(estMin * 60);
+        }
+      } catch (err: any) {
+        Alert.alert('Erro', err?.message || 'Falha ao carregar passos da receita.');
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, [recipeId]);
+
+  useEffect(() => {
+    let interval: any = null;
+    if (timerRunning && timerSeconds > 0) {
+      interval = setInterval(() => {
+        setTimerSeconds((prev) => prev - 1);
+      }, 1000);
+    } else if (timerSeconds === 0 && timerRunning) {
+      setTimerRunning(false);
+      Alert.alert('⏰ Tempo Concluído!', 'O tempo deste passo do preparo finalizou.');
+    }
+    return () => clearInterval(interval);
+  }, [timerRunning, timerSeconds]);
+
+  const steps = recipe?.steps || [];
+  const currentStep = steps[currentStepIdx] || null;
+
+  const handleNextStep = () => {
+    if (currentStepIdx < steps.length - 1) {
+      const nextIdx = currentStepIdx + 1;
+      setCurrentStepIdx(nextIdx);
+      const estMin = steps[nextIdx]?.estimatedTimeMinutes || 5;
+      setTimerSeconds(estMin * 60);
+      setTimerRunning(false);
+    } else {
+      // Concluiu todos os passos!
+      Alert.alert(
+        '🎉 Prato Finalizado!',
+        'Parabéns! Você concluiu o preparo da receita com o auxílio assistivo do Tempera.',
+        [
+          {
+            text: 'Concluir',
+            onPress: () => {
+              api.history.recordCooking({ recipeId, timeSpentMinutes: 20 });
+              navigation.navigate('Main', { screen: 'FeedTab' });
+            },
+          },
+        ]
+      );
+    }
+  };
+
+  const handlePrevStep = () => {
+    if (currentStepIdx > 0) {
+      const prevIdx = currentStepIdx - 1;
+      setCurrentStepIdx(prevIdx);
+      const estMin = steps[prevIdx]?.estimatedTimeMinutes || 5;
+      setTimerSeconds(estMin * 60);
+      setTimerRunning(false);
+    }
+  };
+
+  const formatTimer = (totalSec: number) => {
+    const mins = Math.floor(totalSec / 60);
+    const secs = totalSec % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  if (loading) {
+    return (
+      <SafeAreaView style={[styles.container, styles.center]}>
+        <ActivityIndicator size="large" color={theme.colors.primary} />
+        <Text style={styles.loadingText}>Iniciando Modo Cozinha...</Text>
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.container}>
+      {/* Barra Superior com Alto Contraste */}
+      <View style={styles.topBar}>
+        <TouchableOpacity style={styles.exitBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
+          <CloseIcon size={20} color="#0C0A09" />
+          <Text style={styles.exitBtnText}>Sair do Modo Bancada</Text>
+        </TouchableOpacity>
+
+        <View style={styles.handsFreeBadge}>
+          <HandGestureIcon size={16} color="#0C0A09" />
+          <Text style={styles.handsFreeBadgeText}>HANDS-FREE ATIVO</Text>
+        </View>
+      </View>
+
+      {/* Progresso de Passos */}
+      <View style={styles.progressBarWrapper}>
+        <View
+          style={[
+            styles.progressBarFill,
+            { width: `${((currentStepIdx + 1) / Math.max(steps.length, 1)) * 100}%` },
+          ]}
+        />
+      </View>
+
+      <View style={styles.content}>
+        {/* Contador do Passo */}
+        <View style={styles.stepBadge}>
+          <Text style={styles.stepBadgeText}>
+            PASSO {currentStepIdx + 1} DE {steps.length}
+          </Text>
+        </View>
+
+        {/* Instrução em Fonte Extragrande para Leitura à Distância */}
+        <View style={styles.instructionCard}>
+          <Text style={styles.instructionText}>
+            {currentStep?.instruction || 'Siga as instruções com calma.'}
+          </Text>
+        </View>
+
+        {/* Cronômetro de Bancada */}
+        <View style={styles.timerCard}>
+          <Text style={styles.timerDisplay}>{formatTimer(timerSeconds)}</Text>
+          <View style={styles.timerControls}>
+            <TouchableOpacity
+              style={[styles.timerBtn, timerRunning ? styles.timerBtnPause : styles.timerBtnPlay]}
+              onPress={() => setTimerRunning(!timerRunning)}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.timerBtnText}>{timerRunning ? 'Pausar Timer' : 'Iniciar Timer'}</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.timerResetBtn}
+              onPress={() => {
+                setTimerRunning(false);
+                const estMin = currentStep?.estimatedTimeMinutes || 5;
+                setTimerSeconds(estMin * 60);
+              }}
+              activeOpacity={0.8}
+            >
+              <RefreshIcon size={18} color="#0C0A09" />
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* Dica de Gestos e Voz */}
+        <View style={styles.gestureTipCard}>
+          <View style={styles.gestureIcon}>
+            <HandGestureIcon size={20} color="#0C0A09" />
+          </View>
+          <Text style={styles.gestureTipText}>
+            Dica: Acene a mão para a direita em frente à câmera para avançar para o próximo passo sem tocar na tela!
+          </Text>
+        </View>
+      </View>
+
+      {/* Rodapé de Navegação com Botões Grandes */}
+      <View style={styles.footer}>
+        <TouchableOpacity
+          style={[styles.navBtn, styles.navBtnPrev, currentStepIdx === 0 && styles.navBtnDisabled]}
+          onPress={handlePrevStep}
+          disabled={currentStepIdx === 0}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.navBtnPrevText}>Voltar</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.navBtn, styles.navBtnNext]}
+          onPress={handleNextStep}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.navBtnNextText}>
+            {currentStepIdx === steps.length - 1 ? 'Concluir Prato 🎉' : 'Próximo Passo'}
+          </Text>
+          <ArrowRightIcon size={18} color="#0C0A09" />
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#FFF9F2',
+  },
+  center: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#0C0A09',
+  },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 2.5,
+    borderBottomColor: '#0C0A09',
+    backgroundColor: '#FFFFFF',
+  },
+  exitBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 4,
+  },
+  exitBtnText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  handsFreeBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#DCFCE7',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 20,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    gap: 6,
+  },
+  handsFreeBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  progressBarWrapper: {
+    height: 8,
+    backgroundColor: '#E5E7EB',
+    borderBottomWidth: 2,
+    borderBottomColor: '#0C0A09',
+  },
+  progressBarFill: {
+    height: '100%',
+    backgroundColor: '#F57820',
+  },
+  content: {
+    flex: 1,
+    padding: 20,
+    justifyContent: 'space-between',
+  },
+  stepBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#FED74C',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  stepBadgeText: {
+    fontSize: 13,
+    fontWeight: '900',
+    color: '#0C0A09',
+  },
+  instructionCard: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 3.5,
+    borderColor: '#0C0A09',
+    borderRadius: 20,
+    padding: 24,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 5, height: 5 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    marginVertical: 12,
+  },
+  instructionText: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: '#0C0A09',
+    lineHeight: 32,
+  },
+  timerCard: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 3,
+    borderColor: '#0C0A09',
+    borderRadius: 18,
+    padding: 16,
+    alignItems: 'center',
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  timerDisplay: {
+    fontSize: 48,
+    fontWeight: '900',
+    color: '#0C0A09',
+    letterSpacing: 2,
+    marginBottom: 10,
+  },
+  timerControls: {
+    flexDirection: 'row',
+    gap: 12,
+    width: '100%',
+  },
+  timerBtn: {
+    flex: 1,
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    borderRadius: 12,
+    paddingVertical: 12,
+    alignItems: 'center',
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  timerBtnPlay: {
+    backgroundColor: '#22C55E',
+  },
+  timerBtnPause: {
+    backgroundColor: '#FED74C',
+  },
+  timerBtnText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  timerResetBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gestureTipCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFDF9',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 14,
+    padding: 12,
+    gap: 10,
+  },
+  gestureIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: '#FED74C',
+    borderWidth: 1.8,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gestureTipText: {
+    flex: 1,
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#4B5563',
+    lineHeight: 16,
+  },
+  footer: {
+    flexDirection: 'row',
+    padding: 16,
+    gap: 12,
+    borderTopWidth: 2.5,
+    borderTopColor: '#0C0A09',
+    backgroundColor: '#FFFFFF',
+  },
+  navBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+    borderRadius: 14,
+    borderWidth: 3,
+    borderColor: '#0C0A09',
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    gap: 8,
+  },
+  navBtnPrev: {
+    backgroundColor: '#FFFFFF',
+    flex: 0.8,
+  },
+  navBtnPrevText: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  navBtnNext: {
+    backgroundColor: '#FED74C',
+    flex: 1.4,
+  },
+  navBtnNextText: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#0C0A09',
+  },
+  navBtnDisabled: {
+    opacity: 0.4,
+  },
+});
