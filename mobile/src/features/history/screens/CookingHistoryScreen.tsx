@@ -79,7 +79,7 @@ export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navi
         {/* Galeria Visual de Fotos */}
         {stats && stats.recentPhotos.length > 0 && (
           <View style={styles.galleryCard}>
-            <Text style={styles.sectionTitle}>📸 Galeria do Chef</Text>
+            <Text style={styles.sectionTitle}>Galeria do Chef</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.galleryScroll}>
               {stats.recentPhotos.map((photo) => (
                 <View key={photo.id} style={styles.photoItem}>
@@ -103,7 +103,9 @@ export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navi
           </View>
         ) : items.length === 0 ? (
           <View style={styles.emptyContainer}>
-            <Text style={{ fontSize: 36, marginBottom: 8 }}>🍳</Text>
+            <View style={{ marginBottom: 8 }}>
+              <ChefHatIcon size={36} color="#0C0A09" />
+            </View>
             <Text style={styles.emptyTitle}>Nenhum prato registrado ainda</Text>
             <Text style={styles.emptySubtitle}>
               Ao finalizar uma receita no Modo Cozinha, ela aparecerá aqui automaticamente!
@@ -127,7 +129,7 @@ export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navi
 
                 <View style={styles.historyFooter}>
                   {item.timeSpentMinutes && (
-                    <Text style={styles.timeSpentText}>⏱️ {item.timeSpentMinutes} min dedicados</Text>
+                    <Text style={styles.timeSpentText}>{item.timeSpentMinutes} min dedicados</Text>
                   )}
                   <View style={styles.tagsWrap}>
                     {item.tags?.map((tag, idx) => (

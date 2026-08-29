@@ -16,9 +16,38 @@ import {
   CheckIcon,
   LockIcon,
   SparklesIcon,
+  ChefHatIcon,
+  HandGestureIcon,
+  ShoppingCartIcon,
+  FlameIcon,
+  StarIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import type { AchievementsResponse, Achievement } from '../../../types/api';
+
+const renderAchievementIcon = (icon: string) => {
+  switch (icon) {
+    case 'chef-hat':
+    case '1':
+      return <ChefHatIcon size={22} color="#0C0A09" />;
+    case 'hand':
+    case '2':
+      return <HandGestureIcon size={22} color="#0C0A09" />;
+    case 'leaf':
+    case '3':
+      return <SparklesIcon size={22} color="#0C0A09" />;
+    case 'cart':
+    case '4':
+      return <ShoppingCartIcon size={22} color="#0C0A09" />;
+    case 'lightning':
+    case '5':
+      return <FlameIcon size={22} color="#0C0A09" />;
+    case 'star':
+    case '6':
+    default:
+      return <StarIcon size={22} color="#0C0A09" />;
+  }
+};
 
 interface AchievementsScreenProps {
   navigation: any;
@@ -100,7 +129,7 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
               activeOpacity={0.7}
             >
               <Text style={[styles.filterChipText, selectedCategory === cat && styles.filterChipTextActive]}>
-                {cat === 'all' ? '🏆 Todos os Troféus' : cat}
+                {cat === 'all' ? 'Todos os Troféus' : cat}
               </Text>
             </TouchableOpacity>
           ))}
@@ -120,7 +149,7 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
                 style={[styles.achievementCard, !item.unlocked && styles.achievementCardLocked]}
               >
                 <View style={[styles.iconCircle, item.unlocked ? styles.iconCircleUnlocked : styles.iconCircleLocked]}>
-                  <Text style={{ fontSize: 26 }}>{item.icon}</Text>
+                  {renderAchievementIcon(item.icon)}
                   {item.unlocked ? (
                     <View style={styles.badgeUnlocked}>
                       <CheckIcon size={10} color="#0C0A09" />

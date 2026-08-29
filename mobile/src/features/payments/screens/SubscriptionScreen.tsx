@@ -75,7 +75,7 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
       setIsSimulatingApproval(true);
       await api.payments.mockApprove(pixCharge.paymentId);
       setPixModalVisible(false);
-      Alert.alert('🎉 Bem-vindo ao Tempera Chef!', 'Sua assinatura foi ativada com sucesso!');
+      Alert.alert('Bem-vindo ao Tempera Chef!', 'Sua assinatura foi ativada com sucesso!');
       const updatedStatus = await api.payments.getSubscriptionStatus();
       setStatus(updatedStatus);
     } catch (err: any) {
@@ -89,7 +89,7 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
     try {
       const res = await api.payments.rewardedAdUnlock();
       Alert.alert(
-        '🎁 Receita Extra Desbloqueada!',
+        'Receita Extra Desbloqueada!',
         'Você assistiu ao vídeo de demonstração e ganhou +1 geração de IA gratuita para hoje!'
       );
       const updatedStatus = await api.payments.getSubscriptionStatus();
@@ -234,7 +234,7 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
               </Text>
 
               <View style={styles.qrCodePlaceholder}>
-                <Text style={{ fontSize: 44 }}>📲</Text>
+                <SparklesIcon size={40} color="#0C0A09" />
                 <Text style={styles.qrCodeLabel}>QR Code Dinâmico Gerado</Text>
               </View>
 

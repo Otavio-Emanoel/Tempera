@@ -55,7 +55,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
   const handleAvatarOptions = () => {
     Alert.alert('Foto de Perfil', 'Escolha como deseja atualizar sua foto de perfil:', [
       {
-        text: 'Avatar Mascote Nano 🐾',
+        text: 'Avatar Mascote Nano',
         onPress: async () => {
           try {
             setIsUpdatingAvatar(true);
@@ -71,7 +71,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
         },
       },
       {
-        text: 'Avatar Chef Clássico 👨‍🍳',
+        text: 'Avatar Chef Clássico',
         onPress: async () => {
           try {
             setIsUpdatingAvatar(true);
@@ -89,7 +89,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
       ...(profile?.photoURL
         ? [
             {
-              text: 'Remover Foto 🗑️',
+              text: 'Remover Foto',
               style: 'destructive' as const,
               onPress: async () => {
                 try {
@@ -151,7 +151,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
               {profile?.photoURL ? (
                 <Image source={{ uri: profile.photoURL }} style={styles.avatarImg} />
               ) : (
-                <Text style={{ fontSize: 32 }}>👨‍🍳</Text>
+                <ChefHatIcon size={36} color="#0C0A09" />
               )}
               {isUpdatingAvatar && (
                 <View style={styles.avatarLoadingOverlay}>
@@ -254,19 +254,19 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
             {profile?.dietaryRestrictions && profile.dietaryRestrictions.length > 0 ? (
               profile.dietaryRestrictions.map((tag, i) => (
                 <View key={i} style={[styles.tagBadge, { backgroundColor: '#FEE2E2' }]}>
-                  <Text style={styles.tagBadgeText}>🚫 {tag}</Text>
+                  <Text style={styles.tagBadgeText}>Sem {tag}</Text>
                 </View>
               ))
             ) : (
               <View style={[styles.tagBadge, { backgroundColor: '#DCFCE7' }]}>
-                <Text style={styles.tagBadgeText}>✅ Sem alérgenos cadastrados</Text>
+                <Text style={styles.tagBadgeText}>Nenhum alérgeno cadastrado</Text>
               </View>
             )}
 
             {profile?.textureAversions && profile.textureAversions.length > 0 && (
               profile.textureAversions.map((tex, i) => (
                 <View key={`tex_${i}`} style={[styles.tagBadge, { backgroundColor: '#FEF3C7' }]}>
-                  <Text style={styles.tagBadgeText}>🥄 Evita: {tex}</Text>
+                  <Text style={styles.tagBadgeText}>Evita: {tex}</Text>
                 </View>
               ))
             )}

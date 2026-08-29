@@ -636,12 +636,12 @@ export const api = {
           total: 6,
           unlockedCount: 3,
           achievements: [
-            { id: '1', title: 'Primeiro Prato', description: 'Cozinhou a primeira receita no app', icon: '🍳', category: 'Início', unlocked: true },
-            { id: '2', title: 'Mestre dos Gestos', description: 'Cozinhou usando navegação Hands-Free', icon: '🖐️', category: 'Acessibilidade', unlocked: true },
-            { id: '3', title: 'Chef Inclusivo', description: 'Preparou 3 pratos sem alérgenos cadastrados', icon: '🌿', category: 'Saúde', unlocked: true },
-            { id: '4', title: 'Economista Semanal', description: 'Completou um plano semanal e fez as compras', icon: '🛒', category: 'Organização', unlocked: false },
-            { id: '5', title: 'Mestre da Agilidade', description: 'Preparou uma receita em menos de 15 minutos', icon: '⚡', category: 'Agilidade', unlocked: false },
-            { id: '6', title: 'Crítico Gastronômico', description: 'Avaliou 5 receitas com tags inclusivas', icon: '⭐', category: 'Comunidade', unlocked: false },
+            { id: '1', title: 'Primeiro Prato', description: 'Cozinhou a primeira receita no app', icon: 'chef-hat', category: 'Início', unlocked: true },
+            { id: '2', title: 'Mestre dos Gestos', description: 'Cozinhou usando navegação Hands-Free', icon: 'hand', category: 'Acessibilidade', unlocked: true },
+            { id: '3', title: 'Chef Inclusivo', description: 'Preparou 3 pratos sem alérgenos cadastrados', icon: 'leaf', category: 'Saúde', unlocked: true },
+            { id: '4', title: 'Economista Semanal', description: 'Completou um plano semanal e fez as compras', icon: 'cart', category: 'Organização', unlocked: false },
+            { id: '5', title: 'Mestre da Agilidade', description: 'Preparou uma receita em menos de 15 minutos', icon: 'lightning', category: 'Agilidade', unlocked: false },
+            { id: '6', title: 'Crítico Gastronômico', description: 'Avaliou 5 receitas com tags inclusivas', icon: 'star', category: 'Comunidade', unlocked: false },
           ],
         };
       }
