@@ -328,73 +328,158 @@ export const HandGestureIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A
 );
 
 // 15. Ícone Casa (Home)
-export const HomeIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: 0,
-        height: 0,
-        borderLeftWidth: size * 0.4,
-        borderRightWidth: size * 0.4,
-        borderBottomWidth: size * 0.35,
-        borderLeftColor: 'transparent',
-        borderRightColor: 'transparent',
-        borderBottomColor: color,
-      }}
-    />
-    <View
-      style={{
-        width: size * 0.55,
-        height: size * 0.4,
-        borderWidth: 2,
-        borderTopWidth: 0,
-        borderColor: color,
-      }}
-    />
-  </View>
-);
+export const HomeIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => {
+  const roofWidth = Math.round(size * 0.82);
+  const wallWidth = Math.round(size * 0.58);
+  const wallHeight = Math.round(size * 0.42);
+  const stroke = 1.8;
 
-// 16. Ícone Brilho / IA (Sparkles / Geladeira)
-export const SparklesIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.5,
-        height: size * 0.5,
-        borderWidth: 2,
-        borderColor: color,
-        transform: [{ rotate: '45deg' }],
-      }}
-    />
-  </View>
-);
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      {/* Telhado triangular */}
+      <View
+        style={{
+          width: 0,
+          height: 0,
+          borderLeftWidth: roofWidth / 2,
+          borderRightWidth: roofWidth / 2,
+          borderBottomWidth: Math.round(size * 0.36),
+          borderLeftColor: 'transparent',
+          borderRightColor: 'transparent',
+          borderBottomColor: color,
+        }}
+      />
+      {/* Paredes da casa com abertura da porta */}
+      <View
+        style={{
+          width: wallWidth,
+          height: wallHeight,
+          borderWidth: stroke,
+          borderTopWidth: 0,
+          borderColor: color,
+          borderBottomLeftRadius: 2,
+          borderBottomRightRadius: 2,
+          alignItems: 'center',
+          justifyContent: 'flex-end',
+        }}
+      >
+        <View
+          style={{
+            width: Math.round(wallWidth * 0.38),
+            height: Math.round(wallHeight * 0.62),
+            borderWidth: stroke,
+            borderBottomWidth: 0,
+            borderColor: color,
+            borderTopLeftRadius: 2,
+            borderTopRightRadius: 2,
+          }}
+        />
+      </View>
+    </View>
+  );
+};
+
+// 16. Ícone Brilho / IA (Sparkles)
+export const SparklesIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => {
+  const mainSize = Math.round(size * 0.68);
+  const smallSize = Math.round(size * 0.34);
+
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      {/* Estrela principal radiante */}
+      <View style={{ width: mainSize, height: mainSize, alignItems: 'center', justifyContent: 'center' }}>
+        <View
+          style={{
+            position: 'absolute',
+            width: mainSize * 0.5,
+            height: mainSize * 0.5,
+            backgroundColor: color,
+            transform: [{ rotate: '45deg' }],
+            borderRadius: 2,
+          }}
+        />
+        <View
+          style={{
+            position: 'absolute',
+            width: mainSize * 0.88,
+            height: 2,
+            backgroundColor: color,
+            borderRadius: 1,
+          }}
+        />
+        <View
+          style={{
+            position: 'absolute',
+            height: mainSize * 0.88,
+            width: 2,
+            backgroundColor: color,
+            borderRadius: 1,
+          }}
+        />
+      </View>
+
+      {/* Brilho auxiliar superior direito */}
+      <View
+        style={{
+          position: 'absolute',
+          top: 1,
+          right: 1,
+          width: smallSize,
+          height: smallSize,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <View
+          style={{
+            position: 'absolute',
+            width: smallSize * 0.45,
+            height: smallSize * 0.45,
+            backgroundColor: color,
+            transform: [{ rotate: '45deg' }],
+            borderRadius: 1,
+          }}
+        />
+        <View style={{ position: 'absolute', width: smallSize * 0.8, height: 1.5, backgroundColor: color, borderRadius: 1 }} />
+        <View style={{ position: 'absolute', height: smallSize * 0.8, width: 1.5, backgroundColor: color, borderRadius: 1 }} />
+      </View>
+    </View>
+  );
+};
 
 // 17. Ícone Usuário (Perfil)
-export const UserIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.4,
-        height: size * 0.4,
-        borderRadius: size * 0.2,
-        borderWidth: 2,
-        borderColor: color,
-        marginBottom: 2,
-      }}
-    />
-    <View
-      style={{
-        width: size * 0.65,
-        height: size * 0.3,
-        borderWidth: 2,
-        borderBottomWidth: 0,
-        borderColor: color,
-        borderTopLeftRadius: size * 0.2,
-        borderTopRightRadius: size * 0.2,
-      }}
-    />
-  </View>
-);
+export const UserIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => {
+  const stroke = 1.8;
+  const headSize = Math.round(size * 0.38);
+  const bodyWidth = Math.round(size * 0.66);
+  const bodyHeight = Math.round(size * 0.32);
+
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          width: headSize,
+          height: headSize,
+          borderRadius: headSize / 2,
+          borderWidth: stroke,
+          borderColor: color,
+          marginBottom: 2,
+        }}
+      />
+      <View
+        style={{
+          width: bodyWidth,
+          height: bodyHeight,
+          borderWidth: stroke,
+          borderBottomWidth: 0,
+          borderColor: color,
+          borderTopLeftRadius: bodyWidth * 0.45,
+          borderTopRightRadius: bodyWidth * 0.45,
+        }}
+      />
+    </View>
+  );
+};
 
 // 18. Ícone Busca (Lupa)
 export const SearchIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
@@ -698,51 +783,154 @@ export const InfoCircleIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A0
 );
 
 // 36. Ícone de Calendário (Planejador Semanal)
-export const CalendarIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.85,
-        height: size * 0.8,
-        borderWidth: 2,
-        borderColor: color,
-        borderRadius: 4,
-        paddingTop: 3,
-        alignItems: 'center',
-      }}
-    >
-      <View style={{ width: '100%', height: 2, backgroundColor: color, marginBottom: 2 }} />
-      <View style={{ flexDirection: 'row', gap: 2, marginTop: 1 }}>
-        <View style={{ width: 2.5, height: 2.5, backgroundColor: color, borderRadius: 1 }} />
-        <View style={{ width: 2.5, height: 2.5, backgroundColor: color, borderRadius: 1 }} />
-        <View style={{ width: 2.5, height: 2.5, backgroundColor: color, borderRadius: 1 }} />
+export const CalendarIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => {
+  const width = Math.round(size * 0.84);
+  const height = Math.round(size * 0.78);
+  const stroke = 1.8;
+
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      {/* Pinos superiores */}
+      <View
+        style={{
+          width: width * 0.65,
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          marginBottom: -3,
+          zIndex: 2,
+        }}
+      >
+        <View style={{ width: stroke, height: 4, backgroundColor: color, borderRadius: 1 }} />
+        <View style={{ width: stroke, height: 4, backgroundColor: color, borderRadius: 1 }} />
+      </View>
+
+      {/* Calendário */}
+      <View
+        style={{
+          width,
+          height,
+          borderWidth: stroke,
+          borderColor: color,
+          borderRadius: 4,
+          overflow: 'hidden',
+          paddingTop: 3,
+          alignItems: 'center',
+        }}
+      >
+        <View style={{ width: '100%', height: stroke, backgroundColor: color, marginBottom: 2.5 }} />
+        <View style={{ flexDirection: 'row', gap: 2.5, marginTop: 1 }}>
+          <View style={{ width: 2.5, height: 2.5, backgroundColor: color, borderRadius: 1 }} />
+          <View style={{ width: 2.5, height: 2.5, backgroundColor: color, borderRadius: 1 }} />
+          <View style={{ width: 2.5, height: 2.5, backgroundColor: color, borderRadius: 1 }} />
+        </View>
       </View>
     </View>
-  </View>
-);
+  );
+};
 
 // 37. Ícone de Carrinho de Compras (Lista de Compras)
-export const ShoppingCartIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.75,
-        height: size * 0.55,
-        borderWidth: 2,
-        borderColor: color,
-        borderTopWidth: 0,
-        borderBottomLeftRadius: 3,
-        borderBottomRightRadius: 3,
-        justifyContent: 'center',
-        alignItems: 'center',
-      }}
-    />
-    <View style={{ flexDirection: 'row', width: size * 0.6, justifyContent: 'space-between', marginTop: 1 }}>
-      <View style={{ width: 3.5, height: 3.5, borderRadius: 2, backgroundColor: color }} />
-      <View style={{ width: 3.5, height: 3.5, borderRadius: 2, backgroundColor: color }} />
+export const ShoppingCartIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => {
+  const stroke = 1.8;
+  const wheelSize = Math.max(3.5, Math.round(size * 0.16));
+
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ width: size * 0.9, height: size * 0.78, position: 'relative' }}>
+        {/* Pega / Manípulo superior esquerdo */}
+        <View
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            width: Math.round(size * 0.2),
+            height: stroke,
+            backgroundColor: color,
+            borderRadius: 1,
+          }}
+        />
+
+        {/* Haste inclinada conectando o puxador ao chassi */}
+        <View
+          style={{
+            position: 'absolute',
+            top: 1,
+            left: Math.round(size * 0.14),
+            width: stroke,
+            height: Math.round(size * 0.44),
+            backgroundColor: color,
+            borderRadius: 1,
+            transform: [{ rotate: '-24deg' }],
+          }}
+        />
+
+        {/* Cesto principal de compras */}
+        <View
+          style={{
+            position: 'absolute',
+            top: 2,
+            left: Math.round(size * 0.22),
+            width: Math.round(size * 0.65),
+            height: Math.round(size * 0.44),
+            borderWidth: stroke,
+            borderColor: color,
+            borderBottomLeftRadius: 4,
+            borderBottomRightRadius: 3,
+            borderTopRightRadius: 2,
+            justifyContent: 'center',
+            alignItems: 'center',
+          }}
+        >
+          {/* Grade interna do cesto */}
+          <View
+            style={{
+              width: '100%',
+              height: 1,
+              backgroundColor: color,
+              opacity: 0.45,
+            }}
+          />
+        </View>
+
+        {/* Chassi inferior horizontal de sustentação */}
+        <View
+          style={{
+            position: 'absolute',
+            bottom: wheelSize + 1,
+            left: Math.round(size * 0.2),
+            width: Math.round(size * 0.65),
+            height: stroke,
+            backgroundColor: color,
+            borderRadius: 1,
+          }}
+        />
+
+        {/* Rodas do carrinho */}
+        <View
+          style={{
+            position: 'absolute',
+            bottom: 0,
+            left: Math.round(size * 0.3),
+            width: wheelSize,
+            height: wheelSize,
+            borderRadius: wheelSize / 2,
+            backgroundColor: color,
+          }}
+        />
+        <View
+          style={{
+            position: 'absolute',
+            bottom: 0,
+            right: Math.round(size * 0.06),
+            width: wheelSize,
+            height: wheelSize,
+            borderRadius: wheelSize / 2,
+            backgroundColor: color,
+          }}
+        />
+      </View>
     </View>
-  </View>
-);
+  );
+};
 
 // 38. Ícone de Mais / Adicionar
 export const PlusIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => (
@@ -795,4 +983,96 @@ export const CrownIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' })
 export const RefreshIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => (
   <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: color, borderTopColor: 'transparent', alignItems: 'center', justifyContent: 'center' }} />
 );
+
+// 42. Ícone de Geladeira (AiFridgeTab / Geladeira Inteligente)
+export const FridgeIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => {
+  const width = Math.round(size * 0.65);
+  const height = Math.round(size * 0.84);
+  const stroke = 1.9;
+  const dividerTop = Math.round(height * 0.32);
+
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      {/* Gabinete principal da geladeira */}
+      <View
+        style={{
+          width,
+          height,
+          borderWidth: stroke,
+          borderColor: color,
+          borderRadius: 4,
+          position: 'relative',
+          overflow: 'hidden',
+        }}
+      >
+        {/* Divisória entre freezer e refrigerador */}
+        <View
+          style={{
+            position: 'absolute',
+            top: dividerTop,
+            left: 0,
+            right: 0,
+            height: stroke,
+            backgroundColor: color,
+          }}
+        />
+
+        {/* Puxador da porta superior (congelador) */}
+        <View
+          style={{
+            position: 'absolute',
+            top: Math.round(dividerTop * 0.28),
+            left: 2.5,
+            width: stroke,
+            height: Math.round(dividerTop * 0.45),
+            backgroundColor: color,
+            borderRadius: 1,
+          }}
+        />
+
+        {/* Puxador da porta inferior (refrigerador) */}
+        <View
+          style={{
+            position: 'absolute',
+            top: dividerTop + stroke + 3,
+            left: 2.5,
+            width: stroke,
+            height: Math.round((height - dividerTop) * 0.42),
+            backgroundColor: color,
+            borderRadius: 1,
+          }}
+        />
+      </View>
+
+      {/* Pés da geladeira */}
+      <View
+        style={{
+          width: width - 3,
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          marginTop: -0.5,
+        }}
+      >
+        <View
+          style={{
+            width: 2.5,
+            height: 2,
+            backgroundColor: color,
+            borderBottomLeftRadius: 1,
+            borderBottomRightRadius: 1,
+          }}
+        />
+        <View
+          style={{
+            width: 2.5,
+            height: 2,
+            backgroundColor: color,
+            borderBottomLeftRadius: 1,
+            borderBottomRightRadius: 1,
+          }}
+        />
+      </View>
+    </View>
+  );
+};
 

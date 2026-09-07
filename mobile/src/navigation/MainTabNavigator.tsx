@@ -24,7 +24,7 @@ import { ProfileScreen } from '../features/profile/screens/ProfileScreen';
 import {
   HomeIcon,
   CalendarIcon,
-  SparklesIcon,
+  FridgeIcon,
   ShoppingCartIcon,
   UserIcon,
 } from '../components/common/VectorIcons';
@@ -387,7 +387,7 @@ const IosNativeLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, naviga
               case 'MealPlannerTab':
                 return <CalendarIcon size={22} color={color} />;
               case 'AiFridgeTab':
-                return <SparklesIcon size={23} color={isTabActive ? '#D97706' : color} />;
+                return <FridgeIcon size={23} color={isTabActive ? '#D97706' : color} />;
               case 'ShoppingListTab':
                 return <ShoppingCartIcon size={22} color={color} />;
               case 'ProfileTab':
@@ -758,7 +758,7 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
                       transform: [{ rotate: isTabActive ? wiggleRotate : '0deg' }],
                     }}
                   >
-                    <SparklesIcon size={24} color={isTabActive ? '#D97706' : '#8C8479'} />
+                    <FridgeIcon size={24} color={isTabActive ? '#D97706' : '#8C8479'} />
                   </Animated.View>
                 );
               }
