@@ -1,12 +1,13 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState, useMemo } from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   Platform,
   Animated,
   Easing,
+  PanResponder,
+  LayoutChangeEvent,
 } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -29,128 +30,57 @@ import {
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
-interface TabItemProps {
-  routeName: keyof MainTabParamList;
-  isFocused: boolean;
-  onPress: () => void;
-  label: string;
-}
+const TAB_NAMES: (keyof MainTabParamList)[] = [
+  'FeedTab',
+  'MealPlannerTab',
+  'AiFridgeTab',
+  'ShoppingListTab',
+  'ProfileTab',
+];
 
-const TabItem: React.FC<TabItemProps> = ({ routeName, isFocused, onPress, label }) => {
-  const pressAnim = useRef(new Animated.Value(1)).current;
-  const focusAnim = useRef(new Animated.Value(isFocused ? 1 : 0)).current;
-
-  useEffect(() => {
-    Animated.spring(focusAnim, {
-      toValue: isFocused ? 1 : 0,
-      tension: 160,
-      friction: 12,
-      useNativeDriver: true,
-    }).start();
-  }, [isFocused, focusAnim]);
-
-  const handlePressIn = () => {
-    Animated.spring(pressAnim, {
-      toValue: 0.88,
-      tension: 300,
-      friction: 18,
-      useNativeDriver: true,
-    }).start();
-  };
-
-  const handlePressOut = () => {
-    Animated.spring(pressAnim, {
-      toValue: 1,
-      tension: 260,
-      friction: 14,
-      useNativeDriver: true,
-    }).start();
-  };
-
-  const renderIcon = () => {
-    const color = isFocused ? '#0C0A09' : '#8C8479';
-    switch (routeName) {
-      case 'FeedTab':
-        return <HomeIcon size={21} color={color} />;
-      case 'MealPlannerTab':
-        return <CalendarIcon size={21} color={color} />;
-      case 'ShoppingListTab':
-        return <ShoppingCartIcon size={21} color={color} />;
-      case 'ProfileTab':
-        return <UserIcon size={21} color={color} />;
-      default:
-        return null;
-    }
-  };
-
-  const pillScale = focusAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.75, 1],
-  });
-
-  const iconScale = focusAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.94, 1.06],
-  });
-
-  return (
-    <TouchableOpacity
-      onPress={onPress}
-      onPressIn={handlePressIn}
-      onPressOut={handlePressOut}
-      activeOpacity={1}
-      style={styles.tabItem}
-      accessibilityRole="button"
-      accessibilityState={{ selected: isFocused }}
-      accessibilityLabel={label}
-    >
-      <Animated.View style={[styles.tabContentWrapper, { transform: [{ scale: pressAnim }] }]}>
-        <View style={styles.pillContainer}>
-          {/* Pílula Líquida Ativa Animada */}
-          <Animated.View
-            style={[
-              styles.liquidGlassPillActive,
-              {
-                opacity: focusAnim,
-                transform: [{ scale: pillScale }],
-              },
-            ]}
-          />
-          <Animated.View style={{ transform: [{ scale: iconScale }] }}>
-            {renderIcon()}
-          </Animated.View>
-          {/* Indicador de Ponto Ativo Animado */}
-          <Animated.View
-            style={[
-              styles.activeDot,
-              {
-                opacity: focusAnim,
-                transform: [{ scale: focusAnim }],
-              },
-            ]}
-          />
-        </View>
-        <Text style={[styles.tabLabel, isFocused && styles.tabLabelActive]}>
-          {label}
-        </Text>
-      </Animated.View>
-    </TouchableOpacity>
-  );
+const TAB_LABELS: Record<keyof MainTabParamList, string> = {
+  FeedTab: 'Início',
+  MealPlannerTab: 'Cardápio',
+  AiFridgeTab: 'Geladeira',
+  ShoppingListTab: 'Compras',
+  ProfileTab: 'Perfil',
 };
 
-interface CenterTabItemProps {
-  isFocused: boolean;
-  onPress: () => void;
-  label: string;
-}
+const CustomTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
+  const [barWidth, setBarWidth] = useState(360);
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
-const CenterTabItem: React.FC<CenterTabItemProps> = ({ isFocused, onPress, label }) => {
+  const tabWidth = barWidth / 5;
+  const pillWidth = Math.min(tabWidth - 8, 54);
+  const pillHeight = 36;
+
+  const getTabLeft = useMemo(() => {
+    return (index: number) => tabWidth * index + (tabWidth - pillWidth) / 2;
+  }, [tabWidth, pillWidth]);
+
+  // Valores Animados
+  const slideAnim = useRef(new Animated.Value(getTabLeft(state.index))).current;
+  const stretchAnim = useRef(new Animated.Value(1)).current;
   const pressAnim = useRef(new Animated.Value(1)).current;
-  const focusAnim = useRef(new Animated.Value(isFocused ? 1 : 0)).current;
   const floatAnim = useRef(new Animated.Value(0)).current;
   const wiggleAnim = useRef(new Animated.Value(0)).current;
 
-  // Animação contínua sutil de respiração / flutuação viva (thread nativa)
+  // Refs de controle de gesto
+  const isDragging = useRef(false);
+  const currentX = useRef(getTabLeft(state.index));
+  const startX = useRef(getTabLeft(state.index));
+
+  // Listener para rastrear posição exata do X animado
+  useEffect(() => {
+    const listenerId = slideAnim.addListener(({ value }) => {
+      currentX.current = value;
+    });
+    return () => {
+      slideAnim.removeListener(listenerId);
+    };
+  }, [slideAnim]);
+
+  // Animação de respiração contínua do orbe central (60/120fps nativo)
   useEffect(() => {
     const floatLoop = Animated.loop(
       Animated.sequence([
@@ -172,62 +102,170 @@ const CenterTabItem: React.FC<CenterTabItemProps> = ({ isFocused, onPress, label
     return () => floatLoop.stop();
   }, [floatAnim]);
 
-  // Micro-interações ao selecionar a aba central
+  // Animação ao trocar de aba (programática ou clique)
   useEffect(() => {
-    Animated.spring(focusAnim, {
-      toValue: isFocused ? 1 : 0,
-      tension: 120,
-      friction: 10,
-      useNativeDriver: true,
-    }).start();
-
-    if (isFocused) {
-      Animated.sequence([
-        Animated.timing(wiggleAnim, {
-          toValue: 1,
-          duration: 110,
+    if (!isDragging.current && barWidth > 0) {
+      const targetX = getTabLeft(state.index);
+      Animated.parallel([
+        Animated.spring(slideAnim, {
+          toValue: targetX,
+          tension: 180,
+          friction: 14,
           useNativeDriver: true,
         }),
-        Animated.timing(wiggleAnim, {
-          toValue: -1,
-          duration: 110,
-          useNativeDriver: true,
-        }),
-        Animated.timing(wiggleAnim, {
-          toValue: 0,
-          duration: 110,
-          useNativeDriver: true,
-        }),
+        Animated.sequence([
+          Animated.timing(stretchAnim, {
+            toValue: 1.2,
+            duration: 80,
+            useNativeDriver: true,
+          }),
+          Animated.spring(stretchAnim, {
+            toValue: 1.0,
+            tension: 220,
+            friction: 11,
+            useNativeDriver: true,
+          }),
+        ]),
       ]).start();
+
+      if (state.index === 2) {
+        Animated.sequence([
+          Animated.timing(wiggleAnim, {
+            toValue: 1,
+            duration: 110,
+            useNativeDriver: true,
+          }),
+          Animated.timing(wiggleAnim, {
+            toValue: -1,
+            duration: 110,
+            useNativeDriver: true,
+          }),
+          Animated.timing(wiggleAnim, {
+            toValue: 0,
+            duration: 110,
+            useNativeDriver: true,
+          }),
+        ]).start();
+      }
     }
-  }, [isFocused, focusAnim, wiggleAnim]);
+  }, [state.index, barWidth, getTabLeft, slideAnim, stretchAnim, wiggleAnim]);
 
-  const handlePressIn = () => {
-    Animated.spring(pressAnim, {
-      toValue: 0.88,
-      tension: 300,
-      friction: 18,
-      useNativeDriver: true,
-    }).start();
+  // PanResponder para permitir arrastar livremente o indicador liquidglass
+  const panResponder = useMemo(() => {
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onStartShouldSetPanResponderCapture: () => false,
+      onMoveShouldSetPanResponder: (_, gestureState) => {
+        return Math.abs(gestureState.dx) > 3;
+      },
+      onMoveShouldSetPanResponderCapture: (_, gestureState) => {
+        return Math.abs(gestureState.dx) > 3;
+      },
+      onPanResponderGrant: () => {
+        isDragging.current = true;
+        startX.current = currentX.current;
+
+        Animated.spring(pressAnim, {
+          toValue: 0.92,
+          tension: 300,
+          friction: 18,
+          useNativeDriver: true,
+        }).start();
+
+        Animated.spring(stretchAnim, {
+          toValue: 1.15,
+          tension: 240,
+          friction: 12,
+          useNativeDriver: true,
+        }).start();
+      },
+      onPanResponderMove: (_, gestureState) => {
+        const minX = getTabLeft(0);
+        const maxX = getTabLeft(4);
+        const nextX = Math.max(minX - 12, Math.min(maxX + 12, startX.current + gestureState.dx));
+        slideAnim.setValue(nextX);
+
+        // Calcula qual aba está sob o indicador durante o arrasto
+        const currentCenter = nextX + pillWidth / 2;
+        const currentIdx = Math.max(0, Math.min(4, Math.floor(currentCenter / tabWidth)));
+        setHoveredIndex(currentIdx);
+      },
+      onPanResponderRelease: (evt, gestureState) => {
+        isDragging.current = false;
+        setHoveredIndex(null);
+
+        Animated.spring(pressAnim, {
+          toValue: 1,
+          tension: 260,
+          friction: 14,
+          useNativeDriver: true,
+        }).start();
+
+        Animated.spring(stretchAnim, {
+          toValue: 1,
+          tension: 200,
+          friction: 11,
+          useNativeDriver: true,
+        }).start();
+
+        const isTap = Math.abs(gestureState.dx) < 6;
+        let targetIndex: number;
+
+        if (isTap) {
+          const touchX = evt.nativeEvent.locationX;
+          targetIndex = Math.max(0, Math.min(4, Math.floor(touchX / tabWidth)));
+        } else {
+          // Arrasto com momentum / inércia de flick
+          const currentPillCenter = currentX.current + pillWidth / 2;
+          const momentumCenter = currentPillCenter + gestureState.vx * 35;
+          targetIndex = Math.max(0, Math.min(4, Math.floor(momentumCenter / tabWidth)));
+        }
+
+        const targetX = getTabLeft(targetIndex);
+        Animated.spring(slideAnim, {
+          toValue: targetX,
+          velocity: isTap ? 0 : gestureState.vx,
+          tension: 180,
+          friction: 14,
+          useNativeDriver: true,
+        }).start();
+
+        const targetRoute = state.routes[targetIndex];
+        if (targetRoute && state.index !== targetIndex) {
+          const event = navigation.emit({
+            type: 'tabPress',
+            target: targetRoute.key,
+            canPreventDefault: true,
+          });
+
+          if (!event.defaultPrevented) {
+            navigation.navigate(targetRoute.name);
+          }
+        }
+      },
+      onPanResponderTerminate: () => {
+        isDragging.current = false;
+        setHoveredIndex(null);
+        Animated.spring(pressAnim, { toValue: 1, tension: 260, friction: 14, useNativeDriver: true }).start();
+        Animated.spring(stretchAnim, { toValue: 1, tension: 200, friction: 11, useNativeDriver: true }).start();
+        const targetX = getTabLeft(state.index);
+        Animated.spring(slideAnim, { toValue: targetX, tension: 180, friction: 14, useNativeDriver: true }).start();
+      },
+    });
+  }, [getTabLeft, pillWidth, tabWidth, slideAnim, pressAnim, stretchAnim, state.routes, state.index, navigation]);
+
+  const handleLayout = (e: LayoutChangeEvent) => {
+    const width = e.nativeEvent.layout.width;
+    if (width > 0 && width !== barWidth) {
+      setBarWidth(width);
+    }
   };
 
-  const handlePressOut = () => {
-    Animated.spring(pressAnim, {
-      toValue: 1,
-      tension: 260,
-      friction: 14,
-      useNativeDriver: true,
-    }).start();
-  };
+  const activeIndex = hoveredIndex !== null ? hoveredIndex : state.index;
 
   const translateY = floatAnim.interpolate({
     inputRange: [0, 1],
     outputRange: [0, -4],
-  });
-
-  const orbScale = focusAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [1, 1.08],
   });
 
   const wiggleRotate = wiggleAnim.interpolate({
@@ -235,57 +273,15 @@ const CenterTabItem: React.FC<CenterTabItemProps> = ({ isFocused, onPress, label
     outputRange: ['-14deg', '0deg', '14deg'],
   });
 
-  return (
-    <TouchableOpacity
-      onPress={onPress}
-      onPressIn={handlePressIn}
-      onPressOut={handlePressOut}
-      activeOpacity={1}
-      style={styles.centerTabBtn}
-      hitSlop={{ top: 22, bottom: 8, left: 12, right: 12 }}
-      accessibilityRole="button"
-      accessibilityState={{ selected: isFocused }}
-      accessibilityLabel="Acessar Geladeira Inteligente com IA"
-    >
-      <Animated.View
-        style={[
-          styles.centerOrbWrapper,
-          {
-            transform: [{ translateY }],
-          },
-        ]}
-      >
-        <Animated.View
-          style={[
-            styles.centerGlassOrb,
-            isFocused && styles.centerGlassOrbActive,
-            {
-              transform: [{ scale: pressAnim }, { scale: orbScale }],
-            },
-          ]}
-        >
-          {/* Reflexo Especular Superior do Orbe de Vidro Líquido */}
-          <View style={styles.orbShine} />
+  const stretchY = stretchAnim.interpolate({
+    inputRange: [1, 1.25],
+    outputRange: [1, 0.86],
+  });
 
-          {/* Ícone Sparkles com micro-animação mágica */}
-          <Animated.View style={{ transform: [{ rotate: wiggleRotate }] }}>
-            <SparklesIcon size={24} color={isFocused ? '#FFFFFF' : '#0C0A09'} />
-          </Animated.View>
-        </Animated.View>
-
-        <Text style={[styles.centerTabLabel, isFocused && styles.centerTabLabelActive]}>
-          {label}
-        </Text>
-      </Animated.View>
-    </TouchableOpacity>
-  );
-};
-
-const CustomTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
   return (
     <View style={styles.floatingWrapper} pointerEvents="box-none">
       <View style={styles.dockShadowContainer} pointerEvents="box-none">
-        {/* Camada Nativa de Desfoque Vidro Líquido (clipping isolado apenas ao fundo) */}
+        {/* Camada Nativa de Desfoque Vidro Líquido (iOS Frosted Glass) */}
         <View style={styles.dockGlassBackground} pointerEvents="none">
           <BlurView
             intensity={Platform.OS === 'ios' ? 85 : 95}
@@ -296,60 +292,123 @@ const CustomTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
           <View style={styles.specularTopLine} />
         </View>
 
-        {/* Itens Interativos da Barra (sem overflow hidden, sem cortes no botão elevado) */}
-        <View style={styles.tabBarContainer} pointerEvents="box-none">
-          {state.routes.map((route, index) => {
-            const isFocused = state.index === index;
-            const isCenter = route.name === 'AiFridgeTab';
+        {/* Container Interativo com Suporte a Drag & Gestos */}
+        <View
+          style={styles.tabBarContainer}
+          onLayout={handleLayout}
+          hitSlop={{ top: 22, bottom: 8, left: 0, right: 0 }}
+          {...panResponder.panHandlers}
+        >
+          {/* Pílula Deslizante Líquida Única (Liquid Glass Sliding Capsule) */}
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.slidingPillOuter,
+              {
+                width: pillWidth,
+                height: pillHeight,
+                transform: [{ translateX: slideAnim }, { scale: pressAnim }],
+              },
+            ]}
+          >
+            <Animated.View
+              style={[
+                styles.slidingPillInner,
+                {
+                  transform: [{ scaleX: stretchAnim }, { scaleY: stretchY }],
+                },
+              ]}
+            >
+              {/* Reflexo Especular da Pílula Líquida */}
+              <View style={styles.pillSpecularShine} />
+              {/* Ponto Indicador Líquido Inferior */}
+              <View style={styles.pillActiveDot} />
+            </Animated.View>
+          </Animated.View>
 
-            const onPress = () => {
-              const event = navigation.emit({
-                type: 'tabPress',
-                target: route.key,
-                canPreventDefault: true,
-              });
-
-              if (!isFocused && !event.defaultPrevented) {
-                navigation.navigate(route.name);
-              }
-            };
-
-            const getLabel = () => {
-              switch (route.name) {
-                case 'FeedTab':
-                  return 'Início';
-                case 'MealPlannerTab':
-                  return 'Cardápio';
-                case 'AiFridgeTab':
-                  return 'Geladeira';
-                case 'ShoppingListTab':
-                  return 'Compras';
-                case 'ProfileTab':
-                  return 'Perfil';
-                default:
-                  return '';
-              }
-            };
+          {/* Renderização das 5 Abas */}
+          {TAB_NAMES.map((routeName, index) => {
+            const isCenter = routeName === 'AiFridgeTab';
+            const isTabActive = activeIndex === index;
+            const label = TAB_LABELS[routeName];
 
             if (isCenter) {
               return (
-                <CenterTabItem
-                  key={route.key}
-                  isFocused={isFocused}
-                  onPress={onPress}
-                  label={getLabel()}
-                />
+                <View key={routeName} style={styles.centerTabBtn} pointerEvents="none">
+                  <Animated.View
+                    style={[
+                      styles.centerOrbWrapper,
+                      {
+                        transform: [{ translateY }],
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.centerGlassOrb,
+                        isTabActive && styles.centerGlassOrbActive,
+                      ]}
+                    >
+                      {/* Brilho do Orbe de Vidro */}
+                      <View style={styles.orbShine} />
+
+                      {/* Ícone Centelhas Animado */}
+                      <Animated.View
+                        style={{
+                          transform: [{ rotate: isTabActive ? wiggleRotate : '0deg' }],
+                        }}
+                      >
+                        <SparklesIcon size={24} color={isTabActive ? '#FFFFFF' : '#0C0A09'} />
+                      </Animated.View>
+                    </View>
+
+                    <Text
+                      style={[
+                        styles.centerTabLabel,
+                        isTabActive && styles.centerTabLabelActive,
+                      ]}
+                    >
+                      {label}
+                    </Text>
+                  </Animated.View>
+                </View>
               );
             }
 
+            const renderIcon = () => {
+              const color = isTabActive ? '#0C0A09' : '#8C8479';
+              switch (routeName) {
+                case 'FeedTab':
+                  return <HomeIcon size={21} color={color} />;
+                case 'MealPlannerTab':
+                  return <CalendarIcon size={21} color={color} />;
+                case 'ShoppingListTab':
+                  return <ShoppingCartIcon size={21} color={color} />;
+                case 'ProfileTab':
+                  return <UserIcon size={21} color={color} />;
+                default:
+                  return null;
+              }
+            };
+
             return (
-              <TabItem
-                key={route.key}
-                routeName={route.name as keyof MainTabParamList}
-                isFocused={isFocused}
-                onPress={onPress}
-                label={getLabel()}
-              />
+              <View
+                key={routeName}
+                style={styles.tabItem}
+                pointerEvents="none"
+                accessibilityRole="button"
+                accessibilityState={{ selected: isTabActive }}
+                accessibilityLabel={label}
+              >
+                <View style={[styles.tabContentWrapper, isTabActive && styles.tabContentWrapperActive]}>
+                  <View style={styles.iconContainer}>
+                    {renderIcon()}
+                  </View>
+                  <Text style={[styles.tabLabel, isTabActive && styles.tabLabelActive]}>
+                    {label}
+                  </Text>
+                </View>
+              </View>
             );
           })}
         </View>
@@ -453,48 +512,72 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 8,
+    paddingHorizontal: 4,
     height: 66,
+    position: 'relative',
+  },
+  slidingPillOuter: {
+    position: 'absolute',
+    top: 15,
+    zIndex: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  slidingPillInner: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 18,
+    backgroundColor: 'rgba(254, 215, 76, 0.36)',
+    borderWidth: 1.5,
+    borderColor: 'rgba(254, 215, 76, 0.75)',
+    borderTopColor: 'rgba(255, 255, 255, 0.92)',
+    borderBottomColor: 'rgba(254, 215, 76, 0.45)',
+    shadowColor: '#FED74C',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.45,
+    shadowRadius: 8,
+    elevation: 6,
+    position: 'relative',
+  },
+  pillSpecularShine: {
+    position: 'absolute',
+    top: 2,
+    left: 6,
+    right: 6,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: 'rgba(255, 255, 255, 0.62)',
+  },
+  pillActiveDot: {
+    position: 'absolute',
+    bottom: 2.5,
+    alignSelf: 'center',
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#0C0A09',
   },
   tabItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    zIndex: 10,
+    height: '100%',
   },
   tabContentWrapper: {
     alignItems: 'center',
     justifyContent: 'center',
     gap: 3,
+    transform: [{ scale: 0.96 }],
   },
-  pillContainer: {
-    width: 48,
-    height: 34,
+  tabContentWrapperActive: {
+    transform: [{ scale: 1.05 }],
+  },
+  iconContainer: {
+    width: 28,
+    height: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    position: 'relative',
-  },
-  liquidGlassPillActive: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderRadius: 17,
-    backgroundColor: 'rgba(254, 215, 76, 0.32)',
-    borderWidth: 1,
-    borderColor: 'rgba(254, 215, 76, 0.65)',
-    shadowColor: '#FED74C',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.35,
-    shadowRadius: 6,
-  },
-  activeDot: {
-    position: 'absolute',
-    bottom: 2,
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#0C0A09',
   },
   tabLabel: {
     fontSize: 10,
@@ -511,6 +594,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 20,
+    height: '100%',
   },
   centerOrbWrapper: {
     alignItems: 'center',
@@ -537,6 +621,7 @@ const styles = StyleSheet.create({
   centerGlassOrbActive: {
     backgroundColor: '#F57820',
     borderColor: '#FFFFFF',
+    transform: [{ scale: 1.08 }],
     shadowColor: '#F57820',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.55,
