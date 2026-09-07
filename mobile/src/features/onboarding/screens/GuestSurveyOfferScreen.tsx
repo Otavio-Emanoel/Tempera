@@ -280,7 +280,7 @@ export const GuestSurveyOfferScreen: React.FC<GuestSurveyOfferScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar style="dark" backgroundColor={theme.colors.background} />
+      <StatusBar style="dark" />
 
       <Animated.View style={[styles.content, { opacity: screenFadeAnim }]}>
         {/* HERO SECTION COM NANO DETETIVE ️‍️ */}

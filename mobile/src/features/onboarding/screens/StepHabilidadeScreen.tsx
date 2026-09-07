@@ -68,7 +68,7 @@ export const StepHabilidadeScreen: React.FC<StepHabilidadeScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.orangeContainer}>
-      <StatusBar style="light" backgroundColor={theme.colors.secondary} />
+      <StatusBar style="light" />
 
       <Animated.View style={[styles.mainLayout, { opacity: screenFadeAnim }]}>
         {/* ESPAÇADOR SUPERIOR COM BOTÃO VOLTAR */}

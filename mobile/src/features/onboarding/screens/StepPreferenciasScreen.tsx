@@ -109,7 +109,7 @@ export const StepPreferenciasScreen: React.FC<StepPreferenciasScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.orangeContainer}>
-      <StatusBar style="light" backgroundColor={theme.colors.secondary} />
+      <StatusBar style="light" />
 
       <Animated.View style={[styles.mainLayout, { opacity: screenFadeAnim }]}>
         {/* ESPAÇADOR SUPERIOR COM BOTÃO VOLTAR */}

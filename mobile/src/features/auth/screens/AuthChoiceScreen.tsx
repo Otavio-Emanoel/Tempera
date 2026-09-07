@@ -435,7 +435,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
       accessibilityRole="header"
       accessibilityLabel="Tela de Seleção de Autenticação do Tempera"
     >
-      <StatusBar style="dark" backgroundColor={theme.colors.background} />
+      <StatusBar style="dark" />
 
       {/* MODAL DE AVISO DE ENTRADA COMO VISITANTE / SEM CONTA */}
       <GuestWarningModal

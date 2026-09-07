@@ -50,7 +50,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   const brandExitY = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    let blinkInterval: NodeJS.Timeout;
+    let blinkInterval: ReturnType<typeof setInterval>;
 
     // 1. Animação de Entrada: Nano vem correndo da lateral com olhos fechados
     Animated.parallel([
@@ -343,7 +343,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       accessibilityRole="header"
       accessibilityLabel="Tela de Splash do Tempera com mascote Nano"
     >
-      <StatusBar style="light" backgroundColor={theme.colors.secondary} />
+      <StatusBar style="light" />
 
       {/* Conteúdo com Fade da Saída */}
       <Animated.View style={[styles.mainContent, { opacity: screenExitFade }]}>
