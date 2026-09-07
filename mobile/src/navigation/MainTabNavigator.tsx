@@ -83,21 +83,27 @@ const TAB_LABELS: Record<keyof MainTabParamList, string> = {
 
 // ============================================================================
 // 1. COMPONENTE NATIVO DO IOS COM LIQUID GLASS (Apple HIG Standard)
-// Sem cortes, sem orbe gigante artificial, integrado à Safe Area do iPhone
-// com a bolha translúcida de vidro líquido deslizante e arrastável.
+// Perfeito alinhamento com medição real de cada aba e Safe Area integrada.
 // ============================================================================
 const IosNativeLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
   const insets = useSafeAreaInsets();
   const [barWidth, setBarWidth] = useState(360);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [tabsLayout, setTabsLayout] = useState<{ [key: number]: { x: number; width: number } }>({});
 
-  const tabWidth = barWidth / 5;
-  const pillWidth = Math.min(tabWidth - 4, 66);
+  const pillWidth = 60;
   const pillHeight = 44;
 
   const getTabLeft = useCallback(
-    (index: number) => tabWidth * index + (tabWidth - pillWidth) / 2,
-    [tabWidth, pillWidth]
+    (index: number) => {
+      const layout = tabsLayout[index];
+      if (layout && layout.width > 0) {
+        return layout.x + (layout.width - pillWidth) / 2;
+      }
+      const fallbackTabWidth = (barWidth - 16) / 5;
+      return 8 + fallbackTabWidth * index + (fallbackTabWidth - pillWidth) / 2;
+    },
+    [tabsLayout, pillWidth, barWidth]
   );
 
   const slideAnim = useRef(new Animated.Value(getTabLeft(state.index))).current;
@@ -118,8 +124,22 @@ const IosNativeLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, naviga
     };
   }, [slideAnim]);
 
+  const isFirstMount = useRef(true);
+
+  // Atualiza posição da bolha assim que as abas forem medidas
   useEffect(() => {
-    if (!isDragging.current && barWidth > 0) {
+    if (!isDragging.current && tabsLayout[state.index]) {
+      const targetX = getTabLeft(state.index);
+      slideAnim.setValue(targetX);
+    }
+  }, [tabsLayout, state.index, getTabLeft, slideAnim]);
+
+  useEffect(() => {
+    if (isFirstMount.current) {
+      isFirstMount.current = false;
+      return;
+    }
+    if (!isDragging.current) {
       const targetX = getTabLeft(state.index);
       Animated.parallel([
         Animated.spring(slideAnim, {
@@ -143,7 +163,7 @@ const IosNativeLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, naviga
         ]),
       ]).start();
     }
-  }, [state.index, barWidth, getTabLeft, slideAnim, stretchAnim]);
+  }, [state.index, getTabLeft, slideAnim, stretchAnim]);
 
   const panResponder = useMemo(() => {
     return PanResponder.create({
@@ -155,7 +175,6 @@ const IosNativeLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, naviga
         isDragging.current = true;
         startX.current = currentX.current;
 
-        // Suporte para alternar modos ao segurar por 1.2s
         longPressTimeout.current = setTimeout(() => {
           toggleTabBarMode();
         }, 1200);
@@ -182,12 +201,22 @@ const IosNativeLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, naviga
 
         const minX = getTabLeft(0);
         const maxX = getTabLeft(4);
-        const nextX = Math.max(minX - 8, Math.min(maxX + 8, startX.current + gestureState.dx));
+        const nextX = Math.max(minX - 6, Math.min(maxX + 6, startX.current + gestureState.dx));
         slideAnim.setValue(nextX);
 
-        const currentCenter = nextX + pillWidth / 2;
-        const currentIdx = Math.max(0, Math.min(4, Math.floor(currentCenter / tabWidth)));
-        setHoveredIndex(currentIdx);
+        const pillCenter = nextX + pillWidth / 2;
+        let closestIndex = 0;
+        let minDistance = Infinity;
+        for (let i = 0; i < 5; i++) {
+          const layout = tabsLayout[i];
+          const center = layout ? layout.x + layout.width / 2 : 8 + (barWidth - 16) / 5 * (i + 0.5);
+          const dist = Math.abs(pillCenter - center);
+          if (dist < minDistance) {
+            minDistance = dist;
+            closestIndex = i;
+          }
+        }
+        setHoveredIndex(closestIndex);
       },
       onPanResponderRelease: (evt, gestureState) => {
         if (longPressTimeout.current) {
@@ -213,15 +242,32 @@ const IosNativeLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, naviga
         }).start();
 
         const isTap = Math.abs(gestureState.dx) < 6;
-        let targetIndex: number;
+        let targetIndex = 0;
 
         if (isTap) {
           const touchX = evt.nativeEvent.locationX;
-          targetIndex = Math.max(0, Math.min(4, Math.floor(touchX / tabWidth)));
+          let minDistance = Infinity;
+          for (let i = 0; i < 5; i++) {
+            const layout = tabsLayout[i];
+            const center = layout ? layout.x + layout.width / 2 : 8 + (barWidth - 16) / 5 * (i + 0.5);
+            const dist = Math.abs(touchX - center);
+            if (dist < minDistance) {
+              minDistance = dist;
+              targetIndex = i;
+            }
+          }
         } else {
-          const currentPillCenter = currentX.current + pillWidth / 2;
-          const momentumCenter = currentPillCenter + gestureState.vx * 35;
-          targetIndex = Math.max(0, Math.min(4, Math.floor(momentumCenter / tabWidth)));
+          const projectedCenter = currentX.current + pillWidth / 2 + gestureState.vx * 35;
+          let minDistance = Infinity;
+          for (let i = 0; i < 5; i++) {
+            const layout = tabsLayout[i];
+            const center = layout ? layout.x + layout.width / 2 : 8 + (barWidth - 16) / 5 * (i + 0.5);
+            const dist = Math.abs(projectedCenter - center);
+            if (dist < minDistance) {
+              minDistance = dist;
+              targetIndex = i;
+            }
+          }
         }
 
         const targetX = getTabLeft(targetIndex);
@@ -259,13 +305,21 @@ const IosNativeLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, naviga
         Animated.spring(slideAnim, { toValue: targetX, tension: 180, friction: 14, useNativeDriver: true }).start();
       },
     });
-  }, [getTabLeft, pillWidth, tabWidth, slideAnim, pressAnim, stretchAnim, state.routes, state.index, navigation]);
+  }, [getTabLeft, pillWidth, barWidth, tabsLayout, slideAnim, pressAnim, stretchAnim, state.routes, state.index, navigation]);
 
   const handleLayout = (e: LayoutChangeEvent) => {
     const width = e.nativeEvent.layout.width;
     if (width > 0 && width !== barWidth) {
       setBarWidth(width);
     }
+  };
+
+  const handleTabLayout = (index: number, e: LayoutChangeEvent) => {
+    const { x, width } = e.nativeEvent.layout;
+    setTabsLayout((prev) => {
+      if (prev[index]?.x === x && prev[index]?.width === width) return prev;
+      return { ...prev, [index]: { x, width } };
+    });
   };
 
   const activeIndex = hoveredIndex !== null ? hoveredIndex : state.index;
@@ -286,22 +340,18 @@ const IosNativeLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, naviga
       ]}
       pointerEvents="box-none"
     >
-      {/* Fundo Nativo iOS com Desfoque Ultra Fino (UIBlurEffect) */}
       <BlurView
         intensity={Platform.OS === 'ios' ? 95 : 100}
         tint="light"
         style={StyleSheet.absoluteFill}
       />
-      {/* Separador Superior Hairline Nativo do iOS */}
       <View style={styles.nativeHairlineTop} />
 
-      {/* Camada Interativa com Suporte a Drag e Toque */}
       <View
         style={styles.nativeInteractiveArea}
         onLayout={handleLayout}
         {...panResponder.panHandlers}
       >
-        {/* Bolha de Vidro Líquido Deslizante e Arrastável */}
         <Animated.View
           pointerEvents="none"
           style={[
@@ -321,12 +371,10 @@ const IosNativeLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, naviga
               },
             ]}
           >
-            {/* Brilho Especular Superior do Vidro Líquido */}
             <View style={styles.nativePillShine} />
           </Animated.View>
         </Animated.View>
 
-        {/* 5 Abas Nativas Perfeitamente Alinhadas */}
         {TAB_NAMES.map((routeName, index) => {
           const isTabActive = activeIndex === index;
           const label = TAB_LABELS[routeName];
@@ -353,6 +401,7 @@ const IosNativeLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, naviga
             <View
               key={routeName}
               style={styles.nativeTabItem}
+              onLayout={(e) => handleTabLayout(index, e)}
               pointerEvents="none"
               accessibilityRole="button"
               accessibilityState={{ selected: isTabActive }}
@@ -381,26 +430,32 @@ const IosNativeLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, naviga
 };
 
 // ============================================================================
-// 2. COMPONENTE ESTILIZADO TEMPERA (Floating Dock com Orbe 3D Central)
-// Versão estilizada para Android ou para quem prefere a ilha flutuante com orbe.
+// 2. COMPONENTE ESTILIZADO TEMPERA (Floating Dock com Alinhamento Harmonioso)
+// Perfeito alinhamento das abas laterais e da aba da Geladeira, com medições reais.
 // ============================================================================
 const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
   const [barWidth, setBarWidth] = useState(360);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [tabsLayout, setTabsLayout] = useState<{ [key: number]: { x: number; width: number } }>({});
 
-  const tabWidth = barWidth / 5;
-  const pillWidth = Math.min(tabWidth - 4, 66);
-  const pillHeight = 46;
+  const pillWidth = 60;
+  const pillHeight = 44;
 
   const getTabLeft = useCallback(
-    (index: number) => tabWidth * index + (tabWidth - pillWidth) / 2,
-    [tabWidth, pillWidth]
+    (index: number) => {
+      const layout = tabsLayout[index];
+      if (layout && layout.width > 0) {
+        return layout.x + (layout.width - pillWidth) / 2;
+      }
+      const fallbackTabWidth = (barWidth - 24) / 5;
+      return 12 + fallbackTabWidth * index + (fallbackTabWidth - pillWidth) / 2;
+    },
+    [tabsLayout, pillWidth, barWidth]
   );
 
   const slideAnim = useRef(new Animated.Value(getTabLeft(state.index))).current;
   const stretchAnim = useRef(new Animated.Value(1)).current;
   const pressAnim = useRef(new Animated.Value(1)).current;
-  const floatAnim = useRef(new Animated.Value(0)).current;
   const wiggleAnim = useRef(new Animated.Value(0)).current;
 
   const isDragging = useRef(false);
@@ -417,29 +472,22 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
     };
   }, [slideAnim]);
 
+  const isFirstMount = useRef(true);
+
+  // Atualiza posição da bolha imediatamente quando as abas forem medidas
   useEffect(() => {
-    const floatLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(floatAnim, {
-          toValue: 1,
-          duration: 2200,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: true,
-        }),
-        Animated.timing(floatAnim, {
-          toValue: 0,
-          duration: 2200,
-          easing: Easing.inOut(Easing.sin),
-          useNativeDriver: true,
-        }),
-      ])
-    );
-    floatLoop.start();
-    return () => floatLoop.stop();
-  }, [floatAnim]);
+    if (!isDragging.current && tabsLayout[state.index]) {
+      const targetX = getTabLeft(state.index);
+      slideAnim.setValue(targetX);
+    }
+  }, [tabsLayout, state.index, getTabLeft, slideAnim]);
 
   useEffect(() => {
-    if (!isDragging.current && barWidth > 0) {
+    if (isFirstMount.current) {
+      isFirstMount.current = false;
+      return;
+    }
+    if (!isDragging.current) {
       const targetX = getTabLeft(state.index);
       Animated.parallel([
         Animated.spring(slideAnim, {
@@ -450,7 +498,7 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
         }),
         Animated.sequence([
           Animated.timing(stretchAnim, {
-            toValue: 1.2,
+            toValue: 1.18,
             duration: 80,
             useNativeDriver: true,
           }),
@@ -483,7 +531,7 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
         ]).start();
       }
     }
-  }, [state.index, barWidth, getTabLeft, slideAnim, stretchAnim, wiggleAnim]);
+  }, [state.index, getTabLeft, slideAnim, stretchAnim, wiggleAnim]);
 
   const panResponder = useMemo(() => {
     return PanResponder.create({
@@ -521,12 +569,22 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
 
         const minX = getTabLeft(0);
         const maxX = getTabLeft(4);
-        const nextX = Math.max(minX - 12, Math.min(maxX + 12, startX.current + gestureState.dx));
+        const nextX = Math.max(minX - 6, Math.min(maxX + 6, startX.current + gestureState.dx));
         slideAnim.setValue(nextX);
 
-        const currentCenter = nextX + pillWidth / 2;
-        const currentIdx = Math.max(0, Math.min(4, Math.floor(currentCenter / tabWidth)));
-        setHoveredIndex(currentIdx);
+        const pillCenter = nextX + pillWidth / 2;
+        let closestIndex = 0;
+        let minDistance = Infinity;
+        for (let i = 0; i < 5; i++) {
+          const layout = tabsLayout[i];
+          const center = layout ? layout.x + layout.width / 2 : 12 + (barWidth - 24) / 5 * (i + 0.5);
+          const dist = Math.abs(pillCenter - center);
+          if (dist < minDistance) {
+            minDistance = dist;
+            closestIndex = i;
+          }
+        }
+        setHoveredIndex(closestIndex);
       },
       onPanResponderRelease: (evt, gestureState) => {
         if (longPressTimeout.current) {
@@ -552,15 +610,32 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
         }).start();
 
         const isTap = Math.abs(gestureState.dx) < 6;
-        let targetIndex: number;
+        let targetIndex = 0;
 
         if (isTap) {
           const touchX = evt.nativeEvent.locationX;
-          targetIndex = Math.max(0, Math.min(4, Math.floor(touchX / tabWidth)));
+          let minDistance = Infinity;
+          for (let i = 0; i < 5; i++) {
+            const layout = tabsLayout[i];
+            const center = layout ? layout.x + layout.width / 2 : 12 + (barWidth - 24) / 5 * (i + 0.5);
+            const dist = Math.abs(touchX - center);
+            if (dist < minDistance) {
+              minDistance = dist;
+              targetIndex = i;
+            }
+          }
         } else {
-          const currentPillCenter = currentX.current + pillWidth / 2;
-          const momentumCenter = currentPillCenter + gestureState.vx * 35;
-          targetIndex = Math.max(0, Math.min(4, Math.floor(momentumCenter / tabWidth)));
+          const projectedCenter = currentX.current + pillWidth / 2 + gestureState.vx * 35;
+          let minDistance = Infinity;
+          for (let i = 0; i < 5; i++) {
+            const layout = tabsLayout[i];
+            const center = layout ? layout.x + layout.width / 2 : 12 + (barWidth - 24) / 5 * (i + 0.5);
+            const dist = Math.abs(projectedCenter - center);
+            if (dist < minDistance) {
+              minDistance = dist;
+              targetIndex = i;
+            }
+          }
         }
 
         const targetX = getTabLeft(targetIndex);
@@ -598,7 +673,7 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
         Animated.spring(slideAnim, { toValue: targetX, tension: 180, friction: 14, useNativeDriver: true }).start();
       },
     });
-  }, [getTabLeft, pillWidth, tabWidth, slideAnim, pressAnim, stretchAnim, state.routes, state.index, navigation]);
+  }, [getTabLeft, pillWidth, barWidth, tabsLayout, slideAnim, pressAnim, stretchAnim, state.routes, state.index, navigation]);
 
   const handleLayout = (e: LayoutChangeEvent) => {
     const width = e.nativeEvent.layout.width;
@@ -607,12 +682,15 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
     }
   };
 
-  const activeIndex = hoveredIndex !== null ? hoveredIndex : state.index;
+  const handleTabLayout = (index: number, e: LayoutChangeEvent) => {
+    const { x, width } = e.nativeEvent.layout;
+    setTabsLayout((prev) => {
+      if (prev[index]?.x === x && prev[index]?.width === width) return prev;
+      return { ...prev, [index]: { x, width } };
+    });
+  };
 
-  const translateY = floatAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, -4],
-  });
+  const activeIndex = hoveredIndex !== null ? hoveredIndex : state.index;
 
   const wiggleRotate = wiggleAnim.interpolate({
     inputRange: [-1, 0, 1],
@@ -639,9 +717,10 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
         <View
           style={styles.tabBarContainer}
           onLayout={handleLayout}
-          hitSlop={{ top: 22, bottom: 8, left: 0, right: 0 }}
+          hitSlop={{ top: 12, bottom: 8, left: 0, right: 0 }}
           {...panResponder.panHandlers}
         >
+          {/* Pílula Deslizante Líquida Única (Liquid Glass Sliding Capsule) */}
           <Animated.View
             pointerEvents="none"
             style={[
@@ -665,62 +744,35 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
             </Animated.View>
           </Animated.View>
 
+          {/* Renderização das 5 Abas Perfeitamente Alinhadas */}
           {TAB_NAMES.map((routeName, index) => {
             const isCenter = routeName === 'AiFridgeTab';
             const isTabActive = activeIndex === index;
             const label = TAB_LABELS[routeName];
 
-            if (isCenter) {
-              return (
-                <View key={routeName} style={styles.centerTabBtn} pointerEvents="none">
-                  <Animated.View
-                    style={[
-                      styles.centerOrbWrapper,
-                      {
-                        transform: [{ translateY }],
-                      },
-                    ]}
-                  >
-                    <View
-                      style={[
-                        styles.centerGlassOrb,
-                        isTabActive && styles.centerGlassOrbActive,
-                      ]}
-                    >
-                      <View style={styles.orbShine} />
-                      <Animated.View
-                        style={{
-                          transform: [{ rotate: isTabActive ? wiggleRotate : '0deg' }],
-                        }}
-                      >
-                        <SparklesIcon size={24} color={isTabActive ? '#FFFFFF' : '#0C0A09'} />
-                      </Animated.View>
-                    </View>
-
-                    <Text
-                      style={[
-                        styles.centerTabLabel,
-                        isTabActive && styles.centerTabLabelActive,
-                      ]}
-                    >
-                      {label}
-                    </Text>
-                  </Animated.View>
-                </View>
-              );
-            }
-
             const renderIcon = () => {
+              if (isCenter) {
+                return (
+                  <Animated.View
+                    style={{
+                      transform: [{ rotate: isTabActive ? wiggleRotate : '0deg' }],
+                    }}
+                  >
+                    <SparklesIcon size={24} color={isTabActive ? '#D97706' : '#8C8479'} />
+                  </Animated.View>
+                );
+              }
+
               const color = isTabActive ? '#0C0A09' : '#8C8479';
               switch (routeName) {
                 case 'FeedTab':
-                  return <HomeIcon size={21} color={color} />;
+                  return <HomeIcon size={22} color={color} />;
                 case 'MealPlannerTab':
-                  return <CalendarIcon size={21} color={color} />;
+                  return <CalendarIcon size={22} color={color} />;
                 case 'ShoppingListTab':
-                  return <ShoppingCartIcon size={21} color={color} />;
+                  return <ShoppingCartIcon size={22} color={color} />;
                 case 'ProfileTab':
-                  return <UserIcon size={21} color={color} />;
+                  return <UserIcon size={22} color={color} />;
                 default:
                   return null;
               }
@@ -730,6 +782,7 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
               <View
                 key={routeName}
                 style={styles.tabItem}
+                onLayout={(e) => handleTabLayout(index, e)}
                 pointerEvents="none"
                 accessibilityRole="button"
                 accessibilityState={{ selected: isTabActive }}
@@ -739,7 +792,13 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
                   <View style={styles.iconContainer}>
                     {renderIcon()}
                   </View>
-                  <Text style={[styles.tabLabel, isTabActive && styles.tabLabelActive]}>
+                  <Text
+                    style={[
+                      styles.tabLabel,
+                      isTabActive && styles.tabLabelActive,
+                      isCenter && isTabActive && styles.fridgeLabelActive,
+                    ]}
+                  >
                     {label}
                   </Text>
                 </View>
@@ -839,7 +898,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 4,
+    paddingHorizontal: 8,
     position: 'relative',
   },
   nativeSlidingPillOuter: {
@@ -925,8 +984,8 @@ const styles = StyleSheet.create({
   dockShadowContainer: {
     width: '100%',
     maxWidth: 480,
-    height: 66,
-    borderRadius: 36,
+    height: 64,
+    borderRadius: 34,
     shadowColor: '#1F1404',
     shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.16,
@@ -940,7 +999,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    borderRadius: 36,
+    borderRadius: 34,
     overflow: 'hidden',
     borderWidth: 1.5,
     borderColor: 'rgba(255, 255, 255, 0.75)',
@@ -961,21 +1020,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 4,
-    height: 66,
+    paddingHorizontal: 12,
+    height: 64,
     position: 'relative',
   },
   slidingPillOuter: {
     position: 'absolute',
     top: 10,
+    left: 0,
     zIndex: 2,
+    elevation: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   slidingPillInner: {
     width: '100%',
     height: '100%',
-    borderRadius: 23,
+    borderRadius: 22,
     backgroundColor: 'rgba(254, 215, 76, 0.36)',
     borderWidth: 1.5,
     borderColor: 'rgba(254, 215, 76, 0.75)',
@@ -985,7 +1046,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.45,
     shadowRadius: 8,
-    elevation: 6,
+    elevation: 2,
     position: 'relative',
   },
   pillSpecularShine: {
@@ -1002,12 +1063,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 10,
+    elevation: 4,
     height: '100%',
   },
   tabContentWrapper: {
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 3,
+    gap: 2,
     transform: [{ scale: 0.96 }],
   },
   tabContentWrapperActive: {
@@ -1029,62 +1091,8 @@ const styles = StyleSheet.create({
     color: '#0C0A09',
     fontWeight: '800',
   },
-  centerTabBtn: {
-    flex: 1.15,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 20,
-    height: '100%',
-  },
-  centerOrbWrapper: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: -22,
-    gap: 2,
-  },
-  centerGlassOrb: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    backgroundColor: '#FED74C',
-    borderWidth: 2.5,
-    borderColor: 'rgba(255, 255, 255, 0.95)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#F57820',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.42,
-    shadowRadius: 10,
-    elevation: 14,
-    overflow: 'hidden',
-  },
-  centerGlassOrbActive: {
-    backgroundColor: '#F57820',
-    borderColor: '#FFFFFF',
-    transform: [{ scale: 1.08 }],
-    shadowColor: '#F57820',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.55,
-    shadowRadius: 14,
-    elevation: 18,
-  },
-  orbShine: {
-    position: 'absolute',
-    top: 2,
-    left: 8,
-    right: 8,
-    height: 14,
-    borderRadius: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.5)',
-  },
-  centerTabLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#8C8479',
-    letterSpacing: 0.1,
-  },
-  centerTabLabelActive: {
-    color: '#D8620D',
+  fridgeLabelActive: {
+    color: '#D97706',
     fontWeight: '900',
   },
 });
