@@ -323,8 +323,6 @@ const IosNativeLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, naviga
           >
             {/* Brilho Especular Superior do Vidro Líquido */}
             <View style={styles.nativePillShine} />
-            {/* Ponto de Foco Inferior */}
-            <View style={styles.nativeActiveDot} />
           </Animated.View>
         </Animated.View>
 
@@ -664,7 +662,6 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
               ]}
             >
               <View style={styles.pillSpecularShine} />
-              <View style={styles.pillActiveDot} />
             </Animated.View>
           </Animated.View>
 
@@ -877,15 +874,6 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: 'rgba(255, 255, 255, 0.65)',
   },
-  nativeActiveDot: {
-    position: 'absolute',
-    bottom: 2,
-    alignSelf: 'center',
-    width: 3.5,
-    height: 3.5,
-    borderRadius: 2,
-    backgroundColor: '#0C0A09',
-  },
   nativeTabItem: {
     flex: 1,
     height: '100%',
@@ -1008,15 +996,6 @@ const styles = StyleSheet.create({
     height: 9,
     borderRadius: 5,
     backgroundColor: 'rgba(255, 255, 255, 0.62)',
-  },
-  pillActiveDot: {
-    position: 'absolute',
-    bottom: 2.5,
-    alignSelf: 'center',
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#0C0A09',
   },
   tabItem: {
     flex: 1,
