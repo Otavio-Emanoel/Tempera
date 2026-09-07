@@ -6,12 +6,12 @@ import {
   TextInput,
   TouchableOpacity,
   Animated,
-  SafeAreaView,
   Easing,
   Platform,
   KeyboardAvoidingView,
   ScrollView,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { theme } from '../../../constants/theme';
 import { AlertModal } from '../../../components/common/AlertModal';

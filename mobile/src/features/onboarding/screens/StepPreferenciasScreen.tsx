@@ -5,12 +5,12 @@ import {
   StyleSheet,
   TouchableOpacity,
   Animated,
-  SafeAreaView,
   ScrollView,
   Platform,
   useWindowDimensions,
   StatusBar as RNStatusBar,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { theme } from '../../../constants/theme';
 import { TimeNanoHeader, CookingTimeOption } from '../components/TimeNanoHeader';
