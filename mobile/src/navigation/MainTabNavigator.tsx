@@ -92,8 +92,8 @@ const IosNativeLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, naviga
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   const tabWidth = barWidth / 5;
-  const pillWidth = Math.min(tabWidth - 6, 56);
-  const pillHeight = 38;
+  const pillWidth = Math.min(tabWidth - 4, 66);
+  const pillHeight = 44;
 
   const getTabLeft = useCallback(
     (index: number) => tabWidth * index + (tabWidth - pillWidth) / 2,
@@ -389,8 +389,8 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
   const tabWidth = barWidth / 5;
-  const pillWidth = Math.min(tabWidth - 8, 54);
-  const pillHeight = 36;
+  const pillWidth = Math.min(tabWidth - 4, 66);
+  const pillHeight = 46;
 
   const getTabLeft = useCallback(
     (index: number) => tabWidth * index + (tabWidth - pillWidth) / 2,
@@ -844,7 +844,7 @@ const styles = StyleSheet.create({
   },
   nativeSlidingPillOuter: {
     position: 'absolute',
-    top: 6,
+    top: 4,
     zIndex: 2,
     alignItems: 'center',
     justifyContent: 'center',
@@ -852,16 +852,16 @@ const styles = StyleSheet.create({
   nativeSlidingPillInner: {
     width: '100%',
     height: '100%',
-    borderRadius: 19,
+    borderRadius: 22,
     backgroundColor: 'rgba(254, 215, 76, 0.28)',
-    borderWidth: 1,
+    borderWidth: 1.2,
     borderColor: 'rgba(254, 215, 76, 0.65)',
     borderTopColor: 'rgba(255, 255, 255, 0.90)',
     borderBottomColor: 'rgba(254, 215, 76, 0.40)',
     shadowColor: '#FED74C',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.35,
-    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.38,
+    shadowRadius: 7,
     elevation: 4,
     position: 'relative',
   },
@@ -870,8 +870,8 @@ const styles = StyleSheet.create({
     top: 2,
     left: 8,
     right: 8,
-    height: 8,
-    borderRadius: 4,
+    height: 10,
+    borderRadius: 5,
     backgroundColor: 'rgba(255, 255, 255, 0.65)',
   },
   nativeTabItem: {
@@ -967,7 +967,7 @@ const styles = StyleSheet.create({
   },
   slidingPillOuter: {
     position: 'absolute',
-    top: 15,
+    top: 10,
     zIndex: 2,
     alignItems: 'center',
     justifyContent: 'center',
@@ -975,7 +975,7 @@ const styles = StyleSheet.create({
   slidingPillInner: {
     width: '100%',
     height: '100%',
-    borderRadius: 18,
+    borderRadius: 23,
     backgroundColor: 'rgba(254, 215, 76, 0.36)',
     borderWidth: 1.5,
     borderColor: 'rgba(254, 215, 76, 0.75)',
@@ -991,10 +991,10 @@ const styles = StyleSheet.create({
   pillSpecularShine: {
     position: 'absolute',
     top: 2,
-    left: 6,
-    right: 6,
-    height: 9,
-    borderRadius: 5,
+    left: 8,
+    right: 8,
+    height: 11,
+    borderRadius: 5.5,
     backgroundColor: 'rgba(255, 255, 255, 0.62)',
   },
   tabItem: {
