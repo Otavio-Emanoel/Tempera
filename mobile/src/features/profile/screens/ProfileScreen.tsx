@@ -327,7 +327,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: 16,
     gap: 16,
-    paddingBottom: 40,
+    paddingBottom: 110,
   },
   userCard: {
     backgroundColor: '#FFFFFF',
