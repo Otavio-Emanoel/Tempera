@@ -21,10 +21,12 @@ import {
   ArrowRightIcon,
   CameraIcon,
   TrashIcon,
+  SparklesIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import { tokenStorage } from '../../../services/tokenStorage';
 import type { UserProfile } from '../../../types/api';
+import { useTabBarMode } from '../../../navigation/MainTabNavigator';
 
 interface ProfileScreenProps {
   navigation: any;
@@ -34,6 +36,7 @@ interface ProfileScreenProps {
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogout }) => {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const { mode: navBarMode, toggleMode: toggleNavBarMode } = useTabBarMode();
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -238,6 +241,27 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
             <View style={styles.menuTextContainer}>
               <Text style={styles.menuItemTitle}>Assinatura Tempera Chef</Text>
               <Text style={styles.menuItemSub}>Gerenciar plano e IA sem limites</Text>
+            </View>
+            <ArrowRightIcon size={16} color="#0C0A09" />
+          </TouchableOpacity>
+
+          <View style={styles.menuDivider} />
+
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={toggleNavBarMode}
+            activeOpacity={0.7}
+          >
+            <View style={[styles.menuIconCircle, { backgroundColor: navBarMode === 'native' ? '#DBEAFE' : '#FED74C' }]}>
+              <SparklesIcon size={18} color="#0C0A09" />
+            </View>
+            <View style={styles.menuTextContainer}>
+              <Text style={styles.menuItemTitle}>
+                Navbar: {navBarMode === 'native' ? 'Nativo iOS (Liquid Glass)' : 'Flutuante Tempera'}
+              </Text>
+              <Text style={styles.menuItemSub}>
+                Toque para alternar o estilo da barra
+              </Text>
             </View>
             <ArrowRightIcon size={16} color="#0C0A09" />
           </TouchableOpacity>
