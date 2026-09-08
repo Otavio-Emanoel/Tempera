@@ -151,7 +151,7 @@ export const ShoppingListScreen: React.FC = () => {
         <GuestLockView
           icon={<ShoppingCartIcon size={38} color="#EA580C" />}
           badgeText="RECURSO EXCLUSIVO"
-          title="Lista de Compras Inteligente"
+          title="Lista de Compras Tempera"
           subtitle="Despensa Organizada & Sem Faltas"
           description="A lista de compras é integrada diretamente com seu cardápio semanal e receitas favoritas para facilitar sua ida ao supermercado."
           benefits={[
@@ -259,7 +259,7 @@ export const ShoppingListScreen: React.FC = () => {
             </View>
             <Text style={styles.emptyTitle}>Sua lista está vazia!</Text>
             <Text style={styles.emptyDesc}>
-              Adicione itens manualmente acima ou use a exportação inteligente do Planejador Semanal.
+              Adicione itens manualmente acima ou use a exportação direta do Planejador Semanal.
             </Text>
           </View>
         ) : (

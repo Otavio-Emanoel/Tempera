@@ -29,6 +29,7 @@ import type { UserProfile } from '../../../types/api';
 import { useTabBarMode } from '../../../navigation/MainTabNavigator';
 import { useAuth } from '../../../contexts/AuthContext';
 import { LockIcon } from '../../../components/common/VectorIcons';
+import { formatDifficulty } from '../../../utils/formatters';
 
 interface ProfileScreenProps {
   navigation: any;
@@ -332,7 +333,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
           <View style={styles.levelBadge}>
             <ChefHatIcon size={14} color="#0C0A09" />
             <Text style={styles.levelBadgeText}>
-              Nível: {profile?.culinaryLiteracyLevel || 'Intermediário'}
+              Nível: {formatDifficulty(profile?.culinaryLiteracyLevel)}
             </Text>
           </View>
         </View>

@@ -24,6 +24,7 @@ import {
 import api from '../../../services/api';
 import type { Recipe } from '../../../types/api';
 import { RecipeReviewModal } from '../../reviews/components/RecipeReviewModal';
+import { formatDifficulty } from '../../../utils/formatters';
 
 interface RecipeDetailScreenProps {
   route: { params: { recipeId: string } };
@@ -114,7 +115,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
             </View>
             <View style={[styles.heroBadge, { backgroundColor: '#FED74C' }]}>
               <ChefHatIcon size={14} color="#0C0A09" />
-              <Text style={styles.heroBadgeText}>{recipe.difficultyLevel}</Text>
+              <Text style={styles.heroBadgeText}>{formatDifficulty(recipe.difficultyLevel)}</Text>
             </View>
           </View>
         </View>

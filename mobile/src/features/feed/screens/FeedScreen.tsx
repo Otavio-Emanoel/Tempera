@@ -25,6 +25,7 @@ import api from '../../../services/api';
 import type { Recipe } from '../../../types/api';
 import { useAuth } from '../../../contexts/AuthContext';
 import { GuestCreateRecipeModal } from '../../../components/common/GuestCreateRecipeModal';
+import { formatDifficulty } from '../../../utils/formatters';
 
 interface FeedScreenProps {
   onNavigateToRecipe: (recipeId: string) => void;
@@ -138,7 +139,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
           >
             <View style={styles.forYouBadge}>
               <SparklesIcon size={14} color="#0C0A09" />
-              <Text style={styles.forYouBadgeText}>RECOMENDAÇÃO INTELIGENTE DO DIA</Text>
+              <Text style={styles.forYouBadgeText}>RECOMENDAÇÃO DO DIA</Text>
             </View>
 
             {forYouRecipe.imageUrl ? (
@@ -163,6 +164,10 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
                 <View style={styles.metaItem}>
                   <FlameIcon size={13} color="#787878" />
                   <Text style={styles.metaItemText}>{forYouRecipe.nutrition?.calories || '320 kcal'}</Text>
+                </View>
+                <View style={styles.metaItem}>
+                  <ChefHatIcon size={13} color="#787878" />
+                  <Text style={styles.metaItemText}>{formatDifficulty(forYouRecipe.difficultyLevel)}</Text>
                 </View>
                 <View style={styles.forYouCta}>
                   <Text style={styles.forYouCtaText}>Cozinhar agora</Text>
@@ -238,7 +243,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
                     </View>
                     <View style={styles.miniBadge}>
                       <ChefHatIcon size={11} color="#0C0A09" />
-                      <Text style={styles.miniBadgeText}>{item.difficultyLevel}</Text>
+                      <Text style={styles.miniBadgeText}>{formatDifficulty(item.difficultyLevel)}</Text>
                     </View>
                   </View>
 

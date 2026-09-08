@@ -139,7 +139,7 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
 
         <GuestLockView
           icon={<CalendarIcon size={38} color="#EA580C" />}
-          badgeText="PLANEJAMENTO INTELIGENTE"
+          badgeText="PLANEJAMENTO SEMANAL"
           title="Cardápio Semanal Sob Medida"
           subtitle="Refeições Balanceadas & Economia de Tempo"
           description="Organize suas refeições de segunda a domingo com a ajuda da Inteligência Artificial do Tempera."

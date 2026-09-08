@@ -220,6 +220,32 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
           </View>
         </View>
 
+        {/* Nível de Dificuldade */}
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Nível de Dificuldade</Text>
+          <View style={styles.tagsRow}>
+            {[
+              { id: 'BEGINNER' as const, label: 'Iniciante' },
+              { id: 'INTERMEDIATE' as const, label: 'Intermediário' },
+              { id: 'ADVANCED' as const, label: 'Avançado' },
+            ].map((lvl) => {
+              const isSelected = difficulty === lvl.id;
+              return (
+                <TouchableOpacity
+                  key={lvl.id}
+                  style={[styles.tagChip, isSelected && styles.tagChipSelected]}
+                  onPress={() => setDifficulty(lvl.id)}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[styles.tagChipText, isSelected && styles.tagChipTextSelected]}>
+                    {lvl.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+
         {/* Tags Inclusivas */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Tags de Inclusão Alimentar</Text>

@@ -25,6 +25,7 @@ import api from '../../../services/api';
 import type { Recipe } from '../../../types/api';
 import { useAuth } from '../../../contexts/AuthContext';
 import { GuestLockView } from '../../../components/common/GuestLockView';
+import { formatDifficulty } from '../../../utils/formatters';
 
 interface AiFridgeScreenProps {
   onNavigateToRecipe: (recipeId: string) => void;
@@ -256,7 +257,7 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
               </View>
               <View style={styles.metaItem}>
                 <ChefHatIcon size={12} color="#787878" />
-                <Text style={styles.metaItemText}>{generatedRecipe.difficultyLevel}</Text>
+                <Text style={styles.metaItemText}>{formatDifficulty(generatedRecipe.difficultyLevel)}</Text>
               </View>
             </View>
 
