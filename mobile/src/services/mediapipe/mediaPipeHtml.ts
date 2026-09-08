@@ -188,22 +188,29 @@ export const getMediaPipeHtml = (): string => `
       };
 
       var lastGestureTime = 0;
-      var GESTURE_COOLDOWN_MS = 800;
-      var historyX = [];
+      var GESTURE_COOLDOWN_MS = 1000;
+      var thumbsUpFrames = 0;
+      var thumbsDownFrames = 0;
       var openPalmFrames = 0;
+
+      function dist(p1, p2) {
+        var dx = p1.x - p2.x;
+        var dy = p1.y - p2.y;
+        return Math.sqrt(dx * dx + dy * dy);
+      }
 
       function showGestureFlash(gesture) {
         var text = '';
-        if (gesture === 'SWIPE_RIGHT') text = '👉 Próximo Passo';
-        else if (gesture === 'SWIPE_LEFT') text = '👈 Voltar Passo';
-        else if (gesture === 'OPEN_PALM') text = '✋ Timer Pausar/Play';
+        if (gesture === 'THUMBS_UP' || gesture === 'SWIPE_RIGHT') text = '👍 Joinha: Próximo Passo';
+        else if (gesture === 'THUMBS_DOWN' || gesture === 'SWIPE_LEFT') text = '👎 Deslike: Voltar Passo';
+        else if (gesture === 'OPEN_PALM') text = '✋ Palma: Timer Pausar/Play';
         else text = gesture;
 
         gestureFlash.innerText = text;
         gestureFlash.classList.add('show');
         setTimeout(function() {
           gestureFlash.classList.remove('show');
-        }, 1100);
+        }, 1200);
       }
 
       // Conexões dos 21 landmarks da mão
@@ -253,86 +260,138 @@ export const getMediaPipeHtml = (): string => `
       function analyzeGestures(landmarks) {
         var now = Date.now();
         var wrist = landmarks[0];
-        var indexTip = landmarks[8];
+        var thumbMcp = landmarks[2];
+        var thumbIp = landmarks[3];
+        var thumbTip = landmarks[4];
+        var indexMcp = landmarks[5];
         var indexPip = landmarks[6];
-        var middleTip = landmarks[12];
+        var indexTip = landmarks[8];
+        var middleMcp = landmarks[9];
         var middlePip = landmarks[10];
-        var ringTip = landmarks[16];
+        var middleTip = landmarks[12];
+        var ringMcp = landmarks[13];
         var ringPip = landmarks[14];
-        var pinkyTip = landmarks[20];
+        var ringTip = landmarks[16];
+        var pinkyMcp = landmarks[17];
         var pinkyPip = landmarks[18];
+        var pinkyTip = landmarks[20];
 
         // Centro da mão (média do pulso e juntas dos dedos)
-        var handX = (wrist.x + landmarks[5].x + landmarks[17].x) / 3;
-        var handY = (wrist.y + landmarks[5].y + landmarks[17].y) / 3;
+        var handX = (wrist.x + indexMcp.x + pinkyMcp.x) / 3;
+        var handY = (wrist.y + indexMcp.y + pinkyMcp.y) / 3;
+
+        // Escala da palma da mão (distância do pulso à base do dedo médio)
+        var palmSize = dist(wrist, middleMcp);
+        if (palmSize < 0.04) return;
+
+        // 1. Checar se os 4 dedos principais estão enrolados (fechados) ou estendidos (abertos)
+        var indexCurled = dist(indexTip, wrist) < dist(indexPip, wrist) * 1.08;
+        var middleCurled = dist(middleTip, wrist) < dist(middlePip, wrist) * 1.08;
+        var ringCurled = dist(ringTip, wrist) < dist(ringPip, wrist) * 1.08;
+        var pinkyCurled = dist(pinkyTip, wrist) < dist(pinkyPip, wrist) * 1.08;
+
+        var curledCount = (indexCurled ? 1 : 0) + (middleCurled ? 1 : 0) + (ringCurled ? 1 : 0) + (pinkyCurled ? 1 : 0);
+
+        var indexOpen = dist(indexTip, wrist) > dist(indexPip, wrist) * 1.15;
+        var middleOpen = dist(middleTip, wrist) > dist(middlePip, wrist) * 1.15;
+        var ringOpen = dist(ringTip, wrist) > dist(ringPip, wrist) * 1.15;
+        var pinkyOpen = dist(pinkyTip, wrist) > dist(pinkyPip, wrist) * 1.15;
+
+        var openCount = (indexOpen ? 1 : 0) + (middleOpen ? 1 : 0) + (ringOpen ? 1 : 0) + (pinkyOpen ? 1 : 0);
+
+        // 2. Análise do Polegar
+        var thumbExtended = dist(thumbTip, thumbMcp) > palmSize * 0.45;
+        // Joinha: polegar estendido para CIMA acima das juntas
+        var isThumbUp = (thumbTip.y < thumbIp.y) && (thumbIp.y < thumbMcp.y) && (thumbTip.y < indexMcp.y - 0.04) && thumbExtended;
+        // Deslike: polegar estendido para BAIXO abaixo das juntas
+        var isThumbDown = (thumbTip.y > thumbIp.y) && (thumbIp.y > thumbMcp.y) && (thumbTip.y > indexMcp.y + 0.04) && thumbExtended;
+
+        // 3. Determinação de Postura
+        var currentPose = 'NEUTRAL';
+
+        // Mão Fechada (Fist) -> 4 dedos enrolados e polegar guardado / neutro
+        var isFist = (curledCount >= 3) && (!isThumbUp && !isThumbDown);
+
+        if (isFist) {
+          currentPose = 'FIST';
+        } else if (curledCount >= 3 && isThumbUp) {
+          currentPose = 'THUMBS_UP';
+        } else if (curledCount >= 3 && isThumbDown) {
+          currentPose = 'THUMBS_DOWN';
+        } else if (openCount >= 4) {
+          currentPose = 'OPEN_PALM';
+        }
 
         sendToApp({
           type: 'HAND_STATUS',
           detected: true,
+          pose: currentPose,
           x: handX,
           y: handY
         });
 
-        // 1. Checar se a mão está com a palma totalmente aberta
-        // Dedos abertos se a ponta está mais alta que a junta PIP
-        var indexOpen = indexTip.y < indexPip.y;
-        var middleOpen = middleTip.y < middlePip.y;
-        var ringOpen = ringTip.y < ringPip.y;
-        var pinkyOpen = pinkyTip.y < pinkyPip.y;
-        var isAllOpen = indexOpen && middleOpen && ringOpen && pinkyOpen;
+        // Atualizar texto e badge no canvas
+        if (currentPose === 'THUMBS_UP') {
+          statusBadge.className = 'badge';
+          statusText.innerText = '👍 JOINHA DETECTADO';
+        } else if (currentPose === 'THUMBS_DOWN') {
+          statusBadge.className = 'badge';
+          statusText.innerText = '👎 DESLIKE DETECTADO';
+        } else if (currentPose === 'OPEN_PALM') {
+          statusBadge.className = 'badge';
+          statusText.innerText = '✋ PALMA ABERTA';
+        } else if (currentPose === 'FIST') {
+          statusBadge.className = 'badge no-hand';
+          statusText.innerText = '✊ MÃO FECHADA (NEUTRO)';
+        } else {
+          statusBadge.className = 'badge';
+          statusText.innerText = 'MÃO DETECTADA';
+        }
 
-        // Histórico de posições para cálculo de swipe lateral
-        historyX.push({ x: handX, time: now });
-        if (historyX.length > 12) historyX.shift();
-
-        // Se estiver no cooldown, não dispara novos gestos
+        // Se estiver no cooldown, não dispara ação
         if (now - lastGestureTime < GESTURE_COOLDOWN_MS) {
           return;
         }
 
-        // 2. Detecção de Swipe / Aceno Lateral
-        if (historyX.length >= 6) {
-          var oldest = historyX[0];
-          var deltaX = handX - oldest.x;
-          var deltaTime = (now - oldest.time) / 1000;
-          var velocityX = deltaX / Math.max(deltaTime, 0.05);
-
-          // Como o vídeo é espelhado (scaleX(-1)),
-          // mover a mão do usuário para a DIREITA aumenta o handX no canvas espelhado
-          var SWIPE_THRESHOLD = 0.18;
-          var SWIPE_VELOCITY = 0.35;
-
-          if (deltaX > SWIPE_THRESHOLD && velocityX > SWIPE_VELOCITY) {
-            lastGestureTime = now;
-            historyX = [];
-            openPalmFrames = 0;
-            showGestureFlash('SWIPE_RIGHT');
-            sendToApp({ type: 'GESTURE', gesture: 'SWIPE_RIGHT', confidence: 0.92 });
-            return;
-          } else if (deltaX < -SWIPE_THRESHOLD && velocityX < -SWIPE_VELOCITY) {
-            lastGestureTime = now;
-            historyX = [];
-            openPalmFrames = 0;
-            showGestureFlash('SWIPE_LEFT');
-            sendToApp({ type: 'GESTURE', gesture: 'SWIPE_LEFT', confidence: 0.92 });
-            return;
-          }
+        // Se a mão estiver fechada ou neutra, NÃO faz nada e reseta contadores
+        if (currentPose === 'FIST' || currentPose === 'NEUTRAL') {
+          thumbsUpFrames = 0;
+          thumbsDownFrames = 0;
+          openPalmFrames = 0;
+          return;
         }
 
-        // 3. Detecção de Palma Aberta Parada (Open Palm para pausar/iniciar timer)
-        if (isAllOpen) {
+        // Validação de estabilidade por frames consecutivos
+        if (currentPose === 'THUMBS_UP') {
+          thumbsUpFrames++;
+          thumbsDownFrames = 0;
+          openPalmFrames = 0;
+          if (thumbsUpFrames >= 5) {
+            lastGestureTime = now;
+            thumbsUpFrames = 0;
+            showGestureFlash('THUMBS_UP');
+            sendToApp({ type: 'GESTURE', gesture: 'THUMBS_UP', confidence: 0.96 });
+          }
+        } else if (currentPose === 'THUMBS_DOWN') {
+          thumbsDownFrames++;
+          thumbsUpFrames = 0;
+          openPalmFrames = 0;
+          if (thumbsDownFrames >= 5) {
+            lastGestureTime = now;
+            thumbsDownFrames = 0;
+            showGestureFlash('THUMBS_DOWN');
+            sendToApp({ type: 'GESTURE', gesture: 'THUMBS_DOWN', confidence: 0.96 });
+          }
+        } else if (currentPose === 'OPEN_PALM') {
           openPalmFrames++;
-          // Requer que a palma fique estável e aberta por ~8 frames (~250-300ms)
-          if (openPalmFrames >= 8) {
+          thumbsUpFrames = 0;
+          thumbsDownFrames = 0;
+          if (openPalmFrames >= 7) {
             lastGestureTime = now;
             openPalmFrames = 0;
-            historyX = [];
             showGestureFlash('OPEN_PALM');
             sendToApp({ type: 'GESTURE', gesture: 'OPEN_PALM', confidence: 0.95 });
-            return;
           }
-        } else {
-          openPalmFrames = Math.max(0, openPalmFrames - 1);
         }
       }
 

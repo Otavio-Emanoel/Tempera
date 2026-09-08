@@ -127,8 +127,8 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
     triggerSimulatedGesture,
   } = useMediaPipeGestures({
     enabled: handsFreeEnabled,
-    onSwipeRight: handleNextStep,
-    onSwipeLeft: handlePrevStep,
+    onThumbsUp: handleNextStep,
+    onThumbsDown: handlePrevStep,
     onOpenPalm: () => setTimerRunning((prev) => !prev),
   });
 
@@ -237,7 +237,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
             <HandGestureIcon size={20} color="#0C0A09" />
           </View>
           <Text style={styles.gestureTipText}>
-            Dica: Acene a mão para a direita em frente à câmera para avançar para o próximo passo sem tocar na tela!
+            Dica: Mostre um joinha 👍 para avançar o passo, um deslike 👎 para voltar, ou a palma aberta ✋ para o timer! Mão fechada ✊ não faz nada.
           </Text>
         </View>
       </View>

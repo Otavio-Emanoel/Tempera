@@ -12,10 +12,12 @@ import type { MediaPipeGestureBridgeRef } from './MediaPipeGestureBridge';
 export function useMediaPipeGestures(options: MediaPipeGestureHookOptions = {}) {
   const {
     enabled = true,
+    onThumbsUp,
+    onThumbsDown,
+    onOpenPalm,
     onSwipeRight,
     onSwipeLeft,
-    onOpenPalm,
-    cooldownMs = 800,
+    cooldownMs = 1000,
   } = options;
 
   const [isReady, setIsReady] = useState(false);
@@ -58,15 +60,17 @@ export function useMediaPipeGestures(options: MediaPipeGestureHookOptions = {}) 
       setLastGesture(gesture);
       setLastGestureTimestamp(now);
 
-      if (gesture === 'SWIPE_RIGHT') {
+      if (gesture === 'THUMBS_UP' || gesture === 'SWIPE_RIGHT') {
+        onThumbsUp?.();
         onSwipeRight?.();
-      } else if (gesture === 'SWIPE_LEFT') {
+      } else if (gesture === 'THUMBS_DOWN' || gesture === 'SWIPE_LEFT') {
+        onThumbsDown?.();
         onSwipeLeft?.();
       } else if (gesture === 'OPEN_PALM') {
         onOpenPalm?.();
       }
     },
-    [enabled, cooldownMs, onSwipeRight, onSwipeLeft, onOpenPalm]
+    [enabled, cooldownMs, onThumbsUp, onThumbsDown, onOpenPalm, onSwipeRight, onSwipeLeft]
   );
 
   const handleBridgeMessage = useCallback(
@@ -79,6 +83,7 @@ export function useMediaPipeGestures(options: MediaPipeGestureHookOptions = {}) 
         case 'HAND_STATUS':
           setHandStatus({
             detected: msg.detected,
+            pose: msg.pose as any,
             x: msg.x,
             y: msg.y,
           });

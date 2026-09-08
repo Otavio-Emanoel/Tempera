@@ -75,7 +75,19 @@ export const FloatingGesturePreview: React.FC<FloatingGesturePreviewProps> = ({
                 ]}
               />
               <Text style={styles.windowTitle}>
-                {handStatus.detected ? 'MÃO NO FOCO' : isReady ? 'PROCURANDO MÃO' : 'CARREGANDO'}
+                {handStatus.pose === 'THUMBS_UP'
+                  ? '👍 JOINHA'
+                  : handStatus.pose === 'THUMBS_DOWN'
+                  ? '👎 DESLIKE'
+                  : handStatus.pose === 'OPEN_PALM'
+                  ? '✋ PALMA'
+                  : handStatus.pose === 'FIST'
+                  ? '✊ MÃO FECHADA'
+                  : handStatus.detected
+                  ? 'MÃO DETECTADA'
+                  : isReady
+                  ? 'PROCURANDO MÃO'
+                  : 'CARREGANDO'}
               </Text>
             </View>
 
@@ -114,10 +126,10 @@ export const FloatingGesturePreview: React.FC<FloatingGesturePreviewProps> = ({
             <View style={styles.simControlsRow}>
               <TouchableOpacity
                 style={styles.simBtn}
-                onPress={() => onSimulateGesture?.('SWIPE_LEFT')}
+                onPress={() => onSimulateGesture?.('THUMBS_DOWN')}
                 activeOpacity={0.7}
               >
-                <Text style={styles.simBtnText}>◀ Voltar</Text>
+                <Text style={styles.simBtnText}>👎 Voltar</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -130,10 +142,10 @@ export const FloatingGesturePreview: React.FC<FloatingGesturePreviewProps> = ({
 
               <TouchableOpacity
                 style={styles.simBtn}
-                onPress={() => onSimulateGesture?.('SWIPE_RIGHT')}
+                onPress={() => onSimulateGesture?.('THUMBS_UP')}
                 activeOpacity={0.7}
               >
-                <Text style={styles.simBtnText}>Avançar ▶</Text>
+                <Text style={styles.simBtnText}>👍 Avançar</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -141,7 +153,7 @@ export const FloatingGesturePreview: React.FC<FloatingGesturePreviewProps> = ({
           {/* Dica Compacta de Instrução */}
           <View style={styles.tipBar}>
             <Text style={styles.tipBarText}>
-              Acene lateralmente ou mostre a palma aberta
+              👍 Joinha (Avançar) • 👎 Deslike (Voltar) • ✋ Palma (Timer)
             </Text>
           </View>
         </View>

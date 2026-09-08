@@ -70,14 +70,14 @@ export const GestureFeedbackToast: React.FC<GestureFeedbackToastProps> = ({
   let bgColor = '#FED74C';
   let IconComponent: React.ReactNode = null;
 
-  if (gesture === 'SWIPE_RIGHT') {
+  if (gesture === 'THUMBS_UP' || gesture === 'SWIPE_RIGHT') {
     label = 'Avançando Passo';
-    subLabel = 'Gesto: Aceno para a Direita';
+    subLabel = 'Gesto: Joinha (Thumbs Up) 👍';
     bgColor = '#86EFAC'; // Verde vibrante
     IconComponent = <ArrowRightIcon size={20} color="#0C0A09" />;
-  } else if (gesture === 'SWIPE_LEFT') {
+  } else if (gesture === 'THUMBS_DOWN' || gesture === 'SWIPE_LEFT') {
     label = 'Voltando Passo';
-    subLabel = 'Gesto: Aceno para a Esquerda';
+    subLabel = 'Gesto: Deslike (Thumbs Down) 👎';
     bgColor = '#FED74C'; // Amarelo vibrante
     IconComponent = (
       <View style={{ transform: [{ rotate: '180deg' }] }}>
@@ -86,7 +86,7 @@ export const GestureFeedbackToast: React.FC<GestureFeedbackToastProps> = ({
     );
   } else if (gesture === 'OPEN_PALM') {
     label = 'Timer Alternado';
-    subLabel = 'Gesto: Palma Aberta Parada';
+    subLabel = 'Gesto: Palma Aberta ✋';
     bgColor = '#FDBA74'; // Laranja claro
     IconComponent = <HandGestureIcon size={20} color="#0C0A09" />;
   }

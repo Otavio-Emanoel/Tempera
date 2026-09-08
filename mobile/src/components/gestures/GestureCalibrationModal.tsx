@@ -30,12 +30,12 @@ export const GestureCalibrationModal: React.FC<GestureCalibrationModalProps> = (
   onClose,
 }) => {
   const [completedGestures, setCompletedGestures] = useState<{
-    SWIPE_RIGHT: boolean;
-    SWIPE_LEFT: boolean;
+    THUMBS_UP: boolean;
+    THUMBS_DOWN: boolean;
     OPEN_PALM: boolean;
   }>({
-    SWIPE_RIGHT: false,
-    SWIPE_LEFT: false,
+    THUMBS_UP: false,
+    THUMBS_DOWN: false,
     OPEN_PALM: false,
   });
 
@@ -49,11 +49,11 @@ export const GestureCalibrationModal: React.FC<GestureCalibrationModalProps> = (
     triggerSimulatedGesture,
   } = useMediaPipeGestures({
     enabled: visible,
-    onSwipeRight: () => {
-      setCompletedGestures((prev) => ({ ...prev, SWIPE_RIGHT: true }));
+    onThumbsUp: () => {
+      setCompletedGestures((prev) => ({ ...prev, THUMBS_UP: true }));
     },
-    onSwipeLeft: () => {
-      setCompletedGestures((prev) => ({ ...prev, SWIPE_LEFT: true }));
+    onThumbsDown: () => {
+      setCompletedGestures((prev) => ({ ...prev, THUMBS_DOWN: true }));
     },
     onOpenPalm: () => {
       setCompletedGestures((prev) => ({ ...prev, OPEN_PALM: true }));
@@ -61,8 +61,8 @@ export const GestureCalibrationModal: React.FC<GestureCalibrationModalProps> = (
   });
 
   const allCompleted =
-    completedGestures.SWIPE_RIGHT &&
-    completedGestures.SWIPE_LEFT &&
+    completedGestures.THUMBS_UP &&
+    completedGestures.THUMBS_DOWN &&
     completedGestures.OPEN_PALM;
 
   return (
@@ -110,7 +110,17 @@ export const GestureCalibrationModal: React.FC<GestureCalibrationModalProps> = (
                   ]}
                 />
                 <Text style={styles.cameraStatusText}>
-                  {handStatus.detected ? 'MÃO RASTREADA' : 'POSICIONE A MÃO EM FRENTE À CÂMERA'}
+                  {handStatus.pose === 'THUMBS_UP'
+                    ? '👍 JOINHA DETECTADO'
+                    : handStatus.pose === 'THUMBS_DOWN'
+                    ? '👎 DESLIKE DETECTADO'
+                    : handStatus.pose === 'OPEN_PALM'
+                    ? '✋ PALMA ABERTA'
+                    : handStatus.pose === 'FIST'
+                    ? '✊ MÃO FECHADA (NEUTRO)'
+                    : handStatus.detected
+                    ? 'MÃO RASTREADA'
+                    : 'POSICIONE A MÃO EM FRENTE À CÂMERA'}
                 </Text>
               </View>
             </View>
@@ -119,56 +129,56 @@ export const GestureCalibrationModal: React.FC<GestureCalibrationModalProps> = (
             <Text style={styles.sectionTitle}>Teste os 3 gestos para calibrar:</Text>
 
             <View style={styles.gesturesList}>
-              {/* 1. Aceno Direita */}
+              {/* 1. Joinha */}
               <View
                 style={[
                   styles.gestureItem,
-                  completedGestures.SWIPE_RIGHT && styles.gestureItemDone,
+                  completedGestures.THUMBS_UP && styles.gestureItemDone,
                 ]}
               >
                 <View style={styles.gestureItemLeft}>
                   <View
                     style={[
                       styles.gestureItemBadge,
-                      completedGestures.SWIPE_RIGHT && styles.gestureItemBadgeDone,
+                      completedGestures.THUMBS_UP && styles.gestureItemBadgeDone,
                     ]}
                   >
-                    {completedGestures.SWIPE_RIGHT ? (
+                    {completedGestures.THUMBS_UP ? (
                       <CheckIcon size={16} color="#0C0A09" />
                     ) : (
                       <ArrowRightIcon size={16} color="#0C0A09" />
                     )}
                   </View>
                   <View>
-                    <Text style={styles.gestureItemName}>Aceno para Direita</Text>
+                    <Text style={styles.gestureItemName}>Joinha (Thumbs Up 👍)</Text>
                     <Text style={styles.gestureItemDesc}>Avança para o próximo passo</Text>
                   </View>
                 </View>
 
                 <TouchableOpacity
                   style={styles.testBtn}
-                  onPress={() => triggerSimulatedGesture('SWIPE_RIGHT')}
+                  onPress={() => triggerSimulatedGesture('THUMBS_UP')}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.testBtnText}>Testar</Text>
                 </TouchableOpacity>
               </View>
 
-              {/* 2. Aceno Esquerda */}
+              {/* 2. Deslike */}
               <View
                 style={[
                   styles.gestureItem,
-                  completedGestures.SWIPE_LEFT && styles.gestureItemDone,
+                  completedGestures.THUMBS_DOWN && styles.gestureItemDone,
                 ]}
               >
                 <View style={styles.gestureItemLeft}>
                   <View
                     style={[
                       styles.gestureItemBadge,
-                      completedGestures.SWIPE_LEFT && styles.gestureItemBadgeDone,
+                      completedGestures.THUMBS_DOWN && styles.gestureItemBadgeDone,
                     ]}
                   >
-                    {completedGestures.SWIPE_LEFT ? (
+                    {completedGestures.THUMBS_DOWN ? (
                       <CheckIcon size={16} color="#0C0A09" />
                     ) : (
                       <View style={{ transform: [{ rotate: '180deg' }] }}>
@@ -177,14 +187,14 @@ export const GestureCalibrationModal: React.FC<GestureCalibrationModalProps> = (
                     )}
                   </View>
                   <View>
-                    <Text style={styles.gestureItemName}>Aceno para Esquerda</Text>
+                    <Text style={styles.gestureItemName}>Deslike (Thumbs Down 👎)</Text>
                     <Text style={styles.gestureItemDesc}>Retorna ao passo anterior</Text>
                   </View>
                 </View>
 
                 <TouchableOpacity
                   style={styles.testBtn}
-                  onPress={() => triggerSimulatedGesture('SWIPE_LEFT')}
+                  onPress={() => triggerSimulatedGesture('THUMBS_DOWN')}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.testBtnText}>Testar</Text>
@@ -212,7 +222,7 @@ export const GestureCalibrationModal: React.FC<GestureCalibrationModalProps> = (
                     )}
                   </View>
                   <View>
-                    <Text style={styles.gestureItemName}>Palma Aberta Parada</Text>
+                    <Text style={styles.gestureItemName}>Palma Aberta (✋)</Text>
                     <Text style={styles.gestureItemDesc}>Pausa ou inicia o cronômetro</Text>
                   </View>
                 </View>
