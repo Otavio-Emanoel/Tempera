@@ -7,10 +7,12 @@ import {
   Animated,
 } from 'react-native';
 import { theme } from '../../../constants/theme';
-import { HandGestureIcon, MicrophoneIcon, CameraIcon } from '../../../components/common/VectorIcons';
+import { HandGestureIcon, MicrophoneIcon, CameraIcon, SparklesIcon } from '../../../components/common/VectorIcons';
+import { GestureCalibrationModal } from '../../../components/gestures/GestureCalibrationModal';
 
 export const GestureDemoInteractive: React.FC = () => {
   const [activeDemo, setActiveDemo] = useState<'none' | 'gesture' | 'voice'>('none');
+  const [showCalibrationModal, setShowCalibrationModal] = useState(false);
   const [demoMessage, setDemoMessage] = useState<string>(
     'Pressione um dos botões abaixo para testar a sensibilidade da sua câmera ou microfone!'
   );
@@ -132,7 +134,25 @@ export const GestureDemoInteractive: React.FC = () => {
             </Animated.View>
           </TouchableOpacity>
         </View>
+
+        {/* BOTÃO CALIBRAÇÃO DE CÂMERA COM MEDIAPIPE */}
+        <TouchableOpacity
+          activeOpacity={0.8}
+          onPress={() => setShowCalibrationModal(true)}
+          style={styles.calibrateCameraBtn}
+        >
+          <View style={styles.calibrateCameraContent}>
+            <SparklesIcon size={16} color="#0C0A09" />
+            <Text style={styles.calibrateCameraText}>Calibrar Câmera com IA (MediaPipe)</Text>
+          </View>
+        </TouchableOpacity>
       </View>
+
+      {/* Modal de Calibração com Câmera ao Vivo */}
+      <GestureCalibrationModal
+        visible={showCalibrationModal}
+        onClose={() => setShowCalibrationModal(false)}
+      />
     </View>
   );
 };
@@ -252,6 +272,33 @@ const styles = StyleSheet.create({
     fontWeight: theme.typography.weights.black,
     color: theme.colors.blackContour,
     marginLeft: 6,
+  },
+  calibrateCameraBtn: {
+    marginTop: theme.spacing.sm,
+    backgroundColor: '#FED74C',
+    borderRadius: theme.borderRadius.md,
+    borderWidth: 2,
+    borderColor: theme.colors.blackContour,
+    paddingVertical: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: theme.colors.blackContour,
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 2,
+  },
+  calibrateCameraContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  calibrateCameraText: {
+    fontSize: theme.typography.sizes.xs,
+    fontWeight: theme.typography.weights.black,
+    color: theme.colors.blackContour,
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
   },
 });
 

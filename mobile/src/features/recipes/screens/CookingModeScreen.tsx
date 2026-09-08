@@ -20,6 +20,9 @@ import {
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import type { Recipe } from '../../../types/api';
+import { useMediaPipeGestures } from '../../../services/mediapipe/useMediaPipeGestures';
+import { FloatingGesturePreview } from '../../../components/gestures/FloatingGesturePreview';
+import { GestureFeedbackToast } from '../../../components/gestures/GestureFeedbackToast';
 
 interface CookingModeScreenProps {
   route: { params: { recipeId: string } };
@@ -112,6 +115,23 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
+  const [handsFreeEnabled, setHandsFreeEnabled] = useState(true);
+
+  const {
+    isReady,
+    handStatus,
+    lastGesture,
+    lastGestureTimestamp,
+    bridgeRef,
+    handleBridgeMessage,
+    triggerSimulatedGesture,
+  } = useMediaPipeGestures({
+    enabled: handsFreeEnabled,
+    onSwipeRight: handleNextStep,
+    onSwipeLeft: handlePrevStep,
+    onOpenPalm: () => setTimerRunning((prev) => !prev),
+  });
+
   if (loading) {
     return (
       <SafeAreaView style={[styles.container, styles.center]}>
@@ -123,6 +143,9 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
 
   return (
     <SafeAreaView style={styles.container}>
+      {/* Feedback Visual Animado de Gestos */}
+      <GestureFeedbackToast gesture={lastGesture} timestamp={lastGestureTimestamp} />
+
       {/* Barra Superior com Alto Contraste */}
       <View style={styles.topBar}>
         <TouchableOpacity style={styles.exitBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
@@ -130,10 +153,31 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
           <Text style={styles.exitBtnText}>Sair do Modo Bancada</Text>
         </TouchableOpacity>
 
-        <View style={styles.handsFreeBadge}>
+        <TouchableOpacity
+          style={[
+            styles.handsFreeToggleBtn,
+            handsFreeEnabled ? styles.handsFreeToggleBtnActive : styles.handsFreeToggleBtnInactive,
+          ]}
+          onPress={() => setHandsFreeEnabled((prev) => !prev)}
+          activeOpacity={0.8}
+        >
+          <View
+            style={[
+              styles.statusDot,
+              {
+                backgroundColor: !handsFreeEnabled
+                  ? '#A8A29E'
+                  : handStatus.detected
+                  ? '#22C55E'
+                  : '#FED74C',
+              },
+            ]}
+          />
           <HandGestureIcon size={16} color="#0C0A09" />
-          <Text style={styles.handsFreeBadgeText}>HANDS-FREE ATIVO</Text>
-        </View>
+          <Text style={styles.handsFreeToggleBtnText}>
+            {handsFreeEnabled ? 'HANDS-FREE ON' : 'HANDS-FREE OFF'}
+          </Text>
+        </TouchableOpacity>
       </View>
 
       {/* Progresso de Passos */}
@@ -220,6 +264,17 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
           <ArrowRightIcon size={18} color="#0C0A09" />
         </TouchableOpacity>
       </View>
+
+      {/* Mini-Preview Flutuante de Gestos MediaPipe */}
+      <FloatingGesturePreview
+        active={handsFreeEnabled}
+        handStatus={handStatus}
+        isReady={isReady}
+        onBridgeMessage={handleBridgeMessage}
+        onSimulateGesture={triggerSimulatedGesture}
+        bridgeRef={bridgeRef}
+        onToggleActive={() => setHandsFreeEnabled((prev) => !prev)}
+      />
     </SafeAreaView>
   );
 };
@@ -260,21 +315,38 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#0C0A09',
   },
-  handsFreeBadge: {
+  handsFreeToggleBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#DCFCE7',
     borderWidth: 2,
     borderColor: '#0C0A09',
     borderRadius: 20,
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: 5,
     gap: 6,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 1.5, height: 1.5 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 3,
   },
-  handsFreeBadgeText: {
+  handsFreeToggleBtnActive: {
+    backgroundColor: '#DCFCE7',
+  },
+  handsFreeToggleBtnInactive: {
+    backgroundColor: '#E7E5E4',
+    borderColor: '#78716C',
+  },
+  handsFreeToggleBtnText: {
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '900',
     color: '#0C0A09',
+    letterSpacing: 0.3,
+  },
+  statusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
   },
   progressBarWrapper: {
     height: 8,
