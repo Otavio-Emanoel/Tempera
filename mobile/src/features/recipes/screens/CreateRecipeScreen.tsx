@@ -20,12 +20,15 @@ import {
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import type { DifficultyLevel } from '../../../types/api';
+import { useAuth } from '../../../contexts/AuthContext';
+import { GuestLockView } from '../../../components/common/GuestLockView';
 
 interface CreateRecipeScreenProps {
   navigation: any;
 }
 
 export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigation }) => {
+  const { isGuest } = useAuth();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [timeMin, setTimeMin] = useState('25');
@@ -125,6 +128,44 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
       setIsSubmitting(false);
     }
   };
+
+  if (isGuest) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.topBar}>
+          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
+            <CloseIcon size={18} color="#0C0A09" />
+          </TouchableOpacity>
+          <Text style={styles.topBarTitle}>Criar Receita</Text>
+          <View style={{ width: 38 }} />
+        </View>
+
+        <GuestLockView
+          icon={<ChefHatIcon size={38} color="#EA580C" />}
+          badgeText="COMUNIDADE TEMPERA"
+          title="Criação de Receitas Autorais"
+          subtitle="Compartilhe sua Cozinha Inclusiva"
+          description="A criação e publicação de receitas é exclusiva para membros cadastrados para garantir a segurança alimentar e avaliação da comunidade."
+          benefits={[
+            {
+              title: 'Publique para Toda a Comunidade',
+              description: 'Compartilhe suas versões adaptadas sem glúten, sem lactose e seguras para milhares de cozinheiros.',
+            },
+            {
+              title: 'Receba Avaliações & Dicas',
+              description: 'Construa sua reputação culinária e receba feedback de outros cozinheiros.',
+            },
+            {
+              title: 'Caderno de Receitas Digital',
+              description: 'Mantenha todas as suas receitas autorais salvas e organizadas na nuvem para sempre.',
+            },
+          ]}
+          primaryButtonText="Criar Conta Gratuita"
+          secondaryButtonText="Já tenho conta / Fazer Login"
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>

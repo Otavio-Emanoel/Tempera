@@ -12,10 +12,12 @@ import { AchievementsScreen } from '../features/gamification/screens/Achievement
 import { SubscriptionScreen } from '../features/payments/screens/SubscriptionScreen';
 import { CreateRecipeScreen } from '../features/recipes/screens/CreateRecipeScreen';
 
+import { useAuth } from '../contexts/AuthContext';
+
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 
 export const RootNavigator: React.FC = () => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const { isAuthenticated, authInitialRoute, finishAuthSuccess, enterAsGuest } = useAuth();
 
   return (
     <NavigationContainer>
@@ -27,7 +29,13 @@ export const RootNavigator: React.FC = () => {
       >
         {!isAuthenticated ? (
           <RootStack.Screen name="Auth">
-            {() => <AuthNavigator onFinishAuth={() => setIsAuthenticated(true)} />}
+            {() => (
+              <AuthNavigator
+                initialRouteName={authInitialRoute}
+                onFinishAuth={finishAuthSuccess}
+                onEnterAsGuest={enterAsGuest}
+              />
+            )}
           </RootStack.Screen>
         ) : (
           <RootStack.Screen name="Main" component={MainTabNavigator} />

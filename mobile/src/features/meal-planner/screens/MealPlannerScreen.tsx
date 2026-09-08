@@ -23,6 +23,8 @@ import {
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import type { WeeklyPlan, DayOfWeek, MealSlot } from '../../../types/api';
+import { useAuth } from '../../../contexts/AuthContext';
+import { GuestLockView } from '../../../components/common/GuestLockView';
 
 const DAYS_OF_WEEK: { id: DayOfWeek; label: string; short: string }[] = [
   { id: 'monday', label: 'Segunda-feira', short: 'SEG' },
@@ -50,6 +52,7 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
   onNavigateToRecipe,
   onNavigateToShoppingList,
 }) => {
+  const { isGuest } = useAuth();
   const [selectedDay, setSelectedDay] = useState<DayOfWeek>('monday');
   const [plan, setPlan] = useState<WeeklyPlan | null>(null);
   const [loading, setLoading] = useState(true);
@@ -69,8 +72,12 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
   };
 
   useEffect(() => {
+    if (isGuest) {
+      setLoading(false);
+      return;
+    }
     fetchPlan();
-  }, []);
+  }, [isGuest]);
 
   const handleGenerateAi = async () => {
     try {
@@ -114,6 +121,48 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
   };
 
   const currentDayPlan = plan ? plan[selectedDay] : null;
+
+  if (isGuest) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <View style={styles.headerLeft}>
+            <View style={styles.headerIconContainer}>
+              <CalendarIcon size={24} color="#0C0A09" />
+            </View>
+            <View>
+              <Text style={styles.headerTitle}>Cardápio Semanal</Text>
+              <Text style={styles.headerSubtitle}>Modo Visitante (Sem Conta)</Text>
+            </View>
+          </View>
+        </View>
+
+        <GuestLockView
+          icon={<CalendarIcon size={38} color="#EA580C" />}
+          badgeText="PLANEJAMENTO INTELIGENTE"
+          title="Cardápio Semanal Sob Medida"
+          subtitle="Refeições Balanceadas & Economia de Tempo"
+          description="Organize suas refeições de segunda a domingo com a ajuda da Inteligência Artificial do Tempera."
+          benefits={[
+            {
+              title: 'Cronograma Completo dos 7 Dias',
+              description: 'Planeje Café da Manhã, Almoço, Lanche e Jantar sem precisar pensar no que cozinhar a cada dia.',
+            },
+            {
+              title: 'Geração Automática com IA',
+              description: 'Sugestões balanceadas e diversificadas que respeitam suas restrições e preferências culinárias.',
+            },
+            {
+              title: 'Exportação Direta para as Compras',
+              description: 'Transfira todos os ingredientes do cardápio semanal para a lista de compras em 1 toque.',
+            },
+          ]}
+          primaryButtonText="Desbloquear Cardápio Completo"
+          secondaryButtonText="Já tenho conta / Fazer Login"
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>

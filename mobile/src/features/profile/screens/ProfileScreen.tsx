@@ -27,6 +27,8 @@ import api from '../../../services/api';
 import { tokenStorage } from '../../../services/tokenStorage';
 import type { UserProfile } from '../../../types/api';
 import { useTabBarMode } from '../../../navigation/MainTabNavigator';
+import { useAuth } from '../../../contexts/AuthContext';
+import { LockIcon } from '../../../components/common/VectorIcons';
 
 interface ProfileScreenProps {
   navigation: any;
@@ -34,11 +36,16 @@ interface ProfileScreenProps {
 }
 
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogout }) => {
+  const { isGuest, logout, navigateToAuth } = useAuth();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const { mode: navBarMode, toggleMode: toggleNavBarMode } = useTabBarMode();
 
   useEffect(() => {
+    if (isGuest) {
+      setLoading(false);
+      return;
+    }
     const loadProfile = async () => {
       try {
         setLoading(true);
@@ -51,7 +58,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
       }
     };
     loadProfile();
-  }, []);
+  }, [isGuest]);
 
   const [isUpdatingAvatar, setIsUpdatingAvatar] = useState(false);
 
@@ -114,22 +121,158 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
   };
 
   const handleLogout = () => {
-    Alert.alert('Sair do Aplicativo', 'Tem certeza que deseja encerrar sua sessão?', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Sair',
-        style: 'destructive',
-        onPress: () => {
-          tokenStorage.removeToken();
-          if (onLogout) {
-            onLogout();
-          } else {
-            navigation.navigate('Auth', { screen: 'AuthChoice' });
-          }
+    Alert.alert(
+      isGuest ? 'Sair do Modo Visitante' : 'Sair do Aplicativo',
+      isGuest ? 'Deseja voltar para a tela de autenticação?' : 'Tem certeza que deseja encerrar sua sessão?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Sair',
+          style: 'destructive',
+          onPress: () => {
+            if (onLogout) {
+              onLogout();
+            }
+            logout();
+          },
         },
-      },
-    ]);
+      ]
+    );
   };
+
+  if (isGuest) {
+    return (
+      <SafeAreaView style={styles.container}>
+        {/* Header Visitante */}
+        <View style={styles.header}>
+          <View style={styles.headerLeft}>
+            <View style={styles.headerIconContainer}>
+              <UserIcon size={24} color="#0C0A09" />
+            </View>
+            <View>
+              <Text style={styles.headerTitle}>Meu Perfil</Text>
+              <Text style={styles.headerSubtitle}>Modo Visitante (Sem Conta)</Text>
+            </View>
+          </View>
+        </View>
+
+        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          {/* Card Visitante */}
+          <View style={styles.guestCard}>
+            <View style={styles.guestAvatarContainer}>
+              <View style={styles.guestAvatar}>
+                <UserIcon size={38} color="#EA580C" />
+              </View>
+              <View style={styles.guestBadgePill}>
+                <Text style={styles.guestBadgePillText}>VISITANTE</Text>
+              </View>
+            </View>
+
+            <Text style={styles.guestCardTitle}>Visitante Tempera</Text>
+            <Text style={styles.guestCardSub}>Sessão temporária ativa no aparelho</Text>
+            <Text style={styles.guestCardDesc}>
+              Você está explorando o app sem uma conta. Seus dados e preferências não estão sendo salvos na nuvem.
+            </Text>
+
+            <View style={styles.guestCardActions}>
+              <TouchableOpacity
+                style={styles.guestPrimaryBtn}
+                onPress={() => navigateToAuth('Register')}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.guestPrimaryBtnText}>Criar Conta Gratuita</Text>
+                <ArrowRightIcon size={16} color="#FFFFFF" />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.guestSecondaryBtn}
+                onPress={() => navigateToAuth('Login')}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.guestSecondaryBtnText}>Já tenho conta / Entrar</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* Vitrine de Recursos Bloqueados */}
+          <View style={styles.guestLockedSection}>
+            <View style={styles.guestLockedSectionHeader}>
+              <LockIcon size={16} color="#EA580C" />
+              <Text style={styles.guestLockedSectionTitle}>Recursos Bloqueados para Visitantes</Text>
+            </View>
+
+            {[
+              {
+                title: 'Cardápio Semanal com IA',
+                desc: 'Planejamento automático dos 7 dias adaptado aos seus horários.',
+              },
+              {
+                title: 'Geladeira Inteligente',
+                desc: 'Geração de pratos com os ingredientes que você tem em casa.',
+              },
+              {
+                title: 'Lista de Compras Sincronizada',
+                desc: 'Exportação direta do cardápio e organização por corredores.',
+              },
+              {
+                title: 'Criação de Receitas Autorais',
+                desc: 'Publique e compartilhe suas criações gastronômicas na comunidade.',
+              },
+              {
+                title: 'Histórico & Conquistas',
+                desc: 'Estatísticas de preparo e medalhas do cozinheiro inclusivo.',
+              },
+            ].map((item, idx) => (
+              <View key={idx} style={styles.guestLockedItem}>
+                <View style={styles.guestLockedIconBox}>
+                  <LockIcon size={14} color="#78716C" />
+                </View>
+                <View style={styles.guestLockedTextBox}>
+                  <Text style={styles.guestLockedItemTitle}>{item.title}</Text>
+                  <Text style={styles.guestLockedItemDesc}>{item.desc}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+
+          {/* Preferências Locais Permitidas */}
+          <View style={styles.sectionCard}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <SparklesIcon size={18} color="#EA580C" />
+              <Text style={styles.sectionTitle}>Aparência do Aplicativo</Text>
+            </View>
+            <Text style={styles.sectionDesc}>
+              Personalize o estilo visual da barra de navegação inferior neste dispositivo:
+            </Text>
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={toggleNavBarMode}
+              activeOpacity={0.7}
+            >
+              <View style={[styles.menuIconCircle, { backgroundColor: navBarMode === 'native' ? '#DBEAFE' : '#FED74C' }]}>
+                <SparklesIcon size={18} color="#0C0A09" />
+              </View>
+              <View style={styles.menuTextContainer}>
+                <Text style={styles.menuItemTitle}>
+                  Navbar: {navBarMode === 'native' ? 'Dock Glass Minimalista' : 'Dock Glass Tempera'}
+                </Text>
+                <Text style={styles.menuItemSub}>
+                  Toque para alternar o acabamento do dock oval
+                </Text>
+              </View>
+              <ArrowRightIcon size={16} color="#0C0A09" />
+            </TouchableOpacity>
+          </View>
+
+          {/* Botão Sair */}
+          <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.8}>
+            <LogOutIcon size={18} color="#EF4444" />
+            <Text style={styles.logoutBtnText}>Sair do Modo Visitante</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -554,4 +697,155 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#EF4444',
   },
+  // Estilos de Visitante
+  guestCard: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#FED7AA',
+    borderRadius: 22,
+    padding: 22,
+    alignItems: 'center',
+    shadowColor: '#EA580C',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 2,
+  },
+  guestAvatarContainer: {
+    position: 'relative',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  guestAvatar: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: '#FFF7ED',
+    borderWidth: 2,
+    borderColor: '#FDBA74',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  guestBadgePill: {
+    position: 'absolute',
+    bottom: -6,
+    backgroundColor: '#EA580C',
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+  },
+  guestBadgePillText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    letterSpacing: 0.6,
+  },
+  guestCardTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#1C1917',
+    marginTop: 6,
+    marginBottom: 2,
+  },
+  guestCardSub: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#EA580C',
+    marginBottom: 8,
+  },
+  guestCardDesc: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#78716C',
+    textAlign: 'center',
+    marginBottom: 18,
+  },
+  guestCardActions: {
+    width: '100%',
+    gap: 8,
+  },
+  guestPrimaryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#EA580C',
+    paddingVertical: 13,
+    borderRadius: 14,
+    gap: 8,
+    shadowColor: '#EA580C',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  guestPrimaryBtnText: {
+    fontSize: 14.5,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  guestSecondaryBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'transparent',
+    borderWidth: 1.5,
+    borderColor: '#D6D3D1',
+    paddingVertical: 12,
+    borderRadius: 14,
+  },
+  guestSecondaryBtnText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#44403C',
+  },
+  guestLockedSection: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: '#E7E5E4',
+    padding: 18,
+    gap: 12,
+  },
+  guestLockedSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingBottom: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F5F5F4',
+  },
+  guestLockedSectionTitle: {
+    fontSize: 14.5,
+    fontWeight: '800',
+    color: '#1C1917',
+  },
+  guestLockedItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  guestLockedIconBox: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#F5F5F4',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  guestLockedTextBox: {
+    flex: 1,
+  },
+  guestLockedItemTitle: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: '#292524',
+    marginBottom: 1,
+  },
+  guestLockedItemDesc: {
+    fontSize: 12,
+    color: '#78716C',
+    lineHeight: 16,
+  },
 });
+

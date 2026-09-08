@@ -19,9 +19,12 @@ import {
   ChefHatIcon,
   ArrowRightIcon,
   CheckIcon,
+  FridgeIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import type { Recipe } from '../../../types/api';
+import { useAuth } from '../../../contexts/AuthContext';
+import { GuestLockView } from '../../../components/common/GuestLockView';
 
 interface AiFridgeScreenProps {
   onNavigateToRecipe: (recipeId: string) => void;
@@ -41,6 +44,7 @@ const QUICK_INGREDIENTS = [
 ];
 
 export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToRecipe }) => {
+  const { isGuest } = useAuth();
   const [selectedIngredients, setSelectedIngredients] = useState<string[]>(['Ovos', 'Tomate']);
   const [customInput, setCustomInput] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -79,6 +83,48 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
       setIsGenerating(false);
     }
   };
+
+  if (isGuest) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <View style={styles.headerLeft}>
+            <View style={styles.headerIconContainer}>
+              <FridgeIcon size={24} color="#0C0A09" />
+            </View>
+            <View>
+              <Text style={styles.headerTitle}>Geladeira Inteligente</Text>
+              <Text style={styles.headerSubtitle}>Modo Visitante (Sem Conta)</Text>
+            </View>
+          </View>
+        </View>
+
+        <GuestLockView
+          icon={<FridgeIcon size={38} color="#EA580C" />}
+          badgeText="INTELIGÊNCIA ARTIFICIAL"
+          title="Geladeira Inteligente Tempera"
+          subtitle="Crie Pratos Incríveis & Evite Desperdício"
+          description="Nossa IA analisa os ingredientes que você tem em casa e cria receitas sob medida para suas restrições e tempo disponível."
+          benefits={[
+            {
+              title: 'Aproveitamento de Sobras e Despensa',
+              description: 'Selecione os ingredientes disponíveis e descubra combinações deliciosas sem jogar comida fora.',
+            },
+            {
+              title: 'Filtro Automático de Alérgenos',
+              description: 'Pratos adaptados para celíacos, intolerantes a lactose e aversões de textura.',
+            },
+            {
+              title: 'Cozinhe Rápido no Seu Tempo',
+              description: 'Sugestões inteligentes que cabem na sua rotina com modo assistivo passo a passo.',
+            },
+          ]}
+          primaryButtonText="Cadastre-se para Usar a IA"
+          secondaryButtonText="Já tenho conta / Fazer Login"
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>

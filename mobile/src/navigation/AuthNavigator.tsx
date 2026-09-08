@@ -18,9 +18,15 @@ const Stack = createNativeStackNavigator<AuthStackParamList>();
 
 interface AuthNavigatorProps {
   onFinishAuth: () => void;
+  onEnterAsGuest?: () => void;
+  initialRouteName?: keyof AuthStackParamList;
 }
 
-export const AuthNavigator: React.FC<AuthNavigatorProps> = ({ onFinishAuth }) => {
+export const AuthNavigator: React.FC<AuthNavigatorProps> = ({
+  onFinishAuth,
+  onEnterAsGuest,
+  initialRouteName = 'Splash',
+}) => {
   const [surveyData, setSurveyData] = useState<{
     diseases: string[];
     diets: string[];
@@ -45,9 +51,17 @@ export const AuthNavigator: React.FC<AuthNavigatorProps> = ({ onFinishAuth }) =>
     micEnabled: true,
   });
 
+  const handleGuestEntry = () => {
+    if (onEnterAsGuest) {
+      onEnterAsGuest();
+    } else {
+      onFinishAuth();
+    }
+  };
+
   return (
     <Stack.Navigator
-      initialRouteName="Splash"
+      initialRouteName={initialRouteName}
       screenOptions={{
         headerShown: false,
         animation: 'fade',
@@ -72,7 +86,7 @@ export const AuthNavigator: React.FC<AuthNavigatorProps> = ({ onFinishAuth }) =>
       <Stack.Screen name="Login">
         {({ navigation }) => (
           <LoginScreen
-            onBack={() => navigation.goBack()}
+            onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.replace('AuthChoice'))}
             onNavigateToRegister={() => navigation.navigate('Register')}
             onLoginSuccess={onFinishAuth}
           />
@@ -82,7 +96,7 @@ export const AuthNavigator: React.FC<AuthNavigatorProps> = ({ onFinishAuth }) =>
       <Stack.Screen name="Register">
         {({ navigation }) => (
           <RegisterScreen
-            onBack={() => navigation.goBack()}
+            onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.replace('AuthChoice'))}
             onNavigateToLogin={() => navigation.navigate('Login')}
             onRegisterSuccess={onFinishAuth}
           />
@@ -93,7 +107,7 @@ export const AuthNavigator: React.FC<AuthNavigatorProps> = ({ onFinishAuth }) =>
         {({ navigation }) => (
           <GuestSurveyOfferScreen
             onAcceptSurvey={() => navigation.navigate('StepRestricoes')}
-            onSkipSurvey={onFinishAuth}
+            onSkipSurvey={handleGuestEntry}
           />
         )}
       </Stack.Screen>
@@ -150,7 +164,7 @@ export const AuthNavigator: React.FC<AuthNavigatorProps> = ({ onFinishAuth }) =>
             onBack={() => navigation.goBack()}
             onFinishOnboarding={(accessData) => {
               setSurveyData((prev) => ({ ...prev, ...accessData }));
-              onFinishAuth();
+              handleGuestEntry();
             }}
           />
         )}

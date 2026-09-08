@@ -21,6 +21,8 @@ import {
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import type { ShoppingListSummary, ShoppingItem, ShoppingCategory } from '../../../types/api';
+import { useAuth } from '../../../contexts/AuthContext';
+import { GuestLockView } from '../../../components/common/GuestLockView';
 
 const CATEGORY_META: Record<ShoppingCategory, { label: string; color: string }> = {
   produce: { label: 'Hortifrúti', color: '#DCFCE7' },
@@ -33,6 +35,7 @@ const CATEGORY_META: Record<ShoppingCategory, { label: string; color: string }> 
 };
 
 export const ShoppingListScreen: React.FC = () => {
+  const { isGuest } = useAuth();
   const [summary, setSummary] = useState<ShoppingListSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [newItemName, setNewItemName] = useState('');
@@ -52,8 +55,12 @@ export const ShoppingListScreen: React.FC = () => {
   };
 
   useEffect(() => {
+    if (isGuest) {
+      setLoading(false);
+      return;
+    }
     fetchShoppingList();
-  }, []);
+  }, [isGuest]);
 
   const handleToggleCheck = async (item: ShoppingItem) => {
     try {
@@ -125,6 +132,48 @@ export const ShoppingListScreen: React.FC = () => {
       items: summary ? summary.items.filter((i) => i.category === cat) : [],
     }))
     .filter((g) => g.items.length > 0);
+
+  if (isGuest) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <View style={styles.headerLeft}>
+            <View style={styles.headerIconContainer}>
+              <ShoppingCartIcon size={24} color="#0C0A09" />
+            </View>
+            <View>
+              <Text style={styles.headerTitle}>Lista de Compras</Text>
+              <Text style={styles.headerSubtitle}>Modo Visitante (Sem Conta)</Text>
+            </View>
+          </View>
+        </View>
+
+        <GuestLockView
+          icon={<ShoppingCartIcon size={38} color="#EA580C" />}
+          badgeText="RECURSO EXCLUSIVO"
+          title="Lista de Compras Inteligente"
+          subtitle="Despensa Organizada & Sem Faltas"
+          description="A lista de compras é integrada diretamente com seu cardápio semanal e receitas favoritas para facilitar sua ida ao supermercado."
+          benefits={[
+            {
+              title: 'Exportação com 1 Toque',
+              description: 'Envie ingredientes do cardápio semanal ou das receitas diretamente para a sua lista.',
+            },
+            {
+              title: 'Organização por Corredores',
+              description: 'Itens categorizados automaticamente por seções (hortifrúti, carnes, laticínios) para poupar seu tempo.',
+            },
+            {
+              title: 'Sincronização em Tempo Real',
+              description: 'Acesse e risque os itens pelo celular no supermercado com segurança na nuvem.',
+            },
+          ]}
+          primaryButtonText="Criar Conta Gratuita"
+          secondaryButtonText="Já tenho conta / Fazer Login"
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
