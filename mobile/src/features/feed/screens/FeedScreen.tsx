@@ -24,6 +24,7 @@ import {
 import api from '../../../services/api';
 import type { Recipe } from '../../../types/api';
 import { useAuth } from '../../../contexts/AuthContext';
+import { GuestCreateRecipeModal } from '../../../components/common/GuestCreateRecipeModal';
 
 interface FeedScreenProps {
   onNavigateToRecipe: (recipeId: string) => void;
@@ -48,24 +49,11 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [forYouRecipe, setForYouRecipe] = useState<Recipe | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isGuestCreateModalVisible, setIsGuestCreateModalVisible] = useState(false);
 
   const handleCreatePress = () => {
     if (isGuest) {
-      Alert.alert(
-        'Criar Receitas no Tempera',
-        'A criação e publicação de receitas autorais na comunidade é exclusiva para membros cadastrados. Deseja criar sua conta gratuita agora?',
-        [
-          { text: 'Agora não', style: 'cancel' },
-          {
-            text: 'Fazer Login',
-            onPress: () => navigateToAuth('Login'),
-          },
-          {
-            text: 'Criar Conta',
-            onPress: () => navigateToAuth('Register'),
-          },
-        ]
-      );
+      setIsGuestCreateModalVisible(true);
       return;
     }
     onNavigateToCreateRecipe();
@@ -266,6 +254,20 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
           </View>
         )}
       </ScrollView>
+
+      {/* Modal Customizado com Nano Chef para Visitantes */}
+      <GuestCreateRecipeModal
+        visible={isGuestCreateModalVisible}
+        onClose={() => setIsGuestCreateModalVisible(false)}
+        onCreateAccount={() => {
+          setIsGuestCreateModalVisible(false);
+          navigateToAuth('Register');
+        }}
+        onLogin={() => {
+          setIsGuestCreateModalVisible(false);
+          navigateToAuth('Login');
+        }}
+      />
     </SafeAreaView>
   );
 };
