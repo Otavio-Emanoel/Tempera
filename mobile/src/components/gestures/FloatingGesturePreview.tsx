@@ -35,7 +35,7 @@ export const FloatingGesturePreview: React.FC<FloatingGesturePreviewProps> = ({
   onToggleActive,
 }) => {
   const [minimized, setMinimized] = useState(false);
-  const [showSimControls, setShowSimControls] = useState(false);
+  const [showSimControls, setShowSimControls] = useState(true);
 
   if (!active) {
     return null;

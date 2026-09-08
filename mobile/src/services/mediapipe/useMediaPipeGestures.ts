@@ -1,4 +1,6 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
+import { Platform } from 'react-native';
+import { Camera } from 'expo-camera';
 import type {
   GestureType,
   HandStatus,
@@ -24,6 +26,24 @@ export function useMediaPipeGestures(options: MediaPipeGestureHookOptions = {}) 
 
   const bridgeRef = useRef<MediaPipeGestureBridgeRef>(null);
   const lastActionTimeRef = useRef<number>(0);
+
+  // Solicitar permissão nativa da câmera no dispositivo ao habilitar
+  useEffect(() => {
+    if (enabled && Platform.OS !== 'web') {
+      (async () => {
+        try {
+          if (Camera && Camera.requestCameraPermissionsAsync) {
+            const { status } = await Camera.requestCameraPermissionsAsync();
+            if (status !== 'granted') {
+              setError('Permissão de câmera não concedida no dispositivo.');
+            }
+          }
+        } catch (e) {
+          // Ignora se não suportado no ambiente
+        }
+      })();
+    }
+  }, [enabled]);
 
   const handleGestureDetected = useCallback(
     (gesture: GestureType) => {

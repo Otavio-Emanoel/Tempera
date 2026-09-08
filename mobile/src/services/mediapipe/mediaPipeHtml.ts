@@ -112,6 +112,31 @@ export const getMediaPipeHtml = (): string => `
     }
   </style>
 
+  <!-- Polyfill para navigator.mediaDevices no WebView do iOS e Android -->
+  <script>
+    (function() {
+      if (typeof window !== 'undefined') {
+        if (!window.navigator) window.navigator = {};
+        if (!window.navigator.mediaDevices) {
+          window.navigator.mediaDevices = {};
+        }
+        if (!window.navigator.mediaDevices.getUserMedia) {
+          var legacy = window.navigator.getUserMedia ||
+                       window.navigator.webkitGetUserMedia ||
+                       window.navigator.mozGetUserMedia ||
+                       window.navigator.msGetUserMedia;
+          if (legacy) {
+            window.navigator.mediaDevices.getUserMedia = function(constraints) {
+              return new Promise(function(resolve, reject) {
+                legacy.call(window.navigator, constraints, resolve, reject);
+              });
+            };
+          }
+        }
+      }
+    })();
+  </script>
+
   <!-- Google MediaPipe Hands & Camera Utils Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
@@ -360,24 +385,52 @@ export const getMediaPipeHtml = (): string => `
 
         hands.onResults(onResults);
 
-        var camera = new Camera(video, {
-          onFrame: async function() {
-            await hands.send({ image: video });
-          },
-          width: 320,
-          height: 240
-        });
+        var hasGetUserMedia = window.navigator &&
+                              window.navigator.mediaDevices &&
+                              typeof window.navigator.mediaDevices.getUserMedia === 'function';
 
-        camera.start()
-          .then(function() {
-            sendToApp({ type: 'READY' });
-          })
-          .catch(function(err) {
-            if (loadingMsg) {
-              loadingMsg.innerText = 'Erro ao acessar câmera: ' + (err.message || 'Permissão negada');
-            }
-            sendToApp({ type: 'ERROR', error: err.message || 'Falha ao iniciar câmera' });
+        if (!hasGetUserMedia) {
+          if (loadingMsg) {
+            loadingMsg.innerHTML = '<div style="color:#FED74C;font-weight:800;font-size:11px;padding:8px;text-align:center;">' +
+              'Modo Demonstração Ativo<br>' +
+              '<span style="font-size:9px;color:#FFF9F2;font-weight:600;">Câmera do WebView restrita no Expo Go.<br>Use os botões de simulação abaixo.</span>' +
+              '</div>';
+          }
+          sendToApp({ type: 'READY' });
+          return;
+        }
+
+        try {
+          var camera = new Camera(video, {
+            onFrame: async function() {
+              await hands.send({ image: video });
+            },
+            width: 320,
+            height: 240
           });
+
+          camera.start()
+            .then(function() {
+              sendToApp({ type: 'READY' });
+            })
+            .catch(function(err) {
+              if (loadingMsg) {
+                loadingMsg.innerHTML = '<div style="color:#FED74C;font-weight:800;font-size:11px;padding:8px;text-align:center;">' +
+                  'Modo Demonstração Ativo<br>' +
+                  '<span style="font-size:9px;color:#FFF9F2;font-weight:600;">' + (err.message || 'Permissão de câmera necessária') + '<br>Use os botões de teste rápido.</span>' +
+                  '</div>';
+              }
+              sendToApp({ type: 'READY' });
+            });
+        } catch (err) {
+          if (loadingMsg) {
+            loadingMsg.innerHTML = '<div style="color:#FED74C;font-weight:800;font-size:11px;padding:8px;text-align:center;">' +
+              'Modo Demonstração Ativo<br>' +
+              '<span style="font-size:9px;color:#FFF9F2;font-weight:600;">Use os botões de teste rápido.</span>' +
+              '</div>';
+          }
+          sendToApp({ type: 'READY' });
+        }
       }
 
       window.addEventListener('DOMContentLoaded', init);

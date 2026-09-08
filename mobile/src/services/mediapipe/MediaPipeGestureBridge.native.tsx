@@ -49,7 +49,10 @@ export const MediaPipeGestureBridge = forwardRef<MediaPipeGestureBridgeRef, Medi
         <WebView
           ref={webViewRef}
           originWhitelist={['*']}
-          source={{ html }}
+          source={{
+            html,
+            baseUrl: 'https://localhost',
+          }}
           onMessage={handleMessage}
           style={styles.webView}
           allowsInlineMediaPlayback
@@ -58,6 +61,7 @@ export const MediaPipeGestureBridge = forwardRef<MediaPipeGestureBridgeRef, Medi
           domStorageEnabled
           scrollEnabled={false}
           androidLayerType="hardware"
+          mediaCapturePermissionGrantType="grant"
         />
       </View>
     );
