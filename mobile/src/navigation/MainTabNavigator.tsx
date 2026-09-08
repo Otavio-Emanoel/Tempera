@@ -144,26 +144,41 @@ const IosNativeLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, naviga
       Animated.parallel([
         Animated.spring(slideAnim, {
           toValue: targetX,
-          tension: 190,
-          friction: 14,
+          tension: 100,
+          friction: 12.5,
           useNativeDriver: true,
         }),
         Animated.sequence([
           Animated.timing(stretchAnim, {
-            toValue: 1.18,
-            duration: 80,
+            toValue: 1.22,
+            duration: 130,
+            easing: Easing.out(Easing.quad),
             useNativeDriver: true,
           }),
           Animated.spring(stretchAnim, {
             toValue: 1.0,
-            tension: 220,
+            tension: 130,
             friction: 11,
+            useNativeDriver: true,
+          }),
+        ]),
+        Animated.sequence([
+          Animated.timing(pressAnim, {
+            toValue: 0.93,
+            duration: 90,
+            easing: Easing.out(Easing.quad),
+            useNativeDriver: true,
+          }),
+          Animated.spring(pressAnim, {
+            toValue: 1.0,
+            tension: 150,
+            friction: 12,
             useNativeDriver: true,
           }),
         ]),
       ]).start();
     }
-  }, [state.index, getTabLeft, slideAnim, stretchAnim]);
+  }, [state.index, getTabLeft, slideAnim, stretchAnim, pressAnim]);
 
   const panResponder = useMemo(() => {
     return PanResponder.create({
@@ -274,8 +289,8 @@ const IosNativeLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, naviga
         Animated.spring(slideAnim, {
           toValue: targetX,
           velocity: isTap ? 0 : gestureState.vx,
-          tension: 190,
-          friction: 14,
+          tension: 110,
+          friction: 12.5,
           useNativeDriver: true,
         }).start();
 
@@ -498,20 +513,35 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
       Animated.parallel([
         Animated.spring(slideAnim, {
           toValue: targetX,
-          tension: 180,
-          friction: 14,
+          tension: 100,
+          friction: 12.5,
           useNativeDriver: true,
         }),
         Animated.sequence([
           Animated.timing(stretchAnim, {
-            toValue: 1.18,
-            duration: 80,
+            toValue: 1.24,
+            duration: 130,
+            easing: Easing.out(Easing.quad),
             useNativeDriver: true,
           }),
           Animated.spring(stretchAnim, {
             toValue: 1.0,
-            tension: 220,
+            tension: 130,
             friction: 11,
+            useNativeDriver: true,
+          }),
+        ]),
+        Animated.sequence([
+          Animated.timing(pressAnim, {
+            toValue: 0.93,
+            duration: 90,
+            easing: Easing.out(Easing.quad),
+            useNativeDriver: true,
+          }),
+          Animated.spring(pressAnim, {
+            toValue: 1.0,
+            tension: 150,
+            friction: 12,
             useNativeDriver: true,
           }),
         ]),
@@ -521,23 +551,26 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
         Animated.sequence([
           Animated.timing(wiggleAnim, {
             toValue: 1,
-            duration: 110,
+            duration: 130,
+            easing: Easing.inOut(Easing.quad),
             useNativeDriver: true,
           }),
           Animated.timing(wiggleAnim, {
             toValue: -1,
-            duration: 110,
+            duration: 150,
+            easing: Easing.inOut(Easing.quad),
             useNativeDriver: true,
           }),
-          Animated.timing(wiggleAnim, {
+          Animated.spring(wiggleAnim, {
             toValue: 0,
-            duration: 110,
+            tension: 140,
+            friction: 8,
             useNativeDriver: true,
           }),
         ]).start();
       }
     }
-  }, [state.index, getTabLeft, slideAnim, stretchAnim, wiggleAnim]);
+  }, [state.index, getTabLeft, slideAnim, stretchAnim, pressAnim, wiggleAnim]);
 
   const panResponder = useMemo(() => {
     return PanResponder.create({
@@ -648,8 +681,8 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
         Animated.spring(slideAnim, {
           toValue: targetX,
           velocity: isTap ? 0 : gestureState.vx,
-          tension: 180,
-          friction: 14,
+          tension: 110,
+          friction: 12.5,
           useNativeDriver: true,
         }).start();
 
@@ -841,6 +874,14 @@ export const MainTabNavigator: React.FC = () => {
       tabBar={(props) => <CustomTabBar {...props} />}
       screenOptions={{
         headerShown: false,
+        animation: 'shift',
+        transitionSpec: {
+          animation: 'timing',
+          config: {
+            duration: 280,
+            easing: Easing.out(Easing.cubic),
+          },
+        },
         tabBarStyle: {
           position: 'absolute',
           backgroundColor: 'transparent',
