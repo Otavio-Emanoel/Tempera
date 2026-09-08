@@ -34,7 +34,7 @@ const Tab = createBottomTabNavigator<MainTabParamList>();
 export type TabBarMode = 'native' | 'styled';
 
 // Gerenciamento de estado global reativo para alternar entre os modos de navbar
-let currentTabBarMode: TabBarMode = Platform.OS === 'ios' ? 'native' : 'styled';
+let currentTabBarMode: TabBarMode = 'styled';
 const modeListeners = new Set<(mode: TabBarMode) => void>();
 
 export const getTabBarMode = (): TabBarMode => currentTabBarMode;
@@ -100,8 +100,8 @@ const IosNativeLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, naviga
       if (layout && layout.width > 0) {
         return layout.x + (layout.width - pillWidth) / 2;
       }
-      const fallbackTabWidth = (barWidth - 16) / 5;
-      return 8 + fallbackTabWidth * index + (fallbackTabWidth - pillWidth) / 2;
+      const fallbackTabWidth = (barWidth - 24) / 5;
+      return 12 + fallbackTabWidth * index + (fallbackTabWidth - pillWidth) / 2;
     },
     [tabsLayout, pillWidth, barWidth]
   );
@@ -329,29 +329,33 @@ const IosNativeLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, naviga
     outputRange: [1, 0.88],
   });
 
+  const bottomOffset = Platform.OS === 'ios'
+    ? Math.max(20, insets.bottom + 4)
+    : Math.max(16, insets.bottom + 6);
+
   return (
     <View
       style={[
-        styles.nativeBarContainer,
-        {
-          paddingBottom: insets.bottom,
-          height: 52 + insets.bottom,
-        },
+        styles.nativeFloatingWrapper,
+        { bottom: bottomOffset },
       ]}
       pointerEvents="box-none"
     >
-      <BlurView
-        intensity={Platform.OS === 'ios' ? 95 : 100}
-        tint="light"
-        style={StyleSheet.absoluteFill}
-      />
-      <View style={styles.nativeHairlineTop} />
+      <View style={styles.nativeShadowContainer} pointerEvents="box-none">
+        <View style={styles.nativeGlassBackground} pointerEvents="none">
+          <BlurView
+            intensity={Platform.OS === 'ios' ? 85 : 95}
+            tint="light"
+            style={StyleSheet.absoluteFill}
+          />
+          <View style={styles.nativeHairlineTop} />
+        </View>
 
-      <View
-        style={styles.nativeInteractiveArea}
-        onLayout={handleLayout}
-        {...panResponder.panHandlers}
-      >
+        <View
+          style={styles.nativeInteractiveArea}
+          onLayout={handleLayout}
+          {...panResponder.panHandlers}
+        >
         <Animated.View
           pointerEvents="none"
           style={[
@@ -426,7 +430,8 @@ const IosNativeLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, naviga
         })}
       </View>
     </View>
-  );
+  </View>
+);
 };
 
 // ============================================================================
@@ -434,6 +439,7 @@ const IosNativeLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, naviga
 // Perfeito alinhamento das abas laterais e da aba da Geladeira, com medições reais.
 // ============================================================================
 const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
+  const insets = useSafeAreaInsets();
   const [barWidth, setBarWidth] = useState(360);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [tabsLayout, setTabsLayout] = useState<{ [key: number]: { x: number; width: number } }>({});
@@ -702,8 +708,12 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
     outputRange: [1, 0.86],
   });
 
+  const bottomOffset = Platform.OS === 'ios'
+    ? Math.max(20, insets.bottom + 4)
+    : Math.max(16, insets.bottom + 6);
+
   return (
-    <View style={styles.floatingWrapper} pointerEvents="box-none">
+    <View style={[styles.floatingWrapper, { bottom: bottomOffset }]} pointerEvents="box-none">
       <View style={styles.dockShadowContainer} pointerEvents="box-none">
         <View style={styles.dockGlassBackground} pointerEvents="none">
           <BlurView
@@ -876,34 +886,60 @@ const styles = StyleSheet.create({
   // ==========================================
   // ESTILOS NATIVOS DO IOS (HIG & Safe Area)
   // ==========================================
-  nativeBarContainer: {
+  nativeFloatingWrapper: {
     position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'transparent',
+    left: 14,
+    right: 14,
+    alignItems: 'center',
     zIndex: 99,
   },
-  nativeHairlineTop: {
+  nativeShadowContainer: {
+    width: '100%',
+    maxWidth: 480,
+    height: 64,
+    borderRadius: 34,
+    shadowColor: '#1F1404',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.16,
+    shadowRadius: 22,
+    elevation: 16,
+    backgroundColor: 'transparent',
+  },
+  nativeGlassBackground: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: 'rgba(60, 60, 67, 0.25)',
+    bottom: 0,
+    borderRadius: 34,
+    overflow: 'hidden',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.75)',
+    borderTopColor: 'rgba(255, 255, 255, 0.95)',
+    borderBottomColor: 'rgba(255, 255, 255, 0.45)',
+    backgroundColor: Platform.OS === 'ios' ? 'rgba(255, 253, 248, 0.72)' : 'rgba(255, 250, 243, 0.92)',
+  },
+  nativeHairlineTop: {
+    position: 'absolute',
+    top: 1,
+    left: 32,
+    right: 32,
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.85)',
     zIndex: 1,
   },
   nativeInteractiveArea: {
-    height: 52,
+    height: 64,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 8,
+    paddingHorizontal: 12,
     position: 'relative',
   },
   nativeSlidingPillOuter: {
     position: 'absolute',
-    top: 4,
+    top: 10,
+    left: 0,
     zIndex: 2,
     alignItems: 'center',
     justifyContent: 'center',

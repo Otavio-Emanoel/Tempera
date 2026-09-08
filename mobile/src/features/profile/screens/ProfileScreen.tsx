@@ -257,10 +257,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
             </View>
             <View style={styles.menuTextContainer}>
               <Text style={styles.menuItemTitle}>
-                Navbar: {navBarMode === 'native' ? 'Nativo iOS (Liquid Glass)' : 'Flutuante Tempera'}
+                Navbar: {navBarMode === 'native' ? 'Dock Glass Minimalista' : 'Dock Glass Tempera'}
               </Text>
               <Text style={styles.menuItemSub}>
-                Toque para alternar o estilo da barra
+                Toque para alternar o acabamento do dock oval
               </Text>
             </View>
             <ArrowRightIcon size={16} color="#0C0A09" />
