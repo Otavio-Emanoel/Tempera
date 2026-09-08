@@ -100,8 +100,9 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <Image
-            source={{ uri: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=120&q=80' }}
+            source={require('../../../../assets/logo.png')}
             style={styles.headerLogo}
+            resizeMode="cover"
           />
           <View>
             <Text style={styles.headerBrand}>Tempera</Text>
@@ -294,11 +295,12 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   headerLogo: {
-    width: 40,
-    height: 40,
+    width: 42,
+    height: 42,
     borderRadius: 12,
     borderWidth: 2,
     borderColor: '#0C0A09',
+    overflow: 'hidden',
   },
   headerBrand: {
     fontSize: 20,
