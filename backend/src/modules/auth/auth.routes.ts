@@ -87,6 +87,8 @@ export async function authRoutes(app: FastifyInstance) {
               },
             },
             customToken: { type: 'string' },
+            idToken: { type: 'string' },
+            refreshToken: { type: 'string' },
           },
         },
       },

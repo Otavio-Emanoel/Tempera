@@ -11,10 +11,19 @@ import { ALLOWED_IMAGE_MIME_TYPES } from '../media/media.schema.js';
 export class AuthService {
   private collectionName = 'users';
 
+  private getIdentityToolkitUrl(action: string): string {
+    const emulatorHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
+    const apiKey = env.FIREBASE_WEB_API_KEY || (emulatorHost ? 'emulator-api-key' : '');
+    if (emulatorHost) {
+      return `http://${emulatorHost}/identitytoolkit.googleapis.com/v1/accounts:${action}?key=${apiKey}`;
+    }
+    return `https://identitytoolkit.googleapis.com/v1/accounts:${action}?key=${apiKey}`;
+  }
+
   /**
    * Realiza o cadastro do usuário no Firebase Auth e cria o perfil no Firestore.
    */
-  async register(dto: RegisterDTO): Promise<{ user: UserProfile; customToken: string }> {
+  async register(dto: RegisterDTO): Promise<{ user: UserProfile; customToken: string; idToken?: string; refreshToken?: string }> {
     const auth = getFirebaseAuth();
 
     let userRecord;
@@ -76,9 +85,35 @@ export class AuthService {
     // 4. Gerar Custom Token para que o cliente possa autenticar imediatamente
     const customToken = await auth.createCustomToken(userRecord.uid);
 
+    // 5. Se houver FIREBASE_WEB_API_KEY ou emulador, obter idToken imediatamente via Identity Toolkit
+    let idToken: string | undefined;
+    let refreshToken: string | undefined;
+
+    if (env.FIREBASE_WEB_API_KEY || process.env.FIREBASE_AUTH_EMULATOR_HOST) {
+      try {
+        const resp = await fetch(
+          this.getIdentityToolkitUrl('signInWithCustomToken'),
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: customToken, returnSecureToken: true }),
+          }
+        );
+        if (resp.ok) {
+          const tokenData = (await resp.json()) as { idToken?: string; refreshToken?: string };
+          idToken = tokenData.idToken;
+          refreshToken = tokenData.refreshToken;
+        }
+      } catch {
+        // Fallback silencioso; customToken já foi gerado
+      }
+    }
+
     return {
       user: profile,
       customToken,
+      idToken,
+      refreshToken,
     };
   }
 
@@ -88,8 +123,9 @@ export class AuthService {
    * Lança erro explícito caso a senha esteja incorreta ou a chave Web API não esteja configurada.
    */
   async login(dto: LoginDTO): Promise<{ user: UserProfile; customToken: string; idToken?: string; refreshToken?: string }> {
-    // 1. A chave Web API é estritamente obrigatória para validação de senha
-    if (!env.FIREBASE_WEB_API_KEY) {
+    // 1. A chave Web API ou o emulador de autenticação são estritamente obrigatórios para validação de senha
+    const emulatorHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
+    if (!env.FIREBASE_WEB_API_KEY && !emulatorHost) {
       throw new AppError(
         503,
         ErrorCode.AUTH_SERVICE_UNCONFIGURED,
@@ -104,7 +140,7 @@ export class AuthService {
 
     try {
       const response = await fetch(
-        `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${env.FIREBASE_WEB_API_KEY}`,
+        this.getIdentityToolkitUrl('signInWithPassword'),
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },

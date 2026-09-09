@@ -42,6 +42,7 @@ services:
       - FIREBASE_AUTH_EMULATOR_HOST=firebase-emulator:9099
       - FIRESTORE_EMULATOR_HOST=firebase-emulator:8080
       - FIREBASE_STORAGE_EMULATOR_HOST=firebase-emulator:9199
+      - FIREBASE_WEB_API_KEY=emulator-api-key
     depends_on:
       - firebase-emulator
     restart: unless-stopped
