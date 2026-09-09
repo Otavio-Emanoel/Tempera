@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { theme } from '../../../constants/theme';
 import { AlertModal } from '../../../components/common/AlertModal';
+import { api } from '../../../services/api';
 
 // COMPONENTES VETORIAIS DO ÍCONE DE OLHO (DENTRO DO INPUT DE SENHA - SEM EMOJI)
 const EyeIcon = ({ color = theme.colors.blackContour }: { color?: string }) => (
@@ -340,7 +341,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     }
   };
 
-  const handleLoginSubmit = () => {
+  const handleLoginSubmit = async () => {
     if (!email.trim() || !password.trim()) {
       showAlert('Campos Incompletos!', 'Por favor, preencha seu e-mail e senha para continuar.');
       return;
@@ -359,18 +360,27 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       Animated.spring(btnScale, { toValue: 1, friction: 4, tension: 100, useNativeDriver: true }),
     ]).start();
 
-    setTimeout(() => {
+    try {
+      await api.auth.login({
+        email: email.trim().toLowerCase(),
+        password,
+      });
+
       setIsLoading(false);
       showAlert(
         'Login Realizado!',
-        `Bem-vindo de volta ao Tempera! (Conta: ${email})`,
+        `Bem-vindo de volta ao Tempera! (Conta: ${email.trim().toLowerCase()})`,
         () => {
           if (onLoginSuccess) {
             onLoginSuccess();
           }
         }
       );
-    }, 1000);
+    } catch (err: any) {
+      setIsLoading(false);
+      const errorMessage = err?.message || 'E-mail ou senha incorretos. Por favor, tente novamente.';
+      showAlert('Falha no Login', errorMessage);
+    }
   };
 
   const nanoTiltDeg = nanoTilt.interpolate({
@@ -544,6 +554,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               <TouchableOpacity
                 activeOpacity={0.9}
                 onPress={handleLoginSubmit}
+                disabled={isLoading}
                 accessibilityRole="button"
                 accessibilityLabel="Entrar"
               >
