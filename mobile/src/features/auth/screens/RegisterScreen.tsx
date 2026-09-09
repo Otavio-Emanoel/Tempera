@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { theme } from '../../../constants/theme';
 import { AlertModal } from '../../../components/common/AlertModal';
+import { api } from '../../../services/api';
 
 // COMPONENTES VETORIAIS DO ÍCONE DE OLHO (DENTRO DO INPUT DE SENHA - SEM EMOJI)
 const EyeIcon = ({ color = theme.colors.blackContour }: { color?: string }) => (
@@ -336,7 +337,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
     }
   };
 
-  const handleRegisterSubmit = () => {
+  const handleRegisterSubmit = async () => {
     if (!name.trim() || !email.trim() || !password.trim() || !confirmPassword.trim()) {
       showAlert('Campos Incompletos!', 'Por favor, preencha todos os campos do cadastro para continuar.');
       return;
@@ -365,18 +366,28 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
       Animated.spring(btnScale, { toValue: 1, friction: 4, tension: 100, useNativeDriver: true }),
     ]).start();
 
-    setTimeout(() => {
+    try {
+      await api.auth.register({
+        displayName: name.trim(),
+        email: email.trim().toLowerCase(),
+        password,
+      });
+
       setIsLoading(false);
       showAlert(
         'Conta Criada!',
-        `Seja muito bem-vindo ao Tempera, ${name}!`,
+        `Seja muito bem-vindo ao Tempera, ${name.trim()}!`,
         () => {
           if (onRegisterSuccess) {
             onRegisterSuccess();
           }
         }
       );
-    }, 1000);
+    } catch (err: any) {
+      setIsLoading(false);
+      const errorMessage = err?.message || 'Não foi possível criar sua conta. Por favor, tente novamente.';
+      showAlert('Falha no Cadastro', errorMessage);
+    }
   };
 
   const nanoTiltDeg = nanoTilt.interpolate({
@@ -597,6 +608,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
               <TouchableOpacity
                 activeOpacity={0.9}
                 onPress={handleRegisterSubmit}
+                disabled={isLoading}
                 accessibilityRole="button"
                 accessibilityLabel="Criar Minha Conta"
               >
