@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Eye, EyeOff, Sparkles, Hand, Mic, ArrowRight, ArrowLeft, Lock } from 'lucide-react';
 import { NanoMascot } from '../mascot/NanoMascot';
 import { AlertModal } from '../common/AlertModal';
+import { api } from '../../services/api';
 
 interface LoginScreenProps {
   onBack?: () => void;
@@ -79,10 +80,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     setTimeout(() => setShowToast(false), 2200);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!email.trim() || !password.trim()) {
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!normalizedEmail || !password.trim()) {
       showAlert(
         'Campos Incompletos!',
         'Por favor, preencha seu e-mail e senha para continuar.',
@@ -92,7 +95,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email.trim())) {
+    if (!emailRegex.test(normalizedEmail)) {
       showAlert(
         'E-mail Inválido!',
         'Por favor, insira um endereço de e-mail válido (ex: seu.nome@exemplo.com).',
@@ -112,7 +115,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
     setIsLoading(true);
 
-    setTimeout(() => {
+    try {
+      await api.auth.login({
+        email: normalizedEmail,
+        password,
+      });
+
       setIsLoading(false);
       if (onLoginSuccess) {
         onLoginSuccess();
@@ -123,7 +131,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           'Vamos Lá!'
         );
       }
-    }, 1200);
+    } catch (err: any) {
+      setIsLoading(false);
+      const errorMessage = err?.message || 'E-mail ou senha incorretos. Por favor, tente novamente.';
+      showAlert('Falha no Login', errorMessage, 'Tentar Novamente');
+    }
   };
 
   return (
@@ -245,11 +257,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             
             {/* INPUT E-MAIL */}
             <div className="flex flex-col gap-1 text-left">
-              <label className="text-xs sm:text-sm font-black text-[#0C0A09] font-display">
+              <label htmlFor="email" className="text-xs sm:text-sm font-black text-[#0C0A09] font-display">
                 E-mail
               </label>
               <input
+                id="email"
+                name="email"
                 type="email"
+                autoComplete="username"
+                required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="seu.email@exemplo.com"
@@ -260,7 +276,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             {/* INPUT SENHA COM EXIBIR/OCULTAR */}
             <div className="flex flex-col gap-1 text-left">
               <div className="flex justify-between items-center">
-                <label className="text-xs sm:text-sm font-black text-[#0C0A09] font-display">
+                <label htmlFor="password" className="text-xs sm:text-sm font-black text-[#0C0A09] font-display">
                   Senha
                 </label>
                 <button
@@ -274,7 +290,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               
               <div className="relative flex items-center">
                 <input
+                  id="password"
+                  name="password"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
@@ -309,7 +329,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-[#F57820] hover:bg-[#D8620D] active:scale-95 text-white font-black text-base sm:text-lg py-3.5 px-6 rounded-2xl neo-border neo-shadow transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 mt-2 font-display"
+              className="w-full bg-[#F57820] hover:bg-[#D8620D] disabled:opacity-60 disabled:cursor-not-allowed active:scale-95 text-white font-black text-base sm:text-lg py-3.5 px-6 rounded-2xl neo-border neo-shadow transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 mt-2 font-display"
             >
               {isLoading ? (
                 <div className="w-5 h-5 border-3 border-white border-t-transparent rounded-full animate-spin" />
