@@ -2,8 +2,10 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
+import { Eye, EyeOff } from 'lucide-react';
 import { NanoMascot } from '../mascot/NanoMascot';
 import { AlertModal } from '../common/AlertModal';
+import { api } from '../../services/api';
 
 interface RegisterScreenProps {
   onBack?: () => void;
@@ -80,11 +82,14 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
     setTimeout(() => setShowToast(false), 2200);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    const normalizedName = name.trim();
+    const normalizedEmail = email.trim().toLowerCase();
+
     // VALIDAÇÕES COM NANO BRAVO (SEM BROWSER PREVENT DEFAULT OU ALERT NATIVO)
-    if (!name.trim() || !email.trim() || !password.trim() || !confirmPassword.trim()) {
+    if (!normalizedName || !normalizedEmail || !password.trim() || !confirmPassword.trim()) {
       showAlert(
         'Campos Incompletos! 😤',
         'Por favor, preencha todos os campos do formulário para concluir seu cadastro.',
@@ -94,7 +99,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email.trim())) {
+    if (!emailRegex.test(normalizedEmail)) {
       showAlert(
         'E-mail Inválido! 📧',
         'Por favor, insira um endereço de e-mail válido (ex: seu.nome@exemplo.com).',
@@ -132,7 +137,13 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
 
     setIsLoading(true);
 
-    setTimeout(() => {
+    try {
+      await api.auth.register({
+        displayName: normalizedName,
+        email: normalizedEmail,
+        password,
+      });
+
       setIsLoading(false);
       if (onRegisterSuccess) {
         onRegisterSuccess();
@@ -143,7 +154,11 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
           'Começar Culinária'
         );
       }
-    }, 1200);
+    } catch (err: any) {
+      setIsLoading(false);
+      const errorMessage = err?.message || 'Não foi possível criar sua conta. Por favor, tente novamente.';
+      showAlert('Falha no Cadastro', errorMessage, 'Corrigir Dados');
+    }
   };
 
   return (
@@ -262,11 +277,15 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
             
             {/* INPUT NOME COMPLETO */}
             <div className="flex flex-col gap-1 text-left">
-              <label className="text-xs sm:text-sm font-black text-[#0C0A09] font-display">
+              <label htmlFor="register-name" className="text-xs sm:text-sm font-black text-[#0C0A09] font-display">
                 Nome completo
               </label>
               <input
+                id="register-name"
+                name="name"
                 type="text"
+                autoComplete="name"
+                required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Seu nome completo"
@@ -276,11 +295,15 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
 
             {/* INPUT E-MAIL */}
             <div className="flex flex-col gap-1 text-left">
-              <label className="text-xs sm:text-sm font-black text-[#0C0A09] font-display">
+              <label htmlFor="register-email" className="text-xs sm:text-sm font-black text-[#0C0A09] font-display">
                 E-mail
               </label>
               <input
+                id="register-email"
+                name="email"
                 type="email"
+                autoComplete="username"
+                required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="seu.email@exemplo.com"
@@ -290,12 +313,16 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
 
             {/* INPUT SENHA */}
             <div className="flex flex-col gap-1 text-left">
-              <label className="text-xs sm:text-sm font-black text-[#0C0A09] font-display">
+              <label htmlFor="new-password" className="text-xs sm:text-sm font-black text-[#0C0A09] font-display">
                 Senha
               </label>
               <div className="relative flex items-center">
                 <input
+                  id="new-password"
+                  name="password"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
@@ -304,21 +331,25 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 text-lg cursor-pointer select-none opacity-80 hover:opacity-100"
+                  className="absolute right-3 text-lg cursor-pointer select-none opacity-80 hover:opacity-100 active:scale-90 transition-transform"
                   title={showPassword ? 'Ocultar senha' : 'Exibir senha'}
                 >
-                  {showPassword ? '🙈' : '👁️'}
+                  {showPassword ? <EyeOff className="w-5 h-5 text-[#0C0A09]" /> : <Eye className="w-5 h-5 text-[#0C0A09]" />}
                 </button>
               </div>
             </div>
 
             {/* INPUT CONFIRMAR SENHA */}
             <div className="flex flex-col gap-1 text-left">
-              <label className="text-xs sm:text-sm font-black text-[#0C0A09] font-display">
+              <label htmlFor="confirm-password" className="text-xs sm:text-sm font-black text-[#0C0A09] font-display">
                 Confirmar senha
               </label>
               <input
+                id="confirm-password"
+                name="confirmPassword"
                 type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                required
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Repita a senha"
@@ -344,7 +375,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-[#FED74C] hover:bg-[#E5C038] disabled:opacity-50 text-[#0C0A09] font-black text-base sm:text-lg py-3.5 px-6 rounded-2xl neo-border neo-shadow transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer flex items-center justify-center gap-2 mt-2 font-display"
+              className="w-full bg-[#FED74C] hover:bg-[#E5C038] disabled:opacity-60 disabled:cursor-not-allowed text-[#0C0A09] font-black text-base sm:text-lg py-3.5 px-6 rounded-2xl neo-border neo-shadow transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer flex items-center justify-center gap-2 mt-2 font-display"
             >
               {isLoading ? (
                 <div className="w-5 h-5 border-3 border-[#0C0A09] border-t-transparent rounded-full animate-spin" />
