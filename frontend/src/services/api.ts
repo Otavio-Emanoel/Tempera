@@ -136,13 +136,24 @@ export const api = {
       diets?: string[];
       dietaryRestrictions?: string[];
       textureAversions?: string[];
-    }): Promise<{ user: UserProfile; customToken?: string }> => {
-      const res = await request<{ user: UserProfile; customToken?: string }>('/auth/register', {
+    }): Promise<{
+      user: UserProfile;
+      customToken?: string;
+      idToken?: string;
+      refreshToken?: string;
+    }> => {
+      const res = await request<{
+        user: UserProfile;
+        customToken?: string;
+        idToken?: string;
+        refreshToken?: string;
+      }>('/auth/register', {
         method: 'POST',
         body: JSON.stringify(data),
       });
 
-      if (res.customToken) tokenStorage.setToken(res.customToken);
+      const token = res.idToken || res.customToken;
+      if (token) tokenStorage.setToken(token);
       if (res.user) tokenStorage.setUser(res.user);
 
       return res;

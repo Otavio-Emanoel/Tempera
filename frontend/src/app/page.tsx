@@ -6,6 +6,7 @@ import SplashScreen from '../components/splash/SplashScreen';
 import AuthChoiceScreen from '../components/auth/AuthChoiceScreen';
 import LoginScreen from '../components/auth/LoginScreen';
 import RegisterScreen from '../components/auth/RegisterScreen';
+import { tokenStorage } from '../services/tokenStorage';
 
 type ScreenState = 'splash' | 'authChoice' | 'login' | 'register';
 
@@ -26,6 +27,11 @@ export default function Home() {
   };
 
   const handleInitializationComplete = () => {
+    const token = tokenStorage.getToken();
+    if (token) {
+      router.push('/feed');
+      return;
+    }
     navigateTo('authChoice');
   };
 
