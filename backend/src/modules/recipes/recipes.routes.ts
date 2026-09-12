@@ -120,10 +120,9 @@ const recipeBodySchema = {
 };
 
 export async function recipesRoutes(app: FastifyInstance) {
-  // Todas as rotas de receitas exigem autenticação
-  app.addHook('onRequest', app.authenticate);
-
+  // Rotas de leitura utilizam autenticação opcional (permite visitantes sem token)
   app.get('/', {
+    onRequest: [app.optionalAuthenticate],
     schema: {
       tags: ['Recipes'],
       summary: 'Lista/busca receitas com filtro automático por restrições do usuário logado',
@@ -152,6 +151,7 @@ export async function recipesRoutes(app: FastifyInstance) {
 
   // Rota do Algoritmo ForYou (registrada antes de /:id para evitar colisão de rota)
   app.get('/for-you', {
+    onRequest: [app.optionalAuthenticate],
     schema: {
       tags: ['Recipes'],
       summary: 'Retorna o Feed ForYou personalizado baseado no momento do dia e preferências do usuário',
@@ -178,6 +178,7 @@ export async function recipesRoutes(app: FastifyInstance) {
   }, getForYouHandler);
 
   app.get('/:id', {
+    onRequest: [app.optionalAuthenticate],
     schema: {
       tags: ['Recipes'],
       summary: 'Busca uma receita pelo ID',
@@ -193,6 +194,7 @@ export async function recipesRoutes(app: FastifyInstance) {
   }, getRecipeHandler);
 
   app.get('/:id/next-step', {
+    onRequest: [app.optionalAuthenticate],
     schema: {
       tags: ['Recipes'],
       summary: 'Retorna o próximo passo da receita (navegação por voz/gestos)',
@@ -231,6 +233,7 @@ export async function recipesRoutes(app: FastifyInstance) {
   }, getNextStepHandler);
 
   app.post('/', {
+    onRequest: [app.authenticate],
     schema: {
       tags: ['Recipes'],
       summary: 'Cadastra uma nova receita (Comunidade ou Oficial)',
@@ -241,6 +244,7 @@ export async function recipesRoutes(app: FastifyInstance) {
   }, createRecipeHandler);
 
   app.patch('/:id', {
+    onRequest: [app.authenticate],
     schema: {
       tags: ['Recipes'],
       summary: 'Atualiza uma receita existente (Apenas autor ou Admin)',
@@ -255,6 +259,7 @@ export async function recipesRoutes(app: FastifyInstance) {
   }, updateRecipeHandler);
 
   app.delete('/:id', {
+    onRequest: [app.authenticate],
     schema: {
       tags: ['Recipes'],
       summary: 'Remove uma receita (Apenas autor ou Admin)',

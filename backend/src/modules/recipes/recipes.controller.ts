@@ -13,6 +13,11 @@ import { AppError } from '../../errors/AppError.js';
 import { ErrorCode } from '../../errors/errorCodes.js';
 
 export async function createRecipeHandler(request: FastifyRequest, reply: FastifyReply) {
+  if (!request.user) {
+    const error = AppError.unauthorized('Requer autenticação prévia.', ErrorCode.AUTH_UNAUTHORIZED);
+    return reply.status(401).send(error.toJSON());
+  }
+
   const bodyValidation = createRecipeSchema.safeParse(request.body);
 
   if (!bodyValidation.success) {
@@ -49,7 +54,7 @@ export async function listRecipesHandler(request: FastifyRequest, reply: Fastify
     return reply.status(400).send(error.toJSON());
   }
 
-  const userProfile = await authService.getOrCreateProfile(request.user);
+  const userProfile = request.user ? await authService.getOrCreateProfile(request.user) : null;
   const result = await recipesService.list(queryValidation.data, userProfile);
   return reply.status(200).send(result);
 }
@@ -66,7 +71,7 @@ export async function getForYouHandler(request: FastifyRequest, reply: FastifyRe
     return reply.status(400).send(error.toJSON());
   }
 
-  const userProfile = await authService.getOrCreateProfile(request.user);
+  const userProfile = request.user ? await authService.getOrCreateProfile(request.user) : null;
   const result = await forYouService.getForYouFeed(queryValidation.data, userProfile);
   return reply.status(200).send(result);
 }
@@ -84,6 +89,11 @@ export async function getRecipeHandler(request: FastifyRequest, reply: FastifyRe
 }
 
 export async function updateRecipeHandler(request: FastifyRequest, reply: FastifyReply) {
+  if (!request.user) {
+    const error = AppError.unauthorized('Requer autenticação prévia.', ErrorCode.AUTH_UNAUTHORIZED);
+    return reply.status(401).send(error.toJSON());
+  }
+
   const { id } = request.params as { id: string };
   const bodyValidation = updateRecipeSchema.safeParse(request.body);
 
@@ -102,6 +112,11 @@ export async function updateRecipeHandler(request: FastifyRequest, reply: Fastif
 }
 
 export async function deleteRecipeHandler(request: FastifyRequest, reply: FastifyReply) {
+  if (!request.user) {
+    const error = AppError.unauthorized('Requer autenticação prévia.', ErrorCode.AUTH_UNAUTHORIZED);
+    return reply.status(401).send(error.toJSON());
+  }
+
   const { id } = request.params as { id: string };
   const isAdmin = Boolean(request.user?.admin === true || request.user?.role === 'ADMIN');
   await recipesService.delete(id, request.user.uid, isAdmin);

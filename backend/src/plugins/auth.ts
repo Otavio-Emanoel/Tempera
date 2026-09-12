@@ -12,12 +12,13 @@ declare module 'fastify' {
   }
   interface FastifyInstance {
     authenticate: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
+    optionalAuthenticate: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
     requireAdmin: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
   }
 }
 
 async function authPlugin(app: FastifyInstance) {
-  // Middleware de Autenticação genérico
+  // Middleware de Autenticação genérico (estrito: lança 401 se ausente ou inválido)
   app.decorate('authenticate', async (request: FastifyRequest, reply: FastifyReply) => {
     try {
       const authHeader = request.headers.authorization;
@@ -56,6 +57,30 @@ async function authPlugin(app: FastifyInstance) {
         isExpired ? 'Token de autenticação expirado.' : 'Token de autenticação inválido ou expirado.'
       );
       return reply.status(401).send(error.toJSON());
+    }
+  });
+
+  // Middleware de Autenticação opcional (para visitantes / rotas públicas com personalização)
+  app.decorate('optionalAuthenticate', async (request: FastifyRequest) => {
+    try {
+      const authHeader = request.headers.authorization;
+
+      if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return;
+      }
+
+      const token = authHeader.split('Bearer ')[1]?.trim();
+      if (!token) {
+        return;
+      }
+
+      const auth = getFirebaseAuth();
+      const decodedToken = await auth.verifyIdToken(token);
+      request.user = decodedToken;
+    } catch {
+      // Em autenticação opcional, token inválido ou expirado é ignorado,
+      // tratando a requisição como anônima / visitante sem bloquear o usuário.
+      delete (request as { user?: DecodedIdToken }).user;
     }
   });
 

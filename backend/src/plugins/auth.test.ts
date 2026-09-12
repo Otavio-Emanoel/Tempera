@@ -37,6 +37,13 @@ describe('Auth Plugin & RBAC Middlewares', () => {
       return { status: 'admin-authorized', user: request.user };
     });
 
+    // Rota com autenticação opcional (pública com personalização)
+    app.get('/test-optional-auth', {
+      preHandler: app.optionalAuthenticate,
+    }, async (request) => {
+      return { user: request.user ?? null };
+    });
+
     await app.ready();
   });
 
@@ -136,6 +143,49 @@ describe('Auth Plugin & RBAC Middlewares', () => {
           status: 'admin-authorized',
         })
       );
+    });
+  });
+
+  describe('optionalAuthenticate decorator', () => {
+    it('deve permitir requisição anônima sem header Authorization', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/test-optional-auth',
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json().user).toBeNull();
+    });
+
+    it('deve anexar usuário se um token válido for fornecido', async () => {
+      const decodedMock = { uid: 'user-guest-or-logged', email: 'guest@tempera.com.br' };
+      mockFirebaseAuth.verifyIdToken.mockResolvedValue(decodedMock);
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/test-optional-auth',
+        headers: {
+          authorization: 'Bearer valid-token-123',
+        },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json().user).toEqual(decodedMock);
+    });
+
+    it('deve ignorar token inválido sem quebrar a requisição (tratando como anônimo)', async () => {
+      mockFirebaseAuth.verifyIdToken.mockRejectedValue(new Error('Token signature invalid'));
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/test-optional-auth',
+        headers: {
+          authorization: 'Bearer invalid-token',
+        },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json().user).toBeNull();
     });
   });
 });
