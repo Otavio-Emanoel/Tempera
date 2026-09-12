@@ -67,6 +67,14 @@ O **Tempera** é um assistente culinário acessível com suporte a inteligência
   * Criado `frontend/.env.local` e `frontend/.env.example` com `NEXT_PUBLIC_API_URL=http://localhost:3333/api`.
   * Atualizado `frontend/.gitignore` para permitir o rastreio do `.env.example`.
 
+### 2.6. Correção do Acesso de Visitantes no Mobile (Token Error)
+* **Causa Raiz**: O plugin de receitas no backend (`recipes.routes.ts`) continha o hook global `app.addHook('onRequest', app.authenticate)`, rejeitando incondicionalmente qualquer requisição sem token Bearer JWT com código 401 (`AUTH_TOKEN_MISSING`). No mobile, ao clicar em "Entrar como visitante", o Feed imediatamente disparava `api.recipes.list()` e `api.recipes.getForYou()` sem token, disparando o alerta de erro.
+* **Solução Implementada**:
+  * Adicionado o decorator `app.optionalAuthenticate` em `plugins/auth.ts`: se o header `Authorization` com token válido estiver presente, anexa o usuário em `request.user`; se ausente ou expirado/inválido, permite a navegação anônima como visitante sem lançar 401.
+  * Atualizado `recipes.routes.ts` para aplicar `optionalAuthenticate` nos endpoints de leitura (`GET /`, `GET /for-you`, `GET /:id`, `GET /:id/next-step`) e manter `app.authenticate` estrito para operações de escrita (`POST /`, `PATCH /:id`, `DELETE /:id`).
+  * Atualizado `recipes.controller.ts` para consultar o perfil apenas quando `request.user` estiver presente (`userProfile = request.user ? await authService.getOrCreateProfile(request.user) : null`).
+  * Adicionados testes unitários no Vitest cobrindo cenários com e sem token para o `optionalAuthenticate`.
+
 ---
 
 ## 3. Histórico de Commits desta Sessão (Sem Co-authored)
@@ -83,6 +91,7 @@ Todos os commits foram feitos de maneira atômica e modular:
 | `6f26cda` | `frontend` | `feat(frontend): conecta tela de cadastro com a API de autenticacao de forma segura` |
 | `8af3ed6` | `frontend` | `feat(frontend): conecta tela de login com a API de autenticacao de forma segura` |
 | `a80dc54` | `frontend` | `chore(frontend): adiciona .env.example e configura gitignore` |
+| `f0e5cfc` | `backend` | `fix(backend): permite acesso de visitantes no feed de receitas com autenticacao opcional` |
 
 ---
 
