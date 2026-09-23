@@ -1,0 +1,2 @@
+# Ignorar relatórios em Word (não versionar binários .docx conforme solicitado)
+*.docx
