@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
@@ -17,24 +17,14 @@ import {
   ShieldAlert,
   Menu,
   X,
-  Radio,
 } from 'lucide-react';
 import { tokenStorage } from '../../services/tokenStorage';
 import type { UserProfile } from '../../types/api';
-import { api } from '../../services/api';
 
 export const AppHeader: React.FC = () => {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [user, setUser] = useState<UserProfile | null>(() => tokenStorage.getUser<UserProfile>());
-  const [apiOnline, setApiOnline] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    // Checar conexão com o backend Fastify
-    api.health.check()
-      .then(() => setApiOnline(true))
-      .catch(() => setApiOnline(false));
-  }, []);
+  const [user] = useState<UserProfile | null>(() => tokenStorage.getUser<UserProfile>());
 
   const navLinks = [
     { href: '/feed', label: 'Início', icon: Utensils },
@@ -97,18 +87,6 @@ export const AppHeader: React.FC = () => {
 
         {/* ACTIONS & USER PROFILE */}
         <div className="flex items-center gap-2.5">
-          {/* API STATUS INDICATOR */}
-          <div
-            title={apiOnline ? 'API Fastify Conectada (Online)' : 'API Fastify Offline (Modo Local/Visitante)'}
-            className={`hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-full neo-border-sm text-[10px] font-black ${
-              apiOnline
-                ? 'bg-[#DCFCE7] text-[#16A34A] border-[#16A34A]'
-                : 'bg-[#FEE2E2] text-[#DC2626] border-[#DC2626]'
-            }`}
-          >
-            <Radio className="w-3 h-3 animate-pulse" />
-            <span>{apiOnline ? 'API ON' : 'API OFF'}</span>
-          </div>
 
           {/* NOVA RECEITA (CTA) */}
           <Link
