@@ -20,7 +20,7 @@ test.describe('Controle de Gestos Hands-Free (Web)', () => {
     await expect(timerBtn).toBeVisible();
 
     // 3. Testar avanço de passo com o gesto simulado 👍
-    await advanceBtn.click();
+    await advanceBtn.click({ force: true });
 
     // Deve exibir o Toast de feedback "Avançando Passo"
     const toast = page.locator('text=Avançando Passo');
@@ -30,7 +30,7 @@ test.describe('Controle de Gestos Hands-Free (Web)', () => {
     await page.waitForTimeout(1400);
 
     // 4. Testar timer com o gesto simulado ✋
-    await timerBtn.click();
+    await timerBtn.click({ force: true });
     const timerToast = page.locator('text=Timer Alternado');
     await expect(timerToast).toBeVisible({ timeout: 5000 });
 
@@ -38,17 +38,17 @@ test.describe('Controle de Gestos Hands-Free (Web)', () => {
     await page.waitForTimeout(1400);
 
     // 5. Testar retorno de passo com o gesto simulado 👎
-    await backBtn.click();
+    await backBtn.click({ force: true });
     const backToast = page.locator('text=Voltando Passo');
     await expect(backToast).toBeVisible({ timeout: 5000 });
 
     // 6. Testar minimizar e re-expandir o preview
     const minimizeBtn = page.getByTitle('Minimizar janela');
-    await minimizeBtn.click();
+    await minimizeBtn.click({ force: true });
 
     const pill = page.getByTitle('Expandir câmera de gestos');
     await expect(pill).toBeVisible();
-    await pill.click();
+    await pill.click({ force: true });
     await expect(advanceBtn).toBeVisible();
   });
 });

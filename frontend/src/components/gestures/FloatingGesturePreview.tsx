@@ -144,7 +144,7 @@ export const FloatingGesturePreview: React.FC<FloatingGesturePreviewProps> = ({
 
           {/* Botões de Simulação / Acessibilidade */}
           {showSimControls && (
-            <div className="flex items-center justify-between p-1.5 bg-[#F5F5F4] border-t border-[#0C0A09] gap-1">
+            <div className="flex items-center justify-between p-1.5 bg-[#F5F5F4] border-t border-[#0C0A09] gap-1 relative z-20">
               <button
                 onClick={() => onSimulateGesture?.('THUMBS_DOWN')}
                 className="flex-1 bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] py-1 px-1 rounded border border-[#0C0A09] font-display font-black text-[9px] text-center cursor-pointer active:scale-95 transition-transform"
