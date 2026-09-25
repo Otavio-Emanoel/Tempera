@@ -1,0 +1,463 @@
+/**
+ * HTML + JavaScript autônomo contendo a engine do Google MediaPipe Hands.
+ * Executa dentro de um iframe isolado com suporte a webcam e WebAssembly.
+ */
+export const getMediaPipeHtml = (): string => `
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tempera MediaPipe Engine</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0C0A09;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    #container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #webcam {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+      display: none;
+    }
+    #output_canvas {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+    }
+    #status_overlay {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      right: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .badge {
+      background: rgba(12, 10, 9, 0.82);
+      border: 1.5px solid #22C55E;
+      color: #22C55E;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #22C55E;
+    }
+    .badge.no-hand {
+      border-color: #FED74C;
+      color: #FED74C;
+    }
+    .badge.no-hand .badge-dot {
+      background: #FED74C;
+    }
+    #gesture_flash {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #FED74C;
+      color: #0C0A09;
+      font-size: 12px;
+      font-weight: 900;
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 2px solid #0C0A09;
+      box-shadow: 2px 2px 0px #0C0A09;
+      opacity: 0;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+      z-index: 20;
+      white-space: nowrap;
+    }
+    #gesture_flash.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(-4px);
+    }
+    #loading_msg {
+      position: absolute;
+      color: #FFF9F2;
+      font-size: 11px;
+      font-weight: 700;
+      text-align: center;
+      padding: 10px;
+      z-index: 5;
+    }
+  </style>
+
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="container">
+    <video id="webcam" playsinline autoplay muted></video>
+    <canvas id="output_canvas"></canvas>
+    
+    <div id="status_overlay">
+      <div id="status_badge" class="badge no-hand">
+        <div class="badge-dot"></div>
+        <span id="status_text">AGUARDANDO MÃO</span>
+      </div>
+    </div>
+
+    <div id="gesture_flash"></div>
+    <div id="loading_msg">Iniciando câmera e MediaPipe...</div>
+  </div>
+
+  <script>
+    (function() {
+      var video = document.getElementById('webcam');
+      var canvas = document.getElementById('output_canvas');
+      var ctx = canvas.getContext('2d');
+      var statusBadge = document.getElementById('status_badge');
+      var statusText = document.getElementById('status_text');
+      var gestureFlash = document.getElementById('gesture_flash');
+      var loadingMsg = document.getElementById('loading_msg');
+
+      function sendToApp(payload) {
+        var str = JSON.stringify(payload);
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage(str, '*');
+          }
+        } catch(e) {}
+      }
+
+      window.simulateGesture = function(gestureType) {
+        showGestureFlash(gestureType);
+        sendToApp({ type: 'GESTURE', gesture: gestureType, confidence: 0.99 });
+      };
+
+      window.addEventListener('message', function(event) {
+        try {
+          var data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+          if (data && data.type === 'SIMULATE' && data.gesture) {
+            window.simulateGesture(data.gesture);
+          }
+        } catch (e) {}
+      });
+
+      var lastGestureTime = 0;
+      var GESTURE_COOLDOWN_MS = 1000;
+      var thumbsUpFrames = 0;
+      var thumbsDownFrames = 0;
+      var openPalmFrames = 0;
+
+      function dist(p1, p2) {
+        var dx = p1.x - p2.x;
+        var dy = p1.y - p2.y;
+        return Math.sqrt(dx * dx + dy * dy);
+      }
+
+      function showGestureFlash(gesture) {
+        var text = '';
+        if (gesture === 'THUMBS_UP' || gesture === 'SWIPE_RIGHT') text = '👍 Joinha: Próximo Passo';
+        else if (gesture === 'THUMBS_DOWN' || gesture === 'SWIPE_LEFT') text = '👎 Deslike: Voltar Passo';
+        else if (gesture === 'OPEN_PALM') text = '✋ Palma: Timer Pausar/Play';
+        else text = gesture;
+
+        gestureFlash.innerText = text;
+        gestureFlash.classList.add('show');
+        setTimeout(function() {
+          gestureFlash.classList.remove('show');
+        }, 1200);
+      }
+
+      // Conexões dos 21 landmarks da mão
+      var HAND_CONNECTIONS = [
+        [0, 1], [1, 2], [2, 3], [3, 4],
+        [0, 5], [5, 6], [6, 7], [7, 8],
+        [5, 9], [9, 10], [10, 11], [11, 12],
+        [9, 13], [13, 14], [14, 15], [15, 16],
+        [13, 17], [17, 18], [18, 19], [19, 20],
+        [0, 17]
+      ];
+
+      function drawLandmarks(landmarks, width, height) {
+        ctx.save();
+        ctx.clearRect(0, 0, width, height);
+        ctx.drawImage(video, 0, 0, width, height);
+
+        ctx.strokeStyle = '#22C55E';
+        ctx.lineWidth = 3;
+        for (var i = 0; i < HAND_CONNECTIONS.length; i++) {
+          var p1 = landmarks[HAND_CONNECTIONS[i][0]];
+          var p2 = landmarks[HAND_CONNECTIONS[i][1]];
+          ctx.beginPath();
+          ctx.moveTo(p1.x * width, p1.y * height);
+          ctx.lineTo(p2.x * width, p2.y * height);
+          ctx.stroke();
+        }
+
+        for (var j = 0; j < landmarks.length; j++) {
+          var p = landmarks[j];
+          ctx.beginPath();
+          ctx.arc(p.x * width, p.y * height, j % 4 === 0 ? 5 : 3.5, 0, 2 * Math.PI);
+          ctx.fillStyle = j % 4 === 0 ? '#FED74C' : '#FFFFFF';
+          ctx.fill();
+          ctx.strokeStyle = '#0C0A09';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function analyzeGestures(landmarks) {
+        var now = Date.now();
+        var wrist = landmarks[0];
+        var thumbMcp = landmarks[2];
+        var thumbIp = landmarks[3];
+        var thumbTip = landmarks[4];
+        var indexMcp = landmarks[5];
+        var indexPip = landmarks[6];
+        var indexTip = landmarks[8];
+        var middleMcp = landmarks[9];
+        var middlePip = landmarks[10];
+        var middleTip = landmarks[12];
+        var ringMcp = landmarks[13];
+        var ringPip = landmarks[14];
+        var ringTip = landmarks[16];
+        var pinkyMcp = landmarks[17];
+        var pinkyPip = landmarks[18];
+        var pinkyTip = landmarks[20];
+
+        var handX = (wrist.x + indexMcp.x + pinkyMcp.x) / 3;
+        var handY = (wrist.y + indexMcp.y + pinkyMcp.y) / 3;
+
+        var palmSize = dist(wrist, middleMcp);
+        if (palmSize < 0.04) return;
+
+        var indexCurled = dist(indexTip, wrist) < dist(indexPip, wrist) * 1.08;
+        var middleCurled = dist(middleTip, wrist) < dist(middlePip, wrist) * 1.08;
+        var ringCurled = dist(ringTip, wrist) < dist(ringPip, wrist) * 1.08;
+        var pinkyCurled = dist(pinkyTip, wrist) < dist(pinkyPip, wrist) * 1.08;
+
+        var curledCount = (indexCurled ? 1 : 0) + (middleCurled ? 1 : 0) + (ringCurled ? 1 : 0) + (pinkyCurled ? 1 : 0);
+
+        var indexOpen = dist(indexTip, wrist) > dist(indexPip, wrist) * 1.15;
+        var middleOpen = dist(middleTip, wrist) > dist(middlePip, wrist) * 1.15;
+        var ringOpen = dist(ringTip, wrist) > dist(ringPip, wrist) * 1.15;
+        var pinkyOpen = dist(pinkyTip, wrist) > dist(pinkyPip, wrist) * 1.15;
+
+        var openCount = (indexOpen ? 1 : 0) + (middleOpen ? 1 : 0) + (ringOpen ? 1 : 0) + (pinkyOpen ? 1 : 0);
+
+        var thumbExtended = dist(thumbTip, thumbMcp) > palmSize * 0.45;
+        var isThumbUp = (thumbTip.y < thumbIp.y) && (thumbIp.y < thumbMcp.y) && (thumbTip.y < indexMcp.y - 0.04) && thumbExtended;
+        var isThumbDown = (thumbTip.y > thumbIp.y) && (thumbIp.y > thumbMcp.y) && (thumbTip.y > indexMcp.y + 0.04) && thumbExtended;
+
+        var currentPose = 'NEUTRAL';
+        var isFist = (curledCount >= 3) && (!isThumbUp && !isThumbDown);
+
+        if (isFist) {
+          currentPose = 'FIST';
+        } else if (curledCount >= 3 && isThumbUp) {
+          currentPose = 'THUMBS_UP';
+        } else if (curledCount >= 3 && isThumbDown) {
+          currentPose = 'THUMBS_DOWN';
+        } else if (openCount >= 4) {
+          currentPose = 'OPEN_PALM';
+        }
+
+        sendToApp({
+          type: 'HAND_STATUS',
+          detected: true,
+          pose: currentPose,
+          x: handX,
+          y: handY
+        });
+
+        if (currentPose === 'THUMBS_UP') {
+          statusBadge.className = 'badge';
+          statusText.innerText = '👍 JOINHA DETECTADO';
+        } else if (currentPose === 'THUMBS_DOWN') {
+          statusBadge.className = 'badge';
+          statusText.innerText = '👎 DESLIKE DETECTADO';
+        } else if (currentPose === 'OPEN_PALM') {
+          statusBadge.className = 'badge';
+          statusText.innerText = '✋ PALMA ABERTA';
+        } else if (currentPose === 'FIST') {
+          statusBadge.className = 'badge no-hand';
+          statusText.innerText = '✊ MÃO FECHADA (NEUTRO)';
+        } else {
+          statusBadge.className = 'badge';
+          statusText.innerText = 'MÃO DETECTADA';
+        }
+
+        if (now - lastGestureTime < GESTURE_COOLDOWN_MS) {
+          return;
+        }
+
+        if (currentPose === 'FIST' || currentPose === 'NEUTRAL') {
+          thumbsUpFrames = 0;
+          thumbsDownFrames = 0;
+          openPalmFrames = 0;
+          return;
+        }
+
+        if (currentPose === 'THUMBS_UP') {
+          thumbsUpFrames++;
+          thumbsDownFrames = 0;
+          openPalmFrames = 0;
+          if (thumbsUpFrames >= 5) {
+            lastGestureTime = now;
+            thumbsUpFrames = 0;
+            showGestureFlash('THUMBS_UP');
+            sendToApp({ type: 'GESTURE', gesture: 'THUMBS_UP', confidence: 0.96 });
+          }
+        } else if (currentPose === 'THUMBS_DOWN') {
+          thumbsDownFrames++;
+          thumbsUpFrames = 0;
+          openPalmFrames = 0;
+          if (thumbsDownFrames >= 5) {
+            lastGestureTime = now;
+            thumbsDownFrames = 0;
+            showGestureFlash('THUMBS_DOWN');
+            sendToApp({ type: 'GESTURE', gesture: 'THUMBS_DOWN', confidence: 0.96 });
+          }
+        } else if (currentPose === 'OPEN_PALM') {
+          openPalmFrames++;
+          thumbsUpFrames = 0;
+          thumbsDownFrames = 0;
+          if (openPalmFrames >= 7) {
+            lastGestureTime = now;
+            openPalmFrames = 0;
+            showGestureFlash('OPEN_PALM');
+            sendToApp({ type: 'GESTURE', gesture: 'OPEN_PALM', confidence: 0.95 });
+          }
+        }
+      }
+
+      function onResults(results) {
+        if (loadingMsg) {
+          loadingMsg.style.display = 'none';
+        }
+
+        var w = canvas.clientWidth || 320;
+        var h = canvas.clientHeight || 240;
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+
+        if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+          statusBadge.className = 'badge';
+          statusText.innerText = 'MÃO DETECTADA';
+          var landmarks = results.multiHandLandmarks[0];
+          drawLandmarks(landmarks, w, h);
+          analyzeGestures(landmarks);
+        } else {
+          statusBadge.className = 'badge no-hand';
+          statusText.innerText = 'AGUARDANDO MÃO';
+          openPalmFrames = 0;
+          ctx.clearRect(0, 0, w, h);
+          ctx.drawImage(video, 0, 0, w, h);
+          sendToApp({ type: 'HAND_STATUS', detected: false });
+        }
+      }
+
+      function init() {
+        if (typeof Hands === 'undefined' || typeof Camera === 'undefined') {
+          setTimeout(init, 200);
+          return;
+        }
+
+        var hands = new Hands({
+          locateFile: function(file) {
+            return 'https://cdn.jsdelivr.net/npm/@mediapipe/hands/' + file;
+          }
+        });
+
+        hands.setOptions({
+          maxNumHands: 1,
+          modelComplexity: 1,
+          minDetectionConfidence: 0.6,
+          minTrackingConfidence: 0.5
+        });
+
+        hands.onResults(onResults);
+
+        var hasGetUserMedia = window.navigator &&
+                              window.navigator.mediaDevices &&
+                              typeof window.navigator.mediaDevices.getUserMedia === 'function';
+
+        if (!hasGetUserMedia) {
+          if (loadingMsg) {
+            loadingMsg.innerHTML = '<div style="color:#FED74C;font-weight:800;font-size:11px;padding:8px;text-align:center;">' +
+              'Câmera não suportada neste navegador.<br>' +
+              '<span style="font-size:9px;color:#FFF9F2;font-weight:600;">Use os botões de simulação abaixo.</span>' +
+              '</div>';
+          }
+          sendToApp({ type: 'READY' });
+          return;
+        }
+
+        try {
+          var camera = new Camera(video, {
+            onFrame: async function() {
+              await hands.send({ image: video });
+            },
+            width: 320,
+            height: 240
+          });
+
+          camera.start()
+            .then(function() {
+              sendToApp({ type: 'READY' });
+            })
+            .catch(function(err) {
+              if (loadingMsg) {
+                loadingMsg.innerHTML = '<div style="color:#FED74C;font-weight:800;font-size:11px;padding:8px;text-align:center;">' +
+                  'Permissão de Câmera Necessária<br>' +
+                  '<span style="font-size:9px;color:#FFF9F2;font-weight:600;">' + (err.message || 'Permita o acesso à webcam') + '<br>Ou use os botões de teste rápido.</span>' +
+                  '</div>';
+              }
+              sendToApp({ type: 'READY' });
+            });
+        } catch (err) {
+          if (loadingMsg) {
+            loadingMsg.innerHTML = '<div style="color:#FED74C;font-weight:800;font-size:11px;padding:8px;text-align:center;">' +
+              'Modo Demonstração Ativo<br>' +
+              '<span style="font-size:9px;color:#FFF9F2;font-weight:600;">Use os botões de teste rápido.</span>' +
+              '</div>';
+          }
+          sendToApp({ type: 'READY' });
+        }
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+      if (document.readyState === 'complete' || document.readyState === 'interactive') {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
+`;
