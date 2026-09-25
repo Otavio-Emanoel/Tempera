@@ -17,12 +17,16 @@ import {
   Sparkles,
   Hand,
   Mic,
+  Camera,
   Maximize2,
   Minimize2,
 } from 'lucide-react';
 import { api } from '../../../../services/api';
 import { MOCK_RECIPES } from '../../../../data/mockRecipes';
 import type { Recipe } from '../../../../types/api';
+import { useMediaPipeGestures } from '../../../../services/mediapipe/useMediaPipeGestures';
+import { FloatingGesturePreview } from '../../../../components/gestures/FloatingGesturePreview';
+import { GestureFeedbackToast } from '../../../../components/gestures/GestureFeedbackToast';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -161,17 +165,48 @@ export default function CookingModePage({ params }: PageProps) {
   };
 
   const handleNextStep = useCallback(() => {
-    if (!recipe) return;
-    if (currentStepIndex < recipe.steps.length - 1) {
-      setCurrentStepIndex((prev) => prev + 1);
-    }
-  }, [recipe, currentStepIndex]);
+    setCurrentStepIndex((prev) => {
+      if (!recipe) return prev;
+      if (prev < recipe.steps.length - 1) {
+        return prev + 1;
+      }
+      return prev;
+    });
+  }, [recipe]);
 
   const handlePrevStep = useCallback(() => {
-    if (currentStepIndex > 0) {
-      setCurrentStepIndex((prev) => prev - 1);
-    }
-  }, [currentStepIndex]);
+    setCurrentStepIndex((prev) => {
+      if (prev > 0) {
+        return prev - 1;
+      }
+      return prev;
+    });
+  }, []);
+
+  // Controle por Gestos Hands-Free (Google MediaPipe Hands)
+  const [gesturesEnabled, setGesturesEnabled] = useState<boolean>(true);
+
+  const {
+    isReady: isGestureReady,
+    handStatus,
+    lastGesture,
+    lastGestureTimestamp,
+    bridgeRef,
+    handleBridgeMessage,
+    triggerSimulatedGesture,
+  } = useMediaPipeGestures({
+    enabled: gesturesEnabled,
+    onThumbsUp: () => {
+      handleNextStep();
+    },
+    onThumbsDown: () => {
+      handlePrevStep();
+    },
+    onOpenPalm: () => {
+      setIsTimerRunning((prev) => !prev);
+    },
+    cooldownMs: 1200,
+  });
 
   // Navegação por teclado (Setas Esquerda e Direita)
   useEffect(() => {
@@ -324,6 +359,21 @@ export default function CookingModePage({ params }: PageProps) {
         {/* CONTROLES DE VOZ E GESTOS */}
         <div className="flex items-center gap-2 sm:gap-3">
           <button
+            onClick={() => setGesturesEnabled(!gesturesEnabled)}
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer transition-all ${
+              gesturesEnabled
+                ? 'bg-[#22C55E] text-white shadow-xs'
+                : 'bg-white hover:bg-[#FFF9F2] text-[#787878]'
+            }`}
+            title="Ativar/Desativar detecção de gestos pela câmera"
+            aria-label={`Controle de gestos: ${gesturesEnabled ? 'Ativado' : 'Desativado'}`}
+            data-testid="gestures-toggle-btn"
+          >
+            <Camera className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Gestos: {gesturesEnabled ? 'ON' : 'OFF'}</span>
+          </button>
+
+          <button
             onClick={() => {
               if (isSpeaking) {
                 stopSpeaking();
@@ -424,7 +474,9 @@ export default function CookingModePage({ params }: PageProps) {
           <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t text-xs font-bold text-[#787878]">
             <div className="flex items-center gap-2">
               <Hand className="w-4 h-4 text-[#F57820]" />
-              <span>Navegação: Pressione <strong>[Seta Direita]</strong> para avançar ou <strong>[Espaço]</strong> para o timer.</span>
+              <span>
+                Hands-Free: Use <strong>👍 Joinha</strong> (Avançar), <strong>👎 Deslike</strong> (Voltar), <strong>✋ Palma</strong> (Timer) ou <strong>[Setas / Espaço]</strong>.
+              </span>
             </div>
             <button
               onClick={() => speakCurrentInstruction(currentStep.instruction)}
@@ -468,6 +520,22 @@ export default function CookingModePage({ params }: PageProps) {
           )}
         </div>
       </footer>
+
+      {/* 5. GESTOS: TOAST DE FEEDBACK E WIDGET FLUTUANTE DA CÂMERA */}
+      <GestureFeedbackToast
+        gesture={lastGesture}
+        timestamp={lastGestureTimestamp}
+      />
+
+      <FloatingGesturePreview
+        active={gesturesEnabled}
+        handStatus={handStatus}
+        isReady={isGestureReady}
+        onBridgeMessage={handleBridgeMessage}
+        onSimulateGesture={triggerSimulatedGesture}
+        bridgeRef={bridgeRef}
+        onToggleActive={() => setGesturesEnabled(false)}
+      />
 
     </div>
   );
