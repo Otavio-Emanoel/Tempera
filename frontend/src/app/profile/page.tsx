@@ -450,7 +450,7 @@ export default function ProfilePage() {
               <label className="bg-[#FFF9F2] neo-border-sm p-3.5 rounded-2xl flex items-center justify-between cursor-pointer">
                 <span className="text-xs font-black text-[#0C0A09] font-display flex items-center gap-2">
                   <Mic className="w-4 h-4 text-[#F57820]" />
-                  <span>Síntese de Voz (Leitura dos Passos)</span>
+                  <span>Comandos de Voz & Síntese de Fala</span>
                 </span>
                 <input
                   type="checkbox"

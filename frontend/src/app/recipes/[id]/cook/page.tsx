@@ -27,6 +27,9 @@ import type { Recipe } from '../../../../types/api';
 import { useMediaPipeGestures } from '../../../../services/mediapipe/useMediaPipeGestures';
 import { FloatingGesturePreview } from '../../../../components/gestures/FloatingGesturePreview';
 import { GestureFeedbackToast } from '../../../../components/gestures/GestureFeedbackToast';
+import { useVoiceControl } from '../../../../services/voice/useVoiceControl';
+import { VoiceControlWidget } from '../../../../components/voice/VoiceControlWidget';
+import { VoiceFeedbackToast } from '../../../../components/voice/VoiceFeedbackToast';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -182,6 +185,63 @@ export default function CookingModePage({ params }: PageProps) {
       return prev;
     });
   }, []);
+
+  // Controle por Voz Hands-Free (Web Speech API)
+  const [voiceControlEnabled, setVoiceControlEnabled] = useState<boolean>(true);
+
+  const handleReadIngredients = useCallback(() => {
+    if (!recipe || !recipe.ingredients || recipe.ingredients.length === 0) {
+      speakCurrentInstruction('Não há lista de ingredientes especificada para esta receita.');
+      return;
+    }
+    const ingList = recipe.ingredients
+      .map((i) => `${i.quantity} de ${i.name}`)
+      .join(', ');
+    speakCurrentInstruction(`Ingredientes necessários: ${ingList}`);
+  }, [recipe, speakCurrentInstruction]);
+
+  const {
+    isListening: isVoiceListening,
+    isSpeaking: isVoiceSpeaking,
+    isSupported: isVoiceSupported,
+    transcript: voiceTranscript,
+    lastCommand: lastVoiceCommand,
+    lastCommandTimestamp: lastVoiceCommandTimestamp,
+    toggleListening: toggleVoiceListening,
+    simulateVoiceCommand,
+  } = useVoiceControl({
+    enabled: voiceControlEnabled,
+    continuous: true,
+    onNextStep: () => {
+      handleNextStep();
+    },
+    onPrevStep: () => {
+      handlePrevStep();
+    },
+    onRepeatStep: () => {
+      if (recipe && recipe.steps[currentStepIndex]) {
+        speakCurrentInstruction(recipe.steps[currentStepIndex].instruction);
+      }
+    },
+    onToggleTimer: () => {
+      setIsTimerRunning((prev) => !prev);
+    },
+    onStartTimer: () => {
+      setIsTimerRunning(true);
+    },
+    onPauseTimer: () => {
+      setIsTimerRunning(false);
+    },
+    onReadIngredients: () => {
+      handleReadIngredients();
+    },
+    onFinishRecipe: () => {
+      handleFinishCooking();
+    },
+    onHelp: () => {
+      speakCurrentInstruction('Você pode dizer: Próximo passo, Voltar passo, Iniciar timer, Pausar timer, Ingredientes, Repetir instrução ou Concluir receita.');
+    },
+  });
 
   // Controle por Gestos Hands-Free (Google MediaPipe Hands)
   const [gesturesEnabled, setGesturesEnabled] = useState<boolean>(true);
@@ -359,6 +419,23 @@ export default function CookingModePage({ params }: PageProps) {
         {/* CONTROLES DE VOZ E GESTOS */}
         <div className="flex items-center gap-2 sm:gap-3">
           <button
+            onClick={() => setVoiceControlEnabled(!voiceControlEnabled)}
+            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer transition-all ${
+              voiceControlEnabled && isVoiceListening
+                ? 'bg-[#22C55E] text-[#0C0A09] shadow-xs'
+                : voiceControlEnabled
+                ? 'bg-[#FED74C] text-[#0C0A09]'
+                : 'bg-white hover:bg-[#FFF9F2] text-[#787878]'
+            }`}
+            title="Ativar/Desativar controle de voz"
+            aria-label={`Controle de voz: ${voiceControlEnabled ? 'Ativado' : 'Desativado'}`}
+            data-testid="voice-toggle-btn"
+          >
+            <Mic className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Voz: {voiceControlEnabled ? (isVoiceListening ? 'OUVINDO' : 'ON') : 'OFF'}</span>
+          </button>
+
+          <button
             onClick={() => setGesturesEnabled(!gesturesEnabled)}
             className={`flex items-center gap-1.5 px-3 py-2 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer transition-all ${
               gesturesEnabled
@@ -389,17 +466,7 @@ export default function CookingModePage({ params }: PageProps) {
             title="Ouvir instrução com síntese de voz"
           >
             {isSpeaking ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4 text-[#F57820]" />}
-            <span className="hidden sm:inline">{isSpeaking ? 'Pausar Voz' : 'Ouvir'}</span>
-          </button>
-
-          <button
-            onClick={() => setAutoSpeechEnabled(!autoSpeechEnabled)}
-            className={`px-3 py-2 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer hidden md:flex items-center gap-1.5 ${
-              autoSpeechEnabled ? 'bg-[#FED74C] text-[#0C0A09]' : 'bg-white text-[#787878]'
-            }`}
-          >
-            <Mic className="w-3.5 h-3.5" />
-            <span>Voz Auto: {autoSpeechEnabled ? 'ON' : 'OFF'}</span>
+            <span className="hidden sm:inline">{isSpeaking ? 'Pausar' : 'Ouvir'}</span>
           </button>
         </div>
       </header>
@@ -536,6 +603,30 @@ export default function CookingModePage({ params }: PageProps) {
         bridgeRef={bridgeRef}
         onToggleActive={() => setGesturesEnabled(false)}
       />
+
+      {/* 6. VOZ: TOAST DE FEEDBACK E WIDGET FLUTUANTE DO MICROFONE */}
+      <VoiceFeedbackToast
+        command={lastVoiceCommand}
+        timestamp={lastVoiceCommandTimestamp}
+      />
+
+      {voiceControlEnabled && (
+        <VoiceControlWidget
+          isListening={isVoiceListening}
+          isSpeaking={isVoiceSpeaking || isSpeaking}
+          isSupported={isVoiceSupported}
+          transcript={voiceTranscript}
+          autoSpeechEnabled={autoSpeechEnabled}
+          onToggleListening={toggleVoiceListening}
+          onToggleAutoSpeech={() => setAutoSpeechEnabled(!autoSpeechEnabled)}
+          onSimulateCommand={simulateVoiceCommand}
+          onRepeatInstruction={() => {
+            if (recipe && recipe.steps[currentStepIndex]) {
+              speakCurrentInstruction(recipe.steps[currentStepIndex].instruction);
+            }
+          }}
+        />
+      )}
 
     </div>
   );
