@@ -44,14 +44,14 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
     <>
       <div
         data-testid="voice-control-widget"
-        className="fixed bottom-24 left-6 z-40 select-none animate-spring-pop"
+        className="fixed bottom-20 left-3 sm:bottom-24 sm:left-6 z-40 select-none animate-spring-pop"
       >
         {minimized ? (
           /* Estado Minimizado: Pílula compacta */
           <button
             onClick={() => setMinimized(false)}
             data-testid="voice-widget-minimized-pill"
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-full border-2 border-[#0C0A09] neo-shadow-sm hover:bg-[#FFF9F2] active:scale-95 transition-transform cursor-pointer ${
+            className={`flex items-center gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-full border-2 border-[#0C0A09] neo-shadow-sm hover:bg-[#FFF9F2] active:scale-95 transition-transform cursor-pointer ${
               isListening ? 'bg-[#86EFAC]' : 'bg-white'
             }`}
             title="Expandir controle de voz"
@@ -73,7 +73,7 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
           </button>
         ) : (
           /* Estado Expandido: Painel Neobrutalista */
-          <div className="w-56 rounded-2xl bg-white border-2.5 border-[#0C0A09] neo-shadow-md overflow-hidden flex flex-col">
+          <div className="w-48 sm:w-56 rounded-2xl bg-white border-2.5 border-[#0C0A09] neo-shadow-md overflow-hidden flex flex-col">
             {/* Cabeçalho */}
             <div className="flex items-center justify-between bg-[#FFF9F2] px-3 py-2 border-b-2 border-[#0C0A09]">
               <div className="flex items-center gap-1.5 overflow-hidden">

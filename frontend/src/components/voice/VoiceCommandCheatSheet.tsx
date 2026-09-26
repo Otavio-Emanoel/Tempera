@@ -70,11 +70,15 @@ export const VoiceCommandCheatSheet: React.FC<VoiceCommandCheatSheetProps> = ({
   return (
     <div
       data-testid="voice-cheat-sheet-modal"
-      className="fixed inset-0 z-50 bg-[#0C0A09]/60 backdrop-blur-xs flex items-center justify-center p-4"
+      onClick={onClose}
+      className="fixed inset-0 z-50 bg-[#0C0A09]/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
     >
-      <div className="w-full max-w-md bg-white rounded-3xl border-2.5 border-[#0C0A09] neo-shadow-lg overflow-hidden animate-spring-pop">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md max-h-[85vh] bg-white rounded-3xl border-2.5 border-[#0C0A09] neo-shadow-lg overflow-hidden flex flex-col animate-spring-pop"
+      >
         {/* Topo do Modal */}
-        <div className="bg-[#FED74C] px-5 py-4 border-b-2.5 border-[#0C0A09] flex items-center justify-between">
+        <div className="bg-[#FED74C] px-5 py-4 border-b-2.5 border-[#0C0A09] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-full bg-white border-2 border-[#0C0A09] flex items-center justify-center shadow-xs">
               <Mic className="w-4 h-4 text-[#0C0A09]" />
@@ -90,7 +94,12 @@ export const VoiceCommandCheatSheet: React.FC<VoiceCommandCheatSheetProps> = ({
           </div>
 
           <button
-            onClick={onClose}
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClose();
+            }}
+            data-testid="voice-close-modal-btn"
             className="w-8 h-8 rounded-xl bg-white border-2 border-[#0C0A09] hover:bg-[#F5F5F4] flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
             title="Fechar"
           >
@@ -98,8 +107,8 @@ export const VoiceCommandCheatSheet: React.FC<VoiceCommandCheatSheetProps> = ({
           </button>
         </div>
 
-        {/* Lista de Comandos */}
-        <div className="p-4 max-h-[60vh] overflow-y-auto flex flex-col gap-2.5">
+        {/* Lista de Comandos com Scroll */}
+        <div className="p-4 flex-1 min-h-0 overflow-y-auto flex flex-col gap-2.5">
           <div className="p-3 bg-[#FFF9F2] rounded-2xl border-2 border-[#0C0A09] text-xs font-bold text-[#44403C] flex items-center gap-2">
             <Volume2 className="w-4 h-4 text-[#F57820] shrink-0" />
             <span>
@@ -143,7 +152,7 @@ export const VoiceCommandCheatSheet: React.FC<VoiceCommandCheatSheetProps> = ({
         </div>
 
         {/* Rodapé do Modal */}
-        <div className="p-3 bg-[#F5F5F4] border-t-2 border-[#0C0A09] flex justify-end">
+        <div className="p-3 bg-[#F5F5F4] border-t-2 border-[#0C0A09] flex justify-end shrink-0">
           <button
             onClick={onClose}
             className="w-full bg-[#0C0A09] text-white font-display font-black text-xs py-2.5 rounded-xl hover:bg-[#262626] cursor-pointer transition-colors"

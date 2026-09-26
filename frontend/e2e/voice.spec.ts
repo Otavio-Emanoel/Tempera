@@ -1,0 +1,66 @@
+import { test, expect } from '@playwright/test';
+
+test.describe('Controle de Voz Hands-Free (Web Speech)', () => {
+  test('Deve renderizar os controles de voz e responder aos comandos simulados', async ({ page }) => {
+    // Acessar a tela de modo cozinha
+    await page.goto('/recipes/1/cook');
+
+    // 1. Verificar botão de controle de voz no topo
+    const voiceToggle = page.getByTestId('voice-toggle-btn');
+    await expect(voiceToggle).toBeVisible({ timeout: 10000 });
+
+    // 2. Verificar que o widget flutuante de voz está visível
+    const voiceWidget = page.getByTestId('voice-control-widget');
+    await expect(voiceWidget).toBeVisible({ timeout: 5000 });
+
+    // 3. Testar botão de ajuda / lista de comandos de voz
+    const helpBtn = page.getByTestId('voice-help-btn');
+    await expect(helpBtn).toBeVisible();
+    await helpBtn.click();
+
+    const cheatSheet = page.getByTestId('voice-cheat-sheet-modal');
+    await expect(cheatSheet).toBeVisible();
+
+    // Fechar o modal
+    await page.waitForTimeout(300);
+    const closeCheatSheet = page.getByTestId('voice-close-modal-btn');
+    await closeCheatSheet.click({ force: true });
+    await expect(cheatSheet).not.toBeVisible();
+
+    // 4. Testar avanço de passo com o comando de voz simulado "Próximo"
+    const simulateNextBtn = page.getByTestId('voice-simulate-next-btn');
+    await expect(simulateNextBtn).toBeVisible();
+    await simulateNextBtn.click({ force: true });
+
+    // Deve exibir o Toast de feedback "Avançando Passo"
+    const nextToast = page.getByTestId('voice-feedback-toast');
+    await expect(nextToast).toBeVisible({ timeout: 5000 });
+    await expect(nextToast).toContainText('Avançando Passo');
+
+    // Aguardar o cooldown/toast
+    await page.waitForTimeout(1500);
+
+    // 5. Testar retorno de passo com o comando de voz simulado "Voltar"
+    const simulatePrevBtn = page.getByTestId('voice-simulate-prev-btn');
+    await expect(simulatePrevBtn).toBeVisible();
+    await simulatePrevBtn.click({ force: true });
+
+    const prevToast = page.getByTestId('voice-feedback-toast');
+    await expect(prevToast).toBeVisible({ timeout: 5000 });
+    await expect(prevToast).toContainText('Voltando Passo');
+
+    // 6. Testar minimizar e re-expandir o widget de voz
+    const minimizeBtn = page.getByTestId('voice-minimize-btn');
+    await minimizeBtn.click({ force: true });
+
+    const pill = page.getByTestId('voice-widget-minimized-pill');
+    await expect(pill).toBeVisible();
+    await pill.click({ force: true });
+    await expect(voiceWidget).toBeVisible();
+
+    // 7. Testar toggle do microfone
+    const micToggleBtn = page.getByTestId('voice-toggle-mic-btn');
+    await expect(micToggleBtn).toBeVisible();
+    await micToggleBtn.click({ force: true });
+  });
+});
