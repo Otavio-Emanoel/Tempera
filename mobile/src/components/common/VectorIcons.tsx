@@ -1076,3 +1076,222 @@ export const FridgeIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }
   );
 };
 
+// 39. Ícone de Microfone Silenciado (MicrophoneOff)
+export const MicrophoneOffIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    {/* Corpo do microfone */}
+    <View
+      style={{
+        width: size * 0.38,
+        height: size * 0.52,
+        borderWidth: 2,
+        borderColor: color,
+        borderRadius: size * 0.2,
+      }}
+    />
+    {/* Suporte em U */}
+    <View
+      style={{
+        position: 'absolute',
+        top: size * 0.2,
+        width: size * 0.62,
+        height: size * 0.45,
+        borderBottomWidth: 2,
+        borderLeftWidth: 2,
+        borderRightWidth: 2,
+        borderColor: color,
+        borderBottomLeftRadius: size * 0.3,
+        borderBottomRightRadius: size * 0.3,
+      }}
+    />
+    {/* Haste inferior */}
+    <View
+      style={{
+        position: 'absolute',
+        bottom: 2,
+        width: 2,
+        height: size * 0.25,
+        backgroundColor: color,
+      }}
+    />
+    {/* Traço de mudo diagonal */}
+    <View
+      style={{
+        position: 'absolute',
+        width: size * 0.85,
+        height: 2,
+        backgroundColor: '#EF4444',
+        transform: [{ rotate: '-45deg' }],
+      }}
+    />
+  </View>
+);
+
+// 40. Ícone de Volume Alto / Alto-Falante (VolumeUp)
+export const VolumeUpIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' }}>
+    <View
+      style={{
+        width: size * 0.3,
+        height: size * 0.4,
+        backgroundColor: color,
+        borderRadius: 2,
+      }}
+    />
+    <View
+      style={{
+        width: 0,
+        height: 0,
+        borderTopWidth: size * 0.3,
+        borderTopColor: 'transparent',
+        borderBottomWidth: size * 0.3,
+        borderBottomColor: 'transparent',
+        borderRightWidth: size * 0.3,
+        borderRightColor: color,
+        marginLeft: -1,
+      }}
+    />
+    <View
+      style={{
+        width: size * 0.2,
+        height: size * 0.5,
+        borderRightWidth: 2,
+        borderColor: color,
+        borderRadius: size * 0.25,
+        marginLeft: 2,
+      }}
+    />
+  </View>
+);
+
+// 41. Ícone de Volume Mudo (VolumeMute)
+export const VolumeMuteIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+      <View
+        style={{
+          width: size * 0.28,
+          height: size * 0.38,
+          backgroundColor: color,
+          borderRadius: 2,
+        }}
+      />
+      <View
+        style={{
+          width: 0,
+          height: 0,
+          borderTopWidth: size * 0.28,
+          borderTopColor: 'transparent',
+          borderBottomWidth: size * 0.28,
+          borderBottomColor: 'transparent',
+          borderRightWidth: size * 0.28,
+          borderRightColor: color,
+          marginLeft: -1,
+        }}
+      />
+      <View style={{ marginLeft: 3, width: 8, height: 8, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 8, height: 1.5, backgroundColor: color, transform: [{ rotate: '45deg' }] }} />
+        <View style={{ width: 8, height: 1.5, backgroundColor: color, transform: [{ rotate: '-45deg' }], position: 'absolute' }} />
+      </View>
+    </View>
+  </View>
+);
+
+// 42. Ícone de Ajuda / Interrogação (HelpCircle)
+export const HelpCircleIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
+  <View
+    style={{
+      width: size,
+      height: size,
+      borderRadius: size / 2,
+      borderWidth: 2,
+      borderColor: color,
+      alignItems: 'center',
+      justifyContent: 'center',
+    }}
+  >
+    <View style={{ width: 2, height: size * 0.25, backgroundColor: color, borderRadius: 1 }} />
+    <View style={{ width: 2.5, height: 2.5, backgroundColor: color, borderRadius: 1.5, marginTop: 2 }} />
+  </View>
+);
+
+// 43. Ícone de Seta para Esquerda (ArrowLeft)
+export const ArrowLeftIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size * 0.65, height: 2, backgroundColor: color }} />
+    <View
+      style={{
+        position: 'absolute',
+        left: size * 0.15,
+        width: size * 0.35,
+        height: size * 0.35,
+        borderTopWidth: 2,
+        borderLeftWidth: 2,
+        borderColor: color,
+        transform: [{ rotate: '-45deg' }],
+      }}
+    />
+  </View>
+);
+
+// 44. Ícone de Repetir / Girar (RotateCcw)
+export const RotateCcwIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: size * 0.65,
+        height: size * 0.65,
+        borderRadius: (size * 0.65) / 2,
+        borderWidth: 2,
+        borderColor: color,
+        borderTopColor: 'transparent',
+      }}
+    />
+    <View
+      style={{
+        position: 'absolute',
+        top: 2,
+        left: size * 0.2,
+        width: 0,
+        height: 0,
+        borderLeftWidth: 3,
+        borderRightWidth: 3,
+        borderBottomWidth: 5,
+        borderLeftColor: 'transparent',
+        borderRightColor: 'transparent',
+        borderBottomColor: color,
+        transform: [{ rotate: '-45deg' }],
+      }}
+    />
+  </View>
+);
+
+// 45. Ícone de Sacola / Ingredientes (ShoppingBag)
+export const ShoppingBagIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: size * 0.65,
+        height: size * 0.55,
+        borderWidth: 2,
+        borderColor: color,
+        borderRadius: 4,
+        marginTop: size * 0.15,
+      }}
+    />
+    <View
+      style={{
+        position: 'absolute',
+        top: size * 0.08,
+        width: size * 0.35,
+        height: size * 0.3,
+        borderWidth: 2,
+        borderBottomWidth: 0,
+        borderColor: color,
+        borderTopLeftRadius: size * 0.2,
+        borderTopRightRadius: size * 0.2,
+      }}
+    />
+  </View>
+);
+
