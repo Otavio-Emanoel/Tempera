@@ -25,6 +25,8 @@ import {
   HandGestureIcon,
 } from '../../../components/common/VectorIcons';
 import { GestureCalibrationModal } from '../../../components/gestures/GestureCalibrationModal';
+import { VoiceCommandCheatSheetModal } from '../../../components/voice/VoiceCommandCheatSheetModal';
+import { MicrophoneIcon } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import { tokenStorage } from '../../../services/tokenStorage';
 import type { UserProfile } from '../../../types/api';
@@ -44,6 +46,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
   const [loading, setLoading] = useState(true);
   const { mode: navBarMode, toggleMode: toggleNavBarMode } = useTabBarMode();
   const [showGestureModal, setShowGestureModal] = useState(false);
+  const [showVoiceModal, setShowVoiceModal] = useState(false);
 
   useEffect(() => {
     if (isGuest) {
@@ -429,6 +432,22 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
             </View>
             <ArrowRightIcon size={16} color="#0C0A09" />
           </TouchableOpacity>
+          <View style={styles.menuDivider} />
+
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() => setShowVoiceModal(true)}
+            activeOpacity={0.7}
+          >
+            <View style={[styles.menuIconCircle, { backgroundColor: '#FED7AA' }]}>
+              <MicrophoneIcon size={18} color="#0C0A09" />
+            </View>
+            <View style={styles.menuTextContainer}>
+              <Text style={styles.menuItemTitle}>Central de Comandos de Voz</Text>
+              <Text style={styles.menuItemSub}>Ver e testar frases de comando para cozinhar</Text>
+            </View>
+            <ArrowRightIcon size={16} color="#0C0A09" />
+          </TouchableOpacity>
         </View>
 
         {/* Restrições Alimentares Configuradas */}
@@ -472,6 +491,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
       <GestureCalibrationModal
         visible={showGestureModal}
         onClose={() => setShowGestureModal(false)}
+      />
+
+      {/* Modal de Comandos de Voz */}
+      <VoiceCommandCheatSheetModal
+        visible={showVoiceModal}
+        onClose={() => setShowVoiceModal(false)}
       />
     </SafeAreaView>
   );

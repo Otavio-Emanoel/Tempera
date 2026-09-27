@@ -23,6 +23,9 @@ import type { Recipe } from '../../../types/api';
 import { useMediaPipeGestures } from '../../../services/mediapipe/useMediaPipeGestures';
 import { FloatingGesturePreview } from '../../../components/gestures/FloatingGesturePreview';
 import { GestureFeedbackToast } from '../../../components/gestures/GestureFeedbackToast';
+import { useVoiceControl } from '../../../services/voice/useVoiceControl';
+import { VoiceControlWidget } from '../../../components/voice/VoiceControlWidget';
+import { VoiceFeedbackToast } from '../../../components/voice/VoiceFeedbackToast';
 
 interface CookingModeScreenProps {
   route: { params: { recipeId: string } };
@@ -116,7 +119,58 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
   };
 
   const [handsFreeEnabled, setHandsFreeEnabled] = useState(true);
+  const [voiceControlEnabled, setVoiceControlEnabled] = useState(true);
+  const [autoSpeechEnabled, setAutoSpeechEnabled] = useState(true);
 
+  // Leitura em áudio dos passos e ingredientes
+  const handleReadIngredients = () => {
+    if (!recipe || !recipe.ingredients || recipe.ingredients.length === 0) {
+      voiceCtrl.speak('Não há lista de ingredientes especificada para esta receita.');
+      return;
+    }
+    const ingList = recipe.ingredients
+      .map((i) => `${i.quantity} de ${i.name}`)
+      .join(', ');
+    voiceCtrl.speak(`Ingredientes necessários: ${ingList}`);
+  };
+
+  const handleSpeakCurrentStep = () => {
+    if (currentStep?.instruction) {
+      voiceCtrl.speak(currentStep.instruction);
+    }
+  };
+
+  // Controle por Voz Hands-Free (Web Speech API)
+  const voiceCtrl = useVoiceControl({
+    enabled: voiceControlEnabled,
+    onNextStep: handleNextStep,
+    onPrevStep: handlePrevStep,
+    onRepeatStep: handleSpeakCurrentStep,
+    onToggleTimer: () => setTimerRunning((prev) => !prev),
+    onStartTimer: () => setTimerRunning(true),
+    onPauseTimer: () => setTimerRunning(false),
+    onReadIngredients: handleReadIngredients,
+    onFinishRecipe: () => {
+      Alert.alert(
+        'Prato Finalizado!',
+        'Parabéns! Você concluiu o preparo com comandos de voz do Tempera.',
+        [
+          {
+            text: 'Concluir',
+            onPress: () => {
+              api.history.recordCooking({ recipeId, timeSpentMinutes: 20 });
+              navigation.navigate('Main', { screen: 'FeedTab' });
+            },
+          },
+        ]
+      );
+    },
+    onHelp: () => {
+      voiceCtrl.speak('Você pode dizer: Próximo passo, Voltar passo, Iniciar timer, Pausar timer, Ingredientes, ou Repetir instrução.');
+    },
+  });
+
+  // Controle por Gestos Hands-Free (Google MediaPipe Hands)
   const {
     isReady,
     handStatus,
@@ -132,6 +186,13 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
     onOpenPalm: () => setTimerRunning((prev) => !prev),
   });
 
+  // Leitura automática ao mudar de passo
+  useEffect(() => {
+    if (autoSpeechEnabled && currentStep?.instruction) {
+      voiceCtrl.speak(currentStep.instruction);
+    }
+  }, [currentStepIdx]);
+
   if (loading) {
     return (
       <SafeAreaView style={[styles.container, styles.center]}>
@@ -146,38 +207,78 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
       {/* Feedback Visual Animado de Gestos */}
       <GestureFeedbackToast gesture={lastGesture} timestamp={lastGestureTimestamp} />
 
+      {/* Feedback Visual Animado de Voz */}
+      <VoiceFeedbackToast
+        command={voiceCtrl.lastCommand}
+        timestamp={voiceCtrl.lastCommandTimestamp}
+      />
+
       {/* Barra Superior com Alto Contraste */}
       <View style={styles.topBar}>
         <TouchableOpacity style={styles.exitBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
-          <CloseIcon size={20} color="#0C0A09" />
-          <Text style={styles.exitBtnText}>Sair do Modo Bancada</Text>
+          <CloseIcon size={18} color="#0C0A09" />
+          <Text style={styles.exitBtnText}>Sair</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
-          style={[
-            styles.handsFreeToggleBtn,
-            handsFreeEnabled ? styles.handsFreeToggleBtnActive : styles.handsFreeToggleBtnInactive,
-          ]}
-          onPress={() => setHandsFreeEnabled((prev) => !prev)}
-          activeOpacity={0.8}
-        >
-          <View
+        <View style={styles.topBarRightControls}>
+          {/* Botão de Toggle de Voz */}
+          <TouchableOpacity
             style={[
-              styles.statusDot,
-              {
-                backgroundColor: !handsFreeEnabled
-                  ? '#A8A29E'
-                  : handStatus.detected
-                  ? '#22C55E'
-                  : '#FED74C',
-              },
+              styles.handsFreeToggleBtn,
+              voiceControlEnabled && voiceCtrl.isListening
+                ? styles.voiceToggleBtnListening
+                : voiceControlEnabled
+                ? styles.handsFreeToggleBtnActive
+                : styles.handsFreeToggleBtnInactive,
             ]}
-          />
-          <HandGestureIcon size={16} color="#0C0A09" />
-          <Text style={styles.handsFreeToggleBtnText}>
-            {handsFreeEnabled ? 'HANDS-FREE ON' : 'HANDS-FREE OFF'}
-          </Text>
-        </TouchableOpacity>
+            onPress={() => setVoiceControlEnabled((prev) => !prev)}
+            activeOpacity={0.8}
+          >
+            <View
+              style={[
+                styles.statusDot,
+                {
+                  backgroundColor: !voiceControlEnabled
+                    ? '#A8A29E'
+                    : voiceCtrl.isListening
+                    ? '#15803D'
+                    : '#FED74C',
+                },
+              ]}
+            />
+            <MicrophoneIcon size={15} color="#0C0A09" />
+            <Text style={styles.handsFreeToggleBtnText}>
+              {voiceControlEnabled ? (voiceCtrl.isListening ? 'VOZ ON' : 'VOZ') : 'VOZ OFF'}
+            </Text>
+          </TouchableOpacity>
+
+          {/* Botão de Toggle de Gestos */}
+          <TouchableOpacity
+            style={[
+              styles.handsFreeToggleBtn,
+              handsFreeEnabled ? styles.handsFreeToggleBtnActive : styles.handsFreeToggleBtnInactive,
+            ]}
+            onPress={() => setHandsFreeEnabled((prev) => !prev)}
+            activeOpacity={0.8}
+          >
+            <View
+              style={[
+                styles.statusDot,
+                {
+                  backgroundColor: !handsFreeEnabled
+                    ? '#A8A29E'
+                    : handStatus.detected
+                    ? '#22C55E'
+                    : '#FED74C',
+                },
+              ]}
+            />
+            <HandGestureIcon size={15} color="#0C0A09" />
+            <Text style={styles.handsFreeToggleBtnText}>
+              {handsFreeEnabled ? 'GESTOS ON' : 'GESTOS OFF'}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Progresso de Passos */}
@@ -237,7 +338,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
             <HandGestureIcon size={20} color="#0C0A09" />
           </View>
           <Text style={styles.gestureTipText}>
-            Dica: Mostre um joinha 👍 para avançar o passo, um deslike 👎 para voltar, ou a palma aberta ✋ para o timer! Mão fechada ✊ não faz nada.
+            Dica: Use gestos na câmera (👍 avançar, 👎 voltar, ✋ timer) ou fale "Próximo passo", "Voltar", "Timer"!
           </Text>
         </View>
       </View>
@@ -265,7 +366,24 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
         </TouchableOpacity>
       </View>
 
-      {/* Mini-Preview Flutuante de Gestos MediaPipe */}
+      {/* Widget Flutuante de Voz (Canto Esquerdo) */}
+      <VoiceControlWidget
+        active={voiceControlEnabled}
+        isListening={voiceCtrl.isListening}
+        isSpeaking={voiceCtrl.isSpeaking}
+        isReady={voiceCtrl.isReady}
+        transcript={voiceCtrl.transcript}
+        autoSpeechEnabled={autoSpeechEnabled}
+        onBridgeMessage={voiceCtrl.handleBridgeMessage}
+        onToggleListening={voiceCtrl.toggleListening}
+        onToggleAutoSpeech={() => setAutoSpeechEnabled((prev) => !prev)}
+        onSimulateCommand={voiceCtrl.simulateVoiceCommand}
+        onRepeatInstruction={handleSpeakCurrentStep}
+        bridgeRef={voiceCtrl.bridgeRef}
+        onToggleActive={() => setVoiceControlEnabled(false)}
+      />
+
+      {/* Mini-Preview Flutuante de Gestos MediaPipe (Canto Direito) */}
       <FloatingGesturePreview
         active={handsFreeEnabled}
         handStatus={handStatus}
@@ -315,15 +433,20 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#0C0A09',
   },
+  topBarRightControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   handsFreeToggleBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 2,
     borderColor: '#0C0A09',
     borderRadius: 20,
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
     paddingVertical: 5,
-    gap: 6,
+    gap: 5,
     shadowColor: '#0C0A09',
     shadowOffset: { width: 1.5, height: 1.5 },
     shadowOpacity: 1,
@@ -333,15 +456,19 @@ const styles = StyleSheet.create({
   handsFreeToggleBtnActive: {
     backgroundColor: '#DCFCE7',
   },
+  voiceToggleBtnListening: {
+    backgroundColor: '#86EFAC',
+    borderColor: '#15803D',
+  },
   handsFreeToggleBtnInactive: {
     backgroundColor: '#E7E5E4',
     borderColor: '#78716C',
   },
   handsFreeToggleBtnText: {
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: '900',
     color: '#0C0A09',
-    letterSpacing: 0.3,
+    letterSpacing: 0.2,
   },
   statusDot: {
     width: 7,

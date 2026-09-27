@@ -39,8 +39,8 @@ export const getVoiceHtml = (): string => `
         return text
           .toLowerCase()
           .normalize('NFD')
-          .replace(/[\\u0300-\\u036f]/g, '')
-          .replace(/[.,/#!$%^&*;:{}=\\-_`~()]/g, '')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[.,/#!$%^&*;:{}=\-_~()]/g, '')
           .trim();
       }
 
