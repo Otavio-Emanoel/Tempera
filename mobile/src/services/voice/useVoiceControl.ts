@@ -1,0 +1,219 @@
+import { useState, useRef, useCallback, useEffect } from 'react';
+import type {
+  VoiceCommandType,
+  VoiceCommandMatch,
+  VoiceBridgeMessage,
+  VoiceControlOptions,
+  SpeechSynthesisOptions,
+} from './types';
+import type { VoiceRecognitionBridgeRef } from './VoiceRecognitionBridge';
+import { parseVoiceCommand } from './voiceService';
+
+export function useVoiceControl(options: VoiceControlOptions = {}) {
+  const {
+    enabled = true,
+    onCommand,
+    onNextStep,
+    onPrevStep,
+    onRepeatStep,
+    onToggleTimer,
+    onStartTimer,
+    onPauseTimer,
+    onReadIngredients,
+    onFinishRecipe,
+    onHelp,
+    onTranscriptChange,
+    onError,
+  } = options;
+
+  const [isReady, setIsReady] = useState(false);
+  const [isListening, setIsListening] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [transcript, setTranscript] = useState('');
+  const [lastCommand, setLastCommand] = useState<VoiceCommandMatch | null>(null);
+  const [lastCommandTimestamp, setLastCommandTimestamp] = useState<number>(0);
+  const [error, setError] = useState<string | null>(null);
+
+  const bridgeRef = useRef<VoiceRecognitionBridgeRef>(null);
+  const lastActionTimeRef = useRef<number>(0);
+  const COOLDOWN_MS = 1000;
+
+  const executeCommand = useCallback(
+    (commandType: VoiceCommandType, rawText: string, confidence: number = 0.95) => {
+      if (!enabled) return;
+
+      const now = Date.now();
+      if (now - lastActionTimeRef.current < COOLDOWN_MS && commandType !== 'HELP') {
+        return;
+      }
+      lastActionTimeRef.current = now;
+
+      const match: VoiceCommandMatch = {
+        type: commandType,
+        transcript: rawText,
+        confidence,
+        rawText,
+      };
+
+      setLastCommand(match);
+      setLastCommandTimestamp(now);
+      onCommand?.(match);
+
+      switch (commandType) {
+        case 'NEXT_STEP':
+          onNextStep?.();
+          break;
+        case 'PREV_STEP':
+          onPrevStep?.();
+          break;
+        case 'REPEAT_STEP':
+          onRepeatStep?.();
+          break;
+        case 'TOGGLE_TIMER':
+          onToggleTimer?.();
+          break;
+        case 'START_TIMER':
+          onStartTimer?.();
+          break;
+        case 'PAUSE_TIMER':
+          onPauseTimer?.();
+          break;
+        case 'READ_INGREDIENTS':
+          onReadIngredients?.();
+          break;
+        case 'FINISH_RECIPE':
+          onFinishRecipe?.();
+          break;
+        case 'HELP':
+          onHelp?.();
+          break;
+        default:
+          break;
+      }
+    },
+    [
+      enabled,
+      onCommand,
+      onNextStep,
+      onPrevStep,
+      onRepeatStep,
+      onToggleTimer,
+      onStartTimer,
+      onPauseTimer,
+      onReadIngredients,
+      onFinishRecipe,
+      onHelp,
+    ]
+  );
+
+  const handleBridgeMessage = useCallback(
+    (msg: VoiceBridgeMessage) => {
+      switch (msg.type) {
+        case 'VOICE_READY':
+          setIsReady(true);
+          setError(null);
+          break;
+        case 'VOICE_LISTENING_STATE':
+          setIsListening(msg.isListening);
+          break;
+        case 'VOICE_SPEAKING_STATE':
+          setIsSpeaking(msg.isSpeaking);
+          break;
+        case 'VOICE_TRANSCRIPT':
+          setTranscript(msg.text);
+          onTranscriptChange?.(msg.text);
+          if (msg.isFinal) {
+            setTimeout(() => setTranscript(''), 3000);
+          }
+          break;
+        case 'VOICE_COMMAND':
+          executeCommand(msg.command, msg.transcript, msg.confidence);
+          break;
+        case 'VOICE_ERROR':
+          setError(msg.error);
+          onError?.(msg.error);
+          break;
+      }
+    },
+    [executeCommand, onTranscriptChange, onError]
+  );
+
+  const startListening = useCallback(() => {
+    bridgeRef.current?.startListening();
+    setIsListening(true);
+  }, []);
+
+  const stopListening = useCallback(() => {
+    bridgeRef.current?.stopListening();
+    setIsListening(false);
+  }, []);
+
+  const toggleListening = useCallback(() => {
+    if (isListening) {
+      stopListening();
+    } else {
+      startListening();
+    }
+  }, [isListening, startListening, stopListening]);
+
+  const speak = useCallback((text: string, options: SpeechSynthesisOptions = {}) => {
+    bridgeRef.current?.speakText(text, options.rate, options.pitch);
+    setIsSpeaking(true);
+  }, []);
+
+  const stopSpeaking = useCallback(() => {
+    bridgeRef.current?.stopSpeaking();
+    setIsSpeaking(false);
+  }, []);
+
+  const simulateVoiceCommand = useCallback(
+    (commandType: VoiceCommandType, customText?: string) => {
+      const defaultTexts: Record<VoiceCommandType, string> = {
+        NEXT_STEP: 'Próximo passo',
+        PREV_STEP: 'Passo anterior',
+        REPEAT_STEP: 'Repetir instrução',
+        TOGGLE_TIMER: 'Timer',
+        START_TIMER: 'Iniciar timer',
+        PAUSE_TIMER: 'Pausar timer',
+        READ_INGREDIENTS: 'Quais os ingredientes',
+        FINISH_RECIPE: 'Concluir receita',
+        HELP: 'Quais os comandos',
+        UNKNOWN: 'Comando não reconhecido',
+      };
+
+      const text = customText || defaultTexts[commandType];
+      setTranscript(text);
+      bridgeRef.current?.simulateVoiceCommand(commandType, text);
+      executeCommand(commandType, text, 0.99);
+
+      setTimeout(() => setTranscript(''), 3000);
+    },
+    [executeCommand]
+  );
+
+  useEffect(() => {
+    if (!enabled && isListening) {
+      stopListening();
+    }
+  }, [enabled, isListening, stopListening]);
+
+  return {
+    isReady,
+    isListening,
+    isSpeaking,
+    transcript,
+    lastCommand,
+    lastCommandTimestamp,
+    error,
+    bridgeRef,
+    handleBridgeMessage,
+    startListening,
+    stopListening,
+    toggleListening,
+    speak,
+    stopSpeaking,
+    simulateVoiceCommand,
+  };
+}
+
+export default useVoiceControl;
