@@ -472,7 +472,10 @@ export default function AiFridgePage() {
 
         {/* CARD DA RECEITA GERADA PELA IA */}
         {generatedRecipe && (
-          <div className="bg-white neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8 mb-8 space-y-6 animate-spring-pop">
+          <div
+            data-testid="generated-recipe-card"
+            className="bg-white neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8 mb-8 space-y-6 animate-spring-pop"
+          >
             <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
               <div>
                 <span className="bg-[#FED74C] neo-border-sm px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase font-display">
