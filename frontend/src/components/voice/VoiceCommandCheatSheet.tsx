@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { X, Mic, ArrowRight, ArrowLeft, RotateCcw, Timer, ShoppingBag, CheckCircle, Volume2 } from 'lucide-react';
+import { X, Mic, ArrowRight, ArrowLeft, RotateCcw, Timer, ShoppingBag, CheckCircle, Volume2, ChefHat, Sparkles } from 'lucide-react';
 
 interface VoiceCommandCheatSheetProps {
   isOpen: boolean;
@@ -17,6 +17,14 @@ export const VoiceCommandCheatSheet: React.FC<VoiceCommandCheatSheetProps> = ({
   if (!isOpen) return null;
 
   const commandsList = [
+    {
+      type: 'ASK_AI',
+      title: 'Chef Nano (IA)',
+      keywords: ['"Chef Nano, como substituo o ovo?"', '"Dica do chef"', '"Pergunta pra IA"'],
+      icon: <ChefHat className="w-4 h-4 text-[#7E22CE]" />,
+      color: 'bg-[#F3E8FF]',
+      sample: 'Chef Nano, como substituo o ovo?',
+    },
     {
       type: 'NEXT_STEP',
       title: 'Próximo Passo',
@@ -56,6 +64,14 @@ export const VoiceCommandCheatSheet: React.FC<VoiceCommandCheatSheetProps> = ({
       icon: <ShoppingBag className="w-4 h-4 text-[#7E22CE]" />,
       color: 'bg-[#F3E8FF]',
       sample: 'Quais ingredientes',
+    },
+    {
+      type: 'GENERATE_RECIPE',
+      title: 'Gerar com IA',
+      keywords: ['"Criar receita com IA"', '"Gerar receita da geladeira"'],
+      icon: <Sparkles className="w-4 h-4 text-[#B45309]" />,
+      color: 'bg-[#FEF08A]',
+      sample: 'Criar receita com IA',
     },
     {
       type: 'FINISH_RECIPE',
@@ -137,6 +153,7 @@ export const VoiceCommandCheatSheet: React.FC<VoiceCommandCheatSheetProps> = ({
 
               {onSimulateCommand && (
                 <button
+                  data-testid={`voice-simulate-${cmd.type.toLowerCase().replace(/_/g, '-')}-btn`}
                   onClick={() => {
                     onSimulateCommand(cmd.type, cmd.sample);
                     onClose();

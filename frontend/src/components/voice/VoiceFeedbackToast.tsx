@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Mic, ArrowRight, ArrowLeft, RotateCcw, Timer, ShoppingBag, CheckCircle, HelpCircle } from 'lucide-react';
+import { Mic, ArrowRight, ArrowLeft, RotateCcw, Timer, ShoppingBag, CheckCircle, HelpCircle, Sparkles, Plus, ChefHat } from 'lucide-react';
 import type { VoiceCommandMatch } from '../../services/voice/types';
 
 interface VoiceFeedbackToastProps {
@@ -73,6 +73,24 @@ export const VoiceFeedbackToast: React.FC<VoiceFeedbackToastProps> = ({
       desc = `Voz: "${command.transcript}"`;
       bgColor = 'bg-[#86EFAC]';
       IconComponent = <CheckCircle className="w-5 h-5 text-[#0C0A09]" />;
+      break;
+    case 'ASK_AI':
+      title = 'Chef Nano (IA)';
+      desc = `Consultando: "${command.transcript}"`;
+      bgColor = 'bg-[#D8B4FE]';
+      IconComponent = <ChefHat className="w-5 h-5 text-[#0C0A09]" />;
+      break;
+    case 'ADD_INGREDIENT':
+      title = 'Adicionar Ingrediente';
+      desc = `Ingrediente: "${command.ingredientPayload || command.transcript}"`;
+      bgColor = 'bg-[#BBF7D0]';
+      IconComponent = <Plus className="w-5 h-5 text-[#0C0A09]" />;
+      break;
+    case 'GENERATE_RECIPE':
+      title = 'Gerando com IA';
+      desc = `Voz: "${command.transcript}"`;
+      bgColor = 'bg-[#FDE047]';
+      IconComponent = <Sparkles className="w-5 h-5 text-[#0C0A09]" />;
       break;
     case 'HELP':
       title = 'Comandos de Voz Disponíveis';
