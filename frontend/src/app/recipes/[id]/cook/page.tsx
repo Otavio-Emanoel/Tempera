@@ -30,6 +30,7 @@ import { GestureFeedbackToast } from '../../../../components/gestures/GestureFee
 import { useVoiceControl } from '../../../../services/voice/useVoiceControl';
 import { VoiceControlWidget } from '../../../../components/voice/VoiceControlWidget';
 import { VoiceFeedbackToast } from '../../../../components/voice/VoiceFeedbackToast';
+import { askAiChef, type AiChefAnswer } from '../../../../services/ai/localAiChef';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -47,6 +48,10 @@ export default function CookingModePage({ params }: PageProps) {
   const [timerSeconds, setTimerSeconds] = useState<number>(300); // 5 minutos default
   const [isTimerRunning, setIsTimerRunning] = useState<boolean>(false);
   const [initialTimerSeconds, setInitialTimerSeconds] = useState<number>(300);
+
+  // Resposta da IA / Chef Nano por Voz
+  const [aiChefAnswer, setAiChefAnswer] = useState<AiChefAnswer | null>(null);
+  const [isAiLoading, setIsAiLoading] = useState<boolean>(false);
 
   // Síntese de Voz (Web Speech API)
   const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
@@ -238,8 +243,20 @@ export default function CookingModePage({ params }: PageProps) {
     onFinishRecipe: () => {
       handleFinishCooking();
     },
+    onAskAi: async (query) => {
+      setIsAiLoading(true);
+      try {
+        const answer = await askAiChef(query, recipe?.title);
+        setAiChefAnswer(answer);
+        speakCurrentInstruction(answer.answer);
+      } catch (err) {
+        console.error('Erro ao consultar Chef Nano por voz:', err);
+      } finally {
+        setIsAiLoading(false);
+      }
+    },
     onHelp: () => {
-      speakCurrentInstruction('Você pode dizer: Próximo passo, Voltar passo, Iniciar timer, Pausar timer, Ingredientes, Repetir instrução ou Concluir receita.');
+      speakCurrentInstruction('Você pode dizer: Próximo passo, Voltar passo, Iniciar timer, Pausar timer, Ingredientes, Repetir instrução, ou perguntar ao Chef Nano.');
     },
   });
 
@@ -529,6 +546,50 @@ export default function CookingModePage({ params }: PageProps) {
               </button>
             </div>
           </div>
+
+          {/* RESPOSTA DO CHEF NANO (IA) POR VOZ */}
+          {aiChefAnswer && (
+            <div
+              data-testid="chef-nano-ai-card"
+              className="my-3 bg-[#F3E8FF] neo-border p-4 rounded-2xl neo-shadow-sm flex flex-col gap-1.5 animate-spring-pop relative"
+            >
+              <button
+                onClick={() => setAiChefAnswer(null)}
+                data-testid="close-ai-chef-card-btn"
+                className="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-white neo-border-sm flex items-center justify-center text-xs font-black hover:bg-gray-100 cursor-pointer"
+                title="Fechar dica do Chef"
+              >
+                ✕
+              </button>
+              <div className="flex items-center gap-2">
+                <span className="text-lg">🤖</span>
+                <span className="font-display font-black text-xs text-[#7E22CE] uppercase tracking-wider">
+                  Chef Nano (IA) Respondeu:
+                </span>
+                <span className="text-[10px] bg-white px-2 py-0.5 rounded-full neo-border-sm font-black text-[#581C87]">
+                  {aiChefAnswer.source === 'on-device-engine' ? '⚡ IA Local' : '✨ IA Tempera'}
+                </span>
+              </div>
+              <p className="text-xs font-bold text-[#44403C] italic">
+                "{aiChefAnswer.question}"
+              </p>
+              <p className="text-sm font-black text-[#0C0A09]">
+                {aiChefAnswer.answer}
+              </p>
+            </div>
+          )}
+
+          {isAiLoading && (
+            <div
+              data-testid="chef-nano-loading-card"
+              className="my-2 bg-[#F3E8FF] neo-border p-3 rounded-2xl flex items-center gap-2.5 animate-pulse"
+            >
+              <span className="text-lg animate-spin">🍳</span>
+              <span className="font-display font-black text-xs text-[#7E22CE]">
+                Chef Nano está processando com inteligência artificial...
+              </span>
+            </div>
+          )}
 
           {/* TEXTO GIGANTE DA INSTRUÇÃO (LEGÍVEL DA BANCADA DA COZINHA) */}
           <div className="py-2">

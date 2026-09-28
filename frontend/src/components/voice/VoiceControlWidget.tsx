@@ -195,6 +195,16 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
                 </button>
               </div>
 
+              {/* Botão de Perguntar ao Chef Nano (IA) */}
+              <button
+                onClick={() => onSimulateCommand?.('ASK_AI', 'Chef Nano, como substituo o ovo?')}
+                data-testid="voice-simulate-ask-ai-btn"
+                className="w-full bg-[#F3E8FF] hover:bg-[#E9D5FF] text-[#581C87] py-1 px-2 rounded border border-[#0C0A09] font-display font-black text-[9px] flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-transform"
+                title='Simular comando de voz: "Chef Nano, como substituo o ovo?"'
+              >
+                <span>🤖 Perguntar ao Chef Nano (IA)</span>
+              </button>
+
               {onToggleAutoSpeech && (
                 <button
                   onClick={onToggleAutoSpeech}

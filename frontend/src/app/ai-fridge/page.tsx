@@ -15,11 +15,17 @@ import {
   RefreshCw,
   HelpCircle,
   ShieldCheck,
+  Mic,
+  MicOff,
+  Volume2,
 } from 'lucide-react';
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import { api } from '../../services/api';
 import type { SubscriptionStatus, Recipe } from '../../types/api';
+import { useVoiceControl } from '../../services/voice/useVoiceControl';
+import { VoiceFeedbackToast } from '../../components/voice/VoiceFeedbackToast';
+import { askAiChef } from '../../services/ai/localAiChef';
 
 const QUICK_INGREDIENTS = [
   'Ovos',
@@ -47,6 +53,39 @@ export default function AiFridgePage() {
   const [quotaStatus, setQuotaStatus] = useState<SubscriptionStatus | null>(null);
   const [isUnlockingBonus, setIsUnlockingBonus] = useState(false);
   const [bonusSuccess, setBonusSuccess] = useState('');
+
+  // Controle por Voz Hands-Free na Geladeira
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const {
+    isListening: isVoiceListening,
+    transcript: voiceTranscript,
+    lastCommand: lastVoiceCommand,
+    lastCommandTimestamp: lastVoiceCommandTimestamp,
+    toggleListening: toggleVoiceListening,
+    simulateVoiceCommand,
+  } = useVoiceControl({
+    enabled: voiceEnabled,
+    continuous: true,
+    onAddIngredient: (ing) => {
+      const clean = ing.trim();
+      if (clean && !selectedIngredients.some((i) => i.toLowerCase() === clean.toLowerCase())) {
+        setSelectedIngredients((prev) => [...prev, clean.charAt(0).toUpperCase() + clean.slice(1)]);
+      }
+    },
+    onGenerateRecipe: () => {
+      handleGenerateRecipe();
+    },
+    onAskAi: async (query) => {
+      try {
+        const answer = await askAiChef(query);
+        if (typeof window !== 'undefined' && window.speechSynthesis) {
+          const ut = new SpeechSynthesisUtterance(answer.answer);
+          ut.lang = 'pt-BR';
+          window.speechSynthesis.speak(ut);
+        }
+      } catch (err) {}
+    },
+  });
 
   // Resultado da IA
   const [generatedRecipe, setGeneratedRecipe] = useState<{
@@ -214,6 +253,9 @@ export default function AiFridgePage() {
       <AppHeader />
       <ApiStatusBanner />
 
+      {/* FEEDBACK VISUAL DE VOZ */}
+      <VoiceFeedbackToast command={lastVoiceCommand} timestamp={lastVoiceCommandTimestamp} />
+
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
         {/* HEADER */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -266,6 +308,72 @@ export default function AiFridgePage() {
             {bonusSuccess}
           </div>
         )}
+
+        {/* BARRA DE CONTROLE POR VOZ DA GELADEIRA */}
+        <div
+          data-testid="fridge-voice-banner"
+          className="mb-6 bg-[#FFF9F2] neo-border rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 neo-shadow-sm"
+        >
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={() => {
+                if (!voiceEnabled) {
+                  setVoiceEnabled(true);
+                  toggleVoiceListening();
+                } else {
+                  toggleVoiceListening();
+                }
+              }}
+              data-testid="fridge-voice-toggle"
+              className={`p-2.5 rounded-xl neo-border-sm flex items-center gap-2 font-display text-xs font-black cursor-pointer active:scale-95 transition-all ${
+                voiceEnabled && isVoiceListening
+                  ? 'bg-[#86EFAC] text-[#0C0A09]'
+                  : 'bg-white text-[#787878] hover:bg-[#F5F5F4]'
+              }`}
+              title="Ativar/Desativar microfone da Geladeira Inteligente"
+            >
+              {voiceEnabled && isVoiceListening ? (
+                <>
+                  <Mic className="w-4 h-4 text-[#15803D] animate-bounce" />
+                  <span>Voz Ouvindo</span>
+                </>
+              ) : (
+                <>
+                  <MicOff className="w-4 h-4 text-[#787878]" />
+                  <span>Ativar Voz</span>
+                </>
+              )}
+            </button>
+
+            <span className="text-xs font-bold text-[#44403C]">
+              {voiceTranscript ? (
+                <span className="text-[#F57820] font-black">"{voiceTranscript}"</span>
+              ) : (
+                'Fale "Adicionar tomate" ou "Gerar receita com IA"'
+              )}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => simulateVoiceCommand('ADD_INGREDIENT', 'Adicionar Manjericão')}
+              data-testid="simulate-add-ingredient-btn"
+              className="bg-white hover:bg-[#FED74C] text-[#0C0A09] text-[10px] font-black px-2.5 py-1.5 rounded-lg neo-border-sm cursor-pointer active:scale-95"
+              title='Simular voz: "Adicionar Manjericão"'
+            >
+              + Voz: Manjericão
+            </button>
+
+            <button
+              onClick={() => simulateVoiceCommand('GENERATE_RECIPE', 'Gerar receita com IA')}
+              data-testid="simulate-voice-generate-btn"
+              className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] text-[10px] font-black px-2.5 py-1.5 rounded-lg neo-border-sm cursor-pointer active:scale-95"
+              title='Simular voz: "Gerar receita com IA"'
+            >
+              ✨ Voz: Gerar Receita
+            </button>
+          </div>
+        </div>
 
         {/* BANCADA VISUAL DE INGREDIENTES */}
         <div className="bg-white neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8 mb-8 space-y-6">
