@@ -222,6 +222,9 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
         PAUSE_TIMER: 'Pausar timer',
         READ_INGREDIENTS: 'Quais os ingredientes',
         FINISH_RECIPE: 'Concluir receita',
+        ASK_AI: 'Chef Nano, como substituo o ovo?',
+        ADD_INGREDIENT: 'Adicionar Tomate',
+        GENERATE_RECIPE: 'Criar receita com IA',
         HELP: 'Quais os comandos',
         UNKNOWN: 'Comando não reconhecido',
       };
