@@ -100,7 +100,47 @@ export function parseVoiceCommand(rawText: string, confidence: number = 0.95): V
     return { type: 'FINISH_RECIPE', transcript: rawText, confidence, rawText };
   }
 
-  // 7. Ajuda / Comandos
+  // 7. Consultar Chef Nano / IA Culinária
+  if (
+    /\b(chef nano|chef|nano|pergunta para ia|pergunta pra ia|perguntar ia|ajuda do chef|dica do chef|como substituo|posso trocar|substituir|substituicao|pergunta)\b/i.test(norm)
+  ) {
+    const cleanedQuery = rawText
+      .replace(/^(chef nano|chef|nano|pergunta pra ia|pergunta para ia|perguntar ia|dica do chef|pergunta)[,:]?\s*/i, '')
+      .trim();
+    return {
+      type: 'ASK_AI',
+      transcript: rawText,
+      confidence,
+      rawText,
+      query: cleanedQuery || rawText,
+    };
+  }
+
+  // 8. Adicionar Ingrediente por Voz (Geladeira Inteligente / Despensa)
+  if (
+    /\b(adicionar|coloque|colocar|adicione|por ingrediente|bota)\b/i.test(norm) &&
+    !/\b(passo|timer)\b/i.test(norm)
+  ) {
+    const cleanedIng = rawText
+      .replace(/^(adicionar ingrediente|adicionar|adicione|coloque|colocar|bota)\s*/i, '')
+      .trim();
+    return {
+      type: 'ADD_INGREDIENT',
+      transcript: rawText,
+      confidence,
+      rawText,
+      ingredientPayload: cleanedIng,
+    };
+  }
+
+  // 9. Gerar / Criar Receita com IA
+  if (
+    /\b(criar receita|gerar receita|gerar com ia|fazer receita|cozinhar com o que tenho|gerar da geladeira)\b/i.test(norm)
+  ) {
+    return { type: 'GENERATE_RECIPE', transcript: rawText, confidence, rawText };
+  }
+
+  // 10. Ajuda / Comandos
   if (/\b(ajuda|comandos|o que posso falar|quais os comandos|socorro|menu)\b/i.test(norm)) {
     return { type: 'HELP', transcript: rawText, confidence, rawText };
   }

@@ -28,6 +28,9 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
     onReadIngredients,
     onFinishRecipe,
     onHelp,
+    onAskAi,
+    onAddIngredient,
+    onGenerateRecipe,
     onTranscriptChange,
     onError,
   } = options;
@@ -82,6 +85,15 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
         case 'HELP':
           onHelp?.();
           break;
+        case 'ASK_AI':
+          onAskAi?.(command.query || command.transcript, command);
+          break;
+        case 'ADD_INGREDIENT':
+          onAddIngredient?.(command.ingredientPayload || command.transcript, command);
+          break;
+        case 'GENERATE_RECIPE':
+          onGenerateRecipe?.(command);
+          break;
         default:
           break;
       }
@@ -97,6 +109,9 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
       onReadIngredients,
       onFinishRecipe,
       onHelp,
+      onAskAi,
+      onAddIngredient,
+      onGenerateRecipe,
     ]
   );
 

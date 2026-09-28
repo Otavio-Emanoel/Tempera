@@ -8,6 +8,9 @@ export type VoiceCommandType =
   | 'READ_INGREDIENTS'
   | 'FINISH_RECIPE'
   | 'HELP'
+  | 'ASK_AI'
+  | 'ADD_INGREDIENT'
+  | 'GENERATE_RECIPE'
   | 'UNKNOWN';
 
 export interface VoiceCommandMatch {
@@ -15,6 +18,8 @@ export interface VoiceCommandMatch {
   transcript: string;
   confidence: number;
   rawText: string;
+  query?: string;
+  ingredientPayload?: string;
 }
 
 export interface VoiceControlOptions {
@@ -31,6 +36,9 @@ export interface VoiceControlOptions {
   onReadIngredients?: () => void;
   onFinishRecipe?: () => void;
   onHelp?: () => void;
+  onAskAi?: (query: string, command: VoiceCommandMatch) => void;
+  onAddIngredient?: (ingredient: string, command: VoiceCommandMatch) => void;
+  onGenerateRecipe?: (command: VoiceCommandMatch) => void;
   onTranscriptChange?: (text: string) => void;
   onError?: (error: string) => void;
 }
