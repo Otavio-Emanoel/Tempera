@@ -225,10 +225,10 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
 
   return (
     <div className="min-h-screen w-full bg-[#FFF9F2] text-[#0C0A09] flex flex-col select-none animate-page-enter pb-28">
-      
+
       {/* 1. NAVBAR SUPERIOR RESPONSIVA */}
       <header className="w-full bg-[#FFFFFF] neo-border-b px-4 sm:px-8 py-3.5 sticky top-0 z-30 flex items-center justify-between shadow-xs">
-        
+
         {/* LOGO TEMPERA */}
         <div className="flex items-center gap-3 group cursor-pointer">
           <Image
@@ -239,58 +239,46 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
             className="w-10 h-10 neo-border-sm rounded-xl object-cover neo-shadow-sm flex-shrink-0 group-hover:rotate-6 group-hover:scale-105 transition-all duration-300"
             priority
           />
-          <div>
-            <span className="font-black text-xl sm:text-2xl text-[#0C0A09] font-display tracking-wide block leading-none group-hover:text-[#F57820] transition-colors">
-              Tempera
-            </span>
-            <span className="text-[10px] font-bold text-[#F57820] uppercase tracking-wider">
-              Cozinha Adaptativa
-            </span>
-          </div>
         </div>
 
         {/* NAVEGAÇÃO DE TABS DESKTOP */}
         <div className="hidden md:flex items-center gap-2 bg-[#FFF9F2] p-1.5 rounded-2xl neo-border-sm">
           <button
             onClick={() => handleTabChangeWithAnimation('home')}
-            className={`px-4 py-2 rounded-xl font-black text-xs font-display transition-all duration-200 cursor-pointer flex items-center gap-2 ${
-              activeTab === 'home'
-                ? 'bg-[#FED74C] text-[#0C0A09] neo-border-sm neo-shadow-sm scale-105'
-                : 'text-[#787878] hover:text-[#0C0A09] hover:bg-white/60'
-            }`}
+            className={`px-4 py-2 rounded-xl font-black text-xs font-display transition-all duration-200 cursor-pointer flex items-center gap-2 ${activeTab === 'home'
+              ? 'bg-[#FED74C] text-[#0C0A09] neo-border-sm neo-shadow-sm scale-105'
+              : 'text-[#787878] hover:text-[#0C0A09] hover:bg-white/60'
+              }`}
           >
             <Home className="w-4 h-4" />
             <span>Início</span>
           </button>
           <button
             onClick={() => handleTabChangeWithAnimation('search')}
-            className={`px-4 py-2 rounded-xl font-black text-xs font-display transition-all duration-200 cursor-pointer flex items-center gap-2 ${
-              activeTab === 'search'
-                ? 'bg-[#FED74C] text-[#0C0A09] neo-border-sm neo-shadow-sm scale-105'
-                : 'text-[#787878] hover:text-[#0C0A09] hover:bg-white/60'
-            }`}
+            className={`px-4 py-2 rounded-xl font-black text-xs font-display transition-all duration-200 cursor-pointer flex items-center gap-2 ${activeTab === 'search'
+              ? 'bg-[#FED74C] text-[#0C0A09] neo-border-sm neo-shadow-sm scale-105'
+              : 'text-[#787878] hover:text-[#0C0A09] hover:bg-white/60'
+              }`}
           >
             <Search className="w-4 h-4 text-[#F57820]" />
             <span>Pesquisar</span>
           </button>
           <button
             onClick={() => handleTabChangeWithAnimation('aiFridge')}
-            className={`px-4 py-2 rounded-xl font-black text-xs font-display transition-all duration-200 cursor-pointer flex items-center gap-2 ${
-              activeTab === 'aiFridge'
-                ? 'bg-[#FED74C] text-[#0C0A09] neo-border-sm neo-shadow-sm scale-105'
-                : 'text-[#787878] hover:text-[#0C0A09] hover:bg-white/60'
-            }`}
+            className={`px-4 py-2 rounded-xl font-black text-xs font-display transition-all duration-200 cursor-pointer flex items-center gap-2 ${activeTab === 'aiFridge'
+              ? 'bg-[#FED74C] text-[#0C0A09] neo-border-sm neo-shadow-sm scale-105'
+              : 'text-[#787878] hover:text-[#0C0A09] hover:bg-white/60'
+              }`}
           >
             <Sparkles className="w-4 h-4 text-[#F57820]" />
             <span>Geladeira IA</span>
           </button>
           <button
             onClick={() => handleTabChangeWithAnimation('handsFree')}
-            className={`px-4 py-2 rounded-xl font-black text-xs font-display transition-all duration-200 cursor-pointer flex items-center gap-2 ${
-              activeTab === 'handsFree'
-                ? 'bg-[#FED74C] text-[#0C0A09] neo-border-sm neo-shadow-sm scale-105'
-                : 'text-[#787878] hover:text-[#0C0A09] hover:bg-white/60'
-            }`}
+            className={`px-4 py-2 rounded-xl font-black text-xs font-display transition-all duration-200 cursor-pointer flex items-center gap-2 ${activeTab === 'handsFree'
+              ? 'bg-[#FED74C] text-[#0C0A09] neo-border-sm neo-shadow-sm scale-105'
+              : 'text-[#787878] hover:text-[#0C0A09] hover:bg-white/60'
+              }`}
           >
             <Hand className="w-4 h-4" />
             <span>Hands-Free</span>
@@ -298,11 +286,10 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
           {!isGuest && (
             <button
               onClick={() => handleTabChangeWithAnimation('profile')}
-              className={`px-4 py-2 rounded-xl font-black text-xs font-display transition-all duration-200 cursor-pointer flex items-center gap-2 ${
-                activeTab === 'profile'
-                  ? 'bg-[#FED74C] text-[#0C0A09] neo-border-sm neo-shadow-sm scale-105'
-                  : 'text-[#787878] hover:text-[#0C0A09] hover:bg-white/60'
-              }`}
+              className={`px-4 py-2 rounded-xl font-black text-xs font-display transition-all duration-200 cursor-pointer flex items-center gap-2 ${activeTab === 'profile'
+                ? 'bg-[#FED74C] text-[#0C0A09] neo-border-sm neo-shadow-sm scale-105'
+                : 'text-[#787878] hover:text-[#0C0A09] hover:bg-white/60'
+                }`}
             >
               <User className="w-4 h-4" />
               <span>Perfil</span>
@@ -339,7 +326,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
 
       {/* 2. CONTAINER PRINCIPAL DO FEED COM ANIMAÇÃO DE ENTRADA E SAÍDA DE ABAS */}
       <main className={`flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-8 flex flex-col gap-8 ${isTabExiting ? 'animate-page-exit' : 'animate-page-enter'}`}>
-        
+
         {/* --- CONTEÚDO TAB: HOME --- */}
         {activeTab === 'home' && (
           <>
@@ -559,7 +546,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
         {/* --- CONTEÚDO TAB: SEARCH (HUB DE PESQUISA E PÁGINAS DE CATEGORIA) --- */}
         {activeTab === 'search' && (
           <div className="flex flex-col gap-8 animate-spring-pop">
-            
+
             {/* SE UMA CATEGORIA FOI SELECIONADA, EXIBE A PÁGINA EXCLUSIVA DA CATEGORIA */}
             {selectedCategory ? (
               <div className="flex flex-col gap-6 animate-page-enter">
@@ -792,11 +779,10 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
                   <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
                     <button
                       onClick={handleClearAllSearchFilters}
-                      className={`px-4 py-2 rounded-xl text-xs font-black font-display neo-border-sm transition-all duration-200 whitespace-nowrap cursor-pointer hover:scale-105 active:scale-95 ${
-                        !selectedTagFilter
-                          ? 'bg-[#FED74C] text-[#0C0A09] neo-shadow-sm scale-105'
-                          : 'bg-[#FFF9F2] text-[#4A4A4A] hover:text-[#0C0A09]'
-                      }`}
+                      className={`px-4 py-2 rounded-xl text-xs font-black font-display neo-border-sm transition-all duration-200 whitespace-nowrap cursor-pointer hover:scale-105 active:scale-95 ${!selectedTagFilter
+                        ? 'bg-[#FED74C] text-[#0C0A09] neo-shadow-sm scale-105'
+                        : 'bg-[#FFF9F2] text-[#4A4A4A] hover:text-[#0C0A09]'
+                        }`}
                     >
                       Todas as Restrições
                     </button>
@@ -809,11 +795,10 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
                           onClick={() => {
                             setSelectedTagFilter(isSelected ? null : filter);
                           }}
-                          className={`px-4 py-2 rounded-xl text-xs font-black font-display neo-border-sm transition-all duration-200 whitespace-nowrap cursor-pointer hover:scale-105 active:scale-95 ${
-                            isSelected
-                              ? 'bg-[#FED74C] text-[#0C0A09] neo-shadow-sm scale-105'
-                              : 'bg-[#FFF9F2] text-[#4A4A4A] hover:text-[#0C0A09]'
-                          }`}
+                          className={`px-4 py-2 rounded-xl text-xs font-black font-display neo-border-sm transition-all duration-200 whitespace-nowrap cursor-pointer hover:scale-105 active:scale-95 ${isSelected
+                            ? 'bg-[#FED74C] text-[#0C0A09] neo-shadow-sm scale-105'
+                            : 'bg-[#FFF9F2] text-[#4A4A4A] hover:text-[#0C0A09]'
+                            }`}
                         >
                           {filter}
                         </button>
@@ -1191,11 +1176,10 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
             <button
               key={tab.id}
               onClick={() => handleTabChangeWithAnimation(tab.id)}
-              className={`flex-1 flex flex-col items-center justify-center py-2 px-2 rounded-2xl font-display transition-all duration-200 cursor-pointer active:scale-90 ${
-                isActive
-                  ? 'bg-[#FED74C] neo-border-sm text-[#0C0A09] font-black scale-105 neo-shadow-sm'
-                  : 'text-[#787878] hover:text-[#0C0A09] font-bold'
-              }`}
+              className={`flex-1 flex flex-col items-center justify-center py-2 px-2 rounded-2xl font-display transition-all duration-200 cursor-pointer active:scale-90 ${isActive
+                ? 'bg-[#FED74C] neo-border-sm text-[#0C0A09] font-black scale-105 neo-shadow-sm'
+                : 'text-[#787878] hover:text-[#0C0A09] font-bold'
+                }`}
             >
               <TabIcon className={`w-5 h-5 ${isActive ? 'text-[#0C0A09]' : 'text-[#787878]'}`} />
               <span className="text-[10px] mt-1">{tab.label}</span>

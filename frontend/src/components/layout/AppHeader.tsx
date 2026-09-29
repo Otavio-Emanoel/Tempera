@@ -57,9 +57,6 @@ export const AppHeader: React.FC = () => {
             <span className="font-black text-xl text-[#0C0A09] font-display tracking-tight leading-none block group-hover:text-[#F57820] transition-colors">
               Tempera
             </span>
-            <span className="text-[10px] font-bold text-[#F57820] tracking-wider uppercase block leading-none mt-0.5">
-              Cozinha Adaptativa
-            </span>
           </div>
         </Link>
 
