@@ -22,7 +22,7 @@
     "seed": "tsx src/scripts/seed.ts",
     "seed:recipes": "tsx src/scripts/seed-recipes.ts",
     "ai:test": "tsx src/scripts/test-local-ai.ts",
-    "ai:pull": "ollama pull qwen2.5:1.5b",
+    "ai:pull": "ollama pull qwen2.5:0.5b",
     "ai:serve": "ollama serve",
     "emulators": "npx -y firebase-tools emulators:start",
     "docker:build": "docker compose build",

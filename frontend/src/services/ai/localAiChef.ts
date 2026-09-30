@@ -74,7 +74,38 @@ export async function askAiChef(question: string, contextRecipeTitle?: string): 
     // Backend offline ou sem autenticação: proceder para o motor local
   }
 
-  // 2. Motor On-Device / Inteligência Local (Respostas instantâneas e offline)
+  // 2. Tentar Ollama Local diretamente no navegador (http://localhost:11434)
+  try {
+    const ollamaController = new AbortController();
+    const timeoutId = setTimeout(() => ollamaController.abort(), 4000);
+    const ollamaRes = await fetch('http://localhost:11434/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'qwen2.5:0.5b',
+        prompt: `Você é o Chef Nano do Tempera. Responda em português com uma dica culinária prática em no máximo 2 frases:\nPergunta: ${question}`,
+        stream: false,
+      }),
+      signal: ollamaController.signal,
+    });
+    clearTimeout(timeoutId);
+
+    if (ollamaRes.ok) {
+      const data = await ollamaRes.json();
+      if (data && data.response) {
+        return {
+          question,
+          answer: data.response.trim(),
+          topic: 'llm-local',
+          source: 'local-llm',
+        };
+      }
+    }
+  } catch {
+    // Ollama não disponível ou timeout: prosseguir para motor on-device
+  }
+
+  // 3. Motor On-Device / Inteligência Local (Respostas instantâneas e offline)
   for (const [key, answer] of Object.entries(LOCAL_CULINARY_KNOWLEDGE)) {
     if (norm.includes(key)) {
       return {
