@@ -14,7 +14,7 @@ describe('Provedor de Modelos de Linguagem (getAiModel)', () => {
     const model = getAiModel();
     expect(model).toBeDefined();
     expect(typeof model).toBe('object');
-    expect(model.modelId).toBe(env.OLLAMA_MODEL);
+    expect((model as any).modelId).toBe(env.OLLAMA_MODEL);
 
     env.AI_PROVIDER = originalProvider;
   });
@@ -25,7 +25,7 @@ describe('Provedor de Modelos de Linguagem (getAiModel)', () => {
 
     const model = getAiModel();
     expect(model).toBeDefined();
-    expect(model.modelId).toBe('gemini-1.5-flash');
+    expect((model as any).modelId).toBe('gemini-1.5-flash');
 
     env.AI_PROVIDER = originalProvider;
   });
