@@ -47,34 +47,42 @@ const BAKERY_KEYWORDS = [
   'croissant', 'baguete', 'brioche', 'pao sirio', 'pao de queijo',
 ];
 
+function matchesKeyword(normalizedText: string, keyword: string): boolean {
+  const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const regex = new RegExp(`(^|\\s|[.,;()/-])${escaped}($|\\s|[.,;()/-])`, 'i');
+  return regex.test(normalizedText);
+}
+
 /**
  * Categoriza automaticamente um ingrediente em uma seção de supermercado.
  */
 export function autoCategorizeIngredient(name: string): ShoppingCategory {
   const normalized = normalize(name);
 
-  if (PRODUCE_KEYWORDS.some((kw) => normalized.includes(kw))) {
-    return ShoppingCategory.PRODUCE;
+  // Padaria tem precedência para itens compostos (ex: pão de alho, bolo de cenoura, croissant de manteiga)
+  if (BAKERY_KEYWORDS.some((kw) => matchesKeyword(normalized, kw))) {
+    return ShoppingCategory.BAKERY;
   }
 
-  if (BUTCHERY_KEYWORDS.some((kw) => normalized.includes(kw))) {
-    return ShoppingCategory.BUTCHERY;
-  }
-
-  if (DAIRY_KEYWORDS.some((kw) => normalized.includes(kw))) {
-    return ShoppingCategory.DAIRY;
-  }
-
-  if (PANTRY_KEYWORDS.some((kw) => normalized.includes(kw))) {
+  // Mercearia / Despensa (itens processados com palavras compostas, ex: molho de tomate, extrato de tomate)
+  if (PANTRY_KEYWORDS.some((kw) => matchesKeyword(normalized, kw))) {
     return ShoppingCategory.PANTRY;
   }
 
-  if (SPICES_KEYWORDS.some((kw) => normalized.includes(kw))) {
-    return ShoppingCategory.SPICES;
+  if (PRODUCE_KEYWORDS.some((kw) => matchesKeyword(normalized, kw))) {
+    return ShoppingCategory.PRODUCE;
   }
 
-  if (BAKERY_KEYWORDS.some((kw) => normalized.includes(kw))) {
-    return ShoppingCategory.BAKERY;
+  if (BUTCHERY_KEYWORDS.some((kw) => matchesKeyword(normalized, kw))) {
+    return ShoppingCategory.BUTCHERY;
+  }
+
+  if (DAIRY_KEYWORDS.some((kw) => matchesKeyword(normalized, kw))) {
+    return ShoppingCategory.DAIRY;
+  }
+
+  if (SPICES_KEYWORDS.some((kw) => matchesKeyword(normalized, kw))) {
+    return ShoppingCategory.SPICES;
   }
 
   return ShoppingCategory.OTHER;
