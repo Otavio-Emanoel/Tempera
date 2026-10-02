@@ -39,6 +39,63 @@ export class AiService {
   }
 
   /**
+   * Guardrail de Segurança Alimentar e Integridade da Receita Gerada.
+   * 1. Bloqueia alucinações que conflitem com alergias severas cadastradas.
+   * 2. Assegura orientações de segurança biológica para aves e carnes suínas (anti-Salmonella).
+   * 3. Garante indexação sequencial rigorosa dos passos (0, 1, 2, ...).
+   */
+  private enforceRecipeSafetyAndIntegrity(
+    recipe: GeneratedRecipeOutput,
+    profile?: UserProfile | null
+  ): GeneratedRecipeOutput {
+    // 1. Verificar se algum ingrediente gerado viola restrições severas do usuário
+    if (profile?.dietaryRestrictions && profile.dietaryRestrictions.length > 0) {
+      for (const restriction of profile.dietaryRestrictions) {
+        const normRestriction = restriction.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        for (const ing of recipe.ingredients) {
+          const normIng = ing.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+          if (normIng.includes(normRestriction)) {
+            throw new AppError(
+              422,
+              ErrorCode.VALIDATION_ERROR,
+              `A receita gerada conteria "${ing.name}", o que conflita com sua restrição severa a "${restriction}". Por segurança médica e alimentar, a receita foi bloqueada.`
+            );
+          }
+        }
+      }
+    }
+
+    // 2. Normalizar e ordenar sequencialmente os passos de preparo
+    recipe.steps.forEach((step, idx) => {
+      step.order = idx;
+    });
+
+    // 3. Segurança alimentar para aves e suínos (prevenção de contaminação biológica)
+    const hasPoultryOrPork = recipe.ingredients.some((ing) => {
+      const n = ing.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      return /frango|galinha|peru|ave|porco|suino|bacon|linguica/i.test(n);
+    });
+
+    if (hasPoultryOrPork) {
+      const instructionsText = recipe.steps.map((s) => s.instruction).join(' ');
+      const mentionsSafeCook = /cozid[ao]|dourad[ao]|rosad[ao]|74\s*°?c|ponto|bem passad[ao]|assar|fritar ate/i.test(instructionsText);
+      if (!mentionsSafeCook) {
+        recipe.steps.push({
+          order: recipe.steps.length,
+          instruction: '⚠️ Verificação de Segurança Alimentar: Certifique-se de que a carne esteja totalmente cozida e firme até o centro, sem partes rosadas.',
+          estimatedTimeMinutes: 2,
+        });
+      }
+
+      if (!recipe.nanoTip.includes('cozid') && !recipe.nanoTip.includes('segurança')) {
+        recipe.nanoTip += ' 🍗 Dica de Segurança do Nano: Aves e suínos devem ser sempre bem cozidos até o centro para garantir uma refeição 100% segura!';
+      }
+    }
+
+    return recipe;
+  }
+
+  /**
    * Geladeira Inteligente: Gera uma receita criativa e 100% segura baseada nos ingredientes informados
    * e no perfil inclusivo do usuário logado.
    */
@@ -53,7 +110,7 @@ export class AiService {
 
     const prompt = `
 Você é o Mascote Nano, o robô chef assistente do aplicativo Tempera!
-Sua missão é criar uma receita prática, saborosa e 100% segura utilizando os ingredientes que o usuário tem na geladeira/despensa.
+Sua missão é criar uma receita prática, saborosa, balanceada e 100% segura utilizando os ingredientes que o usuário tem na geladeira/despensa.
 
 Ingredientes disponíveis na geladeira do usuário: [ ${ingredientsList} ]
 Tipo de refeição sugerida: ${dto.mealType}
@@ -62,11 +119,17 @@ Tempo máximo desejado: ${dto.maxTimeMinutes} minutos
 Perfil e Restrições do Usuário:
 ${userContext}
 
-Diretrizes Obrigatórias:
+Diretrizes Obrigatórias de Precisão e Segurança Alimentar:
 1. Priorize utilizar o máximo possível dos ingredientes disponíveis. Você pode assumir temperos básicos de despensa (sal, azeite, água, pimenta suave).
 2. NUNCA inclua ingredientes que violem as alergias, doenças ou restrições alimentares do usuário.
-3. Se o nível do usuário for BEGINNER, divida as instruções em passos curtos e claros.
-4. Forneça uma estimativa nutricional coerente e uma dica amigável e animada no campo "nanoTip".
+3. Especifique quantidades em medidas culinárias precisas e padronizadas (gramas, ml, xícaras de 240ml, colheres de sopa/chá ou unidades).
+4. Organize os passos em sequência cronológica lógica:
+   - Passo inicial: Higienização e cortes (mise en place).
+   - Passos intermediários: Pré-aquecimento, tempero e cocção controlada.
+   - Passo final: Finalização, verificação do ponto e sugestão de empratamento.
+5. Se o nível do usuário for BEGINNER, divida as instruções em passos curtos e claros, explicando termos técnicos.
+6. A soma dos tempos estimados dos passos deve ser consistente com o tempo total da receita.
+7. Forneça uma estimativa nutricional coerente e uma dica amigável e animada no campo "nanoTip".
 `;
 
     try {
@@ -76,9 +139,14 @@ Diretrizes Obrigatórias:
         prompt,
       });
 
+      const safeRecipe = this.enforceRecipeSafetyAndIntegrity(object, profile);
+
       metricsCollector.recordAiOperation(env.AI_PROVIDER, 'fridge', 'success', Date.now() - start);
-      return object;
+      return safeRecipe;
     } catch (err: any) {
+      if (err instanceof AppError) {
+        throw err;
+      }
       metricsCollector.recordAiOperation(env.AI_PROVIDER, 'fridge', 'error', Date.now() - start);
       console.error('❌ Erro no serviço de IA (Geladeira Inteligente):', err);
       throw new AppError(
@@ -103,15 +171,19 @@ Diretrizes Obrigatórias:
     const context = sanitizeIngredientForAi(dto.recipeContext);
 
     const prompt = `
-Você é o Mascote Nano do Tempera, especialista em gastronomia inclusiva e adaptações culinárias.
-O usuário precisa de sugestões para substituir o ingrediente: "${target}".
+Você é o Mascote Nano do Tempera, especialista em gastronomia inclusiva, ciência dos alimentos e adaptações culinárias.
+O usuário precisa de sugestões precisas para substituir o ingrediente: "${target}".
 Motivo da substituição: "${reason}"
 Contexto do prato ou receita: "${context}"
 
 Perfil do Usuário:
 ${userContext}
 
-Forneça até 3 alternativas viáveis e acessíveis no mercado brasileiro, indicando a proporção de substituição (ex: 1:1), o impacto na textura e uma dica de uso.
+Diretrizes Obrigatórias de Precisão:
+1. Identifique a função culinária do ingrediente (ex: liga, umidade, aeração, cremosidade ou sabor).
+2. Forneça até 3 alternativas viáveis e acessíveis no mercado brasileiro, indicando a proporção de substituição exata (ex: 1:1, ou 1 colher de sopa de chia hidratada por ovo).
+3. Detalhe o impacto na textura e tempo de cocção.
+4. NUNCA sugira ingredientes que violem as alergias ou restrições severas do usuário.
 `;
 
     try {
@@ -124,6 +196,9 @@ Forneça até 3 alternativas viáveis e acessíveis no mercado brasileiro, indic
       metricsCollector.recordAiOperation(env.AI_PROVIDER, 'substitute', 'success', Date.now() - start);
       return object;
     } catch (err: any) {
+      if (err instanceof AppError) {
+        throw err;
+      }
       metricsCollector.recordAiOperation(env.AI_PROVIDER, 'substitute', 'error', Date.now() - start);
       console.error('❌ Erro no serviço de IA (Substituição):', err);
       throw new AppError(
@@ -143,15 +218,18 @@ Forneça até 3 alternativas viáveis e acessíveis no mercado brasileiro, indic
     const topic = sanitizeIngredientForAi(dto.topic);
 
     const prompt = `
-Você é o Mascote Nano do Tempera! Um robozinho chef super amigável, acolhedor e atencioso.
-Responda à dúvida culinária do usuário de forma simples, objetiva e sem termos difíceis.
+Você é o Mascote Nano do Tempera! Um robozinho chef super amigável, didático, acolhedor e atencioso.
+Responda à dúvida culinária do usuário de forma clara, precisa e prática.
 
 Dúvida ou tema: "${topic}"
 
 Perfil do Usuário:
 ${userContext}
 
-Inclua orientações de segurança se houver manuseio de facas, superfícies quentes ou alimentos perecíveis.
+Diretrizes de Segurança e Precisão Culinária:
+1. Priorize a segurança: inclua avisos preventivos explícitos se envolver fogo alto, óleo quente, facas afiadas ou contaminação cruzada.
+2. Forneça indicadores sensoriais claros (visuais, olfativos ou táteis) para identificar o ponto correto.
+3. Adapte a linguagem ao nível de habilidade culinária do usuário.
 `;
 
     try {

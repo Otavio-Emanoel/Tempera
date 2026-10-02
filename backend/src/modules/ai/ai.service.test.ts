@@ -100,6 +100,69 @@ describe('AiService', () => {
       );
     });
 
+    it('deve bloquear a receita se a IA alucinar ingrediente que viole restrição severa do usuário', async () => {
+      const hallucinatedGlutenRecipe = {
+        title: 'Torta de Frango com Trigo',
+        description: 'Receita deliciosa.',
+        ingredients: [
+          { name: 'Farinha de trigo com glúten', quantity: '200g', isFromFridge: false },
+          { name: 'Ovos', quantity: '2 unidades', isFromFridge: true },
+        ],
+        steps: [{ order: 0, instruction: 'Misture tudo e asse.' }],
+        estimatedTimeMinutes: 30,
+        difficultyLevel: 'BEGINNER' as const,
+        tags: ['forno'],
+        nutrition: { calories: '300 kcal' },
+        nanoTip: 'Bom apetite!',
+      };
+
+      vi.mocked(aiModule.generateObject).mockResolvedValue({
+        object: hallucinatedGlutenRecipe,
+      } as any);
+
+      // O perfil do usuário proíbe 'gluten'
+      await expect(
+        aiService.generateRecipeFromFridge({ ingredients: ['Ovos'] }, mockUserProfile)
+      ).rejects.toThrow(AppError);
+    });
+
+    it('deve anexar orientação de segurança de cocção completa quando a receita contiver carne de ave/frango', async () => {
+      const chickenRecipe = {
+        title: 'Frango Acebolado Simples',
+        description: 'Prato rápido proteico.',
+        ingredients: [
+          { name: 'Filé de frango em tiras', quantity: '300g', isFromFridge: true },
+          { name: 'Cebola fatiada', quantity: '1 unidade', isFromFridge: true },
+        ],
+        steps: [
+          { order: 5, instruction: 'Corte o frango e a cebola.' }, // order desalinhado propositalmente
+          { order: 9, instruction: 'Passe na frigideira rapidamente.' },
+        ],
+        estimatedTimeMinutes: 15,
+        difficultyLevel: 'BEGINNER' as const,
+        tags: ['sem-gluten', 'proteico'],
+        nutrition: { calories: '220 kcal' },
+        nanoTip: 'Sirva quente!',
+      };
+
+      vi.mocked(aiModule.generateObject).mockResolvedValue({
+        object: chickenRecipe,
+      } as any);
+
+      const userWithoutAllergy = { ...mockUserProfile, dietaryRestrictions: [] };
+      const result = await aiService.generateRecipeFromFridge(
+        { ingredients: ['Frango', 'Cebola'] },
+        userWithoutAllergy
+      );
+
+      // Deve reordenar passos sequencialmente (0, 1, 2)
+      expect(result.steps[0].order).toBe(0);
+      expect(result.steps[1].order).toBe(1);
+      // Deve ter injetado verificação de cocção segura de aves
+      expect(result.steps.some((s) => s.instruction.includes('Segurança Alimentar'))).toBe(true);
+      expect(result.nanoTip).toContain('Dica de Segurança do Nano');
+    });
+
     it('deve lançar AppError 503 se o serviço de IA falhar', async () => {
       vi.mocked(aiModule.generateObject).mockRejectedValue(new Error('Connection refused to Ollama'));
 
