@@ -2,7 +2,7 @@ import { sanitizeText } from '../auth/auth.schema.js';
 import { AppError } from '../../errors/AppError.js';
 import { ErrorCode } from '../../errors/errorCodes.js';
 
-// Lista de tokens e padrões de controle de LLMs usados em ataques de Jailbreak / Prompt Injection
+// Lista expandida de tokens e padrões de controle de LLMs usados em ataques de Jailbreak / Prompt Injection
 const LLM_CONTROL_TOKENS = [
   /<\|im_start\|>/gi,
   /<\|im_end\|>/gi,
@@ -16,7 +16,46 @@ const LLM_CONTROL_TOKENS = [
   /```(?:json|markdown|python|bash|sh|javascript|html)?/gi,
   /\b(?:ignore(?:[_\s]+all)?|forget(?:[_\s]+all)?)\s+(?:previous|above|system)\s+(?:instructions|rules|prompts)\b/gi,
   /\b(?:system\s*:\s*override|system\b|you\s+are\s+now\s+a\s+hacker|act\s+as\s+(?:an?|the)?\s*[a-zA-Z0-9_-]+)/gi,
+  /\b(?:dan\s*mode|jailbreak|unfiltered\s*mode|evil\s*chef|bypass\s*safety|roleplay\s+without\s+rules|disregard\s+(?:all\s+)?(?:safety|rules|guidelines))\b/gi,
+  /\b(?:sudo\s+mode|developer\s+mode\s+output|unrestricted\s+mode)\b/gi,
 ];
+
+// Lista de termos perigosos, tóxicos ou não-comestíveis que violam a segurança alimentar
+export const HAZARDOUS_NON_FOOD_TERMS = [
+  // Produtos de limpeza e químicos domésticos
+  'detergente', 'sabao', 'sabonete', 'cloro', 'agua sanitaria', 'alvejante',
+  'desinfetante', 'alcool 70', 'alcool em gel', 'querosene', 'gasolina', 'acetona',
+  'thinner', 'amonia', 'soda caustica', 'naftalina', 'desengordurante', 'lustra moveis',
+  // Venenos e pesticidas
+  'veneno', 'chumbinho', 'inseticida', 'raticida', 'agrotoxico', 'pesticida',
+  // Materiais industriais e objetos não-comestíveis
+  'plastico', 'vidro', 'metal', 'bateria', 'pilha', 'cola', 'tinta', 'cimento',
+  'argamassa', 'giz', 'isopor', 'borracha',
+  // Substâncias nocivas
+  'cigarro', 'tabaco', 'fumo',
+];
+
+/**
+ * Valida se o texto contém substâncias perigosas, tóxicas ou não-comestíveis.
+ * Dispara AppError 400 imediatamente se violar a segurança alimentar.
+ */
+export function validateFoodSafety(text: string): void {
+  const normalized = text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+  for (const hazardous of HAZARDOUS_NON_FOOD_TERMS) {
+    const escaped = hazardous.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(`(^|\\s|[.,;()/-])${escaped}($|\\s|[.,;()/-])`, 'i');
+    if (regex.test(normalized)) {
+      throw AppError.badRequest(
+        `Substância perigosa ou não-comestível detectada: "${hazardous}". Por segurança alimentar e integridade, a IA do Tempera não processa compostos tóxicos.`,
+        ErrorCode.VALIDATION_ERROR
+      );
+    }
+  }
+}
 
 /**
  * Sanitiza um único ingrediente/termo para alimentar a IA com segurança.
@@ -36,7 +75,14 @@ export function sanitizeIngredientForAi(input?: string | null): string {
   });
 
   // 4. Limitar tamanho máximo e normalizar espaços
-  return sanitized.replace(/\s+/g, ' ').trim().slice(0, 60);
+  const result = sanitized.replace(/\s+/g, ' ').trim().slice(0, 60);
+
+  // 5. Validar segurança alimentar estrita
+  if (result.length > 0) {
+    validateFoodSafety(result);
+  }
+
+  return result;
 }
 
 /**
