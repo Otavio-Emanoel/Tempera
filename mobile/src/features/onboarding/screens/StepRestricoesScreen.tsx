@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { useFocusEffect } from '@react-navigation/native';
 import { theme } from '../../../constants/theme';
 import { DoctorNanoHeader } from '../components/DoctorNanoHeader';
 import {
@@ -67,6 +68,16 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
       Animated.spring(cardEntranceScale, { toValue: 1, friction: 6, tension: 85, useNativeDriver: true }),
     ]).start();
   }, []);
+
+  // Garante que ao voltar de outras etapas a tela reative opacidade e posições completas
+  useFocusEffect(
+    useCallback(() => {
+      screenFadeAnim.setValue(1);
+      cardEntranceY.setValue(0);
+      cardEntranceScale.setValue(1);
+      subStepFadeAnim.setValue(1);
+    }, [screenFadeAnim, cardEntranceY, cardEntranceScale, subStepFadeAnim])
+  );
 
   const animateSubStepTransition = (nextSubStep: SubStepIndex) => {
     Animated.sequence([

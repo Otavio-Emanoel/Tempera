@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -13,16 +13,19 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { useFocusEffect } from '@react-navigation/native';
 import { theme } from '../../../constants/theme';
 
 interface GuestSurveyOfferScreenProps {
   onAcceptSurvey?: () => void;
   onSkipSurvey?: () => void;
+  onBack?: () => void;
 }
 
 export const GuestSurveyOfferScreen: React.FC<GuestSurveyOfferScreenProps> = ({
   onAcceptSurvey,
   onSkipSurvey,
+  onBack,
 }) => {
   // 1. Animações de Entrada e Saída
   const screenFadeAnim = useRef(new Animated.Value(0)).current;
@@ -216,19 +219,19 @@ export const GuestSurveyOfferScreen: React.FC<GuestSurveyOfferScreenProps> = ({
     ]).start();
   };
 
-  const handleExitAndNavigate = (action: () => void) => {
-    Animated.parallel([
-      Animated.timing(screenFadeAnim, { toValue: 0, duration: 380, useNativeDriver: true }),
-      Animated.timing(heroExitY, { toValue: -90, duration: 380, easing: Easing.in(Easing.back(1.2)), useNativeDriver: true }),
-      Animated.timing(cardExitY, { toValue: 110, duration: 380, easing: Easing.in(Easing.quad), useNativeDriver: true }),
-    ]).start(() => {
-      action();
-    });
-  };
+  // Garante que a tela sempre esteja visível e em posição neutra ao receber foco na pilha
+  useFocusEffect(
+    useCallback(() => {
+      screenFadeAnim.setValue(1);
+      cardFadeAnim.setValue(1);
+      heroExitY.setValue(0);
+      cardExitY.setValue(0);
+    }, [screenFadeAnim, cardFadeAnim, heroExitY, cardExitY])
+  );
 
   const handleAccept = () => {
     if (onAcceptSurvey) {
-      handleExitAndNavigate(onAcceptSurvey);
+      onAcceptSurvey();
     } else {
       Alert.alert('Iniciando Personalização!', 'Vamos responder o questionário para descobrir seus gostos culinários.');
     }
@@ -236,7 +239,7 @@ export const GuestSurveyOfferScreen: React.FC<GuestSurveyOfferScreenProps> = ({
 
   const handleSkip = () => {
     if (onSkipSurvey) {
-      handleExitAndNavigate(onSkipSurvey);
+      onSkipSurvey();
     } else {
       Alert.alert('Indo para o Feed!', 'Aproveite as receitas gerais do Tempera!');
     }
@@ -283,6 +286,20 @@ export const GuestSurveyOfferScreen: React.FC<GuestSurveyOfferScreenProps> = ({
       <StatusBar style="dark" />
 
       <Animated.View style={[styles.content, { opacity: screenFadeAnim }]}>
+        {onBack && (
+          <View style={styles.topNavRow}>
+            <TouchableOpacity
+              style={styles.backButton}
+              activeOpacity={0.8}
+              onPress={onBack}
+              accessibilityRole="button"
+              accessibilityLabel="Voltar para a tela anterior"
+            >
+              <Text style={styles.backButtonText}>← Voltar</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
         {/* HERO SECTION COM NANO DETETIVE ️‍️ */}
         <Animated.View
           style={[
@@ -689,6 +706,33 @@ const styles = StyleSheet.create({
   },
   secondaryButtonText: {
     fontSize: theme.typography.sizes.md,
+    fontWeight: theme.typography.weights.bold,
+    color: theme.colors.blackContour,
+  },
+
+  topNavRow: {
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'flex-start',
+    marginBottom: theme.spacing.xs,
+    zIndex: 50,
+  },
+  backButton: {
+    backgroundColor: theme.colors.whiteChef,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.xs,
+    borderRadius: theme.borderRadius.md,
+    borderWidth: theme.borders.contour,
+    borderColor: theme.colors.blackContour,
+    shadowColor: theme.colors.blackContour,
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 3,
+    alignSelf: 'flex-start',
+  },
+  backButtonText: {
+    fontSize: theme.typography.sizes.sm,
     fontWeight: theme.typography.weights.bold,
     color: theme.colors.blackContour,
   },
