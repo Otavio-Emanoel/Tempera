@@ -120,7 +120,7 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
       });
 
       Alert.alert('Receita Publicada!', 'Sua receita foi salva com sucesso no catálogo!', [
-        { text: 'OK', onPress: () => navigation.goBack() },
+        { text: 'OK', onPress: () => handleBack() },
       ]);
     } catch (err: any) {
       Alert.alert('Erro ao salvar', err?.message || 'Falha ao cadastrar a receita.');
@@ -129,11 +129,19 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
     }
   };
 
+  const handleBack = () => {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('Main' as any);
+    }
+  };
+
   if (isGuest) {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.topBar}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
+          <TouchableOpacity style={styles.backBtn} onPress={handleBack} activeOpacity={0.7}>
             <CloseIcon size={18} color="#0C0A09" />
           </TouchableOpacity>
           <Text style={styles.topBarTitle}>Criar Receita</Text>
@@ -171,7 +179,7 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
     <SafeAreaView style={styles.container}>
       {/* TopBar */}
       <View style={styles.topBar}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
+        <TouchableOpacity style={styles.backBtn} onPress={handleBack} activeOpacity={0.7}>
           <CloseIcon size={18} color="#0C0A09" />
         </TouchableOpacity>
         <Text style={styles.topBarTitle}>Criar Nova Receita</Text>

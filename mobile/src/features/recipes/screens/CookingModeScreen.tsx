@@ -193,6 +193,14 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
     }
   }, [currentStepIdx]);
 
+  const handleExitCooking = () => {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('Main' as any);
+    }
+  };
+
   if (loading) {
     return (
       <SafeAreaView style={[styles.container, styles.center]}>
@@ -215,7 +223,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
 
       {/* Barra Superior com Alto Contraste */}
       <View style={styles.topBar}>
-        <TouchableOpacity style={styles.exitBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
+        <TouchableOpacity style={styles.exitBtn} onPress={handleExitCooking} activeOpacity={0.7}>
           <CloseIcon size={18} color="#0C0A09" />
           <Text style={styles.exitBtnText}>Sair</Text>
         </TouchableOpacity>
