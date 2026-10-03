@@ -6,6 +6,7 @@ import {
   Animated,
   ActivityIndicator,
   Easing,
+  Pressable,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -48,6 +49,16 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   const screenExitFade = useRef(new Animated.Value(1)).current;
   const mascotExitY = useRef(new Animated.Value(0)).current;
   const brandExitY = useRef(new Animated.Value(0)).current;
+
+  const completedRef = useRef(false);
+
+  const handleSkipOrComplete = () => {
+    if (completedRef.current) return;
+    completedRef.current = true;
+    if (onInitializationComplete) {
+      onInitializationComplete();
+    }
+  };
 
   useEffect(() => {
     let blinkInterval: ReturnType<typeof setInterval>;
@@ -292,18 +303,22 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
               useNativeDriver: true,
             }),
           ]).start(() => {
-            if (onInitializationComplete) {
-              onInitializationComplete();
-            }
+            handleSkipOrComplete();
           });
         }, 1000);
       });
     }, 3600);
 
+    // Safety fallback: se alguma animação ou dispositivo travar, avança garantidamente
+    const safetyTimer = setTimeout(() => {
+      handleSkipOrComplete();
+    }, 5500);
+
     return () => {
       clearTimeout(timer1);
       clearTimeout(timer2);
       clearTimeout(timerFinish);
+      clearTimeout(safetyTimer);
       if (blinkInterval) {
         clearInterval(blinkInterval);
       }
@@ -338,11 +353,17 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   });
 
   return (
-    <SafeAreaView
-      style={styles.container}
-      accessibilityRole="header"
-      accessibilityLabel="Tela de Splash do Tempera com mascote Nano"
+    <Pressable
+      style={{ flex: 1 }}
+      onPress={handleSkipOrComplete}
+      accessibilityRole="button"
+      accessibilityLabel="Toque para pular para a tela inicial"
     >
+      <SafeAreaView
+        style={styles.container}
+        accessibilityRole="header"
+        accessibilityLabel="Tela de Splash do Tempera com mascote Nano"
+      >
       <StatusBar style="light" />
 
       {/* Conteúdo com Fade da Saída */}
@@ -459,6 +480,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         </Text>
       </View>
     </SafeAreaView>
+  </Pressable>
   );
 };
 

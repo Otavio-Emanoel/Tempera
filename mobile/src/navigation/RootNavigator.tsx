@@ -16,8 +16,19 @@ import { useAuth } from '../contexts/AuthContext';
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 
+const AuthScreen: React.FC = () => {
+  const { authInitialRoute, finishAuthSuccess, enterAsGuest } = useAuth();
+  return (
+    <AuthNavigator
+      initialRouteName={authInitialRoute}
+      onFinishAuth={finishAuthSuccess}
+      onEnterAsGuest={enterAsGuest}
+    />
+  );
+};
+
 export const RootNavigator: React.FC = () => {
-  const { isAuthenticated, authInitialRoute, finishAuthSuccess, enterAsGuest } = useAuth();
+  const { isAuthenticated } = useAuth();
 
   return (
     <NavigationContainer>
@@ -28,15 +39,7 @@ export const RootNavigator: React.FC = () => {
         }}
       >
         {!isAuthenticated ? (
-          <RootStack.Screen name="Auth">
-            {() => (
-              <AuthNavigator
-                initialRouteName={authInitialRoute}
-                onFinishAuth={finishAuthSuccess}
-                onEnterAsGuest={enterAsGuest}
-              />
-            )}
-          </RootStack.Screen>
+          <RootStack.Screen name="Auth" component={AuthScreen} />
         ) : (
           <RootStack.Screen name="Main" component={MainTabNavigator} />
         )}

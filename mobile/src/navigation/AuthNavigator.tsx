@@ -108,6 +108,7 @@ export const AuthNavigator: React.FC<AuthNavigatorProps> = ({
           <GuestSurveyOfferScreen
             onAcceptSurvey={() => navigation.navigate('StepRestricoes')}
             onSkipSurvey={handleGuestEntry}
+            onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.replace('AuthChoice'))}
           />
         )}
       </Stack.Screen>
