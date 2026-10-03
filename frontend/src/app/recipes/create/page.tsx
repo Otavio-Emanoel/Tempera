@@ -120,6 +120,14 @@ export default function CreateRecipePage() {
     }
   };
 
+  const handleBack = () => {
+    if (typeof window !== 'undefined' && window.history.length > 1) {
+      router.back();
+    } else {
+      router.push('/feed');
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#FFF9F2] pb-24 lg:pb-12 animate-page-enter">
       <AppHeader />
@@ -128,7 +136,7 @@ export default function CreateRecipePage() {
       <main className="max-w-4xl mx-auto px-4 sm:px-6 py-6 flex-1 w-full">
         {/* BOTÃO VOLTAR */}
         <button
-          onClick={() => router.back()}
+          onClick={handleBack}
           className="inline-flex items-center gap-2 bg-white hover:bg-[#FED74C] text-[#0C0A09] px-4 py-2 rounded-xl neo-border-sm neo-shadow-sm font-display text-xs font-black transition-colors cursor-pointer mb-5"
         >
           <ArrowLeft className="w-4 h-4" />
@@ -378,7 +386,7 @@ export default function CreateRecipePage() {
             <div className="pt-4 flex justify-end gap-3">
               <button
                 type="button"
-                onClick={() => router.back()}
+                onClick={handleBack}
                 className="bg-white hover:bg-[#FFF9F2] text-[#0C0A09] px-6 py-3 rounded-2xl neo-border-sm font-display text-xs font-black cursor-pointer"
               >
                 Cancelar
