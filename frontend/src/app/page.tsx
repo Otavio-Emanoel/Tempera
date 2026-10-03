@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import SplashScreen from '../components/splash/SplashScreen';
 import AuthChoiceScreen from '../components/auth/AuthChoiceScreen';
@@ -13,38 +13,34 @@ type ScreenState = 'splash' | 'authChoice' | 'login' | 'register';
 export default function Home() {
   const router = useRouter();
   const [currentScreen, setCurrentScreen] = useState<ScreenState>('splash');
-  const [isExiting, setIsExiting] = useState(false);
 
-  // Função para navegar entre telas com transição suave
-  const navigateTo = (nextScreen: ScreenState) => {
-    if (nextScreen === currentScreen) return;
-    setIsExiting(true);
-
-    setTimeout(() => {
-      setCurrentScreen(nextScreen);
-      setIsExiting(false);
-    }, 280);
-  };
+  // Redirecionamento imediato caso o usuário já esteja autenticado
+  useEffect(() => {
+    const token = tokenStorage.getToken();
+    if (token) {
+      router.replace('/feed');
+    }
+  }, [router]);
 
   const handleInitializationComplete = () => {
     const token = tokenStorage.getToken();
     if (token) {
-      router.push('/feed');
+      router.replace('/feed');
       return;
     }
-    navigateTo('authChoice');
+    setCurrentScreen('authChoice');
   };
 
   const handleNavigateToLogin = () => {
-    navigateTo('login');
+    router.push('/login');
   };
 
   const handleNavigateToRegister = () => {
-    navigateTo('register');
+    router.push('/register');
   };
 
   const handleBackToAuthChoice = () => {
-    navigateTo('authChoice');
+    setCurrentScreen('authChoice');
   };
 
   const handleNavigateToGuest = () => {
@@ -61,7 +57,7 @@ export default function Home() {
 
   return (
     <main className="relative min-h-screen w-full flex flex-col bg-[#FFF9F2] text-[#0C0A09] overflow-hidden">
-      <div className={isExiting ? 'animate-page-exit' : ''}>
+      <div className="w-full flex-1 flex flex-col transition-opacity duration-200">
         {/* 1. TELA DE SPLASH RESPONSIVA */}
         {currentScreen === 'splash' && (
           <SplashScreen onInitializationComplete={handleInitializationComplete} />
@@ -69,31 +65,37 @@ export default function Home() {
 
         {/* 2. TELA DE ESCOLHA DE AUTENTICAÇÃO */}
         {currentScreen === 'authChoice' && (
-          <AuthChoiceScreen
-            onNavigateToLogin={handleNavigateToLogin}
-            onNavigateToRegister={handleNavigateToRegister}
-            onNavigateToGuest={handleNavigateToGuest}
-          />
+          <div className="animate-page-enter w-full flex-1 flex flex-col">
+            <AuthChoiceScreen
+              onNavigateToLogin={handleNavigateToLogin}
+              onNavigateToRegister={handleNavigateToRegister}
+              onNavigateToGuest={handleNavigateToGuest}
+            />
+          </div>
         )}
 
-        {/* 3. TELA DE LOGIN */}
+        {/* 3. TELA DE LOGIN (Fallback on-page caso acessada via state) */}
         {currentScreen === 'login' && (
-          <LoginScreen
-            onBack={handleBackToAuthChoice}
-            onNavigateToRegister={handleNavigateToRegister}
-            onNavigateToGuest={handleNavigateToGuest}
-            onLoginSuccess={handleLoginSuccess}
-          />
+          <div className="animate-page-enter w-full flex-1 flex flex-col">
+            <LoginScreen
+              onBack={handleBackToAuthChoice}
+              onNavigateToRegister={handleNavigateToRegister}
+              onNavigateToGuest={handleNavigateToGuest}
+              onLoginSuccess={handleLoginSuccess}
+            />
+          </div>
         )}
 
-        {/* 4. TELA DE CADASTRO */}
+        {/* 4. TELA DE CADASTRO (Fallback on-page caso acessada via state) */}
         {currentScreen === 'register' && (
-          <RegisterScreen
-            onBack={handleBackToAuthChoice}
-            onNavigateToLogin={handleNavigateToLogin}
-            onNavigateToGuest={handleNavigateToGuest}
-            onRegisterSuccess={handleRegisterSuccess}
-          />
+          <div className="animate-page-enter w-full flex-1 flex flex-col">
+            <RegisterScreen
+              onBack={handleBackToAuthChoice}
+              onNavigateToLogin={handleNavigateToLogin}
+              onNavigateToGuest={handleNavigateToGuest}
+              onRegisterSuccess={handleRegisterSuccess}
+            />
+          </div>
         )}
       </div>
     </main>
