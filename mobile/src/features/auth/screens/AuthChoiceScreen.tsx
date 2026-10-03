@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { useFocusEffect } from '@react-navigation/native';
 import { theme } from '../../../constants/theme';
 import { GuestWarningModal } from '../../../components/common/GuestWarningModal';
 
@@ -90,43 +91,16 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
     })
   ).current;
 
-  // Funções de Transição de Saída
-  const handleExitAndNavigate = (target: 'register' | 'login' | 'guest') => {
-    Animated.parallel([
-      Animated.timing(screenFadeAnim, {
-        toValue: 0,
-        duration: 380,
-        useNativeDriver: true,
-      }),
-      Animated.timing(heroExitY, {
-        toValue: -90,
-        duration: 380,
-        easing: Easing.in(Easing.back(1.2)),
-        useNativeDriver: true,
-      }),
-      Animated.timing(cardExitY, {
-        toValue: 110,
-        duration: 380,
-        easing: Easing.in(Easing.quad),
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      if (target === 'register' && onNavigateToRegister) {
-        onNavigateToRegister();
-      } else if (target === 'login' && onNavigateToLogin) {
-        onNavigateToLogin();
-      } else if (target === 'guest' && onNavigateToGuest) {
-        onNavigateToGuest();
-      }
-    });
-  };
-
   const handleRegisterPress = () => {
-    handleExitAndNavigate('register');
+    if (onNavigateToRegister) {
+      onNavigateToRegister();
+    }
   };
 
   const handleLoginPress = () => {
-    handleExitAndNavigate('login');
+    if (onNavigateToLogin) {
+      onNavigateToLogin();
+    }
   };
 
   const handleGuestClick = () => {
@@ -135,7 +109,9 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
 
   const handleConfirmGuest = () => {
     setIsGuestModalVisible(false);
-    handleExitAndNavigate('guest');
+    if (onNavigateToGuest) {
+      onNavigateToGuest();
+    }
   };
 
   // BOTÃO 1 (CADASTRO)
@@ -295,6 +271,29 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
       ]),
     ]).start();
   }, []);
+
+  // Garante que a tela sempre fique 100% visível e no lugar ao voltar do login/cadastro
+  useFocusEffect(
+    useCallback(() => {
+      screenFadeAnim.setValue(1);
+      cardFadeAnim.setValue(1);
+      nanoEntranceY.setValue(0);
+      nanoEntranceScale.setValue(1);
+      cardEntranceY.setValue(0);
+      cardEntranceScale.setValue(1);
+      heroExitY.setValue(0);
+      cardExitY.setValue(0);
+    }, [
+      screenFadeAnim,
+      cardFadeAnim,
+      nanoEntranceY,
+      nanoEntranceScale,
+      cardEntranceY,
+      cardEntranceScale,
+      heroExitY,
+      cardExitY,
+    ])
+  );
 
   const handleNanoPress = () => {
     const laughs = [

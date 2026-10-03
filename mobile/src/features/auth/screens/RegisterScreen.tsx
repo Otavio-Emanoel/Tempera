@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { useFocusEffect } from '@react-navigation/native';
 import { theme } from '../../../constants/theme';
 import { AlertModal } from '../../../components/common/AlertModal';
 import { api } from '../../../services/api';
@@ -152,6 +153,15 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
       }),
     ]).start();
   }, []);
+
+  // Garante que a tela sempre esteja visível ao voltar ou receber foco
+  useFocusEffect(
+    useCallback(() => {
+      screenFadeAnim.setValue(1);
+      headerEntranceY.setValue(0);
+      cardEntranceY.setValue(0);
+    }, [screenFadeAnim, headerEntranceY, cardEntranceY])
+  );
 
   const stopWalkLoop = () => {
     if (walkLoopAnimRef.current) {
@@ -327,13 +337,13 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
 
   const handleBackPress = () => {
     if (onBack) {
-      handleExitAndNavigate(onBack);
+      onBack();
     }
   };
 
   const handleLoginPress = () => {
     if (onNavigateToLogin) {
-      handleExitAndNavigate(onNavigateToLogin);
+      onNavigateToLogin();
     }
   };
 
