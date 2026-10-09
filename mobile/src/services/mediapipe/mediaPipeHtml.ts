@@ -25,20 +25,22 @@ export const getMediaPipeHtml = (): string => `
       display: flex;
       align-items: center;
       justify-content: center;
+      overflow: hidden;
+      background-color: #0C0A09;
     }
     #webcam {
       position: absolute;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transform: scaleX(-1);
-      display: none;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
     }
     #output_canvas {
       position: absolute;
+      top: 0;
+      left: 0;
       width: 100%;
       height: 100%;
-      object-fit: cover;
       transform: scaleX(-1);
     }
     #status_overlay {
@@ -223,30 +225,65 @@ export const getMediaPipeHtml = (): string => `
         [0, 17]                               // base da palma
       ];
 
+      function getCoverCrop(vWidth, vHeight, cWidth, cHeight) {
+        if (!vWidth || !vHeight || !cWidth || !cHeight) {
+          return { sx: 0, sy: 0, sWidth: vWidth || 320, sHeight: vHeight || 240 };
+        }
+        var vRatio = vWidth / vHeight;
+        var cRatio = cWidth / cHeight;
+        var sx = 0, sy = 0, sWidth = vWidth, sHeight = vHeight;
+        if (vRatio > cRatio) {
+          sHeight = vHeight;
+          sWidth = vHeight * cRatio;
+          sx = (vWidth - sWidth) / 2;
+          sy = 0;
+        } else {
+          sWidth = vWidth;
+          sHeight = vWidth / cRatio;
+          sx = 0;
+          sy = (vHeight - sHeight) / 2;
+        }
+        return { sx: sx, sy: sy, sWidth: sWidth, sHeight: sHeight };
+      }
+
       function drawLandmarks(landmarks, width, height) {
         ctx.save();
         ctx.clearRect(0, 0, width, height);
 
-        // Desenhar imagem da câmera
-        ctx.drawImage(video, 0, 0, width, height);
+        var vw = video.videoWidth || 320;
+        var vh = video.videoHeight || 240;
+        var crop = getCoverCrop(vw, vh, width, height);
+
+        // Desenhar imagem da câmera com proporção original preservada (sem esticar)
+        try {
+          ctx.drawImage(video, crop.sx, crop.sy, crop.sWidth, crop.sHeight, 0, 0, width, height);
+        } catch(e) {}
+
+        function mapLandmark(p) {
+          var px = p.x * vw;
+          var py = p.y * vh;
+          var cx = ((px - crop.sx) / crop.sWidth) * width;
+          var cy = ((py - crop.sy) / crop.sHeight) * height;
+          return { x: cx, y: cy };
+        }
 
         // Desenhar conexões
         ctx.strokeStyle = '#22C55E';
         ctx.lineWidth = 3;
         for (var i = 0; i < HAND_CONNECTIONS.length; i++) {
-          var p1 = landmarks[HAND_CONNECTIONS[i][0]];
-          var p2 = landmarks[HAND_CONNECTIONS[i][1]];
+          var p1 = mapLandmark(landmarks[HAND_CONNECTIONS[i][0]]);
+          var p2 = mapLandmark(landmarks[HAND_CONNECTIONS[i][1]]);
           ctx.beginPath();
-          ctx.moveTo(p1.x * width, p1.y * height);
-          ctx.lineTo(p2.x * width, p2.y * height);
+          ctx.moveTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
           ctx.stroke();
         }
 
         // Desenhar pontos
         for (var j = 0; j < landmarks.length; j++) {
-          var p = landmarks[j];
+          var pt = mapLandmark(landmarks[j]);
           ctx.beginPath();
-          ctx.arc(p.x * width, p.y * height, j % 4 === 0 ? 5 : 3.5, 0, 2 * Math.PI);
+          ctx.arc(pt.x, pt.y, j % 4 === 0 ? 5 : 3.5, 0, 2 * Math.PI);
           ctx.fillStyle = j % 4 === 0 ? '#FED74C' : '#FFFFFF';
           ctx.fill();
           ctx.strokeStyle = '#0C0A09';
@@ -418,7 +455,12 @@ export const getMediaPipeHtml = (): string => `
           statusText.innerText = 'AGUARDANDO MÃO';
           openPalmFrames = 0;
           ctx.clearRect(0, 0, w, h);
-          ctx.drawImage(video, 0, 0, w, h);
+          var vw = video.videoWidth || 320;
+          var vh = video.videoHeight || 240;
+          var crop = getCoverCrop(vw, vh, w, h);
+          try {
+            ctx.drawImage(video, crop.sx, crop.sy, crop.sWidth, crop.sHeight, 0, 0, w, h);
+          } catch(e) {}
           sendToApp({ type: 'HAND_STATUS', detected: false });
         }
       }
@@ -464,8 +506,8 @@ export const getMediaPipeHtml = (): string => `
             onFrame: async function() {
               await hands.send({ image: video });
             },
-            width: 320,
-            height: 240
+            width: 480,
+            height: 360
           });
 
           camera.start()
