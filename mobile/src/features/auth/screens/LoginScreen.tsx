@@ -124,32 +124,16 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const glintX = useRef(new Animated.Value(0)).current;
   const glintY = useRef(new Animated.Value(0)).current;
 
-  // Animações de entrada e saída
-  const screenFadeAnim = useRef(new Animated.Value(0)).current;
-  const cardEntranceY = useRef(new Animated.Value(60)).current;
-  const headerEntranceY = useRef(new Animated.Value(-40)).current;
+  // Animações de entrada e saída (Iniciam em 1 para prevenir tela branca)
+  const screenFadeAnim = useRef(new Animated.Value(1)).current;
+  const cardEntranceY = useRef(new Animated.Value(0)).current;
+  const headerEntranceY = useRef(new Animated.Value(0)).current;
   const btnScale = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    Animated.parallel([
-      Animated.timing(screenFadeAnim, {
-        toValue: 1,
-        duration: 450,
-        useNativeDriver: true,
-      }),
-      Animated.spring(headerEntranceY, {
-        toValue: 0,
-        friction: 6,
-        tension: 80,
-        useNativeDriver: true,
-      }),
-      Animated.spring(cardEntranceY, {
-        toValue: 0,
-        friction: 7,
-        tension: 75,
-        useNativeDriver: true,
-      }),
-    ]).start();
+    screenFadeAnim.setValue(1);
+    headerEntranceY.setValue(0);
+    cardEntranceY.setValue(0);
   }, []);
 
   // Garante que a tela sempre esteja visível ao voltar ou receber foco
