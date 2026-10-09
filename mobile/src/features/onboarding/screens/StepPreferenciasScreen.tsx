@@ -50,30 +50,24 @@ export const StepPreferenciasScreen: React.FC<StepPreferenciasScreenProps> = ({
   const { width, height } = useWindowDimensions();
   const isSmallDevice = width < 370 || height < 680;
 
-  // ANIMAÇÕES DE ENTRADA DA TELA E ENTRADA ESCALONADA (STAGGER) DAS SEÇÕES
-  const screenFadeAnim = useRef(new Animated.Value(0)).current;
-  const cardEntranceY = useRef(new Animated.Value(60)).current;
-  const cardEntranceScale = useRef(new Animated.Value(0.94)).current;
+  // ANIMAÇÕES DE ENTRADA DA TELA (Iniciam em 1 para garantir visibilidade imediata sem tela branca)
+  const screenFadeAnim = useRef(new Animated.Value(1)).current;
+  const cardEntranceY = useRef(new Animated.Value(0)).current;
+  const cardEntranceScale = useRef(new Animated.Value(1)).current;
   const btnScale = useRef(new Animated.Value(1)).current;
 
-  // Animações de entrada escalonada dos 3 blocos de opções
-  const section1Anim = useRef(new Animated.Value(0)).current;
-  const section2Anim = useRef(new Animated.Value(0)).current;
-  const section3Anim = useRef(new Animated.Value(0)).current;
+  // Animações das 3 seções do formulário
+  const section1Anim = useRef(new Animated.Value(1)).current;
+  const section2Anim = useRef(new Animated.Value(1)).current;
+  const section3Anim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    Animated.parallel([
-      Animated.timing(screenFadeAnim, { toValue: 1, duration: 400, useNativeDriver: true }),
-      Animated.spring(cardEntranceY, { toValue: 0, friction: 7, tension: 80, useNativeDriver: true }),
-      Animated.spring(cardEntranceScale, { toValue: 1, friction: 6, tension: 85, useNativeDriver: true }),
-    ]).start();
-
-    // Entrada escalonada fluida das 3 seções do formulário (Staggered Animation)
-    Animated.stagger(120, [
-      Animated.spring(section1Anim, { toValue: 1, friction: 6, tension: 90, useNativeDriver: true }),
-      Animated.spring(section2Anim, { toValue: 1, friction: 6, tension: 90, useNativeDriver: true }),
-      Animated.spring(section3Anim, { toValue: 1, friction: 6, tension: 90, useNativeDriver: true }),
-    ]).start();
+    screenFadeAnim.setValue(1);
+    cardEntranceY.setValue(0);
+    cardEntranceScale.setValue(1);
+    section1Anim.setValue(1);
+    section2Anim.setValue(1);
+    section3Anim.setValue(1);
   }, []);
 
   const handleToggleIngredient = (id: string) => {

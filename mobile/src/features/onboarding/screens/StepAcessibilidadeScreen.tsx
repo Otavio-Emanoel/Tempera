@@ -35,27 +35,22 @@ export const StepAcessibilidadeScreen: React.FC<StepAcessibilidadeScreenProps> =
   const [cameraEnabled, setCameraEnabled] = useState<boolean>(initialCameraEnabled);
   const [micEnabled, setMicEnabled] = useState<boolean>(initialMicEnabled);
 
-  // ANIMAÇÕES DE ENTRADA DA TELA E ENTRADA ESCALONADA (STAGGER)
-  const screenFadeAnim = useRef(new Animated.Value(0)).current;
-  const cardEntranceY = useRef(new Animated.Value(60)).current;
-  const cardEntranceScale = useRef(new Animated.Value(0.94)).current;
+  // ANIMAÇÕES DE ENTRADA DA TELA (Iniciam em 1 para garantir visibilidade imediata sem tela branca)
+  const screenFadeAnim = useRef(new Animated.Value(1)).current;
+  const cardEntranceY = useRef(new Animated.Value(0)).current;
+  const cardEntranceScale = useRef(new Animated.Value(1)).current;
   const btnScale = useRef(new Animated.Value(1)).current;
 
-  // Entrada escalonada das seções
-  const section1Anim = useRef(new Animated.Value(0)).current;
-  const section2Anim = useRef(new Animated.Value(0)).current;
+  // Entrada das seções
+  const section1Anim = useRef(new Animated.Value(1)).current;
+  const section2Anim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    Animated.parallel([
-      Animated.timing(screenFadeAnim, { toValue: 1, duration: 400, useNativeDriver: true }),
-      Animated.spring(cardEntranceY, { toValue: 0, friction: 7, tension: 80, useNativeDriver: true }),
-      Animated.spring(cardEntranceScale, { toValue: 1, friction: 6, tension: 85, useNativeDriver: true }),
-    ]).start();
-
-    Animated.stagger(120, [
-      Animated.spring(section1Anim, { toValue: 1, friction: 6, tension: 90, useNativeDriver: true }),
-      Animated.spring(section2Anim, { toValue: 1, friction: 6, tension: 90, useNativeDriver: true }),
-    ]).start();
+    screenFadeAnim.setValue(1);
+    cardEntranceY.setValue(0);
+    cardEntranceScale.setValue(1);
+    section1Anim.setValue(1);
+    section2Anim.setValue(1);
   }, []);
 
   const handleFinish = () => {
