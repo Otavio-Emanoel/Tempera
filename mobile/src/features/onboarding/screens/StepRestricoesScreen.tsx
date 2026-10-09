@@ -54,19 +54,18 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
   const [selectedAllergies, setSelectedAllergies] = useState<string[]>(initialAllergies);
   const [selectedTextures, setSelectedTextures] = useState<string[]>(initialTextures);
 
-  // ANIMAÇÕES DE ENTRADA
-  const screenFadeAnim = useRef(new Animated.Value(0)).current;
-  const cardEntranceY = useRef(new Animated.Value(60)).current;
-  const cardEntranceScale = useRef(new Animated.Value(0.94)).current;
+  // ANIMAÇÕES DE ENTRADA (Iniciam em 1 para garantir visibilidade imediata sem tela branca)
+  const screenFadeAnim = useRef(new Animated.Value(1)).current;
+  const cardEntranceY = useRef(new Animated.Value(0)).current;
+  const cardEntranceScale = useRef(new Animated.Value(1)).current;
   const btnScale = useRef(new Animated.Value(1)).current;
   const subStepFadeAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
-    Animated.parallel([
-      Animated.timing(screenFadeAnim, { toValue: 1, duration: 400, useNativeDriver: true }),
-      Animated.spring(cardEntranceY, { toValue: 0, friction: 7, tension: 80, useNativeDriver: true }),
-      Animated.spring(cardEntranceScale, { toValue: 1, friction: 6, tension: 85, useNativeDriver: true }),
-    ]).start();
+    screenFadeAnim.setValue(1);
+    cardEntranceY.setValue(0);
+    cardEntranceScale.setValue(1);
+    subStepFadeAnim.setValue(1);
   }, []);
 
   // Garante que ao voltar de outras etapas a tela reative opacidade e posições completas

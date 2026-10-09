@@ -27,14 +27,14 @@ export const GuestSurveyOfferScreen: React.FC<GuestSurveyOfferScreenProps> = ({
   onSkipSurvey,
   onBack,
 }) => {
-  // 1. Animações de Entrada e Saída
-  const screenFadeAnim = useRef(new Animated.Value(0)).current;
-  const nanoEntranceY = useRef(new Animated.Value(-60)).current;
-  const nanoEntranceScale = useRef(new Animated.Value(0.6)).current;
+  // 1. Animações de Entrada (Iniciam em 1 para garantir visibilidade imediata sem tela branca)
+  const screenFadeAnim = useRef(new Animated.Value(1)).current;
+  const nanoEntranceY = useRef(new Animated.Value(0)).current;
+  const nanoEntranceScale = useRef(new Animated.Value(1)).current;
 
-  const cardEntranceY = useRef(new Animated.Value(80)).current;
-  const cardEntranceScale = useRef(new Animated.Value(0.92)).current;
-  const cardFadeAnim = useRef(new Animated.Value(0)).current;
+  const cardEntranceY = useRef(new Animated.Value(0)).current;
+  const cardEntranceScale = useRef(new Animated.Value(1)).current;
+  const cardFadeAnim = useRef(new Animated.Value(1)).current;
 
   const heroExitY = useRef(new Animated.Value(0)).current;
   const cardExitY = useRef(new Animated.Value(0)).current;
@@ -171,19 +171,15 @@ export const GuestSurveyOfferScreen: React.FC<GuestSurveyOfferScreenProps> = ({
   ).current;
 
   useEffect(() => {
-    // Animação de Entrada
-    Animated.sequence([
-      Animated.parallel([
-        Animated.timing(screenFadeAnim, { toValue: 1, duration: 450, useNativeDriver: true }),
-        Animated.spring(nanoEntranceY, { toValue: 0, friction: 6, tension: 70, useNativeDriver: true }),
-        Animated.spring(nanoEntranceScale, { toValue: 1, friction: 5, tension: 80, useNativeDriver: true }),
-      ]),
-      Animated.parallel([
-        Animated.timing(cardFadeAnim, { toValue: 1, duration: 400, useNativeDriver: true }),
-        Animated.spring(cardEntranceY, { toValue: 0, friction: 7, tension: 75, useNativeDriver: true }),
-        Animated.spring(cardEntranceScale, { toValue: 1, friction: 6, tension: 80, useNativeDriver: true }),
-      ]),
-    ]).start();
+    // Garante visibilidade e posições neutras imediatamente
+    screenFadeAnim.setValue(1);
+    cardFadeAnim.setValue(1);
+    nanoEntranceY.setValue(0);
+    nanoEntranceScale.setValue(1);
+    cardEntranceY.setValue(0);
+    cardEntranceScale.setValue(1);
+    heroExitY.setValue(0);
+    cardExitY.setValue(0);
 
     // Loop do Nano Detetive procurando sabores com a Lupa ️‍️
     const inspectLoop = Animated.loop(
