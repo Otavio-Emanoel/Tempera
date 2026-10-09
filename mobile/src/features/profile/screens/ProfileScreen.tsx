@@ -30,7 +30,7 @@ import { MicrophoneIcon } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import { tokenStorage } from '../../../services/tokenStorage';
 import type { UserProfile } from '../../../types/api';
-import { useTabBarMode } from '../../../navigation/MainTabNavigator';
+import { useTabBarMode } from '../../../navigation/tabBarMode';
 import { useAuth } from '../../../contexts/AuthContext';
 import { LockIcon } from '../../../components/common/VectorIcons';
 import { formatDifficulty } from '../../../utils/formatters';

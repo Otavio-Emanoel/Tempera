@@ -28,42 +28,18 @@ import {
   ShoppingCartIcon,
   UserIcon,
 } from '../components/common/VectorIcons';
+import {
+  type TabBarMode,
+  getTabBarMode,
+  setTabBarMode,
+  toggleTabBarMode,
+  useTabBarMode,
+} from './tabBarMode';
+
+export type { TabBarMode };
+export { getTabBarMode, setTabBarMode, toggleTabBarMode, useTabBarMode };
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
-
-export type TabBarMode = 'native' | 'styled';
-
-// Gerenciamento de estado global reativo para alternar entre os modos de navbar
-let currentTabBarMode: TabBarMode = 'styled';
-const modeListeners = new Set<(mode: TabBarMode) => void>();
-
-export const getTabBarMode = (): TabBarMode => currentTabBarMode;
-
-export const setTabBarMode = (mode: TabBarMode) => {
-  currentTabBarMode = mode;
-  modeListeners.forEach((listener) => listener(mode));
-};
-
-export const toggleTabBarMode = () => {
-  setTabBarMode(currentTabBarMode === 'native' ? 'styled' : 'native');
-};
-
-export const useTabBarMode = () => {
-  const [mode, setMode] = useState<TabBarMode>(currentTabBarMode);
-
-  useEffect(() => {
-    modeListeners.add(setMode);
-    return () => {
-      modeListeners.delete(setMode);
-    };
-  }, []);
-
-  return {
-    mode,
-    toggleMode: toggleTabBarMode,
-    setMode: setTabBarMode,
-  };
-};
 
 const TAB_NAMES: (keyof MainTabParamList)[] = [
   'FeedTab',
