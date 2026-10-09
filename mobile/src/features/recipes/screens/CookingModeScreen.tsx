@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
+  ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../../constants/theme';
@@ -299,7 +300,11 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
         />
       </View>
 
-      <View style={styles.content}>
+      <ScrollView
+        style={styles.scrollArea}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+      >
         {/* Contador do Passo */}
         <View style={styles.stepBadge}>
           <Text style={styles.stepBadgeText}>
@@ -346,10 +351,10 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
             <HandGestureIcon size={20} color="#0C0A09" />
           </View>
           <Text style={styles.gestureTipText}>
-            Dica: Use gestos na câmera (👍 avançar, 👎 voltar, ✋ timer) ou fale "Próximo passo", "Voltar", "Timer"!
+            Dica: Use gestos na câmera (👍 avançar, 👎 voltar, ✋ timer) ou fale "Próximo passo", "Voltar", "Timer"! Arraste os widgets para onde preferir.
           </Text>
         </View>
-      </View>
+      </ScrollView>
 
       {/* Rodapé de Navegação com Botões Grandes */}
       <View style={styles.footer}>
@@ -493,10 +498,13 @@ const styles = StyleSheet.create({
     height: '100%',
     backgroundColor: '#F57820',
   },
-  content: {
+  scrollArea: {
     flex: 1,
+  },
+  content: {
     padding: 20,
-    justifyContent: 'space-between',
+    paddingBottom: 40,
+    gap: 12,
   },
   stepBadge: {
     alignSelf: 'flex-start',
