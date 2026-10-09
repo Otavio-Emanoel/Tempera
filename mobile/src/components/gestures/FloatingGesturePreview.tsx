@@ -1,17 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
   Animated,
+  PanResponder,
+  useWindowDimensions,
 } from 'react-native';
-import {
-  HandGestureIcon,
-  CloseIcon,
-  ArrowRightIcon,
-  RefreshIcon,
-} from '../common/VectorIcons';
+import { HandGestureIcon } from '../common/VectorIcons';
 import { MediaPipeGestureBridge, MediaPipeGestureBridgeRef } from '../../services/mediapipe/MediaPipeGestureBridge';
 import type { HandStatus, MediaPipeBridgeMessage, GestureType } from '../../services/mediapipe/types';
 
@@ -25,6 +22,9 @@ interface FloatingGesturePreviewProps {
   onToggleActive?: () => void;
 }
 
+const WINDOW_WIDTH = 164;
+const PILL_WIDTH = 148;
+
 export const FloatingGesturePreview: React.FC<FloatingGesturePreviewProps> = ({
   active,
   handStatus,
@@ -34,21 +34,103 @@ export const FloatingGesturePreview: React.FC<FloatingGesturePreviewProps> = ({
   bridgeRef,
   onToggleActive,
 }) => {
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const [minimized, setMinimized] = useState(false);
-  const [showSimControls, setShowSimControls] = useState(true);
+  const [showSimControls, setShowSimControls] = useState(false);
+
+  // Posição inicial: canto inferior direito seguro
+  const defaultX = Math.max(10, screenWidth - WINDOW_WIDTH - 16);
+  const defaultY = Math.max(80, screenHeight - 270);
+
+  const pan = useRef(new Animated.ValueXY({ x: defaultX, y: defaultY })).current;
+  const lastPos = useRef({ x: defaultX, y: defaultY });
+  const isDragging = useRef(false);
+
+  // Recalibrar se mudar a orientação da tela
+  useEffect(() => {
+    const curX = lastPos.current.x;
+    const curY = lastPos.current.y;
+    const w = minimized ? PILL_WIDTH : WINDOW_WIDTH;
+    const clampedX = Math.max(8, Math.min(screenWidth - w - 8, curX));
+    const clampedY = Math.max(50, Math.min(screenHeight - 140, curY));
+    lastPos.current = { x: clampedX, y: clampedY };
+    pan.setValue({ x: clampedX, y: clampedY });
+  }, [screenWidth, screenHeight, minimized]);
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_, gestureState) => {
+        // Ativa o arraste somente se o movimento for significativo (> 6px)
+        return Math.abs(gestureState.dx) > 6 || Math.abs(gestureState.dy) > 6;
+      },
+      onPanResponderGrant: () => {
+        isDragging.current = true;
+        pan.setOffset({
+          x: lastPos.current.x,
+          y: lastPos.current.y,
+        });
+        pan.setValue({ x: 0, y: 0 });
+      },
+      onPanResponderMove: Animated.event(
+        [null, { dx: pan.x, dy: pan.y }],
+        { useNativeDriver: false }
+      ),
+      onPanResponderRelease: () => {
+        isDragging.current = false;
+        pan.flattenOffset();
+        const curW = minimized ? PILL_WIDTH : WINDOW_WIDTH;
+        const curH = minimized ? 40 : (showSimControls ? 200 : 160);
+
+        const curX = (pan.x as any)._value;
+        const curY = (pan.y as any)._value;
+
+        // Limites nas bordas da tela
+        const clampedX = Math.max(8, Math.min(screenWidth - curW - 8, curX));
+        const clampedY = Math.max(50, Math.min(screenHeight - curH - 70, curY));
+
+        lastPos.current = { x: clampedX, y: clampedY };
+
+        Animated.spring(pan, {
+          toValue: { x: clampedX, y: clampedY },
+          useNativeDriver: false,
+          bounciness: 4,
+          speed: 14,
+        }).start();
+      },
+      onPanResponderTerminate: () => {
+        isDragging.current = false;
+        pan.flattenOffset();
+      },
+    })
+  ).current;
 
   if (!active) {
     return null;
   }
 
   return (
-    <View style={styles.floatingContainer} pointerEvents="box-none">
+    <Animated.View
+      style={[
+        styles.floatingContainer,
+        {
+          transform: pan.getTranslateTransform(),
+        },
+      ]}
+      {...panResponder.panHandlers}
+      pointerEvents="box-none"
+    >
       {minimized ? (
-        // Estado Minimizado: Pill Flutuante Compacta
+        // Estado Minimizado: Pílula Compacta e Arrastável
         <TouchableOpacity
           style={styles.minimizedPill}
-          onPress={() => setMinimized(false)}
-          activeOpacity={0.8}
+          onPress={() => {
+            if (!isDragging.current) {
+              setMinimized(false);
+            }
+          }}
+          activeOpacity={0.85}
+          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
         >
           <View
             style={[
@@ -56,15 +138,22 @@ export const FloatingGesturePreview: React.FC<FloatingGesturePreviewProps> = ({
               { backgroundColor: handStatus.detected ? '#22C55E' : '#FED74C' },
             ]}
           />
-          <HandGestureIcon size={16} color="#0C0A09" />
-          <Text style={styles.minimizedText}>
-            {handStatus.detected ? 'Mão Detectada' : 'Hands-Free Ativo'}
+          <HandGestureIcon size={14} color="#0C0A09" />
+          <Text style={styles.minimizedText} numberOfLines={1}>
+            {handStatus.detected ? 'Mão Detectada' : 'Câmera Ativa'}
           </Text>
-          <Text style={styles.expandHint}>▲</Text>
+          <View style={styles.expandTag}>
+            <Text style={styles.expandHint}>▲</Text>
+          </View>
         </TouchableOpacity>
       ) : (
-        // Estado Expandido: Janela de Câmera com Detecção em Tempo Real
+        // Estado Expandido: Janela Flutuante com Câmera e Detecção
         <View style={styles.expandedWindow}>
+          {/* Alça visual de Arraste (Drag Handle) */}
+          <View style={styles.dragBarContainer}>
+            <View style={styles.dragBarPill} />
+          </View>
+
           {/* Barra Superior da Janelinha */}
           <View style={styles.windowHeader}>
             <View style={styles.headerTitleGroup}>
@@ -74,7 +163,7 @@ export const FloatingGesturePreview: React.FC<FloatingGesturePreviewProps> = ({
                   { backgroundColor: handStatus.detected ? '#22C55E' : '#FED74C' },
                 ]}
               />
-              <Text style={styles.windowTitle}>
+              <Text style={styles.windowTitle} numberOfLines={1}>
                 {handStatus.pose === 'THUMBS_UP'
                   ? '👍 JOINHA'
                   : handStatus.pose === 'THUMBS_DOWN'
@@ -82,21 +171,22 @@ export const FloatingGesturePreview: React.FC<FloatingGesturePreviewProps> = ({
                   : handStatus.pose === 'OPEN_PALM'
                   ? '✋ PALMA'
                   : handStatus.pose === 'FIST'
-                  ? '✊ MÃO FECHADA'
+                  ? '✊ FECHADA'
                   : handStatus.detected
-                  ? 'MÃO DETECTADA'
+                  ? 'MÃO ATIVA'
                   : isReady
-                  ? 'PROCURANDO MÃO'
+                  ? 'BUSCANDO MÃO'
                   : 'CARREGANDO'}
               </Text>
             </View>
 
             <View style={styles.headerActionGroup}>
-              {/* Botão para mostrar/ocultar simulador */}
+              {/* Botão para mostrar/ocultar simulação rápida */}
               <TouchableOpacity
-                style={styles.headerBtn}
+                style={[styles.headerBtn, showSimControls && styles.headerBtnActive]}
                 onPress={() => setShowSimControls((prev) => !prev)}
                 activeOpacity={0.7}
+                hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
               >
                 <Text style={styles.headerBtnText}>{showSimControls ? 'Auto' : 'Testar'}</Text>
               </TouchableOpacity>
@@ -106,13 +196,14 @@ export const FloatingGesturePreview: React.FC<FloatingGesturePreviewProps> = ({
                 style={styles.headerBtn}
                 onPress={() => setMinimized(true)}
                 activeOpacity={0.7}
+                hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
               >
                 <Text style={styles.headerBtnText}>▼</Text>
               </TouchableOpacity>
             </View>
           </View>
 
-          {/* Área do Stream do MediaPipe */}
+          {/* Área do Stream do MediaPipe com aspect-ratio proporcional */}
           <View style={styles.videoArea}>
             <MediaPipeGestureBridge
               ref={bridgeRef as any}
@@ -121,7 +212,7 @@ export const FloatingGesturePreview: React.FC<FloatingGesturePreviewProps> = ({
             />
           </View>
 
-          {/* Controles de Simulação / Acessibilidade (Opcional) */}
+          {/* Controles Opcionais de Simulação (Testes / Demonstração) */}
           {showSimControls && (
             <View style={styles.simControlsRow}>
               <TouchableOpacity
@@ -153,115 +244,143 @@ export const FloatingGesturePreview: React.FC<FloatingGesturePreviewProps> = ({
           {/* Dica Compacta de Instrução */}
           <View style={styles.tipBar}>
             <Text style={styles.tipBarText}>
-              👍 Joinha (Avançar) • 👎 Deslike (Voltar) • ✋ Palma (Timer)
+              Arraste para mover • 👍 Avança • 👎 Volta
             </Text>
           </View>
         </View>
       )}
-    </View>
+    </Animated.View>
   );
 };
 
 const styles = StyleSheet.create({
   floatingContainer: {
     position: 'absolute',
-    bottom: 95,
-    right: 16,
-    zIndex: 999,
+    top: 0,
+    left: 0,
+    zIndex: 9999,
+    elevation: 10,
   },
   minimizedPill: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
+    paddingVertical: 7,
+    paddingHorizontal: 10,
     borderRadius: 20,
     borderWidth: 2,
     borderColor: '#0C0A09',
     shadowColor: '#0C0A09',
-    shadowOffset: { width: 2.5, height: 2.5 },
+    shadowOffset: { width: 2, height: 2 },
     shadowOpacity: 1,
     shadowRadius: 0,
-    elevation: 5,
+    elevation: 6,
     gap: 6,
+    maxWidth: PILL_WIDTH,
   },
   minimizedText: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '800',
     color: '#0C0A09',
+    flexShrink: 1,
   },
-  expandHint: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: '#78716C',
+  expandTag: {
+    backgroundColor: '#FED74C',
+    borderRadius: 10,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderWidth: 1,
+    borderColor: '#0C0A09',
     marginLeft: 2,
   },
+  expandHint: {
+    fontSize: 9,
+    fontWeight: '900',
+    color: '#0C0A09',
+  },
   expandedWindow: {
-    width: 170,
+    width: WINDOW_WIDTH,
     borderRadius: 14,
     backgroundColor: '#FFFFFF',
     borderWidth: 2.5,
     borderColor: '#0C0A09',
     shadowColor: '#0C0A09',
-    shadowOffset: { width: 3.5, height: 3.5 },
+    shadowOffset: { width: 3, height: 3 },
     shadowOpacity: 1,
     shadowRadius: 0,
     elevation: 8,
     overflow: 'hidden',
+  },
+  dragBarContainer: {
+    backgroundColor: '#FFF9F2',
+    alignItems: 'center',
+    paddingTop: 4,
+    paddingBottom: 2,
+  },
+  dragBarPill: {
+    width: 28,
+    height: 3.5,
+    borderRadius: 2,
+    backgroundColor: '#D6D3D1',
   },
   windowHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: '#FFF9F2',
-    paddingHorizontal: 8,
-    paddingVertical: 6,
+    paddingHorizontal: 7,
+    paddingBottom: 5,
     borderBottomWidth: 1.5,
     borderBottomColor: '#0C0A09',
   },
   headerTitleGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 4,
+    flex: 1,
   },
   statusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
   },
   windowTitle: {
     fontSize: 9,
     fontWeight: '900',
     color: '#0C0A09',
-    letterSpacing: 0.2,
+    letterSpacing: 0.1,
   },
   headerActionGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 3,
   },
   headerBtn: {
     backgroundColor: '#F5F5F4',
     paddingVertical: 2,
-    paddingHorizontal: 6,
-    borderRadius: 6,
+    paddingHorizontal: 5,
+    borderRadius: 5,
     borderWidth: 1,
     borderColor: '#0C0A09',
   },
+  headerBtnActive: {
+    backgroundColor: '#FED74C',
+  },
   headerBtnText: {
-    fontSize: 9,
+    fontSize: 8.5,
     fontWeight: '800',
     color: '#0C0A09',
   },
   videoArea: {
-    width: 165,
-    height: 124,
+    width: WINDOW_WIDTH - 5,
+    height: 120,
     backgroundColor: '#0C0A09',
+    alignSelf: 'center',
   },
   simControlsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    padding: 4,
+    padding: 3,
     backgroundColor: '#F5F5F4',
     borderTopWidth: 1,
     borderTopColor: '#0C0A09',
@@ -270,7 +389,7 @@ const styles = StyleSheet.create({
   simBtn: {
     flex: 1,
     backgroundColor: '#FED74C',
-    paddingVertical: 4,
+    paddingVertical: 3,
     borderRadius: 4,
     borderWidth: 1,
     borderColor: '#0C0A09',
@@ -286,14 +405,14 @@ const styles = StyleSheet.create({
   },
   tipBar: {
     backgroundColor: '#FFF9F2',
-    paddingVertical: 4,
-    paddingHorizontal: 6,
+    paddingVertical: 3,
+    paddingHorizontal: 4,
     borderTopWidth: 1,
     borderTopColor: '#E7E5E4',
     alignItems: 'center',
   },
   tipBarText: {
-    fontSize: 8,
+    fontSize: 7.5,
     fontWeight: '700',
     color: '#78716C',
     textAlign: 'center',
