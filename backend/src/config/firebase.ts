@@ -17,9 +17,11 @@ let firebaseStorage: Storage | undefined;
 export function initializeFirebase(): { app: App; db: Firestore; auth: Auth; storage: Storage } {
   if (getApps().length > 0) {
     const existingApp = getApps()[0];
+    const existingDb = getFirestore(existingApp);
+    existingDb.settings({ ignoreUndefinedProperties: true });
     return {
       app: existingApp,
-      db: getFirestore(existingApp),
+      db: existingDb,
       auth: getAuth(existingApp),
       storage: getStorage(existingApp),
     };
@@ -76,6 +78,7 @@ export function initializeFirebase(): { app: App; db: Firestore; auth: Auth; sto
   });
 
   firestoreDb = getFirestore(firebaseApp);
+  firestoreDb.settings({ ignoreUndefinedProperties: true });
   firebaseAuth = getAuth(firebaseApp);
   firebaseStorage = getStorage(firebaseApp);
 
