@@ -14,7 +14,6 @@ export default function Home() {
   const router = useRouter();
   const [currentScreen, setCurrentScreen] = useState<ScreenState>('splash');
 
-  // Redirecionamento imediato caso o usuário já esteja autenticado
   useEffect(() => {
     const token = tokenStorage.getToken();
     if (token) {
@@ -58,12 +57,10 @@ export default function Home() {
   return (
     <main className="relative min-h-screen w-full flex flex-col bg-[#FFF9F2] text-[#0C0A09] overflow-hidden">
       <div className="w-full flex-1 flex flex-col transition-opacity duration-200">
-        {/* 1. TELA DE SPLASH RESPONSIVA */}
         {currentScreen === 'splash' && (
           <SplashScreen onInitializationComplete={handleInitializationComplete} />
         )}
 
-        {/* 2. TELA DE ESCOLHA DE AUTENTICAÇÃO */}
         {currentScreen === 'authChoice' && (
           <div className="animate-page-enter w-full flex-1 flex flex-col">
             <AuthChoiceScreen
@@ -74,7 +71,6 @@ export default function Home() {
           </div>
         )}
 
-        {/* 3. TELA DE LOGIN (Fallback on-page caso acessada via state) */}
         {currentScreen === 'login' && (
           <div className="animate-page-enter w-full flex-1 flex flex-col">
             <LoginScreen
@@ -86,7 +82,6 @@ export default function Home() {
           </div>
         )}
 
-        {/* 4. TELA DE CADASTRO (Fallback on-page caso acessada via state) */}
         {currentScreen === 'register' && (
           <div className="animate-page-enter w-full flex-1 flex flex-col">
             <RegisterScreen
