@@ -568,17 +568,18 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ ingredients }),
       });
+      const raw = res?.recipe || res || {};
       return {
         id: `ai_rec_${Date.now()}`,
-        title: res.title,
-        description: res.description,
-        difficultyLevel: res.difficultyLevel || 'BEGINNER',
-        estimatedTimeMinutes: res.estimatedTimeMinutes || 20,
+        title: raw.title || 'Receita Criativa do Nano',
+        description: raw.description || '',
+        difficultyLevel: raw.difficultyLevel || 'BEGINNER',
+        estimatedTimeMinutes: raw.estimatedTimeMinutes || 20,
         servings: 2,
-        tags: res.tags || ['IA Tempera'],
-        ingredients: res.ingredients || [],
-        steps: res.steps || [],
-        nutrition: res.nutrition,
+        tags: raw.tags || ['IA Tempera'],
+        ingredients: raw.ingredients || [],
+        steps: raw.steps || [],
+        nutrition: raw.nutrition,
         imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
       };
     },
