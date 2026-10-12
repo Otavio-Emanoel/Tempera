@@ -27,7 +27,7 @@ export async function generateFromFridgeHandler(
   const recipe = await aiService.generateRecipeFromFridge(parsed, profile);
 
   return reply.status(200).send({
-    recipe,
+    ...recipe,
     quota: quotaResult,
   });
 }

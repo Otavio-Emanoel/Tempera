@@ -33,6 +33,8 @@ services:
     container_name: tempera-api
     ports:
       - "3333:3333" # Fastify REST API
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       - NODE_ENV=development
       - PORT=3333
@@ -43,6 +45,8 @@ services:
       - FIRESTORE_EMULATOR_HOST=firebase-emulator:8080
       - FIREBASE_STORAGE_EMULATOR_HOST=firebase-emulator:9199
       - FIREBASE_WEB_API_KEY=emulator-api-key
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434/v1
+      - OLLAMA_MODEL=qwen2.5:0.5b
     depends_on:
       - firebase-emulator
     restart: unless-stopped

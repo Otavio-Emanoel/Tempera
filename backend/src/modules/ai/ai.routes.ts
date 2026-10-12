@@ -79,6 +79,13 @@ export async function aiRoutes(app: FastifyInstance) {
               },
             },
             nanoTip: { type: 'string' },
+            quota: {
+              type: 'object',
+              properties: {
+                remaining: { type: 'number' },
+                isUnlimited: { type: 'boolean' },
+              },
+            },
           },
         },
       },
