@@ -27,6 +27,7 @@ import { GestureFeedbackToast } from '../../../components/gestures/GestureFeedba
 import { useVoiceControl } from '../../../services/voice/useVoiceControl';
 import { VoiceControlWidget } from '../../../components/voice/VoiceControlWidget';
 import { VoiceFeedbackToast } from '../../../components/voice/VoiceFeedbackToast';
+import { useAuth } from '../../../contexts/AuthContext';
 
 interface CookingModeScreenProps {
   route: { params: { recipeId: string } };
@@ -34,6 +35,7 @@ interface CookingModeScreenProps {
 }
 
 export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, navigation }) => {
+  const { isGuest } = useAuth();
   const recipeId = route?.params?.recipeId || '1';
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [loading, setLoading] = useState(true);
@@ -94,8 +96,14 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
           {
             text: 'Concluir',
             onPress: () => {
-              api.history.recordCooking({ recipeId, timeSpentMinutes: 20 });
-              navigation.navigate('Main', { screen: 'FeedTab' });
+              if (!isGuest) {
+                api.history.recordCooking({ recipeId, timeSpentMinutes: 20 }).catch(() => {});
+              }
+              if (navigation.canGoBack()) {
+                navigation.popToTop();
+              } else {
+                navigation.navigate('Main', { screen: 'FeedTab' });
+              }
             },
           },
         ]
@@ -159,8 +167,14 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
           {
             text: 'Concluir',
             onPress: () => {
-              api.history.recordCooking({ recipeId, timeSpentMinutes: 20 });
-              navigation.navigate('Main', { screen: 'FeedTab' });
+              if (!isGuest) {
+                api.history.recordCooking({ recipeId, timeSpentMinutes: 20 }).catch(() => {});
+              }
+              if (navigation.canGoBack()) {
+                navigation.popToTop();
+              } else {
+                navigation.navigate('Main', { screen: 'FeedTab' });
+              }
             },
           },
         ]
@@ -198,7 +212,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
     if (navigation.canGoBack()) {
       navigation.goBack();
     } else {
-      navigation.navigate('Main' as any);
+      navigation.navigate('Main', { screen: 'FeedTab' });
     }
   };
 

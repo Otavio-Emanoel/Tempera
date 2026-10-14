@@ -62,7 +62,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
     if (navigation.canGoBack()) {
       navigation.goBack();
     } else {
-      navigation.navigate('Main' as any);
+      navigation.navigate('Main', { screen: 'FeedTab' });
     }
   };
 

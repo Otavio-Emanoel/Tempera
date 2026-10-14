@@ -133,7 +133,7 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
     if (navigation.canGoBack()) {
       navigation.goBack();
     } else {
-      navigation.navigate('Main' as any);
+      navigation.navigate('Main', { screen: 'FeedTab' });
     }
   };
 
