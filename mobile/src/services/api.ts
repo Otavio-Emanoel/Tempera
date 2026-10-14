@@ -610,7 +610,7 @@ export const api = {
     },
 
     recordCooking: async (data: { recipeId: string; notes?: string; timeSpentMinutes?: number; cookedImageUrl?: string }): Promise<void> => {
-      if (DATA_SOURCE === 'mock') {
+      if (DATA_SOURCE === 'mock' || tokenStorage.isGuest() || !tokenStorage.getToken()) {
         const recipe = adaptedMockRecipes.find((r) => r.id === data.recipeId) || adaptedMockRecipes[0];
         mockHistoryItems.unshift({
           id: `hist_${Date.now()}`,
