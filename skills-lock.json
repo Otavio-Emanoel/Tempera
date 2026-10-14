@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "double-diamond": {
+      "source": "danicat/skills",
+      "sourceType": "github",
+      "skillPath": "agents/double-diamond/SKILL.md",
+      "computedHash": "04c0e234bb0095d22ad368a96aacc6cf97cb6a8dbb7ad58da8028ab8a53f4685"
+    }
+  }
+}
