@@ -149,12 +149,77 @@ Diretrizes Obrigatórias de Precisão e Segurança Alimentar:
       }
       metricsCollector.recordAiOperation(env.AI_PROVIDER, 'fridge', 'error', Date.now() - start);
       console.error('❌ Erro no serviço de IA (Geladeira Inteligente):', err);
+
+      if (dto.allowFallback) {
+        return this.generateFallbackRecipe(dto, profile);
+      }
+
       throw new AppError(
         503,
         ErrorCode.AI_SERVICE_UNAVAILABLE,
         'O assistente de IA está temporariamente indisponível. Verifique se o modelo Ollama está rodando ou se a chave do Gemini está configurada.'
       );
     }
+  }
+
+  /**
+   * Gerador Culinário Resiliente de Fallback:
+   * Cria uma receita estruturada e segura com base nos ingredientes informados
+   * quando o motor de IA estiver indisponível ou sob timeout.
+   */
+  public generateFallbackRecipe(
+    dto: GenerateFromFridgeDTO,
+    profile?: UserProfile | null
+  ): GeneratedRecipeOutput {
+    const rawMain = dto.ingredients[0] || 'Legumes Variados';
+    const otherIngs = dto.ingredients.slice(1, 4);
+
+    const recipe: GeneratedRecipeOutput = {
+      title: `${rawMain} Salteado com Ervas Aromáticas`,
+      description: `Receita prática, balanceada e nutritiva preparada com os ingredientes disponíveis na sua geladeira (${dto.ingredients.slice(0, 3).join(', ')}).`,
+      difficultyLevel: 'BEGINNER',
+      estimatedTimeMinutes: Math.min(dto.maxTimeMinutes || 25, 25),
+      ingredients: [
+        { name: rawMain, quantity: '300g higienizado', isFromFridge: true },
+        ...otherIngs.map((name) => ({ name, quantity: '1 xícara', isFromFridge: true })),
+        { name: 'Azeite de oliva ou óleo', quantity: '2 colheres de sopa', isFromFridge: false },
+        { name: 'Sal e pimenta', quantity: 'A gosto', isFromFridge: false },
+        { name: 'Orégano ou ervas frescas', quantity: '1 colher de chá', isFromFridge: false },
+      ],
+      steps: [
+        {
+          order: 0,
+          instruction: `Higienize ${rawMain}${otherIngs.length ? ' e os demais ingredientes' : ''} e corte em pedaços médios uniformes para cocção rápida e homogênea.`,
+          estimatedTimeMinutes: 5,
+        },
+        {
+          order: 1,
+          instruction: 'Aqueça uma frigideira ou panela em fogo médio com o azeite de oliva.',
+          estimatedTimeMinutes: 2,
+        },
+        {
+          order: 2,
+          instruction: `Adicione ${rawMain} e salteie por 5 a 8 minutos até amaciar e dourar levemente.`,
+          estimatedTimeMinutes: 8,
+        },
+        {
+          order: 3,
+          instruction: 'Finalize com o sal, a pimenta e as ervas a gosto. Misture bem e sirva quente!',
+          estimatedTimeMinutes: 3,
+        },
+      ],
+      tags: ['rapido', 'pratico', 'geladeira'],
+      nutrition: {
+        calories: '230 kcal',
+        protein: '6g',
+        carbs: '18g',
+        fat: '12g',
+        fiber: '4g',
+      },
+      nanoTip: '💡 Dica do Mascote Nano: Devido à alta demanda na rede da IA, ativei nossa receita assistida de contingência para você não parar de cozinhar!',
+    };
+
+    return this.enforceRecipeSafetyAndIntegrity(recipe, profile);
   }
 
   /**

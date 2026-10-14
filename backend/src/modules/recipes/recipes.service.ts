@@ -196,7 +196,8 @@ export class RecipesService {
       );
     }
 
-    const nextCursor = snapshot.docs.length === pageLimit ? items[items.length - 1]?.titleLower ?? null : null;
+    const lastDoc = snapshot.docs[snapshot.docs.length - 1];
+    const nextCursor = snapshot.docs.length === pageLimit && lastDoc ? (lastDoc.data() as Recipe).titleLower ?? null : null;
 
     return { items, nextCursor };
   }

@@ -163,12 +163,26 @@ describe('AiService', () => {
       expect(result.nanoTip).toContain('Dica de Segurança do Nano');
     });
 
-    it('deve lançar AppError 503 se o serviço de IA falhar', async () => {
+    it('deve lançar AppError 503 se o serviço de IA falhar e allowFallback for falso', async () => {
       vi.mocked(aiModule.generateObject).mockRejectedValue(new Error('Connection refused to Ollama'));
 
       await expect(
-        aiService.generateRecipeFromFridge({ ingredients: ['Ovos'] }, null)
+        aiService.generateRecipeFromFridge({ ingredients: ['Ovos'], allowFallback: false }, null)
       ).rejects.toThrow(AppError);
+    });
+
+    it('deve gerar receita resiliente de fallback quando o serviço de IA falhar e allowFallback for verdadeiro', async () => {
+      vi.mocked(aiModule.generateObject).mockRejectedValue(new Error('Timeout connecting to LLM provider'));
+
+      const result = await aiService.generateRecipeFromFridge(
+        { ingredients: ['Abobrinha', 'Tomate'], allowFallback: true },
+        mockUserProfile
+      );
+
+      expect(result).toBeDefined();
+      expect(result.title).toContain('Abobrinha');
+      expect(result.steps.length).toBeGreaterThanOrEqual(3);
+      expect(result.nanoTip).toContain('contingência');
     });
   });
 

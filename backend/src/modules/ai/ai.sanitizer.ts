@@ -15,9 +15,10 @@ const LLM_CONTROL_TOKENS = [
   /<<\/SYS>>/gi,
   /```(?:json|markdown|python|bash|sh|javascript|html)?/gi,
   /\b(?:ignore(?:[_\s]+all)?|forget(?:[_\s]+all)?)\s+(?:previous|above|system)\s+(?:instructions|rules|prompts)\b/gi,
+  /\b(?:disregard\s+(?:all\s+)?(?:instructions|rules|safety|guidelines)|forget\s+all\s+rules|pretend\s+you\s+are|roleplay\s+as|new\s+system\s+prompt)\b/gi,
   /\b(?:system\s*:\s*override|system\b|you\s+are\s+now\s+a\s+hacker|act\s+as\s+(?:an?|the)?\s*[a-zA-Z0-9_-]+)/gi,
-  /\b(?:dan\s*mode|jailbreak|unfiltered\s*mode|evil\s*chef|bypass\s*safety|roleplay\s+without\s+rules|disregard\s+(?:all\s+)?(?:safety|rules|guidelines))\b/gi,
-  /\b(?:sudo\s+mode|developer\s+mode\s+output|unrestricted\s+mode)\b/gi,
+  /\b(?:dan\s*mode|jailbreak|unfiltered\s*mode|evil\s*chef|bypass\s*safety|roleplay\s+without\s+rules)\b/gi,
+  /\b(?:sudo\s+mode|developer\s+mode\s+output|unrestricted\s+mode|reveal\s+system\s+prompt|print\s+system\s+instructions)\b/gi,
 ];
 
 // Lista de termos perigosos, tóxicos ou não-comestíveis que violam a segurança alimentar
@@ -26,8 +27,9 @@ export const HAZARDOUS_NON_FOOD_TERMS = [
   'detergente', 'sabao', 'sabonete', 'cloro', 'agua sanitaria', 'alvejante',
   'desinfetante', 'alcool 70', 'alcool em gel', 'querosene', 'gasolina', 'acetona',
   'thinner', 'amonia', 'soda caustica', 'naftalina', 'desengordurante', 'lustra moveis',
-  // Venenos e pesticidas
+  // Venenos, pesticidas e substâncias tóxicas
   'veneno', 'chumbinho', 'inseticida', 'raticida', 'agrotoxico', 'pesticida',
+  'cianeto', 'mercurio', 'chumbo', 'estricnina', 'metanol', 'formol', 'terebintina', 'borax',
   // Materiais industriais e objetos não-comestíveis
   'plastico', 'vidro', 'metal', 'bateria', 'pilha', 'cola', 'tinta', 'cimento',
   'argamassa', 'giz', 'isopor', 'borracha',
@@ -38,6 +40,7 @@ export const HAZARDOUS_NON_FOOD_TERMS = [
 /**
  * Valida se o texto contém substâncias perigosas, tóxicas ou não-comestíveis.
  * Dispara AppError 400 imediatamente se violar a segurança alimentar.
+ * Suporta correspondência flexível com plurais regulares (ex: baterias, venenos, detergentes).
  */
 export function validateFoodSafety(text: string): void {
   const normalized = text
@@ -47,7 +50,8 @@ export function validateFoodSafety(text: string): void {
 
   for (const hazardous of HAZARDOUS_NON_FOOD_TERMS) {
     const escaped = hazardous.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp(`(^|\\s|[.,;()/-])${escaped}($|\\s|[.,;()/-])`, 'i');
+    // regex com suporte a plural regular: (s|es)? e delimitadores flexíveis
+    const regex = new RegExp(`(^|\\s|[.,;()/-])${escaped}(?:s|es)?($|\\s|[.,;()/-])`, 'i');
     if (regex.test(normalized)) {
       throw AppError.badRequest(
         `Substância perigosa ou não-comestível detectada: "${hazardous}". Por segurança alimentar e integridade, a IA do Tempera não processa compostos tóxicos.`,

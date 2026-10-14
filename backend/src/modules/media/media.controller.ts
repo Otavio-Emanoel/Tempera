@@ -1,6 +1,6 @@
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import { mediaService } from './media.service.js';
-import { uploadMediaFolderSchema, type MediaFolder } from './media.schema.js';
+import { ALLOWED_MIME_TYPES, uploadMediaFolderSchema, type MediaFolder } from './media.schema.js';
 import { AppError } from '../../errors/AppError.js';
 import { ErrorCode } from '../../errors/errorCodes.js';
 
@@ -12,6 +12,17 @@ export async function uploadMediaHandler(request: FastifyRequest, reply: Fastify
     throw AppError.badRequest('Nenhum arquivo de mídia enviado.', ErrorCode.VALIDATION_ERROR);
   }
 
+  const mimeType = (data.mimetype || '').toLowerCase();
+
+  // Validar previamente o tipo MIME antes de alocar buffer de até 50MB na memória heap
+  if (!ALLOWED_MIME_TYPES.includes(mimeType)) {
+    data.file.resume();
+    throw AppError.badRequest(
+      `Tipo de arquivo não permitido (${data.mimetype}). Formatos suportados: JPG, PNG, WEBP, MP4, WEBM, MOV.`,
+      ErrorCode.VALIDATION_ERROR
+    );
+  }
+
   // Obter a pasta desejada dos campos do formulário (ex: 'recipes', 'steps', 'avatars')
   const folderField = (data.fields.folder as any)?.value || 'recipes';
   const folderParsed = uploadMediaFolderSchema.safeParse(folderField);
@@ -19,7 +30,6 @@ export async function uploadMediaHandler(request: FastifyRequest, reply: Fastify
 
   const buffer = await data.toBuffer();
   const originalFilename = data.filename || 'media-file';
-  const mimeType = data.mimetype;
 
   const result = await mediaService.uploadFile(
     buffer,
