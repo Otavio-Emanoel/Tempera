@@ -154,9 +154,9 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
           'Começar Culinária'
         );
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setIsLoading(false);
-      const errorMessage = err?.message || 'Não foi possível criar sua conta. Por favor, tente novamente.';
+      const errorMessage = err instanceof Error ? err.message : 'Não foi possível criar sua conta. Por favor, tente novamente.';
       showAlert('Falha no Cadastro', errorMessage, 'Corrigir Dados');
     }
   };

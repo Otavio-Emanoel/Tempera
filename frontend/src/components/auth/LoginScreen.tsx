@@ -131,9 +131,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
           'Vamos Lá!'
         );
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       setIsLoading(false);
-      const errorMessage = err?.message || 'E-mail ou senha incorretos. Por favor, tente novamente.';
+      const errorMessage = err instanceof Error ? err.message : 'E-mail ou senha incorretos. Por favor, tente novamente.';
       showAlert('Falha no Login', errorMessage, 'Tentar Novamente');
     }
   };

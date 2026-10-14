@@ -102,8 +102,9 @@ export default function ProfilePage() {
       setProfile((prev) => (prev ? { ...prev, photoURL: res.photoURL } : null));
       setSaveFeedback('✓ Foto de perfil atualizada com sucesso!');
       setTimeout(() => setSaveFeedback(''), 4000);
-    } catch (err: any) {
-      setAvatarError(err.message || 'Falha ao processar e salvar foto de perfil.');
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Falha ao processar e salvar foto de perfil.';
+      setAvatarError(errorMessage);
     } finally {
       setIsUploadingAvatar(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -119,8 +120,9 @@ export default function ProfilePage() {
       setProfile((prev) => (prev ? { ...prev, photoURL: null } : null));
       setSaveFeedback('✓ Foto de perfil removida.');
       setTimeout(() => setSaveFeedback(''), 4000);
-    } catch (err: any) {
-      setAvatarError(err.message || 'Falha ao remover foto de perfil.');
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Falha ao remover foto de perfil.';
+      setAvatarError(errorMessage);
     } finally {
       setIsUploadingAvatar(false);
     }

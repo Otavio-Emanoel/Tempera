@@ -2,11 +2,12 @@
 
 import React from 'react';
 import { X, Mic, ArrowRight, ArrowLeft, RotateCcw, Timer, ShoppingBag, CheckCircle, Volume2, ChefHat, Sparkles } from 'lucide-react';
+import type { VoiceCommandType } from '../../services/voice/types';
 
 interface VoiceCommandCheatSheetProps {
   isOpen: boolean;
   onClose: () => void;
-  onSimulateCommand?: (type: any, text: string) => void;
+  onSimulateCommand?: (type: VoiceCommandType, text: string) => void;
 }
 
 export const VoiceCommandCheatSheet: React.FC<VoiceCommandCheatSheetProps> = ({
@@ -16,7 +17,14 @@ export const VoiceCommandCheatSheet: React.FC<VoiceCommandCheatSheetProps> = ({
 }) => {
   if (!isOpen) return null;
 
-  const commandsList = [
+  const commandsList: Array<{
+    type: VoiceCommandType;
+    title: string;
+    keywords: string[];
+    icon: React.ReactNode;
+    color: string;
+    sample: string;
+  }> = [
     {
       type: 'ASK_AI',
       title: 'Chef Nano (IA)',

@@ -11,6 +11,7 @@ import {
   speakText,
   cancelSpeech,
   parseVoiceCommand,
+  type SpeechRecognitionInstance,
 } from './voiceService';
 
 export function useVoiceControl(options: VoiceControlOptions = {}) {
@@ -44,7 +45,7 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
   const [error, setError] = useState<string | null>(null);
 
   // Tipagem interna do speech recognizer
-  const recognitionRef = useRef<any>(null);
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const shouldListenRef = useRef<boolean>(false);
 
   useEffect(() => {
@@ -171,7 +172,7 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
             // Se continuous estiver ativo e o usuário não cancelou, reiniciar
             if (shouldListenRef.current) {
               try {
-                recognitionRef.current.start();
+                recognitionRef.current?.start();
               } catch {
                 // Ignore erros de reinicialização imediata
               }
@@ -184,8 +185,8 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
       recognitionRef.current?.start();
       setIsListening(true);
       setError(null);
-    } catch (err: any) {
-      if (err?.name !== 'InvalidStateError') {
+    } catch (err: unknown) {
+      if ((err as { name?: string })?.name !== 'InvalidStateError') {
         setError('Erro ao iniciar microfone.');
       }
     }

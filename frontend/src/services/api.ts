@@ -616,7 +616,35 @@ export const api = {
     },
 
     getMetrics: async (): Promise<SystemMetrics> => {
-      const raw = await request<any>('/admin/metrics');
+      interface RawAdminMetrics {
+        uptimeSeconds?: number;
+        memoryUsage?: {
+          heapUsedMb?: number;
+          heapTotalMb?: number;
+          rssMb?: number;
+        };
+        security?: {
+          totalBlocked?: number;
+          byReason?: Record<string, number>;
+        };
+        http?: {
+          latencyMs?: {
+            p50?: number;
+            p95?: number;
+            p99?: number;
+          };
+        };
+        ai?: {
+          totalOperations?: number;
+          successRatePercent?: number;
+          avgDurationMs?: number;
+        };
+        server?: SystemMetrics['server'];
+        httpLatencyPercentilesMs?: SystemMetrics['httpLatencyPercentilesMs'];
+        aiEngine?: SystemMetrics['aiEngine'];
+      }
+
+      const raw = await request<RawAdminMetrics>('/admin/metrics');
       if (raw && (raw.memoryUsage || raw.http)) {
         return {
           server: {
@@ -643,7 +671,7 @@ export const api = {
           },
         };
       }
-      return raw as SystemMetrics;
+      return raw as unknown as SystemMetrics;
     },
   },
 

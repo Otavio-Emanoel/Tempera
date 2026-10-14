@@ -5,7 +5,7 @@ import type {
 } from './types';
 
 // Tipagem global para navegadores que usam prefixo webkit
-type SpeechRecognitionInstance = EventTarget & {
+export type SpeechRecognitionInstance = EventTarget & {
   continuous: boolean;
   interimResults: boolean;
   lang: string;
