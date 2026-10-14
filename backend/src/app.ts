@@ -59,9 +59,14 @@ export async function buildApp() {
       return reply.status(400).send(appError.toJSON());
     }
 
-    // 3. Erros do Fastify (ex: 429 Rate Limit ou 404 Route Not Found)
+    // 3. Erros do Fastify (ex: 429 Rate Limit, Validação de Schema ou 404 Route Not Found)
     if ('statusCode' in error && typeof error.statusCode === 'number') {
-      const code = error.statusCode === 429 ? ErrorCode.RATE_LIMIT_EXCEEDED : ErrorCode.BAD_REQUEST;
+      let code = ErrorCode.BAD_REQUEST;
+      if (error.statusCode === 429) {
+        code = ErrorCode.RATE_LIMIT_EXCEEDED;
+      } else if (error.validation || (error as { code?: string }).code === 'FST_ERR_VALIDATION') {
+        code = ErrorCode.VALIDATION_ERROR;
+      }
       const appError = new AppError(error.statusCode, code, error.message);
       return reply.status(error.statusCode).send(appError.toJSON());
     }
