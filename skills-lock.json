@@ -6,6 +6,12 @@
       "sourceType": "github",
       "skillPath": "agents/double-diamond/SKILL.md",
       "computedHash": "04c0e234bb0095d22ad368a96aacc6cf97cb6a8dbb7ad58da8028ab8a53f4685"
+    },
+    "swarm-coding": {
+      "source": "danicat/skills",
+      "sourceType": "github",
+      "skillPath": "agents/swarm-coding/SKILL.md",
+      "computedHash": "54a09ad3365eaf695bf8d91298807851d50fd5ac3792ce3eb2ddcb1a0b6634b0"
     }
   }
 }
