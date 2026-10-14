@@ -145,7 +145,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
           {/* Botão de Ação CTA: Modo Cozinha Hands-Free */}
           <TouchableOpacity
             style={styles.ctaHandsFreeBtn}
-            onPress={() => navigation.navigate('CookingMode', { recipeId: recipe.id })}
+            onPress={() => navigation.navigate('CookingMode', { recipeId: recipe.id, recipe })}
             activeOpacity={0.8}
           >
             <View style={styles.ctaIconBox}>

@@ -197,6 +197,14 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
     }
   }, [enabled, isListening, stopListening]);
 
+  // Limpeza de ciclo de vida ao desmontar (desliga microfone e áudio)
+  useEffect(() => {
+    return () => {
+      bridgeRef.current?.stopListening();
+      bridgeRef.current?.stopSpeaking();
+    };
+  }, []);
+
   return {
     isReady,
     isListening,

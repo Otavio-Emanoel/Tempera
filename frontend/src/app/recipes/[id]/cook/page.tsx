@@ -114,6 +114,15 @@ export default function CookingModePage({ params }: PageProps) {
     window.speechSynthesis.speak(utterance);
   }, []);
 
+  // Limpeza de fala ao sair da tela
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
   // Som de alarme com Web Audio API nativo
   const playTimerBeep = () => {
     try {

@@ -47,6 +47,14 @@ export function useMediaPipeGestures(options: MediaPipeGestureHookOptions = {}) 
     }
   }, [enabled]);
 
+  // Limpeza de estado de sensores ao desmontar
+  useEffect(() => {
+    return () => {
+      setHandStatus({ detected: false });
+      setLastGesture(null);
+    };
+  }, []);
+
   const handleGestureDetected = useCallback(
     (gesture: GestureType) => {
       if (!enabled) return;

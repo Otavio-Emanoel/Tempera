@@ -285,6 +285,7 @@ export default function RecipeDetailPage({ params }: PageProps) {
               alt={recipe.title}
               fill
               className="object-cover"
+              sizes="(max-width: 768px) 100vw, 1200px"
               priority
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-6 sm:p-8 text-white">

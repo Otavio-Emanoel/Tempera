@@ -30,33 +30,40 @@ import { VoiceFeedbackToast } from '../../../components/voice/VoiceFeedbackToast
 import { useAuth } from '../../../contexts/AuthContext';
 
 interface CookingModeScreenProps {
-  route: { params: { recipeId: string } };
+  route: { params: { recipeId: string; recipe?: Recipe } };
   navigation: any;
 }
 
 export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, navigation }) => {
   const { isGuest } = useAuth();
   const recipeId = route?.params?.recipeId || '1';
-  const [recipe, setRecipe] = useState<Recipe | null>(null);
-  const [loading, setLoading] = useState(true);
+  const cachedRecipe = route?.params?.recipe || null;
+  const [recipe, setRecipe] = useState<Recipe | null>(cachedRecipe);
+  const [loading, setLoading] = useState<boolean>(!cachedRecipe);
   const [currentStepIdx, setCurrentStepIdx] = useState(0);
 
   // Timer do Passo Atual
-  const [timerSeconds, setTimerSeconds] = useState(300); // 5 min padrão
+  const initialEstMin = cachedRecipe?.steps?.[0]?.estimatedTimeMinutes || 5;
+  const [timerSeconds, setTimerSeconds] = useState(initialEstMin * 60);
   const [timerRunning, setTimerRunning] = useState(false);
 
   useEffect(() => {
     const load = async () => {
       try {
-        setLoading(true);
+        if (!recipe) {
+          setLoading(true);
+        }
         const data = await api.recipes.getById(recipeId);
         setRecipe(data);
-        if (data.steps && data.steps.length > 0) {
+        if (data.steps && data.steps.length > 0 && !cachedRecipe) {
           const estMin = data.steps[0].estimatedTimeMinutes || 5;
           setTimerSeconds(estMin * 60);
         }
-      } catch (err: any) {
-        Alert.alert('Erro', err?.message || 'Falha ao carregar passos da receita.');
+      } catch (err: unknown) {
+        if (!recipe && !cachedRecipe) {
+          const errorMessage = err instanceof Error ? err.message : 'Falha ao carregar passos da receita.';
+          Alert.alert('Modo Offline', `${errorMessage} Verifique sua conexão.`);
+        }
       } finally {
         setLoading(false);
       }
