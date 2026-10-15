@@ -231,11 +231,16 @@ export const api = {
         tokenStorage.setUser(user);
         return { user, token: 'mock_jwt_token' };
       }
-      const res = await httpApiRequest<{ user: UserProfile; customToken?: string }>('/auth/register', {
+      const res = await httpApiRequest<{
+        user: UserProfile;
+        customToken?: string;
+        idToken?: string;
+        refreshToken?: string;
+      }>('/auth/register', {
         method: 'POST',
         body: JSON.stringify(data),
       });
-      const token = res.customToken || '';
+      const token = res.idToken || res.customToken || '';
       if (token) tokenStorage.setToken(token);
       if (res.user) tokenStorage.setUser(res.user);
       return { user: res.user, token };
