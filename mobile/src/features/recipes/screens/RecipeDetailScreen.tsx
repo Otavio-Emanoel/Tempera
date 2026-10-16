@@ -23,9 +23,11 @@ import {
   CheckIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
-import type { Recipe } from '../../../types/api';
+import type { Recipe, Review, ReviewsSummary } from '../../../types/api';
 import { RecipeReviewModal } from '../../reviews/components/RecipeReviewModal';
+import { RecipeReviewsSection } from '../../reviews/components/RecipeReviewsSection';
 import { formatDifficulty } from '../../../utils/formatters';
+import { useAuth } from '../../../contexts/AuthContext';
 
 interface RecipeDetailScreenProps {
   route: { params: { recipeId: string } };
@@ -34,17 +36,23 @@ interface RecipeDetailScreenProps {
 
 export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, navigation }) => {
   const recipeId = route?.params?.recipeId || '1';
+  const { isGuest, isAuthenticated, navigateToAuth } = useAuth();
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'ingredients' | 'nutrition'>('ingredients');
   const [checkedIngredients, setCheckedIngredients] = useState<Record<number, boolean>>({});
   const [showReviewModal, setShowReviewModal] = useState(false);
+  const [reviewsSummary, setReviewsSummary] = useState<ReviewsSummary | null>(null);
+  const [myReview, setMyReview] = useState<Review | null>(null);
+  const [loadingReviews, setLoadingReviews] = useState(false);
   const [alertConfig, setAlertConfig] = useState<{
     visible: boolean;
     title?: string;
     message: string;
     buttonText?: string;
     variant?: 'angry' | 'success' | 'info';
+    secondaryButtonText?: string;
+    onSecondaryPress?: () => void;
     onClose?: () => void;
   }>({
     visible: false,
@@ -53,6 +61,50 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
 
   const closeAlert = () => {
     setAlertConfig((prev) => ({ ...prev, visible: false }));
+  };
+
+  const handleOpenReviewModal = () => {
+    if (isGuest || !isAuthenticated) {
+      setAlertConfig({
+        visible: true,
+        title: 'Faça Login para Avaliar',
+        message:
+          'Você precisa estar conectado à sua conta para avaliar e deixar suas dicas nesta receita.',
+        buttonText: 'Fazer Login',
+        variant: 'info',
+        secondaryButtonText: 'Agora Não',
+        onSecondaryPress: closeAlert,
+        onClose: () => {
+          closeAlert();
+          navigateToAuth('Login');
+        },
+      });
+      return;
+    }
+    setShowReviewModal(true);
+  };
+
+  const loadReviews = async () => {
+    try {
+      setLoadingReviews(true);
+      const summary = await api.reviews.getSummary(recipeId);
+      setReviewsSummary(summary);
+    } catch {
+      // Silencioso
+    } finally {
+      setLoadingReviews(false);
+    }
+
+    if (isAuthenticated && !isGuest) {
+      try {
+        const mine = await api.reviews.getMyReview(recipeId);
+        setMyReview(mine);
+      } catch {
+        // Silencioso
+      }
+    } else {
+      setMyReview(null);
+    }
   };
 
   useEffect(() => {
@@ -78,8 +130,10 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
         setLoading(false);
       }
     };
+
     load();
-  }, [recipeId]);
+    loadReviews();
+  }, [recipeId, isAuthenticated, isGuest]);
 
   const toggleIngredientCheck = (idx: number) => {
     setCheckedIngredients((prev) => ({ ...prev, [idx]: !prev[idx] }));
@@ -123,8 +177,12 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
         <Text style={styles.topBarTitle} numberOfLines={1}>
           {recipe.title}
         </Text>
-        <TouchableOpacity style={styles.circleBtn} onPress={() => setShowReviewModal(true)} activeOpacity={0.7}>
-          <StarIcon size={18} color="#0C0A09" />
+        <TouchableOpacity
+          style={[styles.circleBtn, myReview && styles.circleBtnRated]}
+          onPress={handleOpenReviewModal}
+          activeOpacity={0.7}
+        >
+          <StarIcon size={18} color={myReview ? '#F57820' : '#0C0A09'} />
         </TouchableOpacity>
       </View>
 
@@ -265,6 +323,14 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
             </View>
           ))}
         </View>
+
+        {/* Seção Completa de Avaliações da Comunidade */}
+        <RecipeReviewsSection
+          summary={reviewsSummary}
+          myReview={myReview}
+          loading={loadingReviews}
+          onOpenReviewModal={handleOpenReviewModal}
+        />
       </ScrollView>
 
       {/* Modal de Avaliação */}
@@ -272,7 +338,14 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
         visible={showReviewModal}
         recipeId={recipe.id}
         recipeTitle={recipe.title}
+        initialReview={myReview}
         onClose={() => setShowReviewModal(false)}
+        onSuccess={(updatedReview) => {
+          if (updatedReview) {
+            setMyReview(updatedReview);
+          }
+          loadReviews();
+        }}
       />
 
       {/* Alerta Customizado Neo-Brutalist da Tela */}
@@ -349,6 +422,10 @@ const styles = StyleSheet.create({
     borderColor: '#0C0A09',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  circleBtnRated: {
+    backgroundColor: '#FEF08A',
+    borderColor: '#D97706',
   },
   scrollContent: {
     padding: 16,

@@ -686,9 +686,19 @@ export const api = {
       return httpApiRequest<ReviewsSummary>(`/recipes/${recipeId}/reviews`);
     },
 
-    create: async (recipeId: string, data: { rating: number; comment?: string; inclusiveTags: string[] }): Promise<void> => {
-      if (DATA_SOURCE === 'mock') return;
-      return httpApiRequest(`/recipes/${recipeId}/reviews`, { method: 'POST', body: JSON.stringify(data) });
+    getMyReview: async (recipeId: string): Promise<Review | null> => {
+      if (DATA_SOURCE === 'mock') return null;
+      try {
+        return await httpApiRequest<Review>(`/recipes/${recipeId}/reviews/me`);
+      } catch (err: any) {
+        if (err?.statusCode === 404 || err?.status === 404) return null;
+        return null;
+      }
+    },
+
+    create: async (recipeId: string, data: { rating: number; comment?: string; inclusiveTags: string[] }): Promise<Review> => {
+      if (DATA_SOURCE === 'mock') return {} as Review;
+      return httpApiRequest<Review>(`/recipes/${recipeId}/reviews`, { method: 'POST', body: JSON.stringify(data) });
     },
   },
 

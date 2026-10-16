@@ -34,3 +34,42 @@ export const formatDifficulty = (
       return String(level);
   }
 };
+
+/**
+ * Traduz identificadores de tags inclusivas em rótulos amigáveis em português.
+ */
+export const formatInclusiveTag = (tag: string): string => {
+  const map: Record<string, string> = {
+    LACTOSE_FREE_FRIENDLY: '100% Sem Lactose',
+    'zero-lactose': '100% Sem Lactose',
+    'sem-lactose': '100% Sem Lactose',
+    GLUTEN_FREE_FRIENDLY: '100% Sem Glúten',
+    'sem-gluten': '100% Sem Glúten',
+    SOFT_EASY_TEXTURE: 'Textura Macia',
+    'textura-macia': 'Textura Macia',
+    CRISPY_TEXTURE: 'Textura Crocante',
+    'textura-crocante': 'Textura Crocante',
+    CLEAR_FOR_BEGINNERS: 'Fácil p/ Iniciantes',
+    'facil-iniciante': 'Fácil p/ Iniciantes',
+    LOW_SODIUM: 'Baixo Sódio',
+    'baixo-sodio': 'Baixo Sódio',
+    QUICK_AND_EASY: 'Rápido & Prático',
+    MOTOR_ACCESSIBLE: 'Fácil com Gestos',
+    'acessivel-gestos': 'Fácil com Gestos',
+  };
+  return map[tag] || tag;
+};
+
+/**
+ * Formata datas ISO para exibição brasileira acolhedora em avaliações.
+ */
+export const formatReviewDate = (dateStr?: string): string => {
+  if (!dateStr) return '';
+  try {
+    const d = new Date(dateStr);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+  } catch {
+    return '';
+  }
+};

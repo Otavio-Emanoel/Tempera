@@ -14,6 +14,7 @@ import { AlertModal } from '../../../components/common/AlertModal';
 import { getFriendlyErrorMessage } from '../../../utils/friendlyError';
 import { useAuth } from '../../../contexts/AuthContext';
 import { RatingNanoMascot } from './RatingNanoMascot';
+import type { Review } from '../../../types/api';
 import api from '../../../services/api';
 
 interface RecipeReviewModalProps {
@@ -21,7 +22,8 @@ interface RecipeReviewModalProps {
   recipeId: string;
   recipeTitle: string;
   onClose: () => void;
-  onSuccess?: () => void;
+  onSuccess?: (createdReview?: Review) => void;
+  initialReview?: Review | null;
 }
 
 const INCLUSIVE_TAG_OPTIONS = [
@@ -41,6 +43,7 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
   recipeTitle,
   onClose,
   onSuccess,
+  initialReview,
 }) => {
   const { isGuest, navigateToAuth } = useAuth();
   const [rating, setRating] = useState(5);
@@ -70,13 +73,19 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
 
   useEffect(() => {
     if (visible) {
-      setRating(5);
-      setSelectedTags([]);
-      setComment('');
+      if (initialReview) {
+        setRating(initialReview.rating || 5);
+        setSelectedTags(initialReview.inclusiveTags || []);
+        setComment(initialReview.comment || '');
+      } else {
+        setRating(5);
+        setSelectedTags([]);
+        setComment('');
+      }
       setIsSubmitting(false);
       setAlertConfig({ visible: false, message: '' });
     }
-  }, [visible]);
+  }, [visible, initialReview]);
 
   const toggleTag = (tagId: string) => {
     if (selectedTags.includes(tagId)) {
@@ -135,7 +144,8 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
 
     try {
       setIsSubmitting(true);
-      await api.reviews.create(recipeId, {
+      const isEditing = Boolean(initialReview);
+      const savedReview = await api.reviews.create(recipeId, {
         rating,
         comment: comment.trim(),
         inclusiveTags: selectedTags,
@@ -152,13 +162,13 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
         // Ignora falha silenciosa de registro de histórico secundário
       }
 
-      let successTitle = 'Avaliação Enviada!';
+      let successTitle = isEditing ? 'Avaliação Atualizada!' : 'Avaliação Enviada!';
       let successMsg = 'Sua avaliação ajuda toda a comunidade a cozinhar com muito mais segurança e sabor!';
       if (rating <= 2) {
         successTitle = 'Obrigado pelo Feedback Sincero!';
         successMsg = 'Anotamos suas observações para aprimorar a receita. O Chef Nano agradece sua honestidade!';
       } else if (rating === 5) {
-        successTitle = 'Avaliação Enviada!';
+        successTitle = isEditing ? 'Avaliação Atualizada!' : 'Avaliação Enviada!';
         successMsg = 'O Chef Nano ficou radiante! Sua avaliação de gala vai inspirar muitos cozinheiros!';
       }
 
@@ -171,7 +181,7 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
         rating,
         onClose: () => {
           closeAlert();
-          onSuccess?.();
+          onSuccess?.(savedReview);
           onClose();
         },
       });
@@ -203,7 +213,7 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
           {/* Header Neo-Brutalist */}
           <View style={styles.modalHeader}>
             <View style={styles.modalHeaderTitleBox}>
-              <Text style={styles.modalTitle}>Avaliação</Text>
+              <Text style={styles.modalTitle}>{initialReview ? 'Editar Avaliação' : 'Avaliação'}</Text>
               <Text style={styles.modalSubtitle} numberOfLines={1}>
                 {recipeTitle}
               </Text>
@@ -293,7 +303,7 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
               {isSubmitting ? (
                 <ActivityIndicator size="small" color="#0C0A09" />
               ) : (
-                <Text style={styles.submitButtonText}>Publicar Avaliação</Text>
+                <Text style={styles.submitButtonText}>{initialReview ? 'Atualizar Avaliação' : 'Publicar Avaliação'}</Text>
               )}
             </TouchableOpacity>
           </View>
