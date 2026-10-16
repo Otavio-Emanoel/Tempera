@@ -25,6 +25,7 @@ import type { WeeklyPlan, DayOfWeek, MealSlot } from '../../../types/api';
 import { useAuth } from '../../../contexts/AuthContext';
 import { GuestLockView } from '../../../components/common/GuestLockView';
 import { AlertModal } from '../../../components/common/AlertModal';
+import { getFriendlyErrorMessage } from '../../../utils/friendlyError';
 
 const DAYS_OF_WEEK: { id: DayOfWeek; label: string; short: string }[] = [
   { id: 'monday', label: 'Segunda-feira', short: 'SEG' },
@@ -111,16 +112,18 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
       const data = await api.mealPlanner.getWeeklyPlan();
       setPlan(data);
     } catch (err: any) {
-      const isAuthError = err?.statusCode === 401 || err?.errorCode?.includes('AUTH');
+      const friendly = getFriendlyErrorMessage(err, 'carregar');
       showModal(
-        isAuthError ? 'Sessão Expirada' : 'Erro ao Carregar Cardápio',
-        isAuthError
-          ? 'Sua sessão expirou ou o token de autenticação é inválido. Por favor, refaça o login para sincronizar suas refeições.'
-          : (err?.message || 'Falha de comunicação com o servidor ao carregar seu cardápio semanal.'),
+        friendly.title,
+        friendly.message,
         {
-          buttonText: 'Tentar Novamente',
+          buttonText: friendly.buttonText,
           variant: 'angry',
-          onConfirm: () => fetchPlan(),
+          onConfirm: () => {
+            if (!friendly.isAuthError) {
+              fetchPlan();
+            }
+          },
         }
       );
     } finally {
@@ -142,19 +145,20 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
       const newPlan = await api.mealPlanner.generateAiPlan();
       setPlan(newPlan);
       showModal(
-        'Cardápio Gerado!',
-        'A IA do Nano organizou refeições equilibradas respeitando suas preferências e restrições.',
+        'Cardápio Semanal Criado!',
+        'A IA do Chef Nano organizou refeições equilibradas respeitando suas preferências e restrições.',
         {
           buttonText: 'Maravilha!',
           variant: 'success',
         }
       );
     } catch (err: any) {
+      const friendly = getFriendlyErrorMessage(err, 'gerar-ia');
       showModal(
-        'Erro na IA do Nano',
-        err?.message || 'Não foi possível gerar as sugestões de cardápio no momento. Tente novamente em instantes.',
+        friendly.title,
+        friendly.message,
         {
-          buttonText: 'Entendi',
+          buttonText: friendly.buttonText,
           variant: 'angry',
         }
       );
@@ -180,11 +184,12 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
         }
       );
     } catch (err: any) {
+      const friendly = getFriendlyErrorMessage(err, 'exportar');
       showModal(
-        'Erro ao Exportar',
-        err?.message || 'Não foi possível exportar os ingredientes para a sua lista de compras.',
+        friendly.title,
+        friendly.message,
         {
-          buttonText: 'Entendi',
+          buttonText: friendly.buttonText,
           variant: 'angry',
         }
       );
@@ -198,11 +203,12 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
       const updated = await api.mealPlanner.removeSlot({ dayOfWeek: selectedDay, slot });
       setPlan(updated);
     } catch (err: any) {
+      const friendly = getFriendlyErrorMessage(err, 'remover');
       showModal(
-        'Erro ao Remover',
-        err?.message || 'Não foi possível remover este item do cardápio.',
+        friendly.title,
+        friendly.message,
         {
-          buttonText: 'Entendi',
+          buttonText: friendly.buttonText,
           variant: 'angry',
         }
       );

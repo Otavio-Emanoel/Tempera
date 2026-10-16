@@ -22,6 +22,7 @@ import {
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import { AlertModal } from '../../components/common/AlertModal';
+import { getFriendlyErrorMessage } from '../../utils/friendlyError';
 import { api } from '../../services/api';
 import { MOCK_RECIPES } from '../../data/mockRecipes';
 import type { WeeklyPlan, DayOfWeek, MealSlot, PlannedMeal } from '../../types/api';
@@ -77,13 +78,13 @@ export default function MealPlannerPage() {
       const plan = await api.mealPlanner.getWeeklyPlan();
       setWeeklyPlan(plan);
     } catch (err: any) {
-      const isAuthError = err?.statusCode === 401 || err?.errorCode?.includes('AUTH');
-      if (isAuthError) {
+      const friendly = getFriendlyErrorMessage(err, 'carregar');
+      if (friendly.isAuthError) {
         setAlertModal({
           isOpen: true,
-          title: 'Sessão Expirada',
-          message: 'Sua sessão expirou ou o token de autenticação é inválido. Por favor, faça login novamente para sincronizar seu cardápio.',
-          buttonText: 'Entendi',
+          title: friendly.title,
+          message: friendly.message,
+          buttonText: friendly.buttonText,
           variant: 'angry',
         });
       }
@@ -126,11 +127,12 @@ export default function MealPlannerPage() {
         variant: 'success',
       });
     } catch (err: any) {
+      const friendly = getFriendlyErrorMessage(err, 'gerar-ia');
       setAlertModal({
         isOpen: true,
-        title: 'Erro na IA do Nano',
-        message: err?.message || 'Não foi possível gerar sugestões com a IA no momento. As receitas sugeridas locais foram mantidas.',
-        buttonText: 'Entendi',
+        title: friendly.title,
+        message: friendly.message,
+        buttonText: friendly.buttonText,
         variant: 'angry',
       });
       // Preencher com receitas inteligentes
@@ -165,11 +167,12 @@ export default function MealPlannerPage() {
         variant: 'success',
       });
     } catch (err: any) {
+      const friendly = getFriendlyErrorMessage(err, 'exportar');
       setAlertModal({
         isOpen: true,
-        title: 'Erro ao Exportar',
-        message: err?.message || 'Não foi possível exportar os ingredientes do cardápio para a lista de compras.',
-        buttonText: 'Entendi',
+        title: friendly.title,
+        message: friendly.message,
+        buttonText: friendly.buttonText,
         variant: 'angry',
       });
       setExportSuccessMessage('Cardápio semanal consolidado e transferido para sua Lista de Compras!');
@@ -184,11 +187,12 @@ export default function MealPlannerPage() {
     try {
       await api.mealPlanner.removeSlot({ dayOfWeek: day, slot });
     } catch (err: any) {
+      const friendly = getFriendlyErrorMessage(err, 'remover');
       setAlertModal({
         isOpen: true,
-        title: 'Erro ao Remover Refeição',
-        message: err?.message || 'Não foi possível remover este prato do cardápio.',
-        buttonText: 'Entendi',
+        title: friendly.title,
+        message: friendly.message,
+        buttonText: friendly.buttonText,
         variant: 'angry',
       });
     }

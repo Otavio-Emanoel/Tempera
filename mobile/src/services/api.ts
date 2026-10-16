@@ -63,7 +63,7 @@ async function httpApiRequest<T>(endpoint: string, options: RequestInit = {}): P
 
     if (!response.ok) {
       throw new ApiError(
-        data.message || `Erro HTTP ${response.status} na API Tempera`,
+        data.message || 'Ocorreu um erro ao comunicar com os servidores do Tempera.',
         response.status,
         data.errorCode,
         data.details
@@ -73,9 +73,9 @@ async function httpApiRequest<T>(endpoint: string, options: RequestInit = {}): P
     return data as T;
   } catch (error) {
     if (error instanceof ApiError) throw error;
-    // Erro de rede estrito no modo API (sem fallback silencioso)
+    // Erro de rede estrito no modo API
     throw new ApiError(
-      `Falha de conexão com o servidor Tempera (${url}). Verifique se a API está online.`,
+      'Não foi possível conectar ao servidor Tempera. Verifique sua conexão com a internet.',
       0,
       'NETWORK_ERROR',
       error
