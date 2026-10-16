@@ -1,4 +1,5 @@
 let inMemoryToken: string | null = null;
+let inMemoryRefreshToken: string | null = null;
 let inMemoryUser: any = null;
 let inMemoryIsGuest: boolean = false;
 
@@ -8,8 +9,13 @@ export const tokenStorage = {
     inMemoryToken = token;
     inMemoryIsGuest = false;
   },
+  getRefreshToken: (): string | null => inMemoryRefreshToken,
+  setRefreshToken: (token: string): void => {
+    inMemoryRefreshToken = token;
+  },
   removeToken: (): void => {
     inMemoryToken = null;
+    inMemoryRefreshToken = null;
     inMemoryUser = null;
     inMemoryIsGuest = false;
   },
@@ -22,6 +28,7 @@ export const tokenStorage = {
     inMemoryIsGuest = val;
     if (val) {
       inMemoryToken = null;
+      inMemoryRefreshToken = null;
       inMemoryUser = null;
     }
   },

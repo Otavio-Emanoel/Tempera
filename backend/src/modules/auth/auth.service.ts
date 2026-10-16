@@ -229,6 +229,42 @@ export class AuthService {
   }
 
   /**
+   * Renova o token de acesso (idToken) a partir de um refreshToken válido.
+   */
+  async refreshToken(refreshToken: string): Promise<{ idToken: string; refreshToken: string }> {
+    const emulatorHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
+    const apiKey = env.FIREBASE_WEB_API_KEY || (emulatorHost ? 'emulator-api-key' : '');
+    const url = emulatorHost
+      ? `http://${emulatorHost}/securetoken.googleapis.com/v1/token?key=${apiKey}`
+      : `https://securetoken.googleapis.com/v1/token?key=${apiKey}`;
+
+    try {
+      const resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(refreshToken)}`,
+      });
+
+      if (!resp.ok) {
+        throw AppError.unauthorized('Sessão expirada. Faça login novamente.', ErrorCode.AUTH_TOKEN_EXPIRED);
+      }
+
+      const data = (await resp.json()) as { id_token?: string; refresh_token?: string };
+      if (!data.id_token) {
+        throw AppError.unauthorized('Sessão expirada. Faça login novamente.', ErrorCode.AUTH_TOKEN_EXPIRED);
+      }
+
+      return {
+        idToken: data.id_token,
+        refreshToken: data.refresh_token || refreshToken,
+      };
+    } catch (err) {
+      if (err instanceof AppError) throw err;
+      throw AppError.unauthorized('Sessão expirada. Faça login novamente.', ErrorCode.AUTH_TOKEN_EXPIRED);
+    }
+  }
+
+  /**
    * Obtém o perfil do usuário no Firestore (`users/{uid}`).
    * Se o documento não existir, cria o perfil inicial com os dados do Firebase Auth.
    */

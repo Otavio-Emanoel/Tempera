@@ -33,10 +33,50 @@ export class ApiError extends Error {
   }
 }
 
+let refreshPromise: Promise<string | null> | null = null;
+
+async function refreshAuthToken(): Promise<string | null> {
+  if (refreshPromise) return refreshPromise;
+
+  refreshPromise = (async () => {
+    const storedRefreshToken = tokenStorage.getRefreshToken();
+    if (!storedRefreshToken) return null;
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken: storedRefreshToken }),
+      });
+
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data.idToken) {
+        tokenStorage.setToken(data.idToken);
+        if (data.refreshToken) {
+          tokenStorage.setRefreshToken(data.refreshToken);
+        }
+        return data.idToken;
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+
+  return refreshPromise;
+}
+
 // ==========================================
 // 1. REQUISIÇÃO HTTP REAL (Modo 'api')
 // ==========================================
-async function httpApiRequest<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+async function httpApiRequest<T>(
+  endpoint: string,
+  options: RequestInit = {},
+  isRetry = false
+): Promise<T> {
   const token = tokenStorage.getToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -60,6 +100,20 @@ async function httpApiRequest<T>(endpoint: string, options: RequestInit = {}): P
     }
 
     const data = await response.json().catch(() => ({}));
+
+    // Se o token de acesso expirou (401), tenta renovar automaticamente uma única vez
+    if (
+      response.status === 401 &&
+      !isRetry &&
+      !endpoint.includes('/auth/login') &&
+      !endpoint.includes('/auth/register') &&
+      !endpoint.includes('/auth/refresh')
+    ) {
+      const newToken = await refreshAuthToken();
+      if (newToken) {
+        return httpApiRequest<T>(endpoint, options, true);
+      }
+    }
 
     if (!response.ok) {
       throw new ApiError(
@@ -200,12 +254,13 @@ export const api = {
         tokenStorage.setUser(user);
         return { user, token: 'mock_jwt_token' };
       }
-      const res = await httpApiRequest<{ user: UserProfile; customToken?: string; idToken?: string }>('/auth/login', {
+      const res = await httpApiRequest<{ user: UserProfile; customToken?: string; idToken?: string; refreshToken?: string }>('/auth/login', {
         method: 'POST',
         body: JSON.stringify(credentials),
       });
       const token = res.idToken || res.customToken || '';
       if (token) tokenStorage.setToken(token);
+      if (res.refreshToken) tokenStorage.setRefreshToken(res.refreshToken);
       if (res.user) tokenStorage.setUser(res.user);
       return { user: res.user, token };
     },
@@ -242,6 +297,7 @@ export const api = {
       });
       const token = res.idToken || res.customToken || '';
       if (token) tokenStorage.setToken(token);
+      if (res.refreshToken) tokenStorage.setRefreshToken(res.refreshToken);
       if (res.user) tokenStorage.setUser(res.user);
       return { user: res.user, token };
     },
@@ -516,6 +572,21 @@ export const api = {
       });
     },
 
+    updateItem: async (
+      id: string,
+      data: { name?: string; quantity?: string; category?: any; checked?: boolean }
+    ): Promise<ShoppingItem> => {
+      if (DATA_SOURCE === 'mock') {
+        mockShoppingItems = mockShoppingItems.map((i) => (i.id === id ? { ...i, ...data } : i));
+        const updated = mockShoppingItems.find((i) => i.id === id);
+        return updated!;
+      }
+      return httpApiRequest<ShoppingItem>(`/shopping-list/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      });
+    },
+
     toggleCheck: async (id: string, checked: boolean): Promise<void> => {
       if (DATA_SOURCE === 'mock') {
         mockShoppingItems = mockShoppingItems.map((i) => (i.id === id ? { ...i, checked } : i));
@@ -571,7 +642,7 @@ export const api = {
       }
       const res = await httpApiRequest<any>('/ai/generate-from-fridge', {
         method: 'POST',
-        body: JSON.stringify({ ingredients }),
+        body: JSON.stringify({ ingredients, allowFallback: true }),
       });
       const raw = res?.recipe || res || {};
       return {

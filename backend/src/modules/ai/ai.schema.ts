@@ -9,7 +9,7 @@ export const generateFromFridgeSchema = z.object({
     .max(20, 'Máximo de 20 ingredientes por receita'),
   mealType: z.string().max(60).transform(sanitizeText).optional().default('refeição rápida'),
   maxTimeMinutes: z.number().int().positive().max(720).optional().default(30),
-  allowFallback: z.boolean().optional().default(false),
+  allowFallback: z.boolean().optional().default(true),
 });
 
 export type GenerateFromFridgeDTO = z.input<typeof generateFromFridgeSchema>;

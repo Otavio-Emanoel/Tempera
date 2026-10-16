@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import {
   registerHandler,
   loginHandler,
+  refreshTokenHandler,
   getMeHandler,
   updateMeHandler,
   uploadAvatarHandler,
@@ -152,6 +153,30 @@ export async function authRoutes(app: FastifyInstance) {
       },
     },
   }, loginHandler);
+
+  app.post('/refresh', {
+    schema: {
+      tags: ['Auth'],
+      summary: 'Renova o idToken de autenticação utilizando o refreshToken',
+      body: {
+        type: 'object',
+        required: ['refreshToken'],
+        properties: {
+          refreshToken: { type: 'string' },
+        },
+      },
+      response: {
+        200: {
+          description: 'Token renovado com sucesso',
+          type: 'object',
+          properties: {
+            idToken: { type: 'string' },
+            refreshToken: { type: 'string' },
+          },
+        },
+      },
+    },
+  }, refreshTokenHandler);
 
   // Rotas Protegidas (Exigem Token Bearer no cabeçalho Authorization)
   app.register(async (protectedApp) => {

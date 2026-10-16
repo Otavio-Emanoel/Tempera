@@ -82,3 +82,14 @@ export async function removeAvatarHandler(request: FastifyRequest, reply: Fastif
   const result = await authService.removeAvatar(request.user.uid);
   return reply.status(200).send(result);
 }
+
+export async function refreshTokenHandler(request: FastifyRequest, reply: FastifyReply) {
+  const { refreshToken } = (request.body as { refreshToken?: string }) || {};
+  if (!refreshToken) {
+    const error = AppError.badRequest('O refreshToken é obrigatório.', ErrorCode.VALIDATION_ERROR);
+    return reply.status(400).send(error.toJSON());
+  }
+
+  const result = await authService.refreshToken(refreshToken);
+  return reply.status(200).send(result);
+}

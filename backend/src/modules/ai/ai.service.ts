@@ -133,11 +133,18 @@ Diretrizes Obrigatórias de Precisão e Segurança Alimentar:
 `;
 
     try {
-      const { object } = await generateObject({
+      const generatePromise = generateObject({
         model: getAiModel(),
         schema: generatedRecipeOutputSchema,
         prompt,
       });
+
+      // Timeout de segurança de 25 segundos para garantir resposta imediata ao usuário
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('AI generation timed out after 25s')), 25000)
+      );
+
+      const { object } = await Promise.race([generatePromise, timeoutPromise]);
 
       const safeRecipe = this.enforceRecipeSafetyAndIntegrity(object, profile);
 
@@ -148,9 +155,9 @@ Diretrizes Obrigatórias de Precisão e Segurança Alimentar:
         throw err;
       }
       metricsCollector.recordAiOperation(env.AI_PROVIDER, 'fridge', 'error', Date.now() - start);
-      console.error('❌ Erro no serviço de IA (Geladeira Inteligente):', err);
+      console.error('❌ Erro no serviço de IA (Geladeira Inteligente):', err?.message || err);
 
-      if (dto.allowFallback) {
+      if (dto.allowFallback !== false) {
         return this.generateFallbackRecipe(dto, profile);
       }
 

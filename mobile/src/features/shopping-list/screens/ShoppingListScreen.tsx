@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   TextInput,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../../constants/theme';
@@ -23,6 +22,58 @@ import api from '../../../services/api';
 import type { ShoppingListSummary, ShoppingItem, ShoppingCategory } from '../../../types/api';
 import { useAuth } from '../../../contexts/AuthContext';
 import { GuestLockView } from '../../../components/common/GuestLockView';
+import { AlertModal } from '../../../components/common/AlertModal';
+
+export function sumOrCombineQuantities(q1: string, q2: string): string {
+  const norm1 = (q1 || '').trim();
+  const norm2 = (q2 || '').trim();
+
+  if (!norm1) return norm2 || '1 un';
+  if (!norm2) return norm1 || '1 un';
+
+  const parseQty = (str: string) => {
+    const normalized = str.replace(',', '.');
+    const match = normalized.match(/^([\d.]+)\s*(.*)$/);
+    if (!match) return null;
+    const val = parseFloat(match[1]);
+    if (isNaN(val)) return null;
+    const unit = match[2].trim().toLowerCase();
+    return { val, unit, originalUnit: match[2].trim() };
+  };
+
+  const p1 = parseQty(norm1);
+  const p2 = parseQty(norm2);
+
+  if (p1 && p2) {
+    if (p1.unit === p2.unit) {
+      const sum = Math.round((p1.val + p2.val) * 100) / 100;
+      const unitStr = p1.originalUnit ? ` ${p1.originalUnit}` : '';
+      return `${sum}${unitStr}`.replace(/\s+/g, ' ').trim();
+    }
+
+    if ((p1.unit === 'kg' && p2.unit === 'g') || (p1.unit === 'g' && p2.unit === 'kg')) {
+      const g1 = p1.unit === 'kg' ? p1.val * 1000 : p1.val;
+      const g2 = p2.unit === 'kg' ? p2.val * 1000 : p2.val;
+      const totalG = g1 + g2;
+      if (totalG >= 1000) {
+        return `${Math.round((totalG / 1000) * 100) / 100} kg`;
+      }
+      return `${totalG}g`;
+    }
+
+    if ((p1.unit === 'l' && p2.unit === 'ml') || (p1.unit === 'ml' && p2.unit === 'l')) {
+      const ml1 = p1.unit === 'l' ? p1.val * 1000 : p1.val;
+      const ml2 = p2.unit === 'ml' ? p2.val * 1000 : p2.val;
+      const totalMl = ml1 + ml2;
+      if (totalMl >= 1000) {
+        return `${Math.round((totalMl / 1000) * 100) / 100} L`;
+      }
+      return `${totalMl}ml`;
+    }
+  }
+
+  return `${norm1} + ${norm2}`;
+}
 
 const CATEGORY_META: Record<ShoppingCategory, { label: string; color: string }> = {
   produce: { label: 'Hortifrúti', color: '#DCFCE7' },
@@ -42,13 +93,42 @@ export const ShoppingListScreen: React.FC = () => {
   const [newItemQty, setNewItemQty] = useState('');
   const [isAdding, setIsAdding] = useState(false);
 
+  const [alertConfig, setAlertConfig] = useState<{
+    visible: boolean;
+    title: string;
+    message: string;
+    variant?: 'angry' | 'success' | 'info' | 'confused';
+  }>({
+    visible: false,
+    title: '',
+    message: '',
+    variant: 'angry',
+  });
+
+  const [duplicateModal, setDuplicateModal] = useState<{
+    visible: boolean;
+    existingItem: ShoppingItem | null;
+    newQty: string;
+    newName: string;
+  }>({
+    visible: false,
+    existingItem: null,
+    newQty: '',
+    newName: '',
+  });
+
   const fetchShoppingList = async () => {
     try {
       setLoading(true);
       const data = await api.shoppingList.getSummary();
       setSummary(data);
     } catch (err: any) {
-      Alert.alert('Erro ao carregar', err?.message || 'Não foi possível carregar a lista de compras.');
+      setAlertConfig({
+        visible: true,
+        title: 'Erro ao carregar',
+        message: err?.message || 'Não foi possível carregar a lista de compras.',
+        variant: 'angry',
+      });
     } finally {
       setLoading(false);
     }
@@ -78,29 +158,108 @@ export const ShoppingListScreen: React.FC = () => {
       }
       await api.shoppingList.toggleCheck(item.id, nextChecked);
     } catch (err: any) {
-      Alert.alert('Erro', err?.message || 'Falha ao atualizar o item.');
+      setAlertConfig({
+        visible: true,
+        title: 'Opa! Algo deu errado',
+        message: err?.message || 'Falha ao atualizar o item da lista.',
+        variant: 'angry',
+      });
       fetchShoppingList();
     }
   };
 
   const handleAddItem = async () => {
-    if (!newItemName.trim()) return;
+    const trimmedName = newItemName.trim();
+    if (!trimmedName) return;
+
+    const trimmedQty = newItemQty.trim() || '1 un';
+
+    // Verificar se o item já existe na lista (comparação case-insensitive)
+    const existingItem = summary?.items.find(
+      (item) => item.name.trim().toLowerCase() === trimmedName.toLowerCase()
+    );
+
+    if (existingItem) {
+      setDuplicateModal({
+        visible: true,
+        existingItem,
+        newQty: trimmedQty,
+        newName: trimmedName,
+      });
+      return;
+    }
 
     try {
       setIsAdding(true);
       await api.shoppingList.addItem({
-        name: newItemName.trim(),
-        quantity: newItemQty.trim() || '1 un',
+        name: trimmedName,
+        quantity: trimmedQty,
         category: 'pantry',
       });
       setNewItemName('');
       setNewItemQty('');
       await fetchShoppingList();
     } catch (err: any) {
-      Alert.alert('Erro', err?.message || 'Não foi possível adicionar o item.');
+      setAlertConfig({
+        visible: true,
+        title: 'Erro ao adicionar',
+        message: err?.message || 'Não foi possível adicionar o item à lista.',
+        variant: 'angry',
+      });
     } finally {
       setIsAdding(false);
     }
+  };
+
+  const handleSumDuplicate = async () => {
+    if (!duplicateModal.existingItem) return;
+    const existing = duplicateModal.existingItem;
+    const summedQty = sumOrCombineQuantities(existing.quantity, duplicateModal.newQty);
+
+    try {
+      setDuplicateModal((prev) => ({ ...prev, visible: false }));
+      setIsAdding(true);
+      await api.shoppingList.updateItem(existing.id, { quantity: summedQty });
+      setNewItemName('');
+      setNewItemQty('');
+      await fetchShoppingList();
+    } catch (err: any) {
+      setAlertConfig({
+        visible: true,
+        title: 'Opa! Não consegui somar',
+        message: err?.message || 'Falha ao atualizar a quantidade do item.',
+        variant: 'angry',
+      });
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
+  const handleReplaceDuplicate = async () => {
+    if (!duplicateModal.existingItem) return;
+    const existing = duplicateModal.existingItem;
+
+    try {
+      setDuplicateModal((prev) => ({ ...prev, visible: false }));
+      setIsAdding(true);
+      await api.shoppingList.updateItem(existing.id, { quantity: duplicateModal.newQty });
+      setNewItemName('');
+      setNewItemQty('');
+      await fetchShoppingList();
+    } catch (err: any) {
+      setAlertConfig({
+        visible: true,
+        title: 'Opa! Não consegui editar',
+        message: err?.message || 'Falha ao atualizar o item da lista.',
+        variant: 'angry',
+      });
+    } finally {
+      setIsAdding(false);
+    }
+  };
+
+  const handleCancelDuplicate = () => {
+    setDuplicateModal((prev) => ({ ...prev, visible: false }));
   };
 
   const handleDeleteItem = async (id: string) => {
@@ -108,17 +267,32 @@ export const ShoppingListScreen: React.FC = () => {
       await api.shoppingList.deleteItem(id);
       await fetchShoppingList();
     } catch (err: any) {
-      Alert.alert('Erro', err?.message || 'Não foi possível excluir o item.');
+      setAlertConfig({
+        visible: true,
+        title: 'Erro ao excluir',
+        message: err?.message || 'Não foi possível excluir o item da lista.',
+        variant: 'angry',
+      });
     }
   };
 
   const handleClearChecked = async () => {
     try {
       const res = await api.shoppingList.clearChecked();
-      Alert.alert('Limpeza Concluída', `${res.deletedCount} itens concluídos foram removidos da lista.`);
+      setAlertConfig({
+        visible: true,
+        title: 'Lista Atualizada!',
+        message: `${res.deletedCount} itens concluídos foram removidos da sua lista.`,
+        variant: 'success',
+      });
       await fetchShoppingList();
     } catch (err: any) {
-      Alert.alert('Erro', err?.message || 'Falha ao limpar itens concluídos.');
+      setAlertConfig({
+        visible: true,
+        title: 'Erro ao limpar',
+        message: err?.message || 'Falha ao limpar itens concluídos.',
+        variant: 'angry',
+      });
     }
   };
 
@@ -307,6 +481,42 @@ export const ShoppingListScreen: React.FC = () => {
           </View>
         )}
       </ScrollView>
+
+      {/* Modal de Item Duplicado */}
+      <AlertModal
+        visible={duplicateModal.visible}
+        variant="confused"
+        title="Ingrediente já na lista!"
+        message={`Você já possui "${duplicateModal.existingItem?.name}" (${duplicateModal.existingItem?.quantity}) na sua lista de compras.\n\nO que deseja fazer com a nova quantidade (${duplicateModal.newQty})?`}
+        actions={[
+          {
+            text: `Somar Quantidades (${sumOrCombineQuantities(duplicateModal.existingItem?.quantity || '', duplicateModal.newQty)})`,
+            style: 'primary',
+            onPress: handleSumDuplicate,
+          },
+          {
+            text: `Editar / Substituir por "${duplicateModal.newQty}"`,
+            style: 'secondary',
+            onPress: handleReplaceDuplicate,
+          },
+          {
+            text: 'Cancelar',
+            style: 'cancel',
+            onPress: handleCancelDuplicate,
+          },
+        ]}
+        onClose={handleCancelDuplicate}
+      />
+
+      {/* Modal de Alertas Gerais */}
+      <AlertModal
+        visible={alertConfig.visible}
+        title={alertConfig.title}
+        message={alertConfig.message}
+        variant={alertConfig.variant}
+        buttonText="Entendido!"
+        onClose={() => setAlertConfig((prev) => ({ ...prev, visible: false }))}
+      />
     </SafeAreaView>
   );
 };

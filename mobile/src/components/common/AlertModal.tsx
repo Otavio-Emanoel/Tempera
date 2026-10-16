@@ -12,15 +12,22 @@ import {
 import { theme } from '../../constants/theme';
 import { RatingNanoMascot } from '../../features/reviews/components/RatingNanoMascot';
 
+export interface AlertModalAction {
+  text: string;
+  onPress: () => void;
+  style?: 'primary' | 'secondary' | 'accent' | 'cancel' | 'ghost';
+}
+
 export interface AlertModalProps {
   visible: boolean;
   title?: string;
   message: string;
   buttonText?: string;
   onClose: () => void;
-  variant?: 'angry' | 'success' | 'info';
+  variant?: 'angry' | 'success' | 'info' | 'confused';
   secondaryButtonText?: string;
   onSecondaryPress?: () => void;
+  actions?: AlertModalAction[];
   useNativeModal?: boolean;
   rating?: number;
 }
@@ -34,6 +41,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
   variant = 'angry',
   secondaryButtonText,
   onSecondaryPress,
+  actions,
   useNativeModal = true,
   rating,
 }) => {
@@ -88,6 +96,12 @@ export const AlertModal: React.FC<AlertModalProps> = ({
             Animated.timing(nanoStompRotate, { toValue: -0.8, duration: 120, useNativeDriver: true }),
             Animated.timing(nanoStompRotate, { toValue: 0.4, duration: 100, useNativeDriver: true }),
             Animated.timing(nanoStompRotate, { toValue: 0, duration: 100, useNativeDriver: true }),
+          ]).start();
+        } else if (variant === 'confused') {
+          Animated.sequence([
+            Animated.timing(nanoStompRotate, { toValue: -1.0, duration: 160, useNativeDriver: true }),
+            Animated.timing(nanoStompRotate, { toValue: -0.6, duration: 120, useNativeDriver: true }),
+            Animated.timing(nanoStompRotate, { toValue: -0.85, duration: 100, useNativeDriver: true }),
           ]).start();
         }
       });
@@ -168,6 +182,30 @@ export const AlertModal: React.FC<AlertModalProps> = ({
     });
   };
 
+  const handleActionPress = (callback: () => void) => {
+    Animated.parallel([
+      Animated.timing(backdropFade, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+      Animated.timing(modalScale, {
+        toValue: 0.8,
+        duration: 200,
+        easing: Easing.in(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.timing(modalTranslateY, {
+        toValue: 30,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      setModalVisible(false);
+      callback();
+    });
+  };
+
   if (!modalVisible) return null;
 
   const nanoRotateDeg = nanoStompRotate.interpolate({
@@ -198,6 +236,13 @@ export const AlertModal: React.FC<AlertModalProps> = ({
                     { transform: [{ rotate: nanoRotateDeg }] },
                   ]}
                 >
+                  {/* Ponto de interrogação flutuante para o Nano Confuso */}
+                  {variant === 'confused' && (
+                    <View style={styles.questionMarkBadge}>
+                      <Text style={styles.questionMarkText}>?</Text>
+                    </View>
+                  )}
+
                   {/* Chapéu de chef levemente inclinado */}
                   <View style={styles.hatTop} />
                   <View style={styles.hatBase} />
@@ -207,6 +252,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
                     style={[
                       styles.nanoFaceAngry,
                       variant === 'success' && styles.nanoFaceSuccess,
+                      variant === 'confused' && styles.nanoFaceConfused,
                     ]}
                   >
                     {/* Sobrancelhas Adaptativas */}
@@ -216,6 +262,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
                           styles.eyebrowLeft,
                           variant === 'success' && styles.eyebrowHappyLeft,
                           variant === 'info' && styles.eyebrowNeutral,
+                          variant === 'confused' && styles.eyebrowConfusedLeft,
                         ]}
                       />
                       <View
@@ -223,27 +270,58 @@ export const AlertModal: React.FC<AlertModalProps> = ({
                           styles.eyebrowRight,
                           variant === 'success' && styles.eyebrowHappyRight,
                           variant === 'info' && styles.eyebrowNeutral,
+                          variant === 'confused' && styles.eyebrowConfusedRight,
                         ]}
                       />
                     </View>
 
                     {/* Olhos Adaptativos */}
                     <View style={styles.eyesRowAngry}>
-                      <View style={[styles.eyeAngry, variant === 'success' && styles.eyeHappy]}>
+                      <View
+                        style={[
+                          styles.eyeAngry,
+                          variant === 'success' && styles.eyeHappy,
+                          variant === 'confused' && styles.eyeConfusedLeft,
+                        ]}
+                      >
                         <View style={styles.eyeReflection} />
                       </View>
-                      <View style={[styles.eyeAngry, variant === 'success' && styles.eyeHappy]}>
+                      <View
+                        style={[
+                          styles.eyeAngry,
+                          variant === 'success' && styles.eyeHappy,
+                          variant === 'confused' && styles.eyeConfusedRight,
+                        ]}
+                      >
                         <View style={styles.eyeReflection} />
                       </View>
                     </View>
 
                     {/* Bico */}
-                    <View style={[styles.beakAngry, variant === 'success' && styles.beakHappy]} />
+                    <View
+                      style={[
+                        styles.beakAngry,
+                        variant === 'success' && styles.beakHappy,
+                        variant === 'confused' && styles.beakConfused,
+                      ]}
+                    />
 
                     {/* Bochechas Coradas */}
                     <View style={styles.cheeksRow}>
-                      <View style={[styles.cheekAngry, variant === 'success' && styles.cheekHappy]} />
-                      <View style={[styles.cheekAngry, variant === 'success' && styles.cheekHappy]} />
+                      <View
+                        style={[
+                          styles.cheekAngry,
+                          variant === 'success' && styles.cheekHappy,
+                          variant === 'confused' && styles.cheekConfused,
+                        ]}
+                      />
+                      <View
+                        style={[
+                          styles.cheekAngry,
+                          variant === 'success' && styles.cheekHappy,
+                          variant === 'confused' && styles.cheekConfused,
+                        ]}
+                      />
                     </View>
                   </View>
                 </Animated.View>
@@ -255,7 +333,40 @@ export const AlertModal: React.FC<AlertModalProps> = ({
             <Text style={styles.modalMessage}>{message}</Text>
 
             {/* BOTÕES DE CONFIRMAÇÃO NEO-BRUTALISM */}
-            {secondaryButtonText ? (
+            {actions && actions.length > 0 ? (
+              <View style={styles.actionsContainer}>
+                {actions.map((act, idx) => (
+                  <TouchableOpacity
+                    key={idx}
+                    activeOpacity={0.85}
+                    onPress={() => handleActionPress(act.onPress)}
+                    style={[
+                      styles.actionButtonBase,
+                      act.style === 'primary' && styles.actionButtonPrimary,
+                      act.style === 'secondary' && styles.actionButtonSecondary,
+                      act.style === 'accent' && styles.actionButtonAccent,
+                      act.style === 'cancel' && styles.actionButtonCancel,
+                      act.style === 'ghost' && styles.actionButtonGhost,
+                      !act.style && styles.actionButtonPrimary,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.actionButtonTextBase,
+                        act.style === 'primary' && styles.actionButtonTextPrimary,
+                        act.style === 'secondary' && styles.actionButtonTextSecondary,
+                        act.style === 'accent' && styles.actionButtonTextAccent,
+                        act.style === 'cancel' && styles.actionButtonTextCancel,
+                        act.style === 'ghost' && styles.actionButtonTextGhost,
+                        !act.style && styles.actionButtonTextPrimary,
+                      ]}
+                    >
+                      {act.text}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            ) : secondaryButtonText ? (
               <View style={styles.buttonRow}>
                 <TouchableOpacity
                   activeOpacity={0.85}
@@ -557,6 +668,126 @@ const styles = StyleSheet.create({
   },
   successButton: {
     backgroundColor: '#34D399',
+  },
+
+  /* NANO CONFUSO */
+  nanoFaceConfused: {
+    backgroundColor: '#FED74C',
+  },
+  questionMarkBadge: {
+    position: 'absolute',
+    top: -8,
+    right: 2,
+    backgroundColor: '#FED74C',
+    borderWidth: 2,
+    borderColor: theme.colors.blackContour,
+    borderRadius: 12,
+    width: 22,
+    height: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: theme.colors.blackContour,
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 5,
+    zIndex: 50,
+  },
+  questionMarkText: {
+    fontSize: 14,
+    fontWeight: '900',
+    color: theme.colors.blackContour,
+    lineHeight: 16,
+  },
+  eyebrowConfusedLeft: {
+    transform: [{ rotate: '-22deg' }, { translateY: -4 }],
+    backgroundColor: theme.colors.blackContour,
+  },
+  eyebrowConfusedRight: {
+    transform: [{ rotate: '12deg' }, { translateY: 2 }],
+    backgroundColor: theme.colors.blackContour,
+  },
+  eyeConfusedLeft: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+  },
+  eyeConfusedRight: {
+    width: 11,
+    height: 9,
+    borderRadius: 4.5,
+  },
+  beakConfused: {
+    backgroundColor: '#F59E0B',
+    transform: [{ rotate: '25deg' }],
+  },
+  cheekConfused: {
+    backgroundColor: '#FDBA74',
+  },
+
+  /* LAYOUT COM LISTA DE AÇÕES CUSTOMIZADAS */
+  actionsContainer: {
+    width: '100%',
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.xs,
+  },
+  actionButtonBase: {
+    width: '100%',
+    paddingVertical: 12,
+    paddingHorizontal: theme.spacing.md,
+    borderRadius: theme.borderRadius.md,
+    borderWidth: theme.borders.contour,
+    borderColor: theme.colors.blackContour,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: theme.colors.blackContour,
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 4,
+  },
+  actionButtonPrimary: {
+    backgroundColor: theme.colors.primary,
+  },
+  actionButtonAccent: {
+    backgroundColor: theme.colors.secondary,
+  },
+  actionButtonSecondary: {
+    backgroundColor: '#FFF9F2',
+  },
+  actionButtonCancel: {
+    backgroundColor: '#F3F4F6',
+    borderWidth: 2,
+    borderColor: '#9CA3AF',
+    shadowOpacity: 0.3,
+  },
+  actionButtonGhost: {
+    backgroundColor: 'transparent',
+    borderWidth: 0,
+    shadowOpacity: 0,
+    elevation: 0,
+  },
+  actionButtonTextBase: {
+    fontSize: theme.typography.sizes.md,
+    fontWeight: theme.typography.weights.black,
+    textAlign: 'center',
+  },
+  actionButtonTextPrimary: {
+    color: theme.colors.blackContour,
+  },
+  actionButtonTextAccent: {
+    color: '#FFFFFF',
+  },
+  actionButtonTextSecondary: {
+    color: theme.colors.blackContour,
+  },
+  actionButtonTextCancel: {
+    color: theme.colors.textSecondary,
+    fontWeight: theme.typography.weights.bold,
+  },
+  actionButtonTextGhost: {
+    color: theme.colors.textSecondary,
+    fontWeight: theme.typography.weights.medium,
   },
 });
 

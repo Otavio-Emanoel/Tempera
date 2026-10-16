@@ -25,6 +25,7 @@ import api from '../../../services/api';
 import type { Recipe } from '../../../types/api';
 import { useAuth } from '../../../contexts/AuthContext';
 import { GuestLockView } from '../../../components/common/GuestLockView';
+import { AlertModal } from '../../../components/common/AlertModal';
 import { formatDifficulty } from '../../../utils/formatters';
 
 interface AiFridgeScreenProps {
@@ -51,6 +52,18 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedRecipe, setGeneratedRecipe] = useState<Recipe | null>(null);
 
+  const [alertConfig, setAlertConfig] = useState<{
+    visible: boolean;
+    title: string;
+    message: string;
+    variant?: 'angry' | 'success' | 'info' | 'confused';
+  }>({
+    visible: false,
+    title: '',
+    message: '',
+    variant: 'confused',
+  });
+
   const toggleIngredient = (ing: string) => {
     if (selectedIngredients.includes(ing)) {
       setSelectedIngredients(selectedIngredients.filter((i) => i !== ing));
@@ -70,7 +83,12 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
 
   const handleGenerate = async () => {
     if (selectedIngredients.length === 0) {
-      Alert.alert('Selecione Ingredientes', 'Escolha pelo menos 1 ingrediente que você tem na geladeira.');
+      setAlertConfig({
+        visible: true,
+        title: 'Geladeira Vazia?',
+        message: 'Escolha pelo menos 1 ingrediente que você tem em mãos para o Chef Nano criar uma receita sob medida!',
+        variant: 'confused',
+      });
       return;
     }
 
@@ -79,7 +97,13 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
       const recipe = await api.ai.generateFromFridge(selectedIngredients);
       setGeneratedRecipe(recipe);
     } catch (err: any) {
-      Alert.alert('Erro na IA', err?.message || 'Não foi possível gerar receita no momento.');
+      setAlertConfig({
+        visible: true,
+        title: 'Nano ficou confuso...',
+        message:
+          'Não foi possível se conectar ao servidor Tempera no momento. Verifique sua conexão e tente novamente em instantes!',
+        variant: 'confused',
+      });
     } finally {
       setIsGenerating(false);
     }
@@ -272,6 +296,15 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
           </View>
         )}
       </ScrollView>
+
+      <AlertModal
+        visible={alertConfig.visible}
+        title={alertConfig.title}
+        message={alertConfig.message}
+        variant={alertConfig.variant}
+        buttonText="Entendido!"
+        onClose={() => setAlertConfig((prev) => ({ ...prev, visible: false }))}
+      />
     </SafeAreaView>
   );
 };
