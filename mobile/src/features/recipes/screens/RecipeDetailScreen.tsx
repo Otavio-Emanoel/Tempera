@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   Image,
   ActivityIndicator,
+  Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../../constants/theme';
@@ -21,6 +22,8 @@ import {
   ArrowRightIcon,
   CloseIcon,
   CheckIcon,
+  PlayIcon,
+  CameraIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import type { Recipe, Review, ReviewsSummary } from '../../../types/api';
@@ -45,6 +48,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
   const [reviewsSummary, setReviewsSummary] = useState<ReviewsSummary | null>(null);
   const [myReview, setMyReview] = useState<Review | null>(null);
   const [loadingReviews, setLoadingReviews] = useState(false);
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [alertConfig, setAlertConfig] = useState<{
     visible: boolean;
     title?: string;
@@ -58,6 +62,42 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
     visible: false,
     message: '',
   });
+
+  const allImages: string[] = useMemo(() => {
+    if (!recipe) return [];
+    const list = [recipe.imageUrl, ...(recipe.images || [])].filter(
+      (url): url is string => Boolean(url && typeof url === 'string' && url.trim().length > 0)
+    );
+    return Array.from(new Set(list));
+  }, [recipe]);
+
+  const handleOpenVideo = async (url?: string | null) => {
+    if (!url) return;
+    try {
+      const supported = await Linking.canOpenURL(url);
+      if (supported) {
+        await Linking.openURL(url);
+      } else {
+        setAlertConfig({
+          visible: true,
+          title: 'Vídeo Indisponível',
+          message: 'Não foi possível abrir o link do vídeo neste dispositivo.',
+          buttonText: 'Entendido',
+          variant: 'info',
+          onClose: closeAlert,
+        });
+      }
+    } catch {
+      setAlertConfig({
+        visible: true,
+        title: 'Erro ao Abrir Vídeo',
+        message: 'Ocorreu um imprevisto ao carregar o vídeo. Tente novamente.',
+        buttonText: 'Entendido',
+        variant: 'angry',
+        onClose: closeAlert,
+      });
+    }
+  };
 
   const closeAlert = () => {
     setAlertConfig((prev) => ({ ...prev, visible: false }));
@@ -187,10 +227,14 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Imagem do Prato com Badges */}
+        {/* Imagem do Prato com Galeria e Badges */}
         <View style={styles.imageCard}>
-          {recipe.imageUrl ? (
-            <Image source={{ uri: recipe.imageUrl }} style={styles.recipeHeroImage} />
+          {allImages.length > 0 ? (
+            <Image
+              source={{ uri: allImages[selectedImageIndex] || allImages[0] }}
+              style={styles.recipeHeroImage}
+              resizeMode="cover"
+            />
           ) : (
             <View style={[styles.recipeHeroImage, styles.imagePlaceholder]}>
               <ChefHatIcon size={48} color="#0C0A09" />
@@ -211,7 +255,62 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
               <Text style={styles.heroBadgeText}>{formatDifficulty(recipe.difficultyLevel)}</Text>
             </View>
           </View>
+
+          {/* Badge indicador de galeria de fotos */}
+          {allImages.length > 1 && (
+            <View style={styles.galleryBadge}>
+              <CameraIcon size={12} color="#FFFFFF" />
+              <Text style={styles.galleryBadgeText}>
+                {selectedImageIndex + 1}/{allImages.length}
+              </Text>
+            </View>
+          )}
         </View>
+
+        {/* Miniaturas da Galeria de Fotos */}
+        {allImages.length > 1 && (
+          <View style={styles.galleryStripWrapper}>
+            <Text style={styles.galleryTitle}>Galeria de Fotos ({allImages.length})</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.galleryStripContent}
+            >
+              {allImages.map((imgUrl, idx) => {
+                const isSelected = idx === selectedImageIndex;
+                return (
+                  <TouchableOpacity
+                    key={`thumb-${idx}`}
+                    style={[styles.galleryThumbCard, isSelected && styles.galleryThumbCardActive]}
+                    onPress={() => setSelectedImageIndex(idx)}
+                    activeOpacity={0.7}
+                  >
+                    <Image source={{ uri: imgUrl }} style={styles.galleryThumbImg} resizeMode="cover" />
+                    {isSelected && <View style={styles.galleryThumbActiveIndicator} />}
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+        )}
+
+        {/* Botão de Trailer / Vídeo Geral do Prato (se existir) */}
+        {recipe.videoUrl && (
+          <TouchableOpacity
+            style={styles.videoTrailerBtn}
+            onPress={() => handleOpenVideo(recipe.videoUrl)}
+            activeOpacity={0.8}
+          >
+            <View style={styles.videoPlayCircle}>
+              <PlayIcon size={18} color="#0C0A09" />
+            </View>
+            <View style={styles.videoTrailerTextBox}>
+              <Text style={styles.videoTrailerTitle}>Assistir Vídeo da Receita</Text>
+              <Text style={styles.videoTrailerSub}>Toque para ver a demonstração do preparo</Text>
+            </View>
+            <ArrowRightIcon size={18} color="#0C0A09" />
+          </TouchableOpacity>
+        )}
 
         {/* Título & Descrição */}
         <View style={styles.detailsCard}>
@@ -311,18 +410,63 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
           )}
         </View>
 
-        {/* Resumo de Passos */}
+        {/* Resumo de Passos com Suporte a Vídeo Demonstrativo */}
         <View style={styles.stepsPreviewCard}>
           <Text style={styles.stepsPreviewTitle}>Passos do Preparo ({recipe.steps?.length || 0})</Text>
           {recipe.steps?.map((step, index) => (
-            <View key={index} style={styles.stepRow}>
-              <View style={styles.stepIndexCircle}>
-                <Text style={styles.stepIndexText}>{step.order || index + 1}</Text>
+            <View key={index} style={styles.stepContainer}>
+              <View style={styles.stepRow}>
+                <View style={styles.stepIndexCircle}>
+                  <Text style={styles.stepIndexText}>{step.order || index + 1}</Text>
+                </View>
+                <Text style={styles.stepInstruction}>{step.instruction}</Text>
               </View>
-              <Text style={styles.stepInstruction}>{step.instruction}</Text>
+
+              {/* Botão de vídeo demonstrativo do passo específico */}
+              {step.videoUrl && (
+                <TouchableOpacity
+                  style={styles.stepVideoBtn}
+                  onPress={() => handleOpenVideo(step.videoUrl)}
+                  activeOpacity={0.7}
+                >
+                  <View style={styles.stepVideoIconCircle}>
+                    <PlayIcon size={10} color="#0C0A09" />
+                  </View>
+                  <Text style={styles.stepVideoText}>Assistir vídeo deste passo</Text>
+                  <ArrowRightIcon size={12} color="#0C0A09" />
+                </TouchableOpacity>
+              )}
             </View>
           ))}
         </View>
+
+        {/* Vídeos Adicionais (se existirem) */}
+        {recipe.videos && recipe.videos.length > 0 && (
+          <View style={styles.additionalVideosCard}>
+            <Text style={styles.additionalVideosTitle}>
+              Mais Vídeos e Demonstrações ({recipe.videos.length})
+            </Text>
+            {recipe.videos.map((vidUrl, vIdx) => (
+              <TouchableOpacity
+                key={`extra-vid-${vIdx}`}
+                style={styles.extraVideoRow}
+                onPress={() => handleOpenVideo(vidUrl)}
+                activeOpacity={0.7}
+              >
+                <View style={styles.extraVideoIconCircle}>
+                  <PlayIcon size={14} color="#0C0A09" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.extraVideoTitle}>Vídeo Complementar #{vIdx + 1}</Text>
+                  <Text style={styles.extraVideoSub} numberOfLines={1}>
+                    {vidUrl}
+                  </Text>
+                </View>
+                <ArrowRightIcon size={14} color="#0C0A09" />
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
 
         {/* Seção Completa de Avaliações da Comunidade */}
         <RecipeReviewsSection
@@ -715,5 +859,185 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#374151',
     lineHeight: 18,
+  },
+  galleryBadge: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(12, 10, 9, 0.8)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: '#FED74C',
+  },
+  galleryBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  galleryStripWrapper: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 3,
+    borderColor: '#0C0A09',
+    borderRadius: 16,
+    padding: 12,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  galleryTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#0C0A09',
+    marginBottom: 8,
+  },
+  galleryStripContent: {
+    gap: 8,
+  },
+  galleryThumbCard: {
+    width: 66,
+    height: 66,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: '#E5E7EB',
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  galleryThumbCardActive: {
+    borderColor: '#F57820',
+    borderWidth: 2.5,
+  },
+  galleryThumbImg: {
+    width: '100%',
+    height: '100%',
+  },
+  galleryThumbActiveIndicator: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 4,
+    backgroundColor: '#F57820',
+  },
+  videoTrailerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FED74C',
+    borderWidth: 3,
+    borderColor: '#0C0A09',
+    borderRadius: 16,
+    padding: 12,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  videoPlayCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  videoTrailerTextBox: {
+    flex: 1,
+    marginLeft: 12,
+  },
+  videoTrailerTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  videoTrailerSub: {
+    fontSize: 11,
+    color: '#4B5563',
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  stepContainer: {
+    gap: 6,
+  },
+  stepVideoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    marginLeft: 36,
+    gap: 6,
+    backgroundColor: '#FEF08A',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  stepVideoIconCircle: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepVideoText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#0C0A09',
+  },
+  additionalVideosCard: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 3,
+    borderColor: '#0C0A09',
+    borderRadius: 16,
+    padding: 14,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    gap: 10,
+  },
+  additionalVideosTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  extraVideoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#FAFAF9',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 10,
+    padding: 10,
+  },
+  extraVideoIconCircle: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#FED74C',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  extraVideoTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  extraVideoSub: {
+    fontSize: 10,
+    color: '#6B7280',
+    fontWeight: '500',
   },
 });

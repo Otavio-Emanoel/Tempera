@@ -45,7 +45,9 @@ const recipeResponseSchema = {
     estimatedTimeMinutes: { type: 'number' },
     servings: { type: 'number' },
     imageUrl: { type: 'string', nullable: true },
+    images: { type: 'array', items: { type: 'string' } },
     videoUrl: { type: 'string', nullable: true },
+    videos: { type: 'array', items: { type: 'string' } },
     nutrition: {
       type: 'object',
       properties: {
@@ -56,6 +58,9 @@ const recipeResponseSchema = {
         fiber: { type: 'string' },
       },
     },
+    averageRating: { type: 'number', nullable: true },
+    totalReviews: { type: 'number', nullable: true },
+    inclusiveHighlights: { type: 'array', items: { type: 'string' } },
     isOfficial: { type: 'boolean', description: 'True se for receita com selo oficial Tempera' },
     authorName: { type: 'string', description: 'Nome público exibido do autor' },
     createdBy: { type: 'string', description: 'UID do membro da equipe que cadastrou no Firestore' },
@@ -103,7 +108,9 @@ const recipeBodySchema = {
     estimatedTimeMinutes: { type: 'number' },
     servings: { type: 'number' },
     imageUrl: { type: 'string' },
+    images: { type: 'array', items: { type: 'string' } },
     videoUrl: { type: 'string' },
+    videos: { type: 'array', items: { type: 'string' } },
     nutrition: {
       type: 'object',
       properties: {

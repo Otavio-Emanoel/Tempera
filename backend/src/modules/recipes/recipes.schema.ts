@@ -49,7 +49,9 @@ export interface Recipe {
   estimatedTimeMinutes?: number; // Tempo total estimado em minutos
   servings?: number; // Rendimento de porções
   imageUrl?: string; // Foto de capa da receita no Storage
+  images?: string[]; // Galeria com fotos adicionais da receita (preparo, ingredientes, empratamento)
   videoUrl?: string; // Vídeo geral ou trailer do prato no Storage
+  videos?: string[]; // Vídeos adicionais do prato
   nutrition?: RecipeNutrition; // Tabela nutricional
   averageRating?: number; // Média de avaliação da comunidade de 1.0 a 5.0 estrelas
   totalReviews?: number; // Quantidade total de avaliações recebidas
@@ -99,7 +101,9 @@ export const createRecipeSchema = z.object({
   estimatedTimeMinutes: z.number().int().positive().max(720).optional().default(30),
   servings: z.number().int().positive().max(100).optional().default(2),
   imageUrl: z.string().url().optional(),
+  images: z.array(z.string().url()).max(10).optional().default([]),
   videoUrl: z.string().url().optional(),
+  videos: z.array(z.string().url()).max(5).optional().default([]),
   nutrition: recipeNutritionSchema.optional(),
   isOfficial: z.boolean().optional().default(false),
   authorName: z.string().max(100).transform(sanitizeText).optional(),

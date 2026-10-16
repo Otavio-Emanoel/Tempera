@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, use } from 'react';
+import React, { useState, useEffect, use, useMemo } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -21,6 +21,8 @@ import {
   AlertCircle,
   Plus,
   Minus,
+  Play,
+  Camera,
 } from 'lucide-react';
 import AppHeader from '../../../components/layout/AppHeader';
 import ApiStatusBanner from '../../../components/layout/ApiStatusBanner';
@@ -42,6 +44,15 @@ export default function RecipeDetailPage({ params }: PageProps) {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isFavorite, setIsFavorite] = useState<boolean>(false);
   const [shoppingListSuccess, setShoppingListSuccess] = useState<boolean>(false);
+  const [activeImageIdx, setActiveImageIdx] = useState<number>(0);
+
+  const allImages = useMemo(() => {
+    if (!recipe) return [];
+    const list = [recipe.imageUrl, ...(recipe.images || [])].filter(
+      (url): url is string => Boolean(url && typeof url === 'string' && url.trim().length > 0)
+    );
+    return Array.from(new Set(list));
+  }, [recipe]);
 
   // Formulário de Nova Avaliação
   const [newRating, setNewRating] = useState<number>(5);
@@ -277,18 +288,27 @@ export default function RecipeDetailPage({ params }: PageProps) {
           </div>
         </div>
 
-        {/* HERO CARD DA RECEITA */}
+        {/* HERO CARD DA RECEITA COM GALERIA E VÍDEOS */}
         <div className="bg-white neo-border neo-shadow-lg rounded-3xl overflow-hidden mb-8">
           <div className="relative w-full h-72 sm:h-96 bg-[#FFF9F2]">
             <Image
-              src={recipe.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1200&q=80'}
+              src={allImages[activeImageIdx] || recipe.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1200&q=80'}
               alt={recipe.title}
               fill
               className="object-cover"
               sizes="(max-width: 768px) 100vw, 1200px"
               priority
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-6 sm:p-8 text-white">
+
+            {/* Badge indicador de galeria de fotos */}
+            {allImages.length > 1 && (
+              <div className="absolute top-4 right-4 z-10 bg-black/80 text-white neo-border-sm border-[#FED74C] px-3 py-1 rounded-xl text-xs font-black flex items-center gap-1.5 shadow-md">
+                <Camera className="w-3.5 h-3.5 text-[#FED74C]" />
+                <span>Foto {activeImageIdx + 1} de {allImages.length}</span>
+              </div>
+            )}
+
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent flex flex-col justify-end p-6 sm:p-8 text-white">
               <div className="flex flex-wrap gap-2 mb-2">
                 {recipe.tags.map((tag, idx) => (
                   <span
@@ -309,6 +329,30 @@ export default function RecipeDetailPage({ params }: PageProps) {
               </p>
             </div>
           </div>
+
+          {/* FAIXA DE MINIATURAS DA GALERIA (SE TIVER MAIS DE 1 FOTO) */}
+          {allImages.length > 1 && (
+            <div className="p-3 bg-white neo-border-t flex items-center gap-3 overflow-x-auto">
+              <span className="text-xs font-black text-[#0C0A09] font-display flex items-center gap-1 flex-shrink-0">
+                <Camera className="w-3.5 h-3.5 text-[#F57820]" />
+                <span>Galeria:</span>
+              </span>
+              {allImages.map((img, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => setActiveImageIdx(idx)}
+                  className={`relative w-16 h-16 rounded-xl overflow-hidden neo-border-sm flex-shrink-0 cursor-pointer transition-all ${
+                    idx === activeImageIdx
+                      ? 'ring-2 ring-[#F57820] scale-105'
+                      : 'opacity-70 hover:opacity-100'
+                  }`}
+                  title={`Foto ${idx + 1}`}
+                >
+                  <Image src={img} alt="" fill className="object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* BARRA DE METADADOS RÁPIDOS */}
           <div className="p-4 sm:p-6 bg-[#FFF9F2] neo-border-t flex flex-wrap items-center justify-between gap-4">
@@ -332,6 +376,19 @@ export default function RecipeDetailPage({ params }: PageProps) {
                 <Utensils className="w-4 h-4 text-[#16A34A]" />
                 <span>Nível: {recipe.difficultyLevel === 'BEGINNER' ? 'Iniciante' : 'Intermediário'}</span>
               </span>
+
+              {/* BOTÃO ASSISTIR VÍDEO DO PRATO */}
+              {recipe.videoUrl && (
+                <a
+                  href={recipe.videoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 bg-[#FED74C] hover:bg-[#FDE047] text-[#0C0A09] neo-border-sm px-3 py-1.5 rounded-xl transition-colors"
+                >
+                  <Play className="w-4 h-4 fill-[#0C0A09]" />
+                  <span>Assistir Vídeo</span>
+                </a>
+              )}
             </div>
 
             {/* CTA DIRETO PARA MODO COZINHA */}
@@ -461,12 +518,25 @@ export default function RecipeDetailPage({ params }: PageProps) {
                       <p className="text-sm font-medium text-[#0C0A09] leading-relaxed">
                         {step.instruction}
                       </p>
-                      {step.estimatedTimeMinutes && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#787878] mt-2">
-                          <Clock className="w-3 h-3 text-[#F57820]" />
-                          Tempo sugerido: {step.estimatedTimeMinutes} min
-                        </span>
-                      )}
+                      <div className="flex flex-wrap items-center gap-3 mt-2">
+                        {step.estimatedTimeMinutes && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#787878]">
+                            <Clock className="w-3 h-3 text-[#F57820]" />
+                            Tempo sugerido: {step.estimatedTimeMinutes} min
+                          </span>
+                        )}
+                        {step.videoUrl && (
+                          <a
+                            href={step.videoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] font-black text-[#0C0A09] bg-[#FED74C] hover:bg-[#FDE047] neo-border-sm px-2.5 py-1 rounded-lg transition-colors"
+                          >
+                            <Play className="w-3 h-3 fill-[#0C0A09]" />
+                            <span>Vídeo deste passo</span>
+                          </a>
+                        )}
+                      </div>
                     </div>
                   </div>
                 ))}

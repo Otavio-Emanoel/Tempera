@@ -44,8 +44,13 @@ export interface Recipe {
   estimatedTimeMinutes: number;
   servings: number;
   imageUrl?: string | null;
+  images?: string[];
   videoUrl?: string | null;
+  videos?: string[];
   nutrition?: Nutrition;
+  averageRating?: number;
+  totalReviews?: number;
+  inclusiveHighlights?: string[];
   isOfficial?: boolean;
   authorName?: string;
   createdBy?: string;
