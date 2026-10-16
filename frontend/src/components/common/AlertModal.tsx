@@ -52,20 +52,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
         </button>
 
         {/* 🐥 MASCOTE NANO REATIVO (DESIGN FIEL AO MOBILE) */}
-        <div className="relative flex flex-col items-center mb-4 mt-1">
-          {/* Badge temático */}
-          <div
-            className={`px-3 py-0.5 rounded-full text-[11px] font-black tracking-wider uppercase mb-1.5 border border-[#0C0A09] shadow-xs ${
-              variant === 'success'
-                ? 'bg-[#34D399] text-[#064E3B]'
-                : variant === 'info'
-                ? 'bg-[#818CF8] text-[#1E1B4B]'
-                : 'bg-[#0C0A09] text-[#FED74C]'
-            }`}
-          >
-            {variant === 'success' ? '✨ Sucesso!' : variant === 'info' ? 'ℹ️ Aviso' : '⚠️ Opa!'}
-          </div>
-
+        <div className="relative flex flex-col items-center mb-4 mt-2">
           {/* Chapéu de Cozinheiro Mini */}
           <div className="relative z-20 flex flex-col items-center -mb-2">
             <div className="w-13 h-7 bg-[#FFFFFF] neo-border-sm rounded-t-xl" />

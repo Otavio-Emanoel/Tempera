@@ -186,19 +186,6 @@ export const AlertModal: React.FC<AlertModalProps> = ({
             >
               {/* NANO AVATAR REATIVO (BRAVO, SUCESSO OU INFO) */}
               <View style={styles.nanoAvatarContainer}>
-                {/* Badge temático de status */}
-                <View
-                  style={[
-                    styles.angerBadge,
-                    variant === 'success' && styles.successBadge,
-                    variant === 'info' && styles.infoBadge,
-                  ]}
-                >
-                  <Text style={styles.angerBadgeText}>
-                    {variant === 'success' ? '✨ SUCESSO!' : variant === 'info' ? 'ℹ️ AVISO' : '⚠️ OPA!'}
-                  </Text>
-                </View>
-
                 <Animated.View
                   style={[
                     styles.nanoBody,
@@ -330,22 +317,7 @@ const styles = StyleSheet.create({
   nanoAvatarContainer: {
     alignItems: 'center',
     marginBottom: theme.spacing.sm,
-    marginTop: -theme.spacing.xs,
-  },
-  angerBadge: {
-    position: 'absolute',
-    top: -12,
-    right: -10,
-    backgroundColor: theme.colors.blackContour,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 10,
-    zIndex: 30,
-    borderWidth: 1.5,
-    borderColor: theme.colors.primary,
-  },
-  angerBadgeText: {
-    fontSize: theme.typography.sizes.xs,
+    marginTop: theme.spacing.xs,
   },
 
   nanoBody: {
@@ -494,14 +466,6 @@ const styles = StyleSheet.create({
   },
 
   /* VARIAÇÕES TEMÁTICAS */
-  successBadge: {
-    backgroundColor: '#064E3B',
-    borderColor: '#34D399',
-  },
-  infoBadge: {
-    backgroundColor: '#1E1B4B',
-    borderColor: '#818CF8',
-  },
   nanoFaceSuccess: {
     backgroundColor: '#FED74C',
   },
