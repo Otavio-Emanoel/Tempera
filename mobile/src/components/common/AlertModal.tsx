@@ -18,6 +18,8 @@ export interface AlertModalProps {
   buttonText?: string;
   onClose: () => void;
   variant?: 'angry' | 'success' | 'info';
+  secondaryButtonText?: string;
+  onSecondaryPress?: () => void;
 }
 
 export const AlertModal: React.FC<AlertModalProps> = ({
@@ -27,6 +29,8 @@ export const AlertModal: React.FC<AlertModalProps> = ({
   buttonText = 'Entendi!',
   onClose,
   variant = 'angry',
+  secondaryButtonText,
+  onSecondaryPress,
 }) => {
   const [modalVisible, setModalVisible] = useState(visible);
 
@@ -34,7 +38,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
   const modalScale = useRef(new Animated.Value(0.7)).current;
   const modalTranslateY = useRef(new Animated.Value(50)).current;
 
-  // Animação da cabeça do Nano Bravo (Balanço de contrariedade)
+  // Animação da cabeça do Nano Bravo (Balanço de contrariedade ou alegria)
   const nanoStompRotate = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -64,14 +68,23 @@ export const AlertModal: React.FC<AlertModalProps> = ({
           useNativeDriver: true,
         }),
       ]).start(() => {
-        // Balanço do Nano Bravo chateado
-        Animated.sequence([
-          Animated.timing(nanoStompRotate, { toValue: -1, duration: 90, useNativeDriver: true }),
-          Animated.timing(nanoStompRotate, { toValue: 1, duration: 110, useNativeDriver: true }),
-          Animated.timing(nanoStompRotate, { toValue: -0.7, duration: 90, useNativeDriver: true }),
-          Animated.timing(nanoStompRotate, { toValue: 0.7, duration: 90, useNativeDriver: true }),
-          Animated.timing(nanoStompRotate, { toValue: 0, duration: 110, useNativeDriver: true }),
-        ]).start();
+        // Balanço do Nano
+        if (variant === 'angry') {
+          Animated.sequence([
+            Animated.timing(nanoStompRotate, { toValue: -1, duration: 90, useNativeDriver: true }),
+            Animated.timing(nanoStompRotate, { toValue: 1, duration: 110, useNativeDriver: true }),
+            Animated.timing(nanoStompRotate, { toValue: -0.7, duration: 90, useNativeDriver: true }),
+            Animated.timing(nanoStompRotate, { toValue: 0.7, duration: 90, useNativeDriver: true }),
+            Animated.timing(nanoStompRotate, { toValue: 0, duration: 110, useNativeDriver: true }),
+          ]).start();
+        } else if (variant === 'success') {
+          Animated.sequence([
+            Animated.timing(nanoStompRotate, { toValue: 0.8, duration: 120, useNativeDriver: true }),
+            Animated.timing(nanoStompRotate, { toValue: -0.8, duration: 120, useNativeDriver: true }),
+            Animated.timing(nanoStompRotate, { toValue: 0.4, duration: 100, useNativeDriver: true }),
+            Animated.timing(nanoStompRotate, { toValue: 0, duration: 100, useNativeDriver: true }),
+          ]).start();
+        }
       });
     } else {
       // Saída com animação fluida antes de fechar
@@ -96,7 +109,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
         setModalVisible(false);
       });
     }
-  }, [visible]);
+  }, [visible, variant]);
 
   const handleDismiss = () => {
     Animated.parallel([
@@ -122,6 +135,34 @@ export const AlertModal: React.FC<AlertModalProps> = ({
     });
   };
 
+  const handleSecondaryDismiss = () => {
+    Animated.parallel([
+      Animated.timing(backdropFade, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+      Animated.timing(modalScale, {
+        toValue: 0.8,
+        duration: 200,
+        easing: Easing.in(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.timing(modalTranslateY, {
+        toValue: 30,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      setModalVisible(false);
+      if (onSecondaryPress) {
+        onSecondaryPress();
+      } else {
+        onClose();
+      }
+    });
+  };
+
   if (!modalVisible) return null;
 
   const nanoRotateDeg = nanoStompRotate.interpolate({
@@ -143,8 +184,20 @@ export const AlertModal: React.FC<AlertModalProps> = ({
                 },
               ]}
             >
-              {/* NANO BRAVO AVATAR (COM SOBRANCELHAS BRAVAS \ / E ANIMAÇÃO DE CONTRARIEDADE) */}
+              {/* NANO AVATAR REATIVO (BRAVO, SUCESSO OU INFO) */}
               <View style={styles.nanoAvatarContainer}>
+                {/* Badge temático de status */}
+                <View
+                  style={[
+                    styles.angerBadge,
+                    variant === 'success' && styles.successBadge,
+                    variant === 'info' && styles.infoBadge,
+                  ]}
+                >
+                  <Text style={styles.angerBadgeText}>
+                    {variant === 'success' ? '✨ SUCESSO!' : variant === 'info' ? 'ℹ️ AVISO' : '⚠️ OPA!'}
+                  </Text>
+                </View>
 
                 <Animated.View
                   style={[
@@ -156,31 +209,48 @@ export const AlertModal: React.FC<AlertModalProps> = ({
                   <View style={styles.hatTop} />
                   <View style={styles.hatBase} />
 
-                  {/* Rosto do Nano Bravo */}
-                  <View style={styles.nanoFaceAngry}>
-                    {/* Sobrancelhas Bravas (\ /) */}
+                  {/* Rosto do Nano */}
+                  <View
+                    style={[
+                      styles.nanoFaceAngry,
+                      variant === 'success' && styles.nanoFaceSuccess,
+                    ]}
+                  >
+                    {/* Sobrancelhas Adaptativas */}
                     <View style={styles.eyebrowsRow}>
-                      <View style={styles.eyebrowLeft} />
-                      <View style={styles.eyebrowRight} />
+                      <View
+                        style={[
+                          styles.eyebrowLeft,
+                          variant === 'success' && styles.eyebrowHappyLeft,
+                          variant === 'info' && styles.eyebrowNeutral,
+                        ]}
+                      />
+                      <View
+                        style={[
+                          styles.eyebrowRight,
+                          variant === 'success' && styles.eyebrowHappyRight,
+                          variant === 'info' && styles.eyebrowNeutral,
+                        ]}
+                      />
                     </View>
 
-                    {/* Olhos Focados e Bravos */}
+                    {/* Olhos Adaptativos */}
                     <View style={styles.eyesRowAngry}>
-                      <View style={styles.eyeAngry}>
+                      <View style={[styles.eyeAngry, variant === 'success' && styles.eyeHappy]}>
                         <View style={styles.eyeReflection} />
                       </View>
-                      <View style={styles.eyeAngry}>
+                      <View style={[styles.eyeAngry, variant === 'success' && styles.eyeHappy]}>
                         <View style={styles.eyeReflection} />
                       </View>
                     </View>
 
-                    {/* Bico Sério */}
-                    <View style={styles.beakAngry} />
+                    {/* Bico */}
+                    <View style={[styles.beakAngry, variant === 'success' && styles.beakHappy]} />
 
-                    {/* Bochechas Coradas de Raivinha */}
+                    {/* Bochechas Coradas */}
                     <View style={styles.cheeksRow}>
-                      <View style={styles.cheekAngry} />
-                      <View style={styles.cheekAngry} />
+                      <View style={[styles.cheekAngry, variant === 'success' && styles.cheekHappy]} />
+                      <View style={[styles.cheekAngry, variant === 'success' && styles.cheekHappy]} />
                     </View>
                   </View>
                 </Animated.View>
@@ -190,14 +260,40 @@ export const AlertModal: React.FC<AlertModalProps> = ({
               <Text style={styles.modalTitle}>{title}</Text>
               <Text style={styles.modalMessage}>{message}</Text>
 
-              {/* BOTÃO DE CONFIRMAÇÃO NEO-BRUTALISM */}
-              <TouchableOpacity
-                activeOpacity={0.85}
-                onPress={handleDismiss}
-                style={styles.confirmButton}
-              >
-                <Text style={styles.confirmButtonText}>{buttonText}</Text>
-              </TouchableOpacity>
+              {/* BOTÕES DE CONFIRMAÇÃO NEO-BRUTALISM */}
+              {secondaryButtonText ? (
+                <View style={styles.buttonRow}>
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    onPress={handleSecondaryDismiss}
+                    style={styles.secondaryButton}
+                  >
+                    <Text style={styles.secondaryButtonText}>{secondaryButtonText}</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    activeOpacity={0.85}
+                    onPress={handleDismiss}
+                    style={[
+                      styles.primaryButtonWithSecondary,
+                      variant === 'success' && styles.successButton,
+                    ]}
+                  >
+                    <Text style={styles.confirmButtonText}>{buttonText}</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={handleDismiss}
+                  style={[
+                    styles.confirmButton,
+                    variant === 'success' && styles.successButton,
+                  ]}
+                >
+                  <Text style={styles.confirmButtonText}>{buttonText}</Text>
+                </TouchableOpacity>
+              )}
             </Animated.View>
           </TouchableWithoutFeedback>
         </Animated.View>
@@ -395,6 +491,84 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.sizes.md,
     fontWeight: theme.typography.weights.black,
     color: theme.colors.blackContour,
+  },
+
+  /* VARIAÇÕES TEMÁTICAS */
+  successBadge: {
+    backgroundColor: '#064E3B',
+    borderColor: '#34D399',
+  },
+  infoBadge: {
+    backgroundColor: '#1E1B4B',
+    borderColor: '#818CF8',
+  },
+  nanoFaceSuccess: {
+    backgroundColor: '#FED74C',
+  },
+  eyebrowHappyLeft: {
+    transform: [{ rotate: '-12deg' }],
+    backgroundColor: theme.colors.blackContour,
+  },
+  eyebrowHappyRight: {
+    transform: [{ rotate: '12deg' }],
+    backgroundColor: theme.colors.blackContour,
+  },
+  eyebrowNeutral: {
+    transform: [{ rotate: '0deg' }],
+    backgroundColor: theme.colors.blackContour,
+  },
+  eyeHappy: {
+    height: 10,
+    borderRadius: 5,
+  },
+  beakHappy: {
+    backgroundColor: '#F59E0B',
+  },
+  cheekHappy: {
+    backgroundColor: '#F472B6', // Rosadinho alegre
+  },
+
+  /* LAYOUT COM DOIS BOTÕES */
+  buttonRow: {
+    flexDirection: 'row',
+    width: '100%',
+    gap: theme.spacing.sm,
+  },
+  secondaryButton: {
+    flex: 1,
+    backgroundColor: '#FFF9F2',
+    paddingVertical: theme.spacing.sm,
+    borderRadius: theme.borderRadius.md,
+    borderWidth: theme.borders.contour,
+    borderColor: theme.colors.blackContour,
+    alignItems: 'center',
+    shadowColor: theme.colors.blackContour,
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 3,
+  },
+  secondaryButtonText: {
+    fontSize: theme.typography.sizes.sm,
+    fontWeight: theme.typography.weights.bold,
+    color: theme.colors.textSecondary,
+  },
+  primaryButtonWithSecondary: {
+    flex: 1,
+    backgroundColor: theme.colors.primary,
+    paddingVertical: theme.spacing.sm,
+    borderRadius: theme.borderRadius.md,
+    borderWidth: theme.borders.contour,
+    borderColor: theme.colors.blackContour,
+    alignItems: 'center',
+    shadowColor: theme.colors.blackContour,
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 3,
+  },
+  successButton: {
+    backgroundColor: '#34D399',
   },
 });
 

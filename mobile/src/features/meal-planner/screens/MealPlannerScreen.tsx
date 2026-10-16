@@ -6,7 +6,6 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
-  Alert,
   Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -25,6 +24,7 @@ import api from '../../../services/api';
 import type { WeeklyPlan, DayOfWeek, MealSlot } from '../../../types/api';
 import { useAuth } from '../../../contexts/AuthContext';
 import { GuestLockView } from '../../../components/common/GuestLockView';
+import { AlertModal } from '../../../components/common/AlertModal';
 
 const DAYS_OF_WEEK: { id: DayOfWeek; label: string; short: string }[] = [
   { id: 'monday', label: 'Segunda-feira', short: 'SEG' },
@@ -59,13 +59,70 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
 
+  // ESTADO DO MODAL DE FEEDBACK E ERRO NEO-BRUTALIST
+  const [modalConfig, setModalConfig] = useState<{
+    visible: boolean;
+    title: string;
+    message: string;
+    buttonText?: string;
+    variant?: 'angry' | 'success' | 'info';
+    secondaryButtonText?: string;
+    onSecondaryPress?: () => void;
+    onConfirm?: () => void;
+  }>({
+    visible: false,
+    title: '',
+    message: '',
+    variant: 'angry',
+  });
+
+  const showModal = (
+    title: string,
+    message: string,
+    options?: {
+      buttonText?: string;
+      variant?: 'angry' | 'success' | 'info';
+      secondaryButtonText?: string;
+      onSecondaryPress?: () => void;
+      onConfirm?: () => void;
+    }
+  ) => {
+    setModalConfig({
+      visible: true,
+      title,
+      message,
+      buttonText: options?.buttonText || 'Entendi',
+      variant: options?.variant || 'angry',
+      secondaryButtonText: options?.secondaryButtonText,
+      onSecondaryPress: options?.onSecondaryPress,
+      onConfirm: options?.onConfirm,
+    });
+  };
+
+  const closeModal = () => {
+    const callback = modalConfig.onConfirm;
+    setModalConfig((prev) => ({ ...prev, visible: false }));
+    if (callback) callback();
+  };
+
   const fetchPlan = async () => {
     try {
       setLoading(true);
       const data = await api.mealPlanner.getWeeklyPlan();
       setPlan(data);
     } catch (err: any) {
-      Alert.alert('Erro ao carregar cardápio', err?.message || 'Falha de comunicação.');
+      const isAuthError = err?.statusCode === 401 || err?.errorCode?.includes('AUTH');
+      showModal(
+        isAuthError ? 'Sessão Expirada' : 'Erro ao Carregar Cardápio',
+        isAuthError
+          ? 'Sua sessão expirou ou o token de autenticação é inválido. Por favor, refaça o login para sincronizar suas refeições.'
+          : (err?.message || 'Falha de comunicação com o servidor ao carregar seu cardápio semanal.'),
+        {
+          buttonText: 'Tentar Novamente',
+          variant: 'angry',
+          onConfirm: () => fetchPlan(),
+        }
+      );
     } finally {
       setLoading(false);
     }
@@ -84,9 +141,23 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
       setIsGeneratingAi(true);
       const newPlan = await api.mealPlanner.generateAiPlan();
       setPlan(newPlan);
-      Alert.alert('Cardápio Gerado!', 'A IA do Nano organizou refeições equilibradas respeitando suas preferências.');
+      showModal(
+        'Cardápio Gerado!',
+        'A IA do Nano organizou refeições equilibradas respeitando suas preferências e restrições.',
+        {
+          buttonText: 'Maravilha!',
+          variant: 'success',
+        }
+      );
     } catch (err: any) {
-      Alert.alert('Erro na IA', err?.message || 'Não foi possível gerar o cardápio no momento.');
+      showModal(
+        'Erro na IA do Nano',
+        err?.message || 'Não foi possível gerar as sugestões de cardápio no momento. Tente novamente em instantes.',
+        {
+          buttonText: 'Entendi',
+          variant: 'angry',
+        }
+      );
     } finally {
       setIsGeneratingAi(false);
     }
@@ -96,16 +167,27 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
     try {
       setIsExporting(true);
       const res = await api.mealPlanner.exportToShoppingList();
-      Alert.alert(
+      showModal(
         'Lista de Compras Atualizada!',
-        `${res.addedItemsCount} ingredientes do cardápio semanal foram adicionados à sua Lista de Compras.`,
-        [
-          { text: 'Ficar Aqui', style: 'cancel' },
-          { text: 'Ver Lista', onPress: onNavigateToShoppingList },
-        ]
+        `${res.addedItemsCount} ingredientes do cardápio semanal foram transferidos diretamente para a sua Lista de Compras.`,
+        {
+          buttonText: 'Ver Lista',
+          secondaryButtonText: 'Ficar Aqui',
+          variant: 'success',
+          onConfirm: () => {
+            if (onNavigateToShoppingList) onNavigateToShoppingList();
+          },
+        }
       );
     } catch (err: any) {
-      Alert.alert('Erro ao exportar', err?.message || 'Não foi possível exportar os ingredientes.');
+      showModal(
+        'Erro ao Exportar',
+        err?.message || 'Não foi possível exportar os ingredientes para a sua lista de compras.',
+        {
+          buttonText: 'Entendi',
+          variant: 'angry',
+        }
+      );
     } finally {
       setIsExporting(false);
     }
@@ -116,7 +198,14 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
       const updated = await api.mealPlanner.removeSlot({ dayOfWeek: selectedDay, slot });
       setPlan(updated);
     } catch (err: any) {
-      Alert.alert('Erro', err?.message || 'Não foi possível remover o item.');
+      showModal(
+        'Erro ao Remover',
+        err?.message || 'Não foi possível remover este item do cardápio.',
+        {
+          buttonText: 'Entendi',
+          variant: 'angry',
+        }
+      );
     }
   };
 
@@ -166,6 +255,17 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.container}>
+      <AlertModal
+        visible={modalConfig.visible}
+        title={modalConfig.title}
+        message={modalConfig.message}
+        buttonText={modalConfig.buttonText}
+        variant={modalConfig.variant}
+        secondaryButtonText={modalConfig.secondaryButtonText}
+        onSecondaryPress={modalConfig.onSecondaryPress}
+        onClose={closeModal}
+      />
+
       {/* Header Neo-Brutalist */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>

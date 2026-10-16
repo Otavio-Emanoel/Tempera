@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
+import { AlertModal } from '../../components/common/AlertModal';
 import { api } from '../../services/api';
 import { MOCK_RECIPES } from '../../data/mockRecipes';
 import type { WeeklyPlan, DayOfWeek, MealSlot, PlannedMeal } from '../../types/api';
@@ -49,6 +50,20 @@ export default function MealPlannerPage() {
   const [isExporting, setIsExporting] = useState(false);
   const [exportSuccessMessage, setExportSuccessMessage] = useState('');
 
+  // Modal de Alerta e Feedback Neo-Brutalist
+  const [alertModal, setAlertModal] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    buttonText?: string;
+    variant?: 'angry' | 'success' | 'info';
+  }>({
+    isOpen: false,
+    title: '',
+    message: '',
+    variant: 'angry',
+  });
+
   // Modal para adicionar refeição em slot
   const [selectedSlotModal, setSelectedSlotModal] = useState<{
     day: DayOfWeek;
@@ -61,7 +76,17 @@ export default function MealPlannerPage() {
     try {
       const plan = await api.mealPlanner.getWeeklyPlan();
       setWeeklyPlan(plan);
-    } catch {
+    } catch (err: any) {
+      const isAuthError = err?.statusCode === 401 || err?.errorCode?.includes('AUTH');
+      if (isAuthError) {
+        setAlertModal({
+          isOpen: true,
+          title: 'Sessão Expirada',
+          message: 'Sua sessão expirou ou o token de autenticação é inválido. Por favor, faça login novamente para sincronizar seu cardápio.',
+          buttonText: 'Entendi',
+          variant: 'angry',
+        });
+      }
       // Mock inicial caso o backend esteja offline
       const mockPlan: WeeklyPlan = {
         monday: {
@@ -93,7 +118,21 @@ export default function MealPlannerPage() {
     try {
       const newPlan = await api.mealPlanner.generateAiPlan();
       setWeeklyPlan(newPlan);
-    } catch {
+      setAlertModal({
+        isOpen: true,
+        title: 'Cardápio Gerado com Sucesso!',
+        message: 'A IA do Nano selecionou receitas balanceadas e inclusivas respeitando suas restrições e preferências culinárias.',
+        buttonText: 'Maravilha!',
+        variant: 'success',
+      });
+    } catch (err: any) {
+      setAlertModal({
+        isOpen: true,
+        title: 'Erro na IA do Nano',
+        message: err?.message || 'Não foi possível gerar sugestões com a IA no momento. As receitas sugeridas locais foram mantidas.',
+        buttonText: 'Entendi',
+        variant: 'angry',
+      });
       // Preencher com receitas inteligentes
       if (weeklyPlan) {
         const updated: WeeklyPlan = { ...weeklyPlan };
@@ -118,7 +157,21 @@ export default function MealPlannerPage() {
     try {
       const res = await api.mealPlanner.exportToShoppingList();
       setExportSuccessMessage(`Sucesso! ${res.addedItemsCount || 24} ingredientes exportados para sua Lista de Compras.`);
-    } catch {
+      setAlertModal({
+        isOpen: true,
+        title: 'Lista de Compras Atualizada!',
+        message: `${res.addedItemsCount || 24} ingredientes do seu cardápio semanal foram transferidos diretamente para sua Lista de Compras.`,
+        buttonText: 'Perfeito!',
+        variant: 'success',
+      });
+    } catch (err: any) {
+      setAlertModal({
+        isOpen: true,
+        title: 'Erro ao Exportar',
+        message: err?.message || 'Não foi possível exportar os ingredientes do cardápio para a lista de compras.',
+        buttonText: 'Entendi',
+        variant: 'angry',
+      });
       setExportSuccessMessage('Cardápio semanal consolidado e transferido para sua Lista de Compras!');
     } finally {
       setIsExporting(false);
@@ -130,8 +183,14 @@ export default function MealPlannerPage() {
   const handleRemoveSlot = async (day: DayOfWeek, slot: MealSlot) => {
     try {
       await api.mealPlanner.removeSlot({ dayOfWeek: day, slot });
-    } catch {
-      // Local
+    } catch (err: any) {
+      setAlertModal({
+        isOpen: true,
+        title: 'Erro ao Remover Refeição',
+        message: err?.message || 'Não foi possível remover este prato do cardápio.',
+        buttonText: 'Entendi',
+        variant: 'angry',
+      });
     }
 
     setWeeklyPlan((prev) => {
@@ -405,6 +464,15 @@ export default function MealPlannerPage() {
             </div>
           </div>
         )}
+        {/* MODAL DE FEEDBACK E ERRO NEO-BRUTALIST */}
+        <AlertModal
+          isOpen={alertModal.isOpen}
+          title={alertModal.title}
+          message={alertModal.message}
+          buttonText={alertModal.buttonText}
+          variant={alertModal.variant}
+          onClose={() => setAlertModal((prev) => ({ ...prev, isOpen: false }))}
+        />
       </main>
     </div>
   );
