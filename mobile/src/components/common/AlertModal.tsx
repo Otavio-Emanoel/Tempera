@@ -10,6 +10,7 @@ import {
   Easing,
 } from 'react-native';
 import { theme } from '../../constants/theme';
+import { RatingNanoMascot } from '../../features/reviews/components/RatingNanoMascot';
 
 export interface AlertModalProps {
   visible: boolean;
@@ -21,6 +22,7 @@ export interface AlertModalProps {
   secondaryButtonText?: string;
   onSecondaryPress?: () => void;
   useNativeModal?: boolean;
+  rating?: number;
 }
 
 export const AlertModal: React.FC<AlertModalProps> = ({
@@ -33,6 +35,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
   secondaryButtonText,
   onSecondaryPress,
   useNativeModal = true,
+  rating,
 }) => {
   const [modalVisible, setModalVisible] = useState(visible);
 
@@ -184,63 +187,67 @@ export const AlertModal: React.FC<AlertModalProps> = ({
               },
             ]}
           >
-            {/* NANO AVATAR REATIVO (BRAVO, SUCESSO OU INFO) */}
+            {/* NANO AVATAR REATIVO (POR NOTA OU BRAVO/SUCESSO/INFO) */}
             <View style={styles.nanoAvatarContainer}>
-              <Animated.View
-                style={[
-                  styles.nanoBody,
-                  { transform: [{ rotate: nanoRotateDeg }] },
-                ]}
-              >
-                {/* Chapéu de chef levemente inclinado */}
-                <View style={styles.hatTop} />
-                <View style={styles.hatBase} />
-
-                {/* Rosto do Nano */}
-                <View
+              {rating !== undefined ? (
+                <RatingNanoMascot rating={rating} showSubtitle={false} />
+              ) : (
+                <Animated.View
                   style={[
-                    styles.nanoFaceAngry,
-                    variant === 'success' && styles.nanoFaceSuccess,
+                    styles.nanoBody,
+                    { transform: [{ rotate: nanoRotateDeg }] },
                   ]}
                 >
-                  {/* Sobrancelhas Adaptativas */}
-                  <View style={styles.eyebrowsRow}>
-                    <View
-                      style={[
-                        styles.eyebrowLeft,
-                        variant === 'success' && styles.eyebrowHappyLeft,
-                        variant === 'info' && styles.eyebrowNeutral,
-                      ]}
-                    />
-                    <View
-                      style={[
-                        styles.eyebrowRight,
-                        variant === 'success' && styles.eyebrowHappyRight,
-                        variant === 'info' && styles.eyebrowNeutral,
-                      ]}
-                    />
-                  </View>
+                  {/* Chapéu de chef levemente inclinado */}
+                  <View style={styles.hatTop} />
+                  <View style={styles.hatBase} />
 
-                  {/* Olhos Adaptativos */}
-                  <View style={styles.eyesRowAngry}>
-                    <View style={[styles.eyeAngry, variant === 'success' && styles.eyeHappy]}>
-                      <View style={styles.eyeReflection} />
+                  {/* Rosto do Nano */}
+                  <View
+                    style={[
+                      styles.nanoFaceAngry,
+                      variant === 'success' && styles.nanoFaceSuccess,
+                    ]}
+                  >
+                    {/* Sobrancelhas Adaptativas */}
+                    <View style={styles.eyebrowsRow}>
+                      <View
+                        style={[
+                          styles.eyebrowLeft,
+                          variant === 'success' && styles.eyebrowHappyLeft,
+                          variant === 'info' && styles.eyebrowNeutral,
+                        ]}
+                      />
+                      <View
+                        style={[
+                          styles.eyebrowRight,
+                          variant === 'success' && styles.eyebrowHappyRight,
+                          variant === 'info' && styles.eyebrowNeutral,
+                        ]}
+                      />
                     </View>
-                    <View style={[styles.eyeAngry, variant === 'success' && styles.eyeHappy]}>
-                      <View style={styles.eyeReflection} />
+
+                    {/* Olhos Adaptativos */}
+                    <View style={styles.eyesRowAngry}>
+                      <View style={[styles.eyeAngry, variant === 'success' && styles.eyeHappy]}>
+                        <View style={styles.eyeReflection} />
+                      </View>
+                      <View style={[styles.eyeAngry, variant === 'success' && styles.eyeHappy]}>
+                        <View style={styles.eyeReflection} />
+                      </View>
+                    </View>
+
+                    {/* Bico */}
+                    <View style={[styles.beakAngry, variant === 'success' && styles.beakHappy]} />
+
+                    {/* Bochechas Coradas */}
+                    <View style={styles.cheeksRow}>
+                      <View style={[styles.cheekAngry, variant === 'success' && styles.cheekHappy]} />
+                      <View style={[styles.cheekAngry, variant === 'success' && styles.cheekHappy]} />
                     </View>
                   </View>
-
-                  {/* Bico */}
-                  <View style={[styles.beakAngry, variant === 'success' && styles.beakHappy]} />
-
-                  {/* Bochechas Coradas */}
-                  <View style={styles.cheeksRow}>
-                    <View style={[styles.cheekAngry, variant === 'success' && styles.cheekHappy]} />
-                    <View style={[styles.cheekAngry, variant === 'success' && styles.cheekHappy]} />
-                  </View>
-                </View>
-              </Animated.View>
+                </Animated.View>
+              )}
             </View>
 
             {/* CONTEÚDO DO AVISO */}

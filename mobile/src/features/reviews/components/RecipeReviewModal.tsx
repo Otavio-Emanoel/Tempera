@@ -13,6 +13,7 @@ import { StarIcon, CloseIcon } from '../../../components/common/VectorIcons';
 import { AlertModal } from '../../../components/common/AlertModal';
 import { getFriendlyErrorMessage } from '../../../utils/friendlyError';
 import { useAuth } from '../../../contexts/AuthContext';
+import { RatingNanoMascot } from './RatingNanoMascot';
 import api from '../../../services/api';
 
 interface RecipeReviewModalProps {
@@ -57,6 +58,7 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
     secondaryButtonText?: string;
     onSecondaryPress?: () => void;
     onClose?: () => void;
+    rating?: number;
   }>({
     visible: false,
     message: '',
@@ -150,12 +152,23 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
         // Ignora falha silenciosa de registro de histórico secundário
       }
 
+      let successTitle = 'Avaliação Enviada!';
+      let successMsg = 'Sua avaliação ajuda toda a comunidade a cozinhar com muito mais segurança e sabor!';
+      if (rating <= 2) {
+        successTitle = 'Obrigado pelo Feedback Sincero!';
+        successMsg = 'Anotamos suas observações para aprimorar a receita. O Chef Nano agradece sua honestidade!';
+      } else if (rating === 5) {
+        successTitle = 'Avaliação Enviada!';
+        successMsg = 'O Chef Nano ficou radiante! Sua avaliação de gala vai inspirar muitos cozinheiros!';
+      }
+
       setAlertConfig({
         visible: true,
-        title: 'Avaliação Enviada!',
-        message: 'Sua avaliação ajuda toda a comunidade a cozinhar com muito mais segurança e sabor!',
+        title: successTitle,
+        message: successMsg,
         buttonText: 'Maravilha!',
         variant: 'success',
+        rating,
         onClose: () => {
           closeAlert();
           onSuccess?.();
@@ -201,9 +214,13 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
           </View>
 
           <ScrollView contentContainerStyle={styles.modalBody} showsVerticalScrollIndicator={false}>
-            {/* Seletor de Estrelas */}
+            {/* Seletor de Estrelas com Mascote Nano Reativo */}
             <View style={styles.starsSection}>
               <Text style={styles.sectionLabel}>Como foi sua experiência culinária?</Text>
+
+              {/* Mascote Nano Reativo à Quantidade de Estrelas (Quanto menos mais triste, quanto mais mais feliz) */}
+              <RatingNanoMascot rating={rating} />
+
               <View style={styles.starsRow}>
                 {[1, 2, 3, 4, 5].map((star) => (
                   <TouchableOpacity
@@ -292,6 +309,7 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
             onSecondaryPress={alertConfig.onSecondaryPress}
             onClose={alertConfig.onClose || closeAlert}
             useNativeModal={false}
+            rating={alertConfig.rating}
           />
         </View>
       </View>
