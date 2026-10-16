@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,10 +8,11 @@ import {
   TextInput,
   ScrollView,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
-import { theme } from '../../../constants/theme';
-import { StarIcon, CloseIcon, CheckIcon, CameraIcon } from '../../../components/common/VectorIcons';
+import { StarIcon, CloseIcon } from '../../../components/common/VectorIcons';
+import { AlertModal } from '../../../components/common/AlertModal';
+import { getFriendlyErrorMessage } from '../../../utils/friendlyError';
+import { useAuth } from '../../../contexts/AuthContext';
 import api from '../../../services/api';
 
 interface RecipeReviewModalProps {
@@ -19,16 +20,18 @@ interface RecipeReviewModalProps {
   recipeId: string;
   recipeTitle: string;
   onClose: () => void;
+  onSuccess?: () => void;
 }
 
 const INCLUSIVE_TAG_OPTIONS = [
-  { id: 'zero-lactose', label: '100% Sem Lactose' },
-  { id: 'sem-gluten', label: '100% Sem Glúten' },
-  { id: 'textura-macia', label: 'Textura Macia' },
-  { id: 'textura-crocante', label: 'Textura Crocante' },
-  { id: 'facil-iniciante', label: 'Fácil para Iniciante' },
-  { id: 'baixo-sodio', label: 'Baixo Sódio' },
-  { id: 'acessivel-gestos', label: 'Fácil com Gestos' },
+  { id: 'LACTOSE_FREE_FRIENDLY', label: '100% Sem Lactose' },
+  { id: 'GLUTEN_FREE_FRIENDLY', label: '100% Sem Glúten' },
+  { id: 'SOFT_EASY_TEXTURE', label: 'Textura Macia' },
+  { id: 'CRISPY_TEXTURE', label: 'Textura Crocante' },
+  { id: 'CLEAR_FOR_BEGINNERS', label: 'Fácil p/ Iniciantes' },
+  { id: 'LOW_SODIUM', label: 'Baixo Sódio' },
+  { id: 'QUICK_AND_EASY', label: 'Rápido & Prático' },
+  { id: 'MOTOR_ACCESSIBLE', label: 'Fácil com Gestos' },
 ];
 
 export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
@@ -36,11 +39,42 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
   recipeId,
   recipeTitle,
   onClose,
+  onSuccess,
 }) => {
+  const { isGuest, navigateToAuth } = useAuth();
   const [rating, setRating] = useState(5);
-  const [selectedTags, setSelectedTags] = useState<string[]>(['zero-lactose']);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [comment, setComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Estado para o AlertModal customizado Neo-Brutalist
+  const [alertConfig, setAlertConfig] = useState<{
+    visible: boolean;
+    title?: string;
+    message: string;
+    buttonText?: string;
+    variant?: 'angry' | 'success' | 'info';
+    secondaryButtonText?: string;
+    onSecondaryPress?: () => void;
+    onClose?: () => void;
+  }>({
+    visible: false,
+    message: '',
+  });
+
+  const closeAlert = () => {
+    setAlertConfig((prev) => ({ ...prev, visible: false }));
+  };
+
+  useEffect(() => {
+    if (visible) {
+      setRating(5);
+      setSelectedTags([]);
+      setComment('');
+      setIsSubmitting(false);
+      setAlertConfig({ visible: false, message: '' });
+    }
+  }, [visible]);
 
   const toggleTag = (tagId: string) => {
     if (selectedTags.includes(tagId)) {
@@ -51,28 +85,99 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
   };
 
   const handleSubmit = async () => {
+    // 1. Validação de Convidado / Autenticação
+    if (isGuest) {
+      setAlertConfig({
+        visible: true,
+        title: 'Crie uma Conta para Avaliar',
+        message:
+          'Para registrar sua nota e dicas nas receitas do Tempera, faça login ou crie sua conta gratuitamente.',
+        buttonText: 'Fazer Login',
+        variant: 'info',
+        secondaryButtonText: 'Agora Não',
+        onSecondaryPress: closeAlert,
+        onClose: () => {
+          closeAlert();
+          onClose();
+          navigateToAuth?.('Login');
+        },
+      });
+      return;
+    }
+
+    // 2. Validação da Nota de 1 a 5 estrelas
+    if (!rating || rating < 1 || rating > 5) {
+      setAlertConfig({
+        visible: true,
+        title: 'Escolha uma Nota',
+        message: 'Por favor, selecione de 1 a 5 estrelas para compartilhar o que achou da receita.',
+        variant: 'angry',
+        buttonText: 'Entendi',
+        onClose: closeAlert,
+      });
+      return;
+    }
+
+    // 3. Validação do tamanho do comentário (máximo 500 caracteres)
+    if (comment.trim().length > 500) {
+      setAlertConfig({
+        visible: true,
+        title: 'Comentário Muito Longo',
+        message: `Seu comentário tem ${comment.trim().length} caracteres. O limite máximo permitido é de 500 caracteres.`,
+        variant: 'angry',
+        buttonText: 'Ajustar Texto',
+        onClose: closeAlert,
+      });
+      return;
+    }
+
     try {
       setIsSubmitting(true);
       await api.reviews.create(recipeId, {
         rating,
-        comment,
+        comment: comment.trim(),
         inclusiveTags: selectedTags,
       });
 
-      // Também grava no histórico de cozimento
-      await api.history.recordCooking({
-        recipeId,
-        notes: comment,
-        timeSpentMinutes: 20,
-      });
+      // Gravação secundária no histórico culinário
+      try {
+        await api.history.recordCooking({
+          recipeId,
+          notes: comment.trim(),
+          timeSpentMinutes: 20,
+        });
+      } catch {
+        // Ignora falha silenciosa de registro de histórico secundário
+      }
 
-      Alert.alert(
-        'Avaliação Enviada!',
-        'Sua avaliação inclusiva ajuda outras pessoas a cozinharem com segurança e confiança!',
-        [{ text: 'Maravilha!', onPress: onClose }]
-      );
+      setAlertConfig({
+        visible: true,
+        title: 'Avaliação Enviada!',
+        message: 'Sua avaliação ajuda toda a comunidade a cozinhar com muito mais segurança e sabor!',
+        buttonText: 'Maravilha!',
+        variant: 'success',
+        onClose: () => {
+          closeAlert();
+          onSuccess?.();
+          onClose();
+        },
+      });
     } catch (err: any) {
-      Alert.alert('Erro ao enviar', err?.message || 'Falha ao registrar avaliação.');
+      const friendly = getFriendlyErrorMessage(err, 'avaliar');
+      setAlertConfig({
+        visible: true,
+        title: friendly.title,
+        message: friendly.message,
+        buttonText: friendly.buttonText,
+        variant: 'angry',
+        onClose: () => {
+          closeAlert();
+          if (friendly.isAuthError) {
+            onClose();
+            navigateToAuth?.('Login');
+          }
+        },
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -82,10 +187,10 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.overlay}>
         <View style={styles.modalCard}>
-          {/* Header */}
+          {/* Header Neo-Brutalist */}
           <View style={styles.modalHeader}>
             <View style={styles.modalHeaderTitleBox}>
-              <Text style={styles.modalTitle}>Avaliação Inclusiva</Text>
+              <Text style={styles.modalTitle}>Avaliação</Text>
               <Text style={styles.modalSubtitle} numberOfLines={1}>
                 {recipeTitle}
               </Text>
@@ -117,9 +222,9 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
               <Text style={styles.ratingText}>{rating} de 5 estrelas</Text>
             </View>
 
-            {/* Chips de Tags Inclusivas */}
+            {/* Chips de Características e Destaques */}
             <View style={styles.tagsSection}>
-              <Text style={styles.sectionLabel}>Destaques de Inclusão & Textura:</Text>
+              <Text style={styles.sectionLabel}>Destaques & Características:</Text>
               <View style={styles.tagsWrap}>
                 {INCLUSIVE_TAG_OPTIONS.map((tag) => {
                   const isSelected = selectedTags.includes(tag.id);
@@ -139,22 +244,28 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
               </View>
             </View>
 
-            {/* Comentário */}
+            {/* Comentário com Contador de Caracteres */}
             <View style={styles.commentSection}>
-              <Text style={styles.sectionLabel}>Seu Comentário ou Dica:</Text>
+              <View style={styles.commentHeader}>
+                <Text style={styles.sectionLabel}>Seu Comentário ou Dica:</Text>
+                <Text style={[styles.charCount, comment.length > 500 && styles.charCountOver]}>
+                  {comment.length}/500
+                </Text>
+              </View>
               <TextInput
-                style={styles.commentInput}
+                style={[styles.commentInput, comment.length > 500 && styles.commentInputOver]}
                 placeholder="Conte o que achou da textura, sabor e facilidade..."
                 placeholderTextColor="#9CA3AF"
                 multiline
                 numberOfLines={3}
+                maxLength={600}
                 value={comment}
                 onChangeText={setComment}
               />
             </View>
           </ScrollView>
 
-          {/* Rodapé com Ação */}
+          {/* Rodapé com Botão Neo-Brutalist */}
           <View style={styles.modalFooter}>
             <TouchableOpacity
               style={[styles.submitButton, isSubmitting && styles.buttonDisabled]}
@@ -169,6 +280,19 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
               )}
             </TouchableOpacity>
           </View>
+
+          {/* AlertModal Inline (useNativeModal={false} para sobreposição fluida sem conflito de Modal) */}
+          <AlertModal
+            visible={alertConfig.visible}
+            title={alertConfig.title}
+            message={alertConfig.message}
+            buttonText={alertConfig.buttonText}
+            variant={alertConfig.variant}
+            secondaryButtonText={alertConfig.secondaryButtonText}
+            onSecondaryPress={alertConfig.onSecondaryPress}
+            onClose={alertConfig.onClose || closeAlert}
+            useNativeModal={false}
+          />
         </View>
       </View>
     </Modal>
@@ -187,8 +311,9 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     borderWidth: 3,
     borderColor: '#0C0A09',
-    maxHeight: '85%',
+    maxHeight: '88%',
     paddingBottom: 24,
+    position: 'relative',
   },
   modalHeader: {
     flexDirection: 'row',
@@ -294,8 +419,23 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 14,
   },
+  commentHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  charCount: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#9CA3AF',
+  },
+  charCountOver: {
+    color: '#EF4444',
+    fontWeight: '800',
+  },
   commentInput: {
-    height: 70,
+    height: 76,
     borderWidth: 1.8,
     borderColor: '#0C0A09',
     borderRadius: 10,
@@ -304,6 +444,10 @@ const styles = StyleSheet.create({
     color: '#0C0A09',
     backgroundColor: '#FAFAF9',
     textAlignVertical: 'top',
+  },
+  commentInputOver: {
+    borderColor: '#EF4444',
+    borderWidth: 2,
   },
   modalFooter: {
     paddingHorizontal: 16,

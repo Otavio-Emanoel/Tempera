@@ -20,6 +20,7 @@ export interface AlertModalProps {
   variant?: 'angry' | 'success' | 'info';
   secondaryButtonText?: string;
   onSecondaryPress?: () => void;
+  useNativeModal?: boolean;
 }
 
 export const AlertModal: React.FC<AlertModalProps> = ({
@@ -31,6 +32,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
   variant = 'angry',
   secondaryButtonText,
   onSecondaryPress,
+  useNativeModal = true,
 }) => {
   const [modalVisible, setModalVisible] = useState(visible);
 
@@ -170,121 +172,128 @@ export const AlertModal: React.FC<AlertModalProps> = ({
     outputRange: ['-12deg', '0deg', '12deg'],
   });
 
-  return (
-    <Modal transparent visible={modalVisible} animationType="none" onRequestClose={handleDismiss}>
-      {/* OVERLAY TRANSLÚCIDO - CLICAR FORA FECHA O MODAL */}
-      <TouchableWithoutFeedback onPress={handleDismiss}>
-        <Animated.View style={[styles.backdrop, { opacity: backdropFade }]}>
-          <TouchableWithoutFeedback onPress={(e) => e.stopPropagation()}>
-            <Animated.View
-              style={[
-                styles.modalCard,
-                {
-                  transform: [{ scale: modalScale }, { translateY: modalTranslateY }],
-                },
-              ]}
-            >
-              {/* NANO AVATAR REATIVO (BRAVO, SUCESSO OU INFO) */}
-              <View style={styles.nanoAvatarContainer}>
-                <Animated.View
+  const modalContent = (
+    <TouchableWithoutFeedback onPress={handleDismiss}>
+      <Animated.View style={[styles.backdrop, { opacity: backdropFade }, !useNativeModal && styles.inlineBackdrop]}>
+        <TouchableWithoutFeedback onPress={(e) => e.stopPropagation()}>
+          <Animated.View
+            style={[
+              styles.modalCard,
+              {
+                transform: [{ scale: modalScale }, { translateY: modalTranslateY }],
+              },
+            ]}
+          >
+            {/* NANO AVATAR REATIVO (BRAVO, SUCESSO OU INFO) */}
+            <View style={styles.nanoAvatarContainer}>
+              <Animated.View
+                style={[
+                  styles.nanoBody,
+                  { transform: [{ rotate: nanoRotateDeg }] },
+                ]}
+              >
+                {/* Chapéu de chef levemente inclinado */}
+                <View style={styles.hatTop} />
+                <View style={styles.hatBase} />
+
+                {/* Rosto do Nano */}
+                <View
                   style={[
-                    styles.nanoBody,
-                    { transform: [{ rotate: nanoRotateDeg }] },
+                    styles.nanoFaceAngry,
+                    variant === 'success' && styles.nanoFaceSuccess,
                   ]}
                 >
-                  {/* Chapéu de chef levemente inclinado */}
-                  <View style={styles.hatTop} />
-                  <View style={styles.hatBase} />
+                  {/* Sobrancelhas Adaptativas */}
+                  <View style={styles.eyebrowsRow}>
+                    <View
+                      style={[
+                        styles.eyebrowLeft,
+                        variant === 'success' && styles.eyebrowHappyLeft,
+                        variant === 'info' && styles.eyebrowNeutral,
+                      ]}
+                    />
+                    <View
+                      style={[
+                        styles.eyebrowRight,
+                        variant === 'success' && styles.eyebrowHappyRight,
+                        variant === 'info' && styles.eyebrowNeutral,
+                      ]}
+                    />
+                  </View>
 
-                  {/* Rosto do Nano */}
-                  <View
-                    style={[
-                      styles.nanoFaceAngry,
-                      variant === 'success' && styles.nanoFaceSuccess,
-                    ]}
-                  >
-                    {/* Sobrancelhas Adaptativas */}
-                    <View style={styles.eyebrowsRow}>
-                      <View
-                        style={[
-                          styles.eyebrowLeft,
-                          variant === 'success' && styles.eyebrowHappyLeft,
-                          variant === 'info' && styles.eyebrowNeutral,
-                        ]}
-                      />
-                      <View
-                        style={[
-                          styles.eyebrowRight,
-                          variant === 'success' && styles.eyebrowHappyRight,
-                          variant === 'info' && styles.eyebrowNeutral,
-                        ]}
-                      />
+                  {/* Olhos Adaptativos */}
+                  <View style={styles.eyesRowAngry}>
+                    <View style={[styles.eyeAngry, variant === 'success' && styles.eyeHappy]}>
+                      <View style={styles.eyeReflection} />
                     </View>
-
-                    {/* Olhos Adaptativos */}
-                    <View style={styles.eyesRowAngry}>
-                      <View style={[styles.eyeAngry, variant === 'success' && styles.eyeHappy]}>
-                        <View style={styles.eyeReflection} />
-                      </View>
-                      <View style={[styles.eyeAngry, variant === 'success' && styles.eyeHappy]}>
-                        <View style={styles.eyeReflection} />
-                      </View>
-                    </View>
-
-                    {/* Bico */}
-                    <View style={[styles.beakAngry, variant === 'success' && styles.beakHappy]} />
-
-                    {/* Bochechas Coradas */}
-                    <View style={styles.cheeksRow}>
-                      <View style={[styles.cheekAngry, variant === 'success' && styles.cheekHappy]} />
-                      <View style={[styles.cheekAngry, variant === 'success' && styles.cheekHappy]} />
+                    <View style={[styles.eyeAngry, variant === 'success' && styles.eyeHappy]}>
+                      <View style={styles.eyeReflection} />
                     </View>
                   </View>
-                </Animated.View>
-              </View>
 
-              {/* CONTEÚDO DO AVISO */}
-              <Text style={styles.modalTitle}>{title}</Text>
-              <Text style={styles.modalMessage}>{message}</Text>
+                  {/* Bico */}
+                  <View style={[styles.beakAngry, variant === 'success' && styles.beakHappy]} />
 
-              {/* BOTÕES DE CONFIRMAÇÃO NEO-BRUTALISM */}
-              {secondaryButtonText ? (
-                <View style={styles.buttonRow}>
-                  <TouchableOpacity
-                    activeOpacity={0.85}
-                    onPress={handleSecondaryDismiss}
-                    style={styles.secondaryButton}
-                  >
-                    <Text style={styles.secondaryButtonText}>{secondaryButtonText}</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    activeOpacity={0.85}
-                    onPress={handleDismiss}
-                    style={[
-                      styles.primaryButtonWithSecondary,
-                      variant === 'success' && styles.successButton,
-                    ]}
-                  >
-                    <Text style={styles.confirmButtonText}>{buttonText}</Text>
-                  </TouchableOpacity>
+                  {/* Bochechas Coradas */}
+                  <View style={styles.cheeksRow}>
+                    <View style={[styles.cheekAngry, variant === 'success' && styles.cheekHappy]} />
+                    <View style={[styles.cheekAngry, variant === 'success' && styles.cheekHappy]} />
+                  </View>
                 </View>
-              ) : (
+              </Animated.View>
+            </View>
+
+            {/* CONTEÚDO DO AVISO */}
+            <Text style={styles.modalTitle}>{title}</Text>
+            <Text style={styles.modalMessage}>{message}</Text>
+
+            {/* BOTÕES DE CONFIRMAÇÃO NEO-BRUTALISM */}
+            {secondaryButtonText ? (
+              <View style={styles.buttonRow}>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  onPress={handleSecondaryDismiss}
+                  style={styles.secondaryButton}
+                >
+                  <Text style={styles.secondaryButtonText}>{secondaryButtonText}</Text>
+                </TouchableOpacity>
+
                 <TouchableOpacity
                   activeOpacity={0.85}
                   onPress={handleDismiss}
                   style={[
-                    styles.confirmButton,
+                    styles.primaryButtonWithSecondary,
                     variant === 'success' && styles.successButton,
                   ]}
                 >
                   <Text style={styles.confirmButtonText}>{buttonText}</Text>
                 </TouchableOpacity>
-              )}
-            </Animated.View>
-          </TouchableWithoutFeedback>
-        </Animated.View>
-      </TouchableWithoutFeedback>
+              </View>
+            ) : (
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={handleDismiss}
+                style={[
+                  styles.confirmButton,
+                  variant === 'success' && styles.successButton,
+                ]}
+              >
+                <Text style={styles.confirmButtonText}>{buttonText}</Text>
+              </TouchableOpacity>
+            )}
+          </Animated.View>
+        </TouchableWithoutFeedback>
+      </Animated.View>
+    </TouchableWithoutFeedback>
+  );
+
+  if (!useNativeModal) {
+    return modalContent;
+  }
+
+  return (
+    <Modal transparent visible={modalVisible} animationType="none" onRequestClose={handleDismiss}>
+      {modalContent}
     </Modal>
   );
 };
@@ -296,6 +305,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: theme.spacing.lg,
+  },
+  inlineBackdrop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 99999,
   },
   modalCard: {
     width: '100%',

@@ -59,15 +59,38 @@ export interface RecipeReviewsSummary {
   reviews: RecipeReview[];
 }
 
+export const normalizeInclusiveTag = (tag: string): InclusiveFeedbackTag => {
+  const map: Record<string, InclusiveFeedbackTag> = {
+    'zero-lactose': InclusiveFeedbackTag.LACTOSE_FREE_FRIENDLY,
+    'sem-lactose': InclusiveFeedbackTag.LACTOSE_FREE_FRIENDLY,
+    'sem-gluten': InclusiveFeedbackTag.GLUTEN_FREE_FRIENDLY,
+    'textura-macia': InclusiveFeedbackTag.SOFT_EASY_TEXTURE,
+    'textura-crocante': InclusiveFeedbackTag.CRISPY_TEXTURE,
+    'facil-iniciante': InclusiveFeedbackTag.CLEAR_FOR_BEGINNERS,
+    'baixo-sodio': InclusiveFeedbackTag.LOW_SODIUM,
+    'acessivel-gestos': InclusiveFeedbackTag.MOTOR_ACCESSIBLE,
+  };
+  return map[tag] || (tag as InclusiveFeedbackTag);
+};
+
 // Schema de criação/edição de avaliação
 export const createReviewSchema = z.object({
   rating: z.coerce.number().min(1, 'Nota mínima é 1 estrela').max(5, 'Nota máxima é 5 estrelas'),
   comment: z.string().max(500, 'Comentário deve ter no máximo 500 caracteres').transform(sanitizeText).optional(),
-  inclusiveTags: z.array(z.nativeEnum(InclusiveFeedbackTag)).max(8).optional().default([]),
+  inclusiveTags: z
+    .array(z.string().transform(normalizeInclusiveTag).pipe(z.nativeEnum(InclusiveFeedbackTag)))
+    .max(8)
+    .optional()
+    .default([]),
   photoUrl: z.string().url('URL da foto inválida').optional(),
 });
 
-export type CreateReviewDTO = z.input<typeof createReviewSchema>;
+export type CreateReviewDTO = {
+  rating: number;
+  comment?: string;
+  inclusiveTags?: (InclusiveFeedbackTag | string)[];
+  photoUrl?: string;
+};
 
 // Schema de listagem de avaliações
 export const listReviewsQuerySchema = z.object({

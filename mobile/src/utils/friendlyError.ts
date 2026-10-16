@@ -14,7 +14,7 @@ export interface FriendlyErrorInfo {
 
 export function getFriendlyErrorMessage(
   error: unknown,
-  context: 'carregar' | 'gerar-ia' | 'exportar' | 'remover' | 'geral' = 'geral'
+  context: 'carregar' | 'gerar-ia' | 'exportar' | 'remover' | 'avaliar' | 'carregar-receita' | 'geral' = 'geral'
 ): FriendlyErrorInfo {
   let statusCode: number | undefined;
   let errorCode: string | undefined;
@@ -152,8 +152,58 @@ export function getFriendlyErrorMessage(
     };
   }
 
-  // 8. Mensagens por contexto amigável
+  // 8. Erro de Validação de Dados / Parâmetros Incorretos (400 ou Schema Fastify/Zod)
+  const isValidation =
+    statusCode === 400 ||
+    lowerRaw.includes('must be equal') ||
+    lowerRaw.includes('body/') ||
+    lowerRaw.includes('inclusivetags') ||
+    lowerRaw.includes('must be') ||
+    lowerRaw.includes('validation') ||
+    lowerCode.includes('f_validation');
+
+  if (isValidation) {
+    if (context === 'avaliar') {
+      return {
+        title: 'Verifique os Dados da Avaliação',
+        message:
+          'Algumas opções selecionadas não estavam no formato esperado. Por favor, confira a nota e as características escolhidas e tente novamente.',
+        buttonText: 'Ajustar Avaliação',
+        isAuthError: false,
+        isNetworkError: false,
+      };
+    }
+    return {
+      title: 'Informações Incompletas',
+      message:
+        'Não foi possível concluir a ação porque alguns dados não estavam preenchidos corretamente. Por favor, revise as informações.',
+      buttonText: 'Revisar',
+      isAuthError: false,
+      isNetworkError: false,
+    };
+  }
+
+  // 9. Mensagens por contexto amigável
   switch (context) {
+    case 'avaliar':
+      return {
+        title: 'Não Consegui Publicar a Avaliação',
+        message:
+          'Houve um imprevisto ao registrar sua avaliação na receita. Verifique sua conexão e tente novamente.',
+        buttonText: 'Tentar Novamente',
+        isAuthError: false,
+        isNetworkError: false,
+      };
+
+    case 'carregar-receita':
+      return {
+        title: 'Não Consegui Carregar a Receita',
+        message:
+          'Tivemos uma dificuldade para buscar as informações desta receita agora. Que tal tentar mais uma vez?',
+        buttonText: 'Tentar Novamente',
+        isAuthError: false,
+        isNetworkError: false,
+      };
     case 'carregar':
       return {
         title: 'Não Consegui Carregar o Cardápio',

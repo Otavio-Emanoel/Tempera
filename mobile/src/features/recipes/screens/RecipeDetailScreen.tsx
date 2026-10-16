@@ -7,10 +7,11 @@ import {
   TouchableOpacity,
   Image,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../../constants/theme';
+import { AlertModal } from '../../../components/common/AlertModal';
+import { getFriendlyErrorMessage } from '../../../utils/friendlyError';
 import {
   ClockIcon,
   FlameIcon,
@@ -38,6 +39,21 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
   const [activeTab, setActiveTab] = useState<'ingredients' | 'nutrition'>('ingredients');
   const [checkedIngredients, setCheckedIngredients] = useState<Record<number, boolean>>({});
   const [showReviewModal, setShowReviewModal] = useState(false);
+  const [alertConfig, setAlertConfig] = useState<{
+    visible: boolean;
+    title?: string;
+    message: string;
+    buttonText?: string;
+    variant?: 'angry' | 'success' | 'info';
+    onClose?: () => void;
+  }>({
+    visible: false,
+    message: '',
+  });
+
+  const closeAlert = () => {
+    setAlertConfig((prev) => ({ ...prev, visible: false }));
+  };
 
   useEffect(() => {
     const load = async () => {
@@ -46,7 +62,18 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
         const data = await api.recipes.getById(recipeId);
         setRecipe(data);
       } catch (err: any) {
-        Alert.alert('Erro', err?.message || 'Falha ao carregar receita.');
+        const friendly = getFriendlyErrorMessage(err, 'carregar-receita');
+        setAlertConfig({
+          visible: true,
+          title: friendly.title,
+          message: friendly.message,
+          buttonText: friendly.buttonText,
+          variant: 'angry',
+          onClose: () => {
+            closeAlert();
+            handleBack();
+          },
+        });
       } finally {
         setLoading(false);
       }
@@ -240,12 +267,22 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
         </View>
       </ScrollView>
 
-      {/* Modal de Avaliação Inclusiva */}
+      {/* Modal de Avaliação */}
       <RecipeReviewModal
         visible={showReviewModal}
         recipeId={recipe.id}
         recipeTitle={recipe.title}
         onClose={() => setShowReviewModal(false)}
+      />
+
+      {/* Alerta Customizado Neo-Brutalist da Tela */}
+      <AlertModal
+        visible={alertConfig.visible}
+        title={alertConfig.title}
+        message={alertConfig.message}
+        buttonText={alertConfig.buttonText}
+        variant={alertConfig.variant}
+        onClose={alertConfig.onClose || closeAlert}
       />
     </SafeAreaView>
   );

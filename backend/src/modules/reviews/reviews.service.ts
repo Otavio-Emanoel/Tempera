@@ -9,6 +9,7 @@ import {
   type RecipeReviewsSummary,
   InclusiveFeedbackTag,
   INCLUSIVE_TAG_LABELS,
+  normalizeInclusiveTag,
 } from './reviews.schema.js';
 
 export class ReviewsService {
@@ -92,7 +93,7 @@ export class ReviewsService {
       userPhotoURL: userProfile.photoURL || null,
       rating: dto.rating,
       comment: dto.comment || null,
-      inclusiveTags: dto.inclusiveTags || [],
+      inclusiveTags: (dto.inclusiveTags ? dto.inclusiveTags.map((t) => normalizeInclusiveTag(t)) : []) as InclusiveFeedbackTag[],
       photoUrl: dto.photoUrl || null,
       createdAt: existingData?.createdAt || now,
       updatedAt: now,
