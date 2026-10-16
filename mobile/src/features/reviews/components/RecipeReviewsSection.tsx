@@ -255,7 +255,7 @@ export const RecipeReviewsSection: React.FC<RecipeReviewsSectionProps> = ({
             onPress={onOpenReviewModal}
             activeOpacity={0.8}
           >
-            <Text style={styles.emptyActionBtnText}>⭐ Deixar Primeira Avaliação</Text>
+            <Text style={styles.emptyActionBtnText}>Deixar Primeira Avaliação</Text>
           </TouchableOpacity>
         </View>
       ) : null}
