@@ -23,6 +23,7 @@ import {
   Minus,
   Play,
   Camera,
+  Hand,
 } from 'lucide-react';
 import AppHeader from '../../../components/layout/AppHeader';
 import ApiStatusBanner from '../../../components/layout/ApiStatusBanner';
@@ -61,13 +62,13 @@ export default function RecipeDetailPage({ params }: PageProps) {
   const [isSubmittingReview, setIsSubmittingReview] = useState<boolean>(false);
 
   const availableInclusiveTags = [
-    { id: 'LACTOSE_FREE_FRIENDLY', label: '🌿 Apta sem Lactose' },
-    { id: 'GLUTEN_FREE_FRIENDLY', label: '🌾 Apta sem Glúten' },
-    { id: 'SOFT_EASY_TEXTURE', label: '🥄 Textura Suave / Macia' },
-    { id: 'CRISPY_TEXTURE', label: '🥨 Textura Crocante' },
-    { id: 'CLEAR_FOR_BEGINNERS', label: '👶 Fácil para Iniciantes' },
-    { id: 'LOW_SODIUM', label: '🧂 Baixo Sódio' },
-    { id: 'MOTOR_ACCESSIBLE', label: '🖐️ Acessibilidade Motora' },
+    { id: 'LACTOSE_FREE_FRIENDLY', label: '100% Sem Lactose' },
+    { id: 'GLUTEN_FREE_FRIENDLY', label: '100% Sem Glúten' },
+    { id: 'SOFT_EASY_TEXTURE', label: 'Textura Suave / Macia' },
+    { id: 'CRISPY_TEXTURE', label: 'Textura Crocante' },
+    { id: 'CLEAR_FOR_BEGINNERS', label: 'Fácil para Iniciantes' },
+    { id: 'LOW_SODIUM', label: 'Baixo Sódio' },
+    { id: 'MOTOR_ACCESSIBLE', label: 'Acessibilidade Motora' },
   ];
 
   useEffect(() => {
@@ -545,7 +546,7 @@ export default function RecipeDetailPage({ params }: PageProps) {
               {/* BANNER HANDS-FREE NO FINAL DOS PASSOS */}
               <div className="mt-8 bg-[#FED74C] neo-border rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <span className="text-3xl">🖐️</span>
+                  <Hand className="w-8 h-8 text-[#0C0A09] flex-shrink-0" />
                   <div>
                     <h4 className="text-sm font-black text-[#0C0A09] font-display">
                       Cozinhe sem sujar a tela!

@@ -41,7 +41,7 @@ export default function AchievementsPage() {
             id: 'FIRST_RECIPE',
             title: 'Primeiro Prato',
             description: 'Concluiu com sucesso sua primeira receita no Tempera.',
-            icon: '🍳',
+            icon: 'chef-hat',
             category: 'Marcos',
             unlocked: true,
           },
@@ -49,7 +49,7 @@ export default function AchievementsPage() {
             id: 'HANDS_FREE_MASTER',
             title: 'Mestre Sem Mãos',
             description: 'Preparou 3 pratos utilizando navegação por voz e gestos.',
-            icon: '🖐️',
+            icon: 'hand',
             category: 'Acessibilidade',
             unlocked: true,
           },
@@ -57,7 +57,7 @@ export default function AchievementsPage() {
             id: 'GLUTEN_FREE_HERO',
             title: 'Guardião Sem Glúten',
             description: 'Preparou 5 receitas sem glúten adaptadas.',
-            icon: '🌾',
+            icon: 'heart',
             category: 'Inclusão',
             unlocked: true,
           },
@@ -65,7 +65,7 @@ export default function AchievementsPage() {
             id: 'FRIDGE_SAVER',
             title: 'Despensa Zero Desperdício',
             description: 'Gerou e cozinhou uma receita com a Geladeira Inteligente.',
-            icon: '🤖',
+            icon: 'sparkles',
             category: 'Inovação',
             unlocked: false,
           },
@@ -73,7 +73,7 @@ export default function AchievementsPage() {
             id: 'CHEF_SPEEDY',
             title: 'Chef Relâmpago',
             description: 'Concluiu um prato saudável em menos de 15 minutos.',
-            icon: '⚡',
+            icon: 'flame',
             category: 'Agilidade',
             unlocked: false,
           },
@@ -81,7 +81,7 @@ export default function AchievementsPage() {
             id: 'FIVE_STAR_REVIEWER',
             title: 'Crítico Acolhedor',
             description: 'Avaliou 3 receitas destacando texturas e digestão.',
-            icon: '⭐',
+            icon: 'star',
             category: 'Comunidade',
             unlocked: false,
           },
@@ -100,6 +100,31 @@ export default function AchievementsPage() {
 
   const progressPercent = total > 0 ? Math.round((unlockedCount / total) * 100) : 0;
 
+  const renderAchievementIcon = (item: Achievement) => {
+    switch (item.icon) {
+      case 'chef-hat':
+      case '🍳':
+        return <ChefHat className="w-7 h-7 text-[#0C0A09]" />;
+      case 'hand':
+      case '🖐️':
+        return <Hand className="w-7 h-7 text-[#0C0A09]" />;
+      case 'heart':
+      case '🌾':
+        return <Heart className="w-7 h-7 text-[#0C0A09]" />;
+      case 'sparkles':
+      case '🤖':
+        return <Sparkles className="w-7 h-7 text-[#0C0A09]" />;
+      case 'flame':
+      case '⚡':
+        return <Flame className="w-7 h-7 text-[#0C0A09]" />;
+      case 'star':
+      case '⭐':
+        return <Star className="w-7 h-7 text-[#0C0A09]" />;
+      default:
+        return <Trophy className="w-7 h-7 text-[#0C0A09]" />;
+    }
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#FFF9F2] pb-24 lg:pb-12 animate-page-enter">
       <AppHeader />
@@ -110,7 +135,7 @@ export default function AchievementsPage() {
         <div className="bg-[#FED74C] neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8 mb-8 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="space-y-2 z-10 text-center md:text-left">
             <span className="bg-white neo-border-sm px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider font-display inline-block">
-              🏆 Central de Troféus do Nano
+              Central de Troféus do Nano
             </span>
             <h1 className="text-2xl sm:text-4xl font-black text-[#0C0A09] font-display">
               Nível 3: Mestre Culinário
@@ -134,8 +159,8 @@ export default function AchievementsPage() {
           </div>
 
           {/* MASCOTE NANO COMEMORANDO */}
-          <div className="w-32 h-32 relative bg-white rounded-3xl neo-border neo-shadow-sm flex items-center justify-center flex-shrink-0 animate-bounce">
-            <span className="text-6xl">🐥</span>
+          <div className="w-32 h-32 relative bg-white rounded-3xl neo-border neo-shadow-sm flex items-center justify-center flex-shrink-0">
+            <Trophy className="w-14 h-14 text-[#F57820]" />
             <span className="absolute -bottom-2 -right-2 bg-[#F57820] text-white neo-border-sm text-[10px] font-black px-2 py-0.5 rounded-md">
               Chef!
             </span>
@@ -173,7 +198,7 @@ export default function AchievementsPage() {
                       item.unlocked ? 'bg-[#FED74C]' : 'bg-gray-200 text-gray-400'
                     }`}
                   >
-                    {item.unlocked ? item.icon : <Lock className="w-6 h-6 text-gray-400" />}
+                    {item.unlocked ? renderAchievementIcon(item) : <Lock className="w-6 h-6 text-gray-400" />}
                   </div>
 
                   <div className="flex-1 space-y-1">

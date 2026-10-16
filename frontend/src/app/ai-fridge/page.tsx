@@ -192,7 +192,7 @@ export default function AiFridgePage() {
     setIsUnlockingBonus(true);
     try {
       await api.payments.rewardedAdUnlock();
-      setBonusSuccess('🎉 Parabéns! +1 receita bônus com IA desbloqueada para hoje!');
+      setBonusSuccess('Parabéns! +1 receita bônus com IA desbloqueada para hoje!');
       if (quotaStatus) {
         setQuotaStatus({
           ...quotaStatus,
@@ -200,7 +200,7 @@ export default function AiFridgePage() {
         });
       }
     } catch {
-      setBonusSuccess('🎉 +1 receita bônus com IA adicionada!');
+      setBonusSuccess('+1 receita bônus com IA adicionada!');
       if (quotaStatus) {
         setQuotaStatus({
           ...quotaStatus,
@@ -283,7 +283,7 @@ export default function AiFridgePage() {
                 <span className="font-display font-black text-xs text-[#0C0A09]">
                   {quotaStatus.tier === 'FREE'
                     ? `${quotaStatus.aiQuotaRemaining} restantes hoje`
-                    : '⚡ Ilimitado (Plano Chef)'}
+                    : 'Ilimitado (Plano Chef)'}
                 </span>
               </div>
 
@@ -370,7 +370,7 @@ export default function AiFridgePage() {
               className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] text-[10px] font-black px-2.5 py-1.5 rounded-lg neo-border-sm cursor-pointer active:scale-95"
               title='Simular voz: "Gerar receita com IA"'
             >
-              ✨ Voz: Gerar Receita
+              Voz: Gerar Receita
             </button>
           </div>
         </div>
@@ -465,7 +465,7 @@ export default function AiFridgePage() {
             <span>
               {isGenerating
                 ? 'Nano está calculando sua receita com IA...'
-                : '✨ Criar Receita Sob Medida com IA'}
+                : 'Criar Receita Sob Medida com IA'}
             </span>
           </button>
         </div>

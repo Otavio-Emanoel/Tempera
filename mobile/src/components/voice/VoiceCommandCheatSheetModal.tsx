@@ -160,7 +160,7 @@ export const VoiceCommandCheatSheetModal: React.FC<VoiceCommandCheatSheetModalPr
               onPress={onClose}
               activeOpacity={0.8}
             >
-              <Text style={styles.confirmBtnText}>Entendido, Cozinhar! 🍳</Text>
+              <Text style={styles.confirmBtnText}>Entendido, Cozinhar!</Text>
             </TouchableOpacity>
           </View>
         </View>

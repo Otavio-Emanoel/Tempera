@@ -214,9 +214,9 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
                 />
                 <Text style={styles.headerStatusText} numberOfLines={1}>
                   {isSpeaking
-                    ? '🔊 FALANDO'
+                    ? 'FALANDO'
                     : isListening
-                    ? '🎤 OUVINDO'
+                    ? 'OUVINDO'
                     : 'MIC MUTADO'}
                 </Text>
               </View>
@@ -281,7 +281,7 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
                 onPress={() => onSimulateCommand?.('PREV_STEP', 'Voltar')}
                 activeOpacity={0.7}
               >
-                <Text style={styles.quickActionBtnText}>⏮ Volta</Text>
+                <Text style={styles.quickActionBtnText}>Volta</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -298,7 +298,7 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
                 onPress={() => onSimulateCommand?.('NEXT_STEP', 'Próximo')}
                 activeOpacity={0.7}
               >
-                <Text style={styles.quickActionBtnText}>⏭ Avança</Text>
+                <Text style={styles.quickActionBtnText}>Avança</Text>
               </TouchableOpacity>
             </View>
 

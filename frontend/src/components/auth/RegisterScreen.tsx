@@ -44,7 +44,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   // Estados do Mascote Nano no painel lateral
   const [laughState, setLaughState] = useState<'idle' | 'laughing' | 'recovering'>('idle');
   const [isNanoHovered, setIsNanoHovered] = useState(false);
-  const [laughText, setLaughText] = useState('🎉 Bem-vindo ao Tempera!! 🐥💛');
+  const [laughText, setLaughText] = useState('Bem-vindo ao Tempera!');
   const [showToast, setShowToast] = useState(false);
 
   const showAlert = (title: string, message: string, buttonText: string = 'Entendi!', onConfirm?: () => void) => {
@@ -67,10 +67,10 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
     if (laughState !== 'idle') return;
 
     const laughs = [
-      '🎉 Bem-vindo ao Tempera!! 🐥💛',
-      '🍳 Vamos criar sua conta! 😋',
-      '👨‍🍳 Receitas incríveis por IA! 🎉',
-      '🐥 Vamos cozinhar juntas/os! 💛',
+      'Bem-vindo ao Tempera!',
+      'Vamos criar sua conta!',
+      'Receitas incríveis por IA!',
+      'Vamos cozinhar juntos!',
     ];
     const randomLaugh = laughs[Math.floor(Math.random() * laughs.length)];
     setLaughText(randomLaugh);
@@ -91,7 +91,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
     // VALIDAÇÕES COM NANO BRAVO (SEM BROWSER PREVENT DEFAULT OU ALERT NATIVO)
     if (!normalizedName || !normalizedEmail || !password.trim() || !confirmPassword.trim()) {
       showAlert(
-        'Campos Incompletos! 😤',
+        'Campos Incompletos',
         'Por favor, preencha todos os campos do formulário para concluir seu cadastro.',
         'Corrigir Dados'
       );
@@ -101,7 +101,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(normalizedEmail)) {
       showAlert(
-        'E-mail Inválido! 📧',
+        'E-mail Inválido',
         'Por favor, insira um endereço de e-mail válido (ex: seu.nome@exemplo.com).',
         'Entendi!'
       );
@@ -110,7 +110,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
 
     if (password.length < 6) {
       showAlert(
-        'Senha Muito Fraca! 🔒',
+        'Senha Muito Fraca',
         'Sua senha precisa ter no mínimo 6 caracteres para garantir a segurança da sua conta.',
         'Ajustar Senha'
       );
@@ -119,7 +119,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
 
     if (password !== confirmPassword) {
       showAlert(
-        'Senhas Não Coincidem! 🔑',
+        'Senhas Não Coincidem',
         'A senha e a confirmação de senha estão diferentes. Verifique e digite novamente.',
         'Corrigir Senhas'
       );
@@ -128,7 +128,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
 
     if (!acceptTerms) {
       showAlert(
-        'Termos Obrigatórios! 📜',
+        'Termos Obrigatórios',
         'Você precisa concordar com os Termos e Políticas do Tempera para criar uma conta.',
         'Aceitar Termos'
       );
@@ -149,7 +149,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
         onRegisterSuccess();
       } else {
         showAlert(
-          'Conta Criada! 🎉',
+          'Conta Criada!',
           'Bem-vindo ao Tempera! Sua conta foi criada com sucesso.',
           'Começar Culinária'
         );
@@ -249,13 +249,13 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
           {/* BADGES DOS DIFERENCIAIS */}
           <div className="flex flex-wrap items-center justify-center gap-2">
             <span className="bg-[#FFFFFF] neo-border-sm px-3 py-1 rounded-full text-xs font-black text-[#0C0A09]">
-              🌱 Restrições Alimentares
+              Restrições Alimentares
             </span>
             <span className="bg-[#FFFFFF] neo-border-sm px-3 py-1 rounded-full text-xs font-black text-[#0C0A09]">
-              👨‍🍳 Nível Culinário
+              Nível Culinário
             </span>
             <span className="bg-[#FFFFFF] neo-border-sm px-3 py-1 rounded-full text-xs font-black text-[#0C0A09]">
-              🎯 Receitas sob Medida
+              Receitas sob Medida
             </span>
           </div>
         </div>
@@ -394,7 +394,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
             {/* BOTÃO CADASTRAR COM GOOGLE */}
             <button
               type="button"
-              onClick={() => showAlert('Google Auth 🚀', 'Integração com Google Auth pronta para cadastro rápido.', 'Continuar')}
+              onClick={() => showAlert('Google Auth', 'Integração com Google Auth pronta para cadastro rápido.', 'Continuar')}
               className="w-full bg-[#FFFFFF] hover:bg-zinc-100 text-[#0C0A09] font-black text-sm sm:text-base py-2.5 px-4 rounded-xl neo-border neo-shadow-sm transition-all duration-200 cursor-pointer flex items-center justify-center gap-3 font-display"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24">

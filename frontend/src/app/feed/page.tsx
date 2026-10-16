@@ -366,7 +366,7 @@ export default function FeedPage() {
 
           {filteredRecipes.length === 0 ? (
             <div className="bg-white neo-border neo-shadow rounded-3xl p-10 text-center space-y-3">
-              <span className="text-4xl">🍳</span>
+              <ChefHat className="w-12 h-12 text-[#F57820] mx-auto" />
               <h3 className="text-lg font-black text-[#0C0A09] font-display">
                 Nenhuma receita encontrada para os filtros aplicados
               </h3>

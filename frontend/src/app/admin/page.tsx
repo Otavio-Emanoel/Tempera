@@ -309,7 +309,7 @@ export default function AdminDashboardPage() {
                             : 'bg-gray-100 text-[#787878]'
                         }`}
                       >
-                        {user.role === 'ADMIN' ? '👑 Administrador' : 'Usuário'}
+                        {user.role === 'ADMIN' ? 'Administrador' : 'Usuário'}
                       </span>
                     </td>
                     <td className="py-3.5 text-[#0C0A09] font-bold">

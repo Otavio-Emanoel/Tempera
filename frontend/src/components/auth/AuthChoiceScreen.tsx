@@ -17,19 +17,19 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
 }) => {
   const [laughState, setLaughState] = useState<'idle' | 'laughing' | 'recovering'>('idle');
   const [isHovered, setIsHovered] = useState(false);
-  const [laughText, setLaughText] = useState('🤣 HAHAHAHA!! 🐥💛');
+  const [laughText, setLaughText] = useState('HAHAHAHA!!');
   const [showToast, setShowToast] = useState(false);
 
   const handleNanoClick = () => {
     if (laughState !== 'idle') return;
 
     const laughs = [
-      '🤣 HAHAHAHA!! 🐥💛',
-      '😂 Rindo até chorar!! 🐥',
-      '🍳 Huuum! Kkkkk! 😋',
-      '👨‍🍳 Hahaha! Vamos lá! 🎉',
-      '🐥 Hahaha! Adoro isso! 😂',
-      '🐥 Vamos cozinhar juntos? 🍳',
+      'HAHAHAHA!!',
+      'Rindo até chorar!!',
+      'Huuum! Muito bom!',
+      'Hahaha! Vamos lá!',
+      'Adoro cozinhar!',
+      'Vamos cozinhar juntos?',
     ];
     const randomLaugh = laughs[Math.floor(Math.random() * laughs.length)];
     setLaughText(randomLaugh);
@@ -146,7 +146,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
           href="/goal"
           className="text-xs font-black text-[#F57820] hover:underline font-display"
         >
-          🚀 Ver Landing Page do Projeto (/goal) →
+          Ver Landing Page do Projeto (/goal) →
         </Link>
       </footer>
     </div>

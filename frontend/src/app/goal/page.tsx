@@ -26,7 +26,7 @@ import { NanoMascot } from '../../components/mascot/NanoMascot';
 export default function GoalPage() {
   // Estado do Mascote Nano no Hero
   const [mascotState, setMascotState] = useState<'idle' | 'happy' | 'laughing' | 'recovering'>('idle');
-  const [mascotToast, setMascotToast] = useState('Oi! Eu sou o Nano! 🐥');
+  const [mascotToast, setMascotToast] = useState('Oi! Eu sou o Nano!');
 
   // Estados do Simulador de Receita com IA
   const [availableIngredients, setAvailableIngredients] = useState<string[]>([
@@ -63,7 +63,7 @@ export default function GoalPage() {
     setTimeout(() => setMascotState('recovering'), 1200);
     setTimeout(() => {
       setMascotState('idle');
-      setMascotToast('Oi! Eu sou o Nano! 🐥');
+      setMascotToast('Oi! Eu sou o Nano!');
     }, 1800);
   };
 

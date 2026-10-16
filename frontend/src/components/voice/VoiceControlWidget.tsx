@@ -88,9 +88,9 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
                 />
                 <span className="font-display font-black text-[10px] tracking-wide text-[#0C0A09] truncate">
                   {isSpeaking
-                    ? '🔊 FALANDO...'
+                    ? 'FALANDO...'
                     : isListening
-                    ? '🎤 OUVINDO...'
+                    ? 'OUVINDO...'
                     : 'MIC MUTADO'}
                 </span>
               </div>
@@ -172,7 +172,7 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
                   className="flex-1 bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] py-1 px-1 rounded border border-[#0C0A09] font-display font-black text-[9px] text-center cursor-pointer active:scale-95 transition-transform"
                   title='Simular voz: "Voltar"'
                 >
-                  ⏮ Voltar
+                  Voltar
                 </button>
 
                 <button
@@ -191,7 +191,7 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
                   className="flex-1 bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] py-1 px-1 rounded border border-[#0C0A09] font-display font-black text-[9px] text-center cursor-pointer active:scale-95 transition-transform"
                   title='Simular voz: "Próximo"'
                 >
-                  ⏭ Avançar
+                  Avançar
                 </button>
               </div>
 
@@ -202,7 +202,7 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
                 className="w-full bg-[#F3E8FF] hover:bg-[#E9D5FF] text-[#581C87] py-1 px-2 rounded border border-[#0C0A09] font-display font-black text-[9px] flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition-transform"
                 title='Simular comando de voz: "Chef Nano, como substituo o ovo?"'
               >
-                <span>🤖 Perguntar ao Chef Nano (IA)</span>
+                <span>Perguntar ao Chef Nano (IA)</span>
               </button>
 
               {onToggleAutoSpeech && (

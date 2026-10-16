@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { theme } from '../../../constants/theme';
+import { StarIcon, SparklesIcon } from '../../../components/common/VectorIcons';
 
 interface RatingNanoMascotProps {
   rating: number; // 1 a 5 estrelas
@@ -86,7 +87,7 @@ export const RatingNanoMascot: React.FC<RatingNanoMascotProps> = ({
 
     // Comportamento comportamental por nota (Quanto menos, mais triste; quanto mais, mais feliz)
     if (rating === 1) {
-      // 1 ESTRELA: Desolado, chorando e tremendo de soluçar 😭
+      // 1 ESTRELA: Desolado, chorando e tremendo de soluçar
       Animated.spring(bounceY, { toValue: 8, friction: 6, tension: 80, useNativeDriver: true }).start();
       Animated.spring(rotateAnim, { toValue: -1, friction: 6, tension: 70, useNativeDriver: true }).start();
 
@@ -111,7 +112,7 @@ export const RatingNanoMascot: React.FC<RatingNanoMascotProps> = ({
       activeLoopRef.current = cryLoop;
       cryLoop.start();
     } else if (rating === 2) {
-      // 2 ESTRELAS: Triste, cabisbaixo, desapontado com suspiro lento 🥺
+      // 2 ESTRELAS: Triste, cabisbaixo, desapontado com suspiro lento
       Animated.spring(bounceY, { toValue: 5, friction: 5, tension: 80, useNativeDriver: true }).start();
 
       const sighLoop = Animated.loop(
@@ -125,7 +126,7 @@ export const RatingNanoMascot: React.FC<RatingNanoMascotProps> = ({
       activeLoopRef.current = sighLoop;
       sighLoop.start();
     } else if (rating === 3) {
-      // 3 ESTRELAS: Neutro, pensativo, observando com cabeça inclinada 🤔
+      // 3 ESTRELAS: Neutro, pensativo, observando com cabeça inclinada
       Animated.spring(bounceY, { toValue: 0, friction: 5, tension: 90, useNativeDriver: true }).start();
       Animated.spring(rotateAnim, { toValue: 0.5, friction: 5, tension: 80, useNativeDriver: true }).start();
 
@@ -141,7 +142,7 @@ export const RatingNanoMascot: React.FC<RatingNanoMascotProps> = ({
       activeLoopRef.current = ponderLoop;
       ponderLoop.start();
     } else if (rating === 4) {
-      // 4 ESTRELAS: Muito feliz, aceno afirmativo e sorriso caloroso 😊
+      // 4 ESTRELAS: Muito feliz, aceno afirmativo e sorriso caloroso
       Animated.spring(rotateAnim, { toValue: 0, friction: 6, tension: 100, useNativeDriver: true }).start();
 
       const happyNodLoop = Animated.loop(
@@ -156,7 +157,7 @@ export const RatingNanoMascot: React.FC<RatingNanoMascotProps> = ({
       activeLoopRef.current = happyNodLoop;
       happyNodLoop.start();
     } else if (rating === 5) {
-      // 5 ESTRELAS: Radiante, eufórico, pulando alto com estrelas e comemoração 🌟🥳
+      // 5 ESTRELAS: Radiante, eufórico, pulando alto com estrelas e comemoração
       sparkleScale.setValue(1);
 
       const celebratoryJumpLoop = Animated.loop(
@@ -243,9 +244,15 @@ export const RatingNanoMascot: React.FC<RatingNanoMascotProps> = ({
                 },
               ]}
             >
-              <Text style={[styles.sparkleStar, styles.sparkleLeft]}>✨</Text>
-              <Text style={[styles.sparkleStar, styles.sparkleTop]}>🌟</Text>
-              <Text style={[styles.sparkleStar, styles.sparkleRight]}>✨</Text>
+              <View style={[styles.sparkleStar, styles.sparkleLeft]}>
+                <SparklesIcon size={14} color="#F59E0B" />
+              </View>
+              <View style={[styles.sparkleStar, styles.sparkleTop]}>
+                <StarIcon size={18} color="#F59E0B" />
+              </View>
+              <View style={[styles.sparkleStar, styles.sparkleRight]}>
+                <SparklesIcon size={14} color="#F59E0B" />
+              </View>
             </Animated.View>
           )}
 

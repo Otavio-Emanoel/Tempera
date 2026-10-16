@@ -44,7 +44,7 @@ export const NanoMascot: React.FC<NanoMascotProps> = ({
       }}
       aria-label="Mascote Pintinho Cozinheiro Nano"
     >
-      {/* 👨‍🍳 CHAPÉU DE COZINHEIRO MASTER PUFFY */}
+      {/* CHAPÉU DE COZINHEIRO MASTER PUFFY */}
       <div
         className={`relative z-20 flex flex-col items-center -mb-5 transition-transform duration-300 ease-out ${
           isLaughing
@@ -89,7 +89,7 @@ export const NanoMascot: React.FC<NanoMascotProps> = ({
         </div>
       </div>
 
-      {/* 🐥 CABEÇA DO NANO (Corpo Amarelo com proporções perfeitas) */}
+      {/* CABEÇA DO NANO (Corpo Amarelo com proporções perfeitas) */}
       <div
         className={`relative w-36 h-30 bg-[#FED74C] rounded-[60px] neo-border neo-shadow flex flex-col items-center justify-start pt-5 transition-all duration-300 ${
           isLaughing

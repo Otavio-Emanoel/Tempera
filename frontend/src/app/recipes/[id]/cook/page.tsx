@@ -571,12 +571,11 @@ export default function CookingModePage({ params }: PageProps) {
                 ✕
               </button>
               <div className="flex items-center gap-2">
-                <span className="text-lg">🤖</span>
                 <span className="font-display font-black text-xs text-[#7E22CE] uppercase tracking-wider">
                   Chef Nano (IA) Respondeu:
                 </span>
                 <span className="text-[10px] bg-white px-2 py-0.5 rounded-full neo-border-sm font-black text-[#581C87]">
-                  {aiChefAnswer.source === 'on-device-engine' ? '⚡ IA Local' : '✨ IA Tempera'}
+                  {aiChefAnswer.source === 'on-device-engine' ? 'IA Local' : 'IA Tempera'}
                 </span>
               </div>
               <p className="text-xs font-bold text-[#44403C] italic">
@@ -593,7 +592,7 @@ export default function CookingModePage({ params }: PageProps) {
               data-testid="chef-nano-loading-card"
               className="my-2 bg-[#F3E8FF] neo-border p-3 rounded-2xl flex items-center gap-2.5 animate-pulse"
             >
-              <span className="text-lg animate-spin">🍳</span>
+              <ChefHat className="w-5 h-5 text-[#7E22CE] animate-spin" />
               <span className="font-display font-black text-xs text-[#7E22CE]">
                 Chef Nano está processando com inteligência artificial...
               </span>
@@ -644,7 +643,7 @@ export default function CookingModePage({ params }: PageProps) {
               className="flex-1 bg-[#16A34A] hover:bg-[#15803D] text-white px-8 py-4 rounded-2xl neo-border neo-shadow font-display text-base font-black flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition-transform"
             >
               <CheckCircle2 className="w-6 h-6" />
-              <span>Concluir Receita! 🏆</span>
+              <span>Concluir Receita!</span>
             </button>
           ) : (
             <button

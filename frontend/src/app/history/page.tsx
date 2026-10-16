@@ -216,7 +216,7 @@ export default function HistoryPage() {
             </div>
           ) : historyItems.length === 0 ? (
             <div className="bg-white neo-border neo-shadow rounded-3xl p-12 text-center space-y-3">
-              <span className="text-4xl">🍳</span>
+              <ChefHat className="w-12 h-12 text-[#F57820] mx-auto" />
               <h3 className="text-lg font-black text-[#0C0A09] font-display">
                 Você ainda não registrou nenhum preparo!
               </h3>

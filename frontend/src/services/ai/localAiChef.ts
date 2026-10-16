@@ -36,7 +36,7 @@ const LOCAL_CULINARY_KNOWLEDGE: Record<string, string> = {
   acucar: 'Para substituir açúcar refinado: use melado de cana, purê de tâmaras ou xilitol na mesma proporção para receitas de forno.',
   azeite: 'Para substituir o azeite: você pode usar óleo de girassol, óleo de coco sem sabor ou manteiga clarificada (ghee).',
   sal: 'Se colocou muito sal: adicione uma batata crua fatiada na panela para absorver o excesso de sódio, ou acrescente mais líquido e um toque de acidez (gotas de limão).',
-  'lavar frango': '⚠️ Alerta de Segurança do Chef Nano: NUNCA lave frango cru na pia! A água espalha bactérias perigosas (Salmonella e Campylobacter) por toda a cozinha. Cozinhar a carne a pelo menos 74°C é a única forma segura de eliminar microrganismos.',
+  'lavar frango': 'Alerta de Segurança do Chef Nano: NUNCA lave frango cru na pia! A água espalha bactérias perigosas (Salmonella e Campylobacter) por toda a cozinha. Cozinhar a carne a pelo menos 74°C é a única forma segura de eliminar microrganismos.',
   arroz: 'Se o arroz queimar o fundo: desligue o fogo na hora, não raspe o fundo da panela e coloque uma fatia de pão por 5 minutos para absorver todo o cheiro de queimado.',
   maionese: 'Se a maionese talhar/desandar: adicione 1 colher de água morna ou uma gema nova em uma tigela limpa e bata, incorporando a mistura talhada aos poucos em fio.',
   'carne dura': 'Para amaciar carne: cozinhe em fogo brando/pressão com líquido para dissolver as fibras de colágeno, ou marine com toque de acidez suave.',
@@ -55,7 +55,7 @@ export async function askAiChef(question: string, contextRecipeTitle?: string): 
     if (new RegExp(`\\b${hazard}\\b`, 'i').test(norm)) {
       return {
         question,
-        answer: `⚠️ Alerta Crítico de Segurança do Chef Nano: "${hazard}" é uma substância tóxica e imprópria para consumo humano! Nunca utilize produtos químicos ou não-alimentares em receitas. Em caso de contato ou ingestão, procure atendimento médico imediatamente.`,
+        answer: `Alerta Crítico de Segurança do Chef Nano: "${hazard}" é uma substância tóxica e imprópria para consumo humano! Nunca utilize produtos químicos ou não-alimentares em receitas. Em caso de contato ou ingestão, procure atendimento médico imediatamente.`,
         topic: 'alerta-seguranca',
         source: 'on-device-engine',
       };

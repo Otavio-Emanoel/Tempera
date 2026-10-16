@@ -161,7 +161,7 @@ export default function SubscriptionPage() {
         {/* HEADER */}
         <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12 space-y-3">
           <span className="bg-[#FED74C] neo-border-sm px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider font-display inline-block">
-            👑 Seja um Tempera Chef
+            Seja um Tempera Chef
           </span>
           <h1 className="text-3xl sm:text-4xl font-black text-[#0C0A09] font-display">
             A Culinária do Futuro sem Limites

@@ -274,7 +274,7 @@ export default function ProfilePage() {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <span className="text-4xl">👨‍🍳</span>
+                    <User className="w-8 h-8 text-[#0C0A09]" />
                   )}
                   {isUploadingAvatar && (
                     <div className="absolute inset-0 bg-black/60 flex items-center justify-center text-white">
@@ -336,7 +336,7 @@ export default function ProfilePage() {
 
                 {avatarError && (
                   <p className="text-xs text-[#DC2626] font-black bg-[#FEE2E2] p-2 rounded-lg inline-block">
-                    ⚠️ {avatarError}
+                    {avatarError}
                   </p>
                 )}
               </div>

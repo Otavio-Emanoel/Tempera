@@ -53,7 +53,7 @@ export const RecipeReviewsSection: React.FC<RecipeReviewsSectionProps> = ({
         <View style={styles.myReviewCard}>
           <View style={styles.myReviewHeader}>
             <View style={styles.myReviewBadge}>
-              <Text style={styles.myReviewBadgeText}>⭐ SUA AVALIAÇÃO</Text>
+              <Text style={styles.myReviewBadgeText}>SUA AVALIAÇÃO</Text>
             </View>
             <Text style={styles.myReviewDate}>
               {formatReviewDate(myReview.createdAt || myReview.updatedAt)}
@@ -98,7 +98,7 @@ export const RecipeReviewsSection: React.FC<RecipeReviewsSectionProps> = ({
             onPress={onOpenReviewModal}
             activeOpacity={0.8}
           >
-            <Text style={styles.editMyReviewBtnText}>✏️ Editar Minha Avaliação</Text>
+            <Text style={styles.editMyReviewBtnText}>Editar Minha Avaliação</Text>
           </TouchableOpacity>
         </View>
       )}

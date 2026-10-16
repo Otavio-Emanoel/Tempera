@@ -299,7 +299,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
             href="/goal"
             className="px-3 py-2 text-xs font-black text-[#F57820] hover:underline font-display transition-transform hover:scale-105"
           >
-            /goal 🚀
+            /goal
           </Link>
         </div>
 

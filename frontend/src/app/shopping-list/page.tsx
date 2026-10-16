@@ -18,14 +18,14 @@ import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import { api } from '../../services/api';
 import type { ShoppingListSummary, ShoppingItem, ShoppingCategory } from '../../types/api';
 
-const CATEGORY_MAP: Record<ShoppingCategory, { label: string; icon: string; color: string }> = {
-  produce: { label: 'Hortifrúti (Frutas & Legumes)', icon: '🥦', color: 'bg-[#DCFCE7]' },
-  butchery: { label: 'Carnes & Proteínas', icon: '🥩', color: 'bg-[#FEE2E2]' },
-  dairy: { label: 'Laticínios & Derivados', icon: '🧀', color: 'bg-[#FEF3C7]' },
-  pantry: { label: 'Mercearia & Grãos', icon: '🥫', color: 'bg-[#E0F2FE]' },
-  spices: { label: 'Temperos & Ervas', icon: '🌿', color: 'bg-[#FFEDD5]' },
-  bakery: { label: 'Padaria & Farinhas', icon: '🥖', color: 'bg-[#FCE7F3]' },
-  other: { label: 'Outros Itens', icon: '📦', color: 'bg-[#F3F4F6]' },
+const CATEGORY_MAP: Record<ShoppingCategory, { label: string; color: string }> = {
+  produce: { label: 'Hortifrúti (Frutas & Legumes)', color: 'bg-[#DCFCE7]' },
+  butchery: { label: 'Carnes & Proteínas', color: 'bg-[#FEE2E2]' },
+  dairy: { label: 'Laticínios & Derivados', color: 'bg-[#FEF3C7]' },
+  pantry: { label: 'Mercearia & Grãos', color: 'bg-[#E0F2FE]' },
+  spices: { label: 'Temperos & Ervas', color: 'bg-[#FFEDD5]' },
+  bakery: { label: 'Padaria & Farinhas', color: 'bg-[#FCE7F3]' },
+  other: { label: 'Outros Itens', color: 'bg-[#F3F4F6]' },
 };
 
 export default function ShoppingListPage() {
@@ -315,13 +315,13 @@ export default function ShoppingListPage() {
             onChange={(e) => setNewItemCategory(e.target.value as ShoppingCategory)}
             className="flex-2 w-full bg-[#FFF9F2] neo-border-sm px-3 py-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
           >
-            <option value="produce">🥦 Hortifrúti</option>
-            <option value="butchery">🥩 Carnes & Aves</option>
-            <option value="dairy">🧀 Laticínios</option>
-            <option value="pantry">🥫 Mercearia</option>
-            <option value="spices">🌿 Temperos</option>
-            <option value="bakery">🥖 Padaria</option>
-            <option value="other">📦 Outros</option>
+            <option value="produce">Hortifrúti</option>
+            <option value="butchery">Carnes & Aves</option>
+            <option value="dairy">Laticínios</option>
+            <option value="pantry">Mercearia</option>
+            <option value="spices">Temperos</option>
+            <option value="bakery">Padaria</option>
+            <option value="other">Outros</option>
           </select>
 
           <button
@@ -344,7 +344,7 @@ export default function ShoppingListPage() {
           </div>
         ) : summary.totalItems === 0 ? (
           <div className="bg-white neo-border neo-shadow rounded-3xl p-12 text-center space-y-3">
-            <span className="text-4xl">🛒</span>
+            <ShoppingCart className="w-12 h-12 text-[#F57820] mx-auto" />
             <h3 className="text-lg font-black text-[#0C0A09] font-display">
               Sua lista de compras está vazia!
             </h3>
@@ -373,7 +373,7 @@ export default function ShoppingListPage() {
                   className="bg-white neo-border neo-shadow-sm rounded-3xl p-5 sm:p-6"
                 >
                   <div className="flex items-center gap-2 border-b pb-3 mb-4">
-                    <span className="text-lg">{catInfo.icon}</span>
+                    <Tag className="w-4 h-4 text-[#F57820]" />
                     <h2 className="text-base font-black text-[#0C0A09] font-display">
                       {catInfo.label} ({categoryItems.length})
                     </h2>

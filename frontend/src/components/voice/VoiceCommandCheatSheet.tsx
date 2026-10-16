@@ -182,7 +182,7 @@ export const VoiceCommandCheatSheet: React.FC<VoiceCommandCheatSheetProps> = ({
             onClick={onClose}
             className="w-full bg-[#0C0A09] text-white font-display font-black text-xs py-2.5 rounded-xl hover:bg-[#262626] cursor-pointer transition-colors"
           >
-            Entendido, Cozinhar! 🍳
+            Entendido, Cozinhar!
           </button>
         </div>
       </div>

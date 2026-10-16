@@ -51,7 +51,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
           ✕
         </button>
 
-        {/* 🐥 MASCOTE NANO REATIVO (DESIGN FIEL AO MOBILE) */}
+        {/* MASCOTE NANO REATIVO (DESIGN FIEL AO MOBILE) */}
         <div className="relative flex flex-col items-center mb-4 mt-2">
           {/* Chapéu de Cozinheiro Mini */}
           <div className="relative z-20 flex flex-col items-center -mb-2">
