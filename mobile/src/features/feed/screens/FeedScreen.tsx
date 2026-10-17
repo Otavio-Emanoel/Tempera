@@ -23,6 +23,7 @@ import {
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import type { Recipe } from '../../../types/api';
+import { MOCK_RECIPES } from '../../../data/mockRecipes';
 import { useAuth } from '../../../contexts/AuthContext';
 import { GuestCreateRecipeModal } from '../../../components/common/GuestCreateRecipeModal';
 import { formatDifficulty } from '../../../utils/formatters';
@@ -68,12 +69,19 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
           api.recipes.list(),
           api.recipes.getForYou(),
         ]);
-        setRecipes(recipesRes.items);
+        const items = recipesRes.items && recipesRes.items.length > 0 ? recipesRes.items : (MOCK_RECIPES as any);
+        setRecipes(items);
         if (forYouRes.items && forYouRes.items.length > 0) {
           setForYouRecipe(forYouRes.items[0]);
+        } else if (items.length > 0) {
+          setForYouRecipe(items[0]);
         }
       } catch (err: any) {
-        Alert.alert('Erro ao carregar', err?.message || 'Falha ao buscar receitas.');
+        console.warn('Erro ao buscar receitas online, usando receitas padrão:', err?.message);
+        setRecipes(MOCK_RECIPES as any);
+        if (MOCK_RECIPES.length > 0) {
+          setForYouRecipe(MOCK_RECIPES[0] as any);
+        }
       } finally {
         setLoading(false);
       }
