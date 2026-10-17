@@ -9,6 +9,7 @@ export type AuthInitialRoute = 'Splash' | 'AuthChoice' | 'Login' | 'Register';
 interface AuthContextType {
   isAuthenticated: boolean;
   isGuest: boolean;
+  isLoading: boolean;
   user: UserProfile | null;
   authInitialRoute: AuthInitialRoute;
   enterAsGuest: () => void;
@@ -29,24 +30,65 @@ interface AuthProviderProps {
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [isGuest, setIsGuest] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [authInitialRoute, setAuthInitialRoute] = useState<AuthInitialRoute>('Splash');
 
   useEffect(() => {
-    // Sincroniza estado inicial com tokenStorage
-    const token = tokenStorage.getToken();
-    const guestMode = tokenStorage.isGuest();
-    const cachedUser = tokenStorage.getUser<UserProfile>();
+    let isMounted = true;
 
-    if (token) {
-      setIsAuthenticated(true);
-      setIsGuest(false);
-      setUser(cachedUser);
-    } else if (guestMode) {
-      setIsAuthenticated(true);
-      setIsGuest(true);
-      setUser(null);
+    async function restoreSession() {
+      try {
+        const { token, user: cachedUser, isGuest: guestMode } = await tokenStorage.initAsync();
+        if (!isMounted) return;
+
+        if (token) {
+          setIsAuthenticated(true);
+          setIsGuest(false);
+          setUser(cachedUser);
+
+          // Verifica e atualiza o perfil em segundo plano de forma silenciosa
+          api.auth
+            .getMe()
+            .then((freshUser) => {
+              if (isMounted && freshUser) {
+                setUser(freshUser);
+                tokenStorage.setUser(freshUser);
+              }
+            })
+            .catch((err) => {
+              // Se foi 401 e a renovação de token no interceptor falhou, limpa sessão inválida
+              if (err?.statusCode === 401) {
+                tokenStorage.removeToken();
+                if (isMounted) {
+                  setUser(null);
+                  setIsAuthenticated(false);
+                }
+              }
+            });
+        } else if (guestMode) {
+          setIsAuthenticated(true);
+          setIsGuest(true);
+          setUser(null);
+        } else {
+          setIsAuthenticated(false);
+          setIsGuest(false);
+          setUser(null);
+        }
+      } catch (err) {
+        console.warn('Falha ao restaurar sessão de login salva:', err);
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
     }
+
+    restoreSession();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
   const enterAsGuest = () => {
@@ -115,6 +157,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       value={{
         isAuthenticated,
         isGuest,
+        isLoading,
         user,
         authInitialRoute,
         enterAsGuest,

@@ -125,6 +125,7 @@ export const api = {
       // Se idToken ou customToken vier, salva
       const token = res.idToken || res.customToken;
       if (token) tokenStorage.setToken(token);
+      if (res.refreshToken) tokenStorage.setRefreshToken(res.refreshToken);
       if (res.user) tokenStorage.setUser(res.user);
 
       return res;
@@ -158,6 +159,7 @@ export const api = {
 
       const token = res.idToken || res.customToken;
       if (token) tokenStorage.setToken(token);
+      if (res.refreshToken) tokenStorage.setRefreshToken(res.refreshToken);
       if (res.user) tokenStorage.setUser(res.user);
 
       return res;

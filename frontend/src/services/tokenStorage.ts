@@ -1,8 +1,9 @@
 /**
- * Utilitário de persistência para Tokens de Autenticação (JWT)
+ * Utilitário de persistência para Tokens de Autenticação (JWT) e Sessão
  */
 
 const TOKEN_KEY = 'tempera_auth_token';
+const REFRESH_TOKEN_KEY = 'tempera_refresh_token';
 const USER_KEY = 'tempera_user_profile';
 
 export const tokenStorage = {
@@ -16,9 +17,20 @@ export const tokenStorage = {
     localStorage.setItem(TOKEN_KEY, token);
   },
 
+  getRefreshToken: (): string | null => {
+    if (typeof window === 'undefined') return null;
+    return localStorage.getItem(REFRESH_TOKEN_KEY);
+  },
+
+  setRefreshToken: (token: string): void => {
+    if (typeof window === 'undefined') return;
+    localStorage.setItem(REFRESH_TOKEN_KEY, token);
+  },
+
   removeToken: (): void => {
     if (typeof window === 'undefined') return;
     localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(REFRESH_TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
   },
 
