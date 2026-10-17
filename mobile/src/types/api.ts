@@ -222,3 +222,26 @@ export interface PixChargeResponse {
   amountBrl: number;
   expiresInSeconds: number;
 }
+
+export interface SavedAiRecipe {
+  id: string;
+  title: string;
+  description: string;
+  ingredients: { name: string; quantity: string; isFromFridge?: boolean }[];
+  steps: { order: number; instruction: string; estimatedTimeMinutes?: number }[];
+  estimatedTimeMinutes: number;
+  difficultyLevel: DifficultyLevel;
+  tags: string[];
+  nutrition?: Nutrition;
+  nanoTip?: string;
+  promptIngredients?: string[];
+  mealType?: string;
+  createdBy?: string;
+  createdAt: string;
+  updatedAt: string;
+  refinements?: Array<{ instruction: string; refinedAt: string }>;
+  quota?: {
+    remaining: number;
+    isUnlimited: boolean;
+  };
+}

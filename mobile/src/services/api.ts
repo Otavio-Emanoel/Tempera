@@ -17,6 +17,7 @@ import type {
   SubscriptionPlan,
   SubscriptionStatus,
   PixChargeResponse,
+  SavedAiRecipe,
 } from '../types/api';
 
 export class ApiError extends Error {
@@ -621,7 +622,7 @@ export const api = {
 
   // 6. Geladeira Inteligente IA
   ai: {
-    generateFromFridge: async (ingredients: string[]): Promise<Recipe> => {
+    generateFromFridge: async (ingredients: string[]): Promise<SavedAiRecipe> => {
       if (DATA_SOURCE === 'mock') {
         await new Promise((r) => setTimeout(r, 900));
         return {
@@ -630,8 +631,6 @@ export const api = {
           description: 'Receita rápida e saborosa desenvolvida sob medida pela IA do Tempera para aproveitar o que você tem na despensa.',
           difficultyLevel: 'BEGINNER',
           estimatedTimeMinutes: 20,
-          servings: 2,
-          imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
           tags: ['Aproveitamento', 'IA Especializada', 'Rápida'],
           ingredients: ingredients.map((ing) => ({ name: ing, quantity: 'A gosto', isFromFridge: true })),
           steps: [
@@ -640,7 +639,10 @@ export const api = {
             { order: 3, instruction: 'Ajuste os temperos com ervas a gosto e sirva quentinho.', estimatedTimeMinutes: 5 },
           ],
           nutrition: { calories: '310 kcal', carbs: '28g', protein: '18g', fat: '10g', fiber: '6g' },
-          isOfficial: false,
+          nanoTip: '💡 Dica do Mascote Nano: Tempere com carinho e bom apetite!',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          promptIngredients: ingredients,
         };
       }
       const res = await httpApiRequest<any>('/ai/generate-from-fridge', {
@@ -649,18 +651,46 @@ export const api = {
       });
       const raw = res?.recipe || res || {};
       return {
-        id: `ai_rec_${Date.now()}`,
+        id: raw.id || `ai_rec_${Date.now()}`,
         title: raw.title || 'Receita Criativa do Nano',
         description: raw.description || '',
         difficultyLevel: raw.difficultyLevel || 'BEGINNER',
         estimatedTimeMinutes: raw.estimatedTimeMinutes || 20,
-        servings: 2,
         tags: raw.tags || ['IA Tempera'],
         ingredients: raw.ingredients || [],
         steps: raw.steps || [],
         nutrition: raw.nutrition,
-        imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
+        nanoTip: raw.nanoTip,
+        promptIngredients: raw.promptIngredients || ingredients,
+        mealType: raw.mealType,
+        createdBy: raw.createdBy,
+        createdAt: raw.createdAt || new Date().toISOString(),
+        updatedAt: raw.updatedAt || new Date().toISOString(),
+        refinements: raw.refinements,
+        quota: raw.quota,
       };
+    },
+
+    getHistory: async (): Promise<{ items: SavedAiRecipe[] }> => {
+      if (DATA_SOURCE === 'mock') return { items: [] };
+      return httpApiRequest<{ items: SavedAiRecipe[] }>('/ai/history');
+    },
+
+    getRecipe: async (id: string): Promise<SavedAiRecipe> => {
+      return httpApiRequest<SavedAiRecipe>(`/ai/history/${id}`);
+    },
+
+    refineRecipe: async (id: string, instruction: string): Promise<SavedAiRecipe> => {
+      return httpApiRequest<SavedAiRecipe>(`/ai/history/${id}/refine`, {
+        method: 'POST',
+        body: JSON.stringify({ instruction, allowFallback: true }),
+      });
+    },
+
+    deleteRecipe: async (id: string): Promise<{ success: boolean }> => {
+      return httpApiRequest<{ success: boolean }>(`/ai/history/${id}`, {
+        method: 'DELETE',
+      });
     },
   },
 
