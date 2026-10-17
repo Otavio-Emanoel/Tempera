@@ -4,9 +4,11 @@ import {
   generateFromFridgeSchema,
   substituteIngredientSchema,
   nanoTipSchema,
+  refineAiRecipeSchema,
   type GenerateFromFridgeDTO,
   type SubstituteIngredientDTO,
   type NanoTipDTO,
+  type RefineAiRecipeDTO,
 } from './ai.schema.js';
 import { authService } from '../auth/auth.service.js';
 import { paymentService } from '../payments/payment.service.js';
@@ -26,10 +28,58 @@ export async function generateFromFridgeHandler(
   // 3. Gerar receita com IA
   const recipe = await aiService.generateRecipeFromFridge(parsed, profile);
 
+  // 4. Salvar automaticamente a receita no histórico do usuário
+  const savedRecipe = await aiService.saveAiRecipe(request.user.uid, recipe, {
+    promptIngredients: parsed.ingredients,
+    mealType: parsed.mealType,
+  });
+
   return reply.status(200).send({
-    ...recipe,
+    ...savedRecipe,
     quota: quotaResult,
   });
+}
+
+export async function listAiHistoryHandler(
+  request: FastifyRequest,
+  reply: FastifyReply
+) {
+  const items = await aiService.listAiRecipes(request.user.uid);
+  return reply.status(200).send({ items });
+}
+
+export async function getAiRecipeHandler(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply
+) {
+  const recipe = await aiService.getAiRecipeById(request.user.uid, request.params.id);
+  return reply.status(200).send(recipe);
+}
+
+export async function refineAiRecipeHandler(
+  request: FastifyRequest<{ Params: { id: string }; Body: RefineAiRecipeDTO }>,
+  reply: FastifyReply
+) {
+  const parsed = refineAiRecipeSchema.parse(request.body);
+
+  // Validar e debitar cota diária de IA do usuário
+  const quotaResult = await paymentService.checkAndConsumeAiQuota(request.user.uid);
+
+  const profile = request.user?.uid ? await authService.getOrCreateProfile(request.user) : null;
+  const updatedRecipe = await aiService.refineAiRecipe(request.user.uid, request.params.id, parsed, profile);
+
+  return reply.status(200).send({
+    ...updatedRecipe,
+    quota: quotaResult,
+  });
+}
+
+export async function deleteAiRecipeHandler(
+  request: FastifyRequest<{ Params: { id: string } }>,
+  reply: FastifyReply
+) {
+  const result = await aiService.deleteAiRecipe(request.user.uid, request.params.id);
+  return reply.status(200).send(result);
 }
 
 export async function substituteIngredientHandler(

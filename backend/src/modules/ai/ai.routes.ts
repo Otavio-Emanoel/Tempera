@@ -3,6 +3,10 @@ import {
   generateFromFridgeHandler,
   substituteIngredientHandler,
   getNanoTipHandler,
+  listAiHistoryHandler,
+  getAiRecipeHandler,
+  refineAiRecipeHandler,
+  deleteAiRecipeHandler,
 } from './ai.controller.js';
 
 export async function aiRoutes(app: FastifyInstance) {
@@ -16,7 +20,7 @@ export async function aiRoutes(app: FastifyInstance) {
     },
   };
 
-  // Gerar receita a partir da Geladeira Inteligente
+  // Gerar receita a partir da Geladeira Inteligente (salva automaticamente no histórico)
   app.post('/generate-from-fridge', {
     config: aiRateLimit,
     schema: {
@@ -40,7 +44,9 @@ export async function aiRoutes(app: FastifyInstance) {
         200: {
           description: 'Receita gerada com sucesso pela IA',
           type: 'object',
+          additionalProperties: true,
           properties: {
+            id: { type: 'string' },
             title: { type: 'string' },
             description: { type: 'string' },
             ingredients: {
@@ -79,6 +85,11 @@ export async function aiRoutes(app: FastifyInstance) {
               },
             },
             nanoTip: { type: 'string' },
+            promptIngredients: { type: 'array', items: { type: 'string' } },
+            mealType: { type: 'string' },
+            createdBy: { type: 'string' },
+            createdAt: { type: 'string' },
+            updatedAt: { type: 'string' },
             quota: {
               type: 'object',
               properties: {
@@ -91,6 +102,51 @@ export async function aiRoutes(app: FastifyInstance) {
       },
     },
   }, generateFromFridgeHandler);
+
+  // Listar histórico de receitas geradas por IA do usuário
+  app.get('/history', {
+    schema: {
+      tags: ['AI'],
+      summary: 'Lista as receitas geradas por IA salvas no histórico do usuário',
+      security: [{ bearerAuth: [] }],
+    },
+  }, listAiHistoryHandler);
+
+  // Obter receita gerada por IA pelo ID
+  app.get('/history/:id', {
+    schema: {
+      tags: ['AI'],
+      summary: 'Obtém os detalhes de uma receita de IA salva no histórico do usuário',
+      security: [{ bearerAuth: [] }],
+    },
+  }, getAiRecipeHandler);
+
+  // Refinar / customizar receita com IA usando créditos/cota
+  app.post('/history/:id/refine', {
+    config: aiRateLimit,
+    schema: {
+      tags: ['AI'],
+      summary: 'Customiza ou ajusta uma receita existente de IA consumindo 1 cota/crédito',
+      security: [{ bearerAuth: [] }],
+      body: {
+        type: 'object',
+        required: ['instruction'],
+        properties: {
+          instruction: { type: 'string', description: 'Instrução de alteração desejada' },
+          allowFallback: { type: 'boolean', default: true },
+        },
+      },
+    },
+  }, refineAiRecipeHandler);
+
+  // Deletar receita do histórico
+  app.delete('/history/:id', {
+    schema: {
+      tags: ['AI'],
+      summary: 'Exclui uma receita de IA do histórico do usuário',
+      security: [{ bearerAuth: [] }],
+    },
+  }, deleteAiRecipeHandler);
 
   // Sugestões de substituição inteligente
   app.post('/substitute', {

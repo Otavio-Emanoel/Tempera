@@ -87,3 +87,27 @@ export const nanoTipOutputSchema = z.object({
 });
 
 export type NanoTipOutput = z.infer<typeof nanoTipOutputSchema>;
+
+// Schema de refinamento / customização de receita com IA
+export const refineAiRecipeSchema = z.object({
+  instruction: z
+    .string()
+    .min(2, 'Informe a instrução de alteração desejada')
+    .max(300, 'Instrução muito longa')
+    .transform(sanitizeText),
+  allowFallback: z.boolean().optional().default(true),
+});
+
+export type RefineAiRecipeDTO = z.input<typeof refineAiRecipeSchema>;
+
+// Interface da receita de IA salva no histórico do usuário
+export interface SavedAiRecipe extends GeneratedRecipeOutput {
+  id: string;
+  promptIngredients?: string[];
+  mealType?: string;
+  refinements?: Array<{ instruction: string; refinedAt: string }>;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+

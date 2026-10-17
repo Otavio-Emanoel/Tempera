@@ -1,5 +1,7 @@
+import { randomUUID } from 'node:crypto';
 import { generateObject } from 'ai';
 import { getAiModel } from './ai.provider.js';
+import { getDb } from '../../config/firebase.js';
 import {
   type GenerateFromFridgeDTO,
   type GeneratedRecipeOutput,
@@ -10,6 +12,8 @@ import {
   type NanoTipDTO,
   type NanoTipOutput,
   nanoTipOutputSchema,
+  type RefineAiRecipeDTO,
+  type SavedAiRecipe,
 } from './ai.schema.js';
 import type { UserProfile } from '../auth/auth.schema.js';
 import { sanitizeAiIngredientsList, sanitizeIngredientForAi } from './ai.sanitizer.js';
@@ -109,7 +113,7 @@ export class AiService {
     const ingredientsList = sanitizedIngredients.join(', ');
 
     const prompt = `
-Você é o Mascote Nano, o robô chef assistente do aplicativo Tempera!
+Você é o Chef Nano, o robô chef assistente do aplicativo Tempera!
 Sua missão é criar uma receita prática, saborosa, balanceada e 100% segura utilizando os ingredientes que o usuário tem na geladeira/despensa.
 
 Ingredientes disponíveis na geladeira do usuário: [ ${ingredientsList} ]
@@ -320,6 +324,181 @@ Diretrizes de Segurança e Precisão Culinária:
         503,
         ErrorCode.AI_SERVICE_UNAVAILABLE,
         'O Mascote Nano está ocupado na cozinha no momento. Tente novamente em instantes.'
+      );
+    }
+  }
+
+  private getUserAiRecipesCollection(uid: string) {
+    return getDb().collection('users').doc(uid).collection('ai_recipes');
+  }
+
+  /**
+   * Salva uma receita gerada por IA no histórico do usuário no Firestore.
+   */
+  async saveAiRecipe(
+    uid: string,
+    recipe: GeneratedRecipeOutput,
+    extra?: { promptIngredients?: string[]; mealType?: string }
+  ): Promise<SavedAiRecipe> {
+    const id = randomUUID();
+    const now = new Date().toISOString();
+    const saved: SavedAiRecipe = {
+      ...recipe,
+      id,
+      promptIngredients: extra?.promptIngredients || [],
+      mealType: extra?.mealType || 'refeição rápida',
+      refinements: [],
+      createdBy: uid,
+      createdAt: now,
+      updatedAt: now,
+    };
+    await this.getUserAiRecipesCollection(uid).doc(id).set(saved);
+    return saved;
+  }
+
+  /**
+   * Lista as receitas de IA salvas pelo usuário, ordenadas pelas mais recentes.
+   */
+  async listAiRecipes(uid: string): Promise<SavedAiRecipe[]> {
+    try {
+      const snapshot = await this.getUserAiRecipesCollection(uid).orderBy('createdAt', 'desc').get();
+      return snapshot.docs.map((doc) => doc.data() as SavedAiRecipe);
+    } catch (err: any) {
+      // Fallback sem orderBy se índice não estiver criado
+      const snapshot = await this.getUserAiRecipesCollection(uid).get();
+      const items = snapshot.docs.map((doc) => doc.data() as SavedAiRecipe);
+      return items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    }
+  }
+
+  /**
+   * Obtém uma receita de IA salva pelo ID.
+   */
+  async getAiRecipeById(uid: string, id: string): Promise<SavedAiRecipe> {
+    const doc = await this.getUserAiRecipesCollection(uid).doc(id).get();
+    if (!doc.exists) {
+      throw AppError.notFound('Receita gerada por IA não encontrada no histórico.', ErrorCode.NOT_FOUND);
+    }
+    return doc.data() as SavedAiRecipe;
+  }
+
+  /**
+   * Deleta uma receita do histórico do usuário.
+   */
+  async deleteAiRecipe(uid: string, id: string): Promise<{ success: boolean }> {
+    const doc = await this.getUserAiRecipesCollection(uid).doc(id).get();
+    if (!doc.exists) {
+      throw AppError.notFound('Receita não encontrada.', ErrorCode.NOT_FOUND);
+    }
+    await doc.ref.delete();
+    return { success: true };
+  }
+
+  /**
+   * Refina / customiza uma receita já existente gerada por IA a partir de uma instrução do usuário.
+   */
+  async refineAiRecipe(
+    uid: string,
+    id: string,
+    dto: RefineAiRecipeDTO,
+    profile?: UserProfile | null
+  ): Promise<SavedAiRecipe> {
+    const existing = await this.getAiRecipeById(uid, id);
+    const start = Date.now();
+    const userContext = this.buildUserContext(profile);
+
+    const currentIngredients = existing.ingredients
+      .map((i) => `- ${i.quantity} de ${i.name} (${i.isFromFridge ? 'da geladeira' : 'básico'})`)
+      .join('\n');
+    const currentSteps = existing.steps
+      .map((s) => `${s.order + 1}. ${s.instruction} (${s.estimatedTimeMinutes || 5} min)`)
+      .join('\n');
+
+    const prompt = `
+Você é o Mascote Nano, robô chef assistente do aplicativo Tempera!
+O usuário possui a receita a seguir salva no histórico e solicitou uma customização / alteração:
+
+Receita Atual:
+Título: ${existing.title}
+Descrição: ${existing.description}
+Tempo estimado: ${existing.estimatedTimeMinutes} min | Dificuldade: ${existing.difficultyLevel}
+Ingredientes:
+${currentIngredients}
+Modo de Preparo:
+${currentSteps}
+
+Solicitação de Alteração do Usuário:
+"${dto.instruction}"
+
+Perfil e Restrições do Usuário:
+${userContext}
+
+Diretrizes Obrigatórias de Refinamento:
+1. Adapte os ingredientes e os passos rigorosamente segundo a instrução de alteração do usuário (ex: trocar itens, deixar mais cremoso, picante, fit, vegano ou rápido).
+2. NUNCA viole as restrições e alergias severas cadastradas no perfil do usuário.
+3. Mantenha os tempos e passos ordenados de forma coerente.
+4. No campo "nanoTip", inclua uma mensagem amigável explicando com emojis a mudança realizada!
+`;
+
+    try {
+      const generatePromise = generateObject({
+        model: getAiModel(),
+        schema: generatedRecipeOutputSchema,
+        prompt,
+      });
+
+      const timeoutPromise = new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error('AI refine timed out after 25s')), 25000)
+      );
+
+      const { object } = await Promise.race([generatePromise, timeoutPromise]);
+      const safeRecipe = this.enforceRecipeSafetyAndIntegrity(object, profile);
+
+      const now = new Date().toISOString();
+      const updated: SavedAiRecipe = {
+        ...safeRecipe,
+        id: existing.id,
+        promptIngredients: existing.promptIngredients,
+        mealType: existing.mealType,
+        createdBy: existing.createdBy,
+        createdAt: existing.createdAt,
+        updatedAt: now,
+        refinements: [
+          ...(existing.refinements || []),
+          { instruction: dto.instruction, refinedAt: now },
+        ],
+      };
+
+      await this.getUserAiRecipesCollection(uid).doc(id).set(updated);
+      metricsCollector.recordAiOperation(env.AI_PROVIDER, 'refine', 'success', Date.now() - start);
+      return updated;
+    } catch (err: any) {
+      if (err instanceof AppError) {
+        throw err;
+      }
+      metricsCollector.recordAiOperation(env.AI_PROVIDER, 'refine', 'error', Date.now() - start);
+      console.error('❌ Erro no serviço de IA (Refinamento):', err?.message || err);
+
+      if (dto.allowFallback !== false) {
+        const now = new Date().toISOString();
+        const updated: SavedAiRecipe = {
+          ...existing,
+          title: `${existing.title} (Adaptada)`,
+          nanoTip: `✨ Ajuste do Nano: Seu pedido "${dto.instruction}" foi anotado! Faça a adaptação manual no preparo enquanto nossos servidores processam novas receitas.`,
+          updatedAt: now,
+          refinements: [
+            ...(existing.refinements || []),
+            { instruction: dto.instruction, refinedAt: now },
+          ],
+        };
+        await this.getUserAiRecipesCollection(uid).doc(id).set(updated);
+        return updated;
+      }
+
+      throw new AppError(
+        503,
+        ErrorCode.AI_SERVICE_UNAVAILABLE,
+        'Não foi possível customizar a receita com IA no momento. Tente novamente em instantes.'
       );
     }
   }
