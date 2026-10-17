@@ -3,6 +3,7 @@ import { authService } from './auth.service.js';
 import { updateProfileSchema, registerSchema, loginSchema } from './auth.schema.js';
 import { AppError } from '../../errors/AppError.js';
 import { ErrorCode } from '../../errors/errorCodes.js';
+import { inferMimeTypeFromMagicBytes } from '../media/media.validator.js';
 
 export async function registerHandler(request: FastifyRequest, reply: FastifyReply) {
   const bodyValidation = registerSchema.safeParse(request.body);
@@ -68,12 +69,25 @@ export async function uploadAvatarHandler(request: FastifyRequest, reply: Fastif
   const originalFilename = data.filename || 'avatar-photo';
   let mimeType = data.mimetype?.toLowerCase() || '';
 
-  // Normalização caso o navegador envie application/octet-stream para fotos de iPhone (.heic / .heif)
-  if (mimeType === 'application/octet-stream' || !mimeType) {
-    if (originalFilename.toLowerCase().endsWith('.heic')) {
+  // Normalização caso o cliente (iOS / Expo / navegador) envie text/plain ou application/octet-stream
+  if (
+    mimeType === 'application/octet-stream' ||
+    mimeType === 'text/plain' ||
+    !mimeType
+  ) {
+    const inferred = inferMimeTypeFromMagicBytes(buffer);
+    if (inferred) {
+      mimeType = inferred;
+    } else if (originalFilename.toLowerCase().endsWith('.heic')) {
       mimeType = 'image/heic';
     } else if (originalFilename.toLowerCase().endsWith('.heif')) {
       mimeType = 'image/heif';
+    } else if (originalFilename.toLowerCase().endsWith('.jpg') || originalFilename.toLowerCase().endsWith('.jpeg')) {
+      mimeType = 'image/jpeg';
+    } else if (originalFilename.toLowerCase().endsWith('.png')) {
+      mimeType = 'image/png';
+    } else if (originalFilename.toLowerCase().endsWith('.webp')) {
+      mimeType = 'image/webp';
     }
   }
 

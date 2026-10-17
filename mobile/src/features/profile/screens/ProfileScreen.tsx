@@ -173,7 +173,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
   const handleSaveCroppedImage = async (croppedUri: string) => {
     try {
       setIsUpdatingAvatar(true);
-      const imageBlob = await (await fetch(croppedUri)).blob();
+      const resBlob = await fetch(croppedUri);
+      const rawBlob = await resBlob.blob();
+
+      // No React Native / iOS, fetch(file://) pode vir com type vazio ou text/plain.
+      // Forçamos o tipo MIME image/jpeg para o FormData
+      const imageBlob = rawBlob.type && rawBlob.type.startsWith('image/')
+        ? rawBlob
+        : rawBlob.slice(0, rawBlob.size, 'image/jpeg');
+
       const formData = new FormData();
       formData.append('file', imageBlob, 'avatar.jpg');
 

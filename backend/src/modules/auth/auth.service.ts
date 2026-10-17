@@ -4,7 +4,7 @@ import { UserRole, CulinaryLiteracyLevel, type UserProfile, type UpdateProfileDT
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import { AppError } from '../../errors/AppError.js';
 import { ErrorCode } from '../../errors/errorCodes.js';
-import { validateMagicBytes } from '../media/media.validator.js';
+import { validateMagicBytes, inferMimeTypeFromMagicBytes } from '../media/media.validator.js';
 import { optimizeAvatarImage, checkContentModeration } from '../media/media.moderation.js';
 import { ALLOWED_IMAGE_MIME_TYPES } from '../media/media.schema.js';
 
@@ -376,9 +376,19 @@ export class AuthService {
     mimeType: string,
     originalFilename: string
   ): Promise<{ user: UserProfile; photoURL: string }> {
-    const normalizedMime = mimeType.toLowerCase();
+    let normalizedMime = mimeType.toLowerCase();
 
-    // 1. Valida MIME declarado
+    // Se o MIME declarado for text/plain, vazio, octet-stream ou não reconhecido
+    // (comum quando o Expo/React Native no iOS faz fetch de arquivo local file://),
+    // deduz o MIME real a partir dos Magic Bytes autênticos do arquivo
+    if (!ALLOWED_IMAGE_MIME_TYPES.includes(normalizedMime)) {
+      const inferredMime = inferMimeTypeFromMagicBytes(fileBuffer);
+      if (inferredMime && ALLOWED_IMAGE_MIME_TYPES.includes(inferredMime)) {
+        normalizedMime = inferredMime;
+      }
+    }
+
+    // 1. Valida MIME declarado ou inferido
     if (!ALLOWED_IMAGE_MIME_TYPES.includes(normalizedMime)) {
       throw AppError.badRequest(
         `Formato não suportado (${mimeType}). Envie uma foto em JPG, PNG, WebP ou HEIC (iPhone).`,

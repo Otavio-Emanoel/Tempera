@@ -10,7 +10,7 @@ import {
   type MediaFolder,
   type UploadMediaResponse,
 } from './media.schema.js';
-import { validateMagicBytes } from './media.validator.js';
+import { validateMagicBytes, inferMimeTypeFromMagicBytes } from './media.validator.js';
 import { sanitizeAndOptimizeImage, checkContentModeration } from './media.moderation.js';
 import { AppError } from '../../errors/AppError.js';
 import { ErrorCode } from '../../errors/errorCodes.js';
@@ -27,9 +27,16 @@ export class MediaService {
     folder: MediaFolder = 'recipes',
     uid: string
   ): Promise<UploadMediaResponse> {
-    const normalizedMime = mimeType.toLowerCase();
+    let normalizedMime = mimeType.toLowerCase();
 
-    // 1. Validar tipo MIME declarado
+    // 1. Validar tipo MIME declarado ou inferir pelos Magic Bytes se o cliente enviou text/plain ou formato genérico
+    if (!ALLOWED_MIME_TYPES.includes(normalizedMime)) {
+      const inferred = inferMimeTypeFromMagicBytes(fileBuffer);
+      if (inferred && ALLOWED_MIME_TYPES.includes(inferred)) {
+        normalizedMime = inferred;
+      }
+    }
+
     if (!ALLOWED_MIME_TYPES.includes(normalizedMime)) {
       throw AppError.badRequest(
         `Tipo de arquivo não permitido (${mimeType}). Formatos suportados: JPG, PNG, WEBP, HEIC, MP4, WEBM, MOV.`,

@@ -15,12 +15,18 @@ export async function uploadMediaHandler(request: FastifyRequest, reply: Fastify
   let mimeType = (data.mimetype || '').toLowerCase();
   const originalFilename = data.filename || 'media-file';
 
-  // Normalização caso o navegador envie application/octet-stream para fotos de iPhone (.heic / .heif)
-  if (mimeType === 'application/octet-stream' || !mimeType) {
+  // Normalização caso o cliente envie application/octet-stream ou text/plain para fotos de iPhone (.heic / .heif) ou imagens
+  if (mimeType === 'application/octet-stream' || mimeType === 'text/plain' || !mimeType) {
     if (originalFilename.toLowerCase().endsWith('.heic')) {
       mimeType = 'image/heic';
     } else if (originalFilename.toLowerCase().endsWith('.heif')) {
       mimeType = 'image/heif';
+    } else if (originalFilename.toLowerCase().endsWith('.jpg') || originalFilename.toLowerCase().endsWith('.jpeg')) {
+      mimeType = 'image/jpeg';
+    } else if (originalFilename.toLowerCase().endsWith('.png')) {
+      mimeType = 'image/png';
+    } else if (originalFilename.toLowerCase().endsWith('.webp')) {
+      mimeType = 'image/webp';
     }
   }
 
