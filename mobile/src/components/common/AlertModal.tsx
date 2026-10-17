@@ -227,8 +227,8 @@ export const AlertModal: React.FC<AlertModalProps> = ({
           >
             {/* NANO AVATAR REATIVO (POR NOTA OU BRAVO/SUCESSO/INFO) */}
             <View style={styles.nanoAvatarContainer}>
-              {rating !== undefined ? (
-                <RatingNanoMascot rating={rating} showSubtitle={false} />
+              {rating !== undefined || variant === 'success' ? (
+                <RatingNanoMascot rating={rating ?? 5} showSubtitle={false} />
               ) : (
                 <Animated.View
                   style={[
@@ -251,7 +251,6 @@ export const AlertModal: React.FC<AlertModalProps> = ({
                   <View
                     style={[
                       styles.nanoFaceAngry,
-                      variant === 'success' && styles.nanoFaceSuccess,
                       variant === 'confused' && styles.nanoFaceConfused,
                     ]}
                   >
@@ -260,7 +259,6 @@ export const AlertModal: React.FC<AlertModalProps> = ({
                       <View
                         style={[
                           styles.eyebrowLeft,
-                          variant === 'success' && styles.eyebrowHappyLeft,
                           variant === 'info' && styles.eyebrowNeutral,
                           variant === 'confused' && styles.eyebrowConfusedLeft,
                         ]}
@@ -268,7 +266,6 @@ export const AlertModal: React.FC<AlertModalProps> = ({
                       <View
                         style={[
                           styles.eyebrowRight,
-                          variant === 'success' && styles.eyebrowHappyRight,
                           variant === 'info' && styles.eyebrowNeutral,
                           variant === 'confused' && styles.eyebrowConfusedRight,
                         ]}
@@ -280,7 +277,6 @@ export const AlertModal: React.FC<AlertModalProps> = ({
                       <View
                         style={[
                           styles.eyeAngry,
-                          variant === 'success' && styles.eyeHappy,
                           variant === 'confused' && styles.eyeConfusedLeft,
                         ]}
                       >
@@ -289,7 +285,6 @@ export const AlertModal: React.FC<AlertModalProps> = ({
                       <View
                         style={[
                           styles.eyeAngry,
-                          variant === 'success' && styles.eyeHappy,
                           variant === 'confused' && styles.eyeConfusedRight,
                         ]}
                       >
@@ -297,11 +292,10 @@ export const AlertModal: React.FC<AlertModalProps> = ({
                       </View>
                     </View>
 
-                    {/* Bico */}
+                    {/* Bico Adaptativo */}
                     <View
                       style={[
                         styles.beakAngry,
-                        variant === 'success' && styles.beakHappy,
                         variant === 'confused' && styles.beakConfused,
                       ]}
                     />
@@ -311,14 +305,12 @@ export const AlertModal: React.FC<AlertModalProps> = ({
                       <View
                         style={[
                           styles.cheekAngry,
-                          variant === 'success' && styles.cheekHappy,
                           variant === 'confused' && styles.cheekConfused,
                         ]}
                       />
                       <View
                         style={[
                           styles.cheekAngry,
-                          variant === 'success' && styles.cheekHappy,
                           variant === 'confused' && styles.cheekConfused,
                         ]}
                       />
@@ -605,26 +597,53 @@ const styles = StyleSheet.create({
     backgroundColor: '#FED74C',
   },
   eyebrowHappyLeft: {
-    transform: [{ rotate: '-12deg' }],
+    transform: [{ translateY: -4 }, { rotate: '0deg' }],
     backgroundColor: theme.colors.blackContour,
   },
   eyebrowHappyRight: {
-    transform: [{ rotate: '12deg' }],
+    transform: [{ translateY: -4 }, { rotate: '0deg' }],
     backgroundColor: theme.colors.blackContour,
   },
   eyebrowNeutral: {
     transform: [{ rotate: '0deg' }],
     backgroundColor: theme.colors.blackContour,
   },
-  eyeHappy: {
-    height: 10,
-    borderRadius: 5,
+  eyeHappyArc: {
+    width: 14,
+    height: 8,
+    borderTopWidth: 3.5,
+    borderLeftWidth: 1.5,
+    borderRightWidth: 1.5,
+    borderBottomWidth: 0,
+    borderColor: theme.colors.blackContour,
+    borderTopLeftRadius: 8,
+    borderTopRightRadius: 8,
+    backgroundColor: 'transparent',
   },
-  beakHappy: {
+  beakHappyOpen: {
+    width: 14,
+    height: 12,
     backgroundColor: '#F59E0B',
+    borderRadius: 3,
+    borderWidth: 1.8,
+    borderColor: theme.colors.blackContour,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    overflow: 'hidden',
+  },
+  beakTongue: {
+    width: 8,
+    height: 5,
+    backgroundColor: '#EF4444',
+    borderTopLeftRadius: 4,
+    borderTopRightRadius: 4,
   },
   cheekHappy: {
+    width: 10,
+    height: 6,
     backgroundColor: '#F472B6', // Rosadinho alegre
+    borderRadius: 3,
+    opacity: 1,
   },
 
   /* LAYOUT COM DOIS BOTÕES */

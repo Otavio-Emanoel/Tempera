@@ -135,9 +135,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         onLoginSuccess();
       } else {
         showAlert(
-          'Login Realizado!',
-          'Bem-vindo de volta ao Tempera! Redirecionando para a cozinha...',
-          'Vamos Lá!',
+          'Que bom te ver de novo!',
+          'Bem-vindo de volta ao Tempera, Chef! O Nano está radiante em te receber novamente na nossa cozinha!',
+          'Bora Cozinhar!',
           'success'
         );
       }
