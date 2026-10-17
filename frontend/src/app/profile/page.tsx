@@ -23,6 +23,7 @@ import {
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import AlertModal from '../../components/common/AlertModal';
+import { NANO_AVATAR_PRESETS } from '../../constants/nanoAvatars';
 import { api } from '../../services/api';
 import { tokenStorage } from '../../services/tokenStorage';
 import type { UserProfile, DifficultyLevel } from '../../types/api';
@@ -166,6 +167,36 @@ export default function ProfilePage() {
       },
     });
   };
+
+  const handleSelectPreset = async (photoURL: string) => {
+    try {
+      setIsUploadingAvatar(true);
+      setAvatarError('');
+      const res = await api.auth.updateMe({ photoURL });
+      setProfile((prev) => (prev ? { ...prev, photoURL: res.photoURL } : null));
+      setSaveFeedback('✓ Avatar do Mascote Nano atualizado!');
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('user-profile-updated', {
+            detail: res,
+          })
+        );
+      }
+      setTimeout(() => setSaveFeedback(''), 4000);
+      setModalConfig({
+        isOpen: true,
+        title: 'Avatar Atualizado!',
+        message: 'O avatar oficial do mascote Nano foi definido com sucesso!',
+        variant: 'success',
+      });
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : 'Falha ao atualizar avatar.';
+      setAvatarError(errorMessage);
+    } finally {
+      setIsUploadingAvatar(false);
+    }
+  };
+
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -378,6 +409,49 @@ export default function ProfilePage() {
                     {avatarError}
                   </p>
                 )}
+              </div>
+            </div>
+
+            {/* Avatares do Mascote Nano (Scrollável Horizontalmente) */}
+            <div className="p-4 bg-[#FFF1E0] neo-border-sm rounded-2xl space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-sm font-black text-[#0C0A09] font-display flex items-center gap-2">
+                    <span>Avatares do Mascote Nano</span>
+                    <span className="text-[10px] font-black bg-[#FED74C] text-[#0C0A09] px-2 py-0.5 rounded-full neo-border-sm">
+                      {NANO_AVATAR_PRESETS.length} versões
+                    </span>
+                  </h3>
+                  <p className="text-xs text-[#787878] font-medium mt-0.5">
+                    Deslize para o lado e clique para usar uma versão especial do Nano:
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex gap-3 overflow-x-auto pb-2 pt-1 scrollbar-thin">
+                {NANO_AVATAR_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    disabled={isUploadingAvatar}
+                    onClick={() => handleSelectPreset(preset.url)}
+                    className="flex-shrink-0 w-28 bg-white hover:bg-[#FFF9F2] p-2.5 rounded-2xl neo-border-sm text-center flex flex-col items-center gap-1.5 transition-all hover:-translate-y-1 active:translate-y-0 cursor-pointer disabled:opacity-50 group"
+                  >
+                    <div className="w-14 h-14 rounded-full overflow-hidden neo-border-sm bg-[#FFF9F2] flex items-center justify-center group-hover:scale-105 transition-transform">
+                      <img
+                        src={preset.url}
+                        alt={preset.name}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                    <span className="text-xs font-black text-[#0C0A09] line-clamp-1 font-display">
+                      {preset.name}
+                    </span>
+                    <span className="text-[10px] font-semibold text-[#787878] line-clamp-1">
+                      {preset.tagline}
+                    </span>
+                  </button>
+                ))}
               </div>
             </div>
 

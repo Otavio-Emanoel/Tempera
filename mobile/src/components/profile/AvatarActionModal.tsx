@@ -28,23 +28,19 @@ interface AvatarActionModalProps {
   hasCurrentPhoto: boolean;
 }
 
-const NANO_PRESETS = [
-  {
-    id: 'nano-chef-1',
-    name: 'Chef Criativo',
-    url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
-  },
-  {
-    id: 'nano-chef-2',
-    name: 'Mestre Gourmet',
-    url: 'https://images.unsplash.com/photo-1577219491135-ce391730fb2c?auto=format&fit=crop&w=400&q=80',
-  },
-  {
-    id: 'nano-chef-3',
-    name: 'Chef Autodidata',
-    url: 'https://images.unsplash.com/photo-1583394838336-acd977736f90?auto=format&fit=crop&w=400&q=80',
-  },
-];
+import { NANO_AVATAR_PRESETS } from '../../constants/nanoAvatars';
+
+const NANO_ASSETS: Record<string, any> = {
+  'nano-classic': require('../../../assets/nano/nano-classic.png'),
+  'nano-patissier': require('../../../assets/nano/nano-patissier.png'),
+  'nano-star': require('../../../assets/nano/nano-star.png'),
+  'nano-curious': require('../../../assets/nano/nano-curious.png'),
+  'nano-in-love': require('../../../assets/nano/nano-in-love.png'),
+  'nano-spicy': require('../../../assets/nano/nano-spicy.png'),
+  'nano-zen': require('../../../assets/nano/nano-zen.png'),
+  'nano-rockstar': require('../../../assets/nano/nano-rockstar.png'),
+  'nano-healthy': require('../../../assets/nano/nano-healthy.png'),
+};
 
 export const AvatarActionModal: React.FC<AvatarActionModalProps> = ({
   visible,
@@ -129,28 +125,47 @@ export const AvatarActionModal: React.FC<AvatarActionModalProps> = ({
                   </View>
                 </TouchableOpacity>
 
-                {/* Opção 3: Avatares Prontos do Mascote */}
+                {/* Opção 3: Avatares Prontos do Mascote Nano */}
                 <View style={styles.presetsSection}>
-                  <Text style={styles.presetsSectionTitle}>Avatares do Mascote Nano</Text>
-                  <Text style={styles.presetsSectionSub}>Toque para usar uma ilustração especial:</Text>
-                  <View style={styles.presetsRow}>
-                    {NANO_PRESETS.map((preset) => (
+                  <View style={styles.presetsHeaderRow}>
+                    <Text style={styles.presetsSectionTitle}>Avatares do Mascote Nano</Text>
+                    <View style={styles.countBadge}>
+                      <Text style={styles.countBadgeText}>{NANO_AVATAR_PRESETS.length} versões</Text>
+                    </View>
+                  </View>
+                  <Text style={styles.presetsSectionSub}>
+                    Deslize para o lado e escolha a sua versão favorita do Nano:
+                  </Text>
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.presetsScrollContent}
+                  >
+                    {NANO_AVATAR_PRESETS.map((preset) => (
                       <TouchableOpacity
                         key={preset.id}
                         style={styles.presetItem}
                         onPress={() => {
                           onClose();
-                          onSelectPreset(preset.url);
+                          onSelectPreset(preset.base64Uri);
                         }}
                         activeOpacity={0.75}
                       >
-                        <Image source={{ uri: preset.url }} style={styles.presetImage} />
+                        <View style={styles.presetImageWrapper}>
+                          <Image
+                            source={NANO_ASSETS[preset.id] || { uri: preset.base64Uri }}
+                            style={styles.presetImage}
+                          />
+                        </View>
                         <Text style={styles.presetName} numberOfLines={1}>
                           {preset.name}
                         </Text>
+                        <Text style={styles.presetTagline} numberOfLines={1}>
+                          {preset.tagline}
+                        </Text>
                       </TouchableOpacity>
                     ))}
-                  </View>
+                  </ScrollView>
                 </View>
 
                 {/* Opção 4: Remover Foto Atual (se houver) */}
@@ -317,8 +332,27 @@ const styles = StyleSheet.create({
     borderColor: '#0C0A09',
     borderRadius: 18,
   },
+  presetsHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 2,
+  },
   presetsSectionTitle: {
     fontSize: 13,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  countBadge: {
+    backgroundColor: '#FED74C',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    borderRadius: 8,
+    paddingHorizontal: 7,
+    paddingVertical: 1.5,
+  },
+  countBadgeText: {
+    fontSize: 10,
     fontWeight: '800',
     color: '#0C0A09',
   },
@@ -328,17 +362,18 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     marginBottom: 10,
   },
-  presetsRow: {
+  presetsScrollContent: {
     flexDirection: 'row',
     gap: 10,
-    justifyContent: 'space-between',
+    paddingVertical: 4,
+    paddingHorizontal: 2,
   },
   presetItem: {
-    flex: 1,
+    width: 108,
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    padding: 8,
-    borderRadius: 14,
+    padding: 10,
+    borderRadius: 16,
     borderWidth: 2,
     borderColor: '#0C0A09',
     shadowColor: '#0C0A09',
@@ -347,18 +382,31 @@ const styles = StyleSheet.create({
     shadowRadius: 0,
     elevation: 2,
   },
+  presetImageWrapper: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    backgroundColor: '#FFF9F2',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
+  },
   presetImage: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    borderWidth: 1.5,
-    borderColor: '#0C0A09',
-    marginBottom: 4,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
   },
   presetName: {
-    fontSize: 9,
-    fontWeight: '700',
+    fontSize: 11,
+    fontWeight: '800',
     color: '#0C0A09',
+    textAlign: 'center',
+    marginBottom: 2,
+  },
+  presetTagline: {
+    fontSize: 9,
+    fontWeight: '600',
+    color: '#787878',
     textAlign: 'center',
   },
   cancelButton: {
