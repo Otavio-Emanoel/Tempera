@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
+import AlertModal from '../../components/common/AlertModal';
 import { api } from '../../services/api';
 import { tokenStorage } from '../../services/tokenStorage';
 import type { UserProfile, DifficultyLevel } from '../../types/api';
@@ -76,6 +77,20 @@ export default function ProfilePage() {
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [avatarError, setAvatarError] = useState('');
 
+  // Modal de Confirmação e Alertas do Tempera
+  const [modalConfig, setModalConfig] = useState<{
+    isOpen: boolean;
+    title?: string;
+    message: string;
+    buttonText?: string;
+    variant?: 'angry' | 'success' | 'info' | 'confused';
+    secondaryButtonText?: string;
+    onConfirm?: () => void;
+  }>({
+    isOpen: false,
+    message: '',
+  });
+
   const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -83,7 +98,7 @@ export default function ProfilePage() {
     setAvatarError('');
 
     // Validação estrita de formato
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
     if (!allowedTypes.includes(file.type)) {
       setAvatarError('Formato inválido. Envie uma imagem em JPG, PNG ou WebP.');
       return;
@@ -101,6 +116,13 @@ export default function ProfilePage() {
       const res = await api.auth.uploadAvatar(file);
       setProfile((prev) => (prev ? { ...prev, photoURL: res.photoURL } : null));
       setSaveFeedback('✓ Foto de perfil atualizada com sucesso!');
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('user-profile-updated', {
+            detail: res.user || (profile ? { ...profile, photoURL: res.photoURL } : null),
+          })
+        );
+      }
       setTimeout(() => setSaveFeedback(''), 4000);
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Falha ao processar e salvar foto de perfil.';
@@ -111,21 +133,38 @@ export default function ProfilePage() {
     }
   };
 
-  const handleRemoveAvatar = async () => {
-    if (!confirm('Deseja realmente remover sua foto de perfil?')) return;
-    setIsUploadingAvatar(true);
-    setAvatarError('');
-    try {
-      await api.auth.removeAvatar();
-      setProfile((prev) => (prev ? { ...prev, photoURL: null } : null));
-      setSaveFeedback('✓ Foto de perfil removida.');
-      setTimeout(() => setSaveFeedback(''), 4000);
-    } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Falha ao remover foto de perfil.';
-      setAvatarError(errorMessage);
-    } finally {
-      setIsUploadingAvatar(false);
-    }
+  const handleRemoveAvatar = () => {
+    setModalConfig({
+      isOpen: true,
+      title: 'Remover Foto de Perfil?',
+      message: 'Tem certeza que deseja remover sua foto? Você voltará a exibir o avatar padrão do Tempera.',
+      variant: 'confused',
+      secondaryButtonText: 'Cancelar',
+      buttonText: 'Sim, Remover',
+      onConfirm: async () => {
+        setModalConfig((prev) => ({ ...prev, isOpen: false }));
+        setIsUploadingAvatar(true);
+        setAvatarError('');
+        try {
+          const res = await api.auth.removeAvatar();
+          setProfile((prev) => (prev ? { ...prev, photoURL: null } : null));
+          setSaveFeedback('✓ Foto de perfil removida.');
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(
+              new CustomEvent('user-profile-updated', {
+                detail: res.user || (profile ? { ...profile, photoURL: null } : null),
+              })
+            );
+          }
+          setTimeout(() => setSaveFeedback(''), 4000);
+        } catch (err: unknown) {
+          const errorMessage = err instanceof Error ? err.message : 'Falha ao remover foto de perfil.';
+          setAvatarError(errorMessage);
+        } finally {
+          setIsUploadingAvatar(false);
+        }
+      },
+    });
   };
 
   useEffect(() => {
@@ -514,6 +553,18 @@ export default function ProfilePage() {
           </div>
         </form>
       </main>
+
+      {/* MODAL DE ALERTA E CONFIRMAÇÃO DO TEMPERA */}
+      <AlertModal
+        isOpen={modalConfig.isOpen}
+        title={modalConfig.title}
+        message={modalConfig.message}
+        variant={modalConfig.variant}
+        buttonText={modalConfig.buttonText}
+        secondaryButtonText={modalConfig.secondaryButtonText}
+        onConfirm={modalConfig.onConfirm}
+        onClose={() => setModalConfig((prev) => ({ ...prev, isOpen: false }))}
+      />
     </div>
   );
 }

@@ -7,7 +7,10 @@ export interface AlertModalProps {
   title?: string;
   message: string;
   buttonText?: string;
-  variant?: 'angry' | 'success' | 'info';
+  variant?: 'angry' | 'success' | 'info' | 'confused';
+  secondaryButtonText?: string;
+  onSecondaryPress?: () => void;
+  onConfirm?: () => void;
   onClose: () => void;
 }
 
@@ -17,6 +20,9 @@ export const AlertModal: React.FC<AlertModalProps> = ({
   message,
   buttonText = 'Entendi!',
   variant = 'angry',
+  secondaryButtonText,
+  onSecondaryPress,
+  onConfirm,
   onClose,
 }) => {
   // Fechar com a tecla ESC
@@ -114,14 +120,37 @@ export const AlertModal: React.FC<AlertModalProps> = ({
         </p>
 
         {/* BOTÃO ENTENDI / AÇÃO NEO-BRUTALISM */}
-        <button
-          onClick={onClose}
-          className={`w-full ${
-            variant === 'success' ? 'bg-[#34D399] hover:bg-[#22C55E]' : 'bg-[#FED74C] hover:bg-[#E5C038]'
-          } text-[#0C0A09] font-black text-base py-3 px-6 rounded-2xl neo-border neo-shadow transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer font-display`}
-        >
-          {buttonText}
-        </button>
+        {secondaryButtonText ? (
+          <div className="flex items-center gap-3 w-full">
+            <button
+              onClick={onSecondaryPress || onClose}
+              className="flex-1 bg-[#E5E0D8] hover:bg-[#D6D0C7] text-[#0C0A09] font-black text-sm py-3 px-4 rounded-2xl neo-border neo-shadow-sm transition-all cursor-pointer font-display"
+            >
+              {secondaryButtonText}
+            </button>
+            <button
+              onClick={onConfirm || onClose}
+              className={`flex-1 ${
+                variant === 'confused'
+                  ? 'bg-[#EF4444] text-white hover:bg-[#DC2626]'
+                  : variant === 'success'
+                  ? 'bg-[#34D399] hover:bg-[#22C55E] text-[#0C0A09]'
+                  : 'bg-[#FED74C] hover:bg-[#E5C038] text-[#0C0A09]'
+              } font-black text-sm py-3 px-4 rounded-2xl neo-border neo-shadow-sm transition-all cursor-pointer font-display`}
+            >
+              {buttonText}
+            </button>
+          </div>
+        ) : (
+          <button
+            onClick={onClose}
+            className={`w-full ${
+              variant === 'success' ? 'bg-[#34D399] hover:bg-[#22C55E]' : 'bg-[#FED74C] hover:bg-[#E5C038]'
+            } text-[#0C0A09] font-black text-base py-3 px-6 rounded-2xl neo-border neo-shadow transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer font-display`}
+          >
+            {buttonText}
+          </button>
+        )}
       </div>
     </div>
   );

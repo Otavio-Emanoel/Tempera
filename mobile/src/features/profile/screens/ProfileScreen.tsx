@@ -35,18 +35,44 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { LockIcon } from '../../../components/common/VectorIcons';
 import { formatDifficulty } from '../../../utils/formatters';
 
+import * as ImagePicker from 'expo-image-picker';
+import { AlertModal, AlertModalAction } from '../../../components/common/AlertModal';
+import { AvatarActionModal } from '../../../components/profile/AvatarActionModal';
+import { AvatarCropModal } from '../../../components/profile/AvatarCropModal';
+
 interface ProfileScreenProps {
   navigation: any;
   onLogout?: () => void;
 }
 
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogout }) => {
-  const { isGuest, logout, navigateToAuth } = useAuth();
+  const { isGuest, logout, navigateToAuth, setProfileUser } = useAuth();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const { mode: navBarMode, toggleMode: toggleNavBarMode } = useTabBarMode();
   const [showGestureModal, setShowGestureModal] = useState(false);
   const [showVoiceModal, setShowVoiceModal] = useState(false);
+  const [isUpdatingAvatar, setIsUpdatingAvatar] = useState(false);
+
+  // Modais de Avatar e Edição
+  const [showAvatarActions, setShowAvatarActions] = useState(false);
+  const [showCropModal, setShowCropModal] = useState(false);
+  const [selectedRawImageUri, setSelectedRawImageUri] = useState<string | null>(null);
+
+  // Modal Customizado do Tempera
+  const [alertConfig, setAlertConfig] = useState<{
+    visible: boolean;
+    title: string;
+    message: string;
+    variant?: 'angry' | 'success' | 'info' | 'confused';
+    buttonText?: string;
+    actions?: AlertModalAction[];
+  }>({
+    visible: false,
+    title: '',
+    message: '',
+    variant: 'angry',
+  });
 
   useEffect(() => {
     if (isGuest) {
@@ -59,7 +85,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
         const data = await api.auth.getMe();
         setProfile(data);
       } catch (err: any) {
-        Alert.alert('Erro', err?.message || 'Falha ao carregar perfil.');
+        setAlertConfig({
+          visible: true,
+          title: 'Erro ao Carregar',
+          message: err?.message || 'Falha ao carregar perfil.',
+          variant: 'angry',
+        });
       } finally {
         setLoading(false);
       }
@@ -67,84 +98,215 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
     loadProfile();
   }, [isGuest]);
 
-  const [isUpdatingAvatar, setIsUpdatingAvatar] = useState(false);
-
   const handleAvatarOptions = () => {
-    Alert.alert('Foto de Perfil', 'Escolha como deseja atualizar sua foto de perfil:', [
-      {
-        text: 'Avatar Mascote Nano',
-        onPress: async () => {
-          try {
-            setIsUpdatingAvatar(true);
-            const photoURL = 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80';
-            const updated = await api.auth.updateMe({ photoURL });
-            setProfile(updated);
-            Alert.alert('Sucesso', 'Foto de perfil atualizada!');
-          } catch (err: any) {
-            Alert.alert('Erro', err.message || 'Falha ao atualizar foto.');
-          } finally {
-            setIsUpdatingAvatar(false);
-          }
+    setShowAvatarActions(true);
+  };
+
+  const handleSelectCamera = async () => {
+    try {
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission.granted) {
+        setAlertConfig({
+          visible: true,
+          title: 'Permissão da Câmera',
+          message: 'Precisamos de permissão para acessar a câmera para que você possa tirar sua foto de perfil.',
+          variant: 'confused',
+          buttonText: 'Entendi',
+        });
+        return;
+      }
+
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ['images'],
+        allowsEditing: false,
+        quality: 0.9,
+      });
+
+      if (!result.canceled && result.assets && result.assets[0]?.uri) {
+        setSelectedRawImageUri(result.assets[0].uri);
+        setShowCropModal(true);
+      }
+    } catch (err: any) {
+      setAlertConfig({
+        visible: true,
+        title: 'Erro na Câmera',
+        message: err.message || 'Não foi possível abrir a câmera.',
+        variant: 'angry',
+      });
+    }
+  };
+
+  const handleSelectGallery = async () => {
+    try {
+      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permission.granted) {
+        setAlertConfig({
+          visible: true,
+          title: 'Permissão da Galeria',
+          message: 'Precisamos de permissão para acessar suas fotos para que você possa escolher sua foto de perfil.',
+          variant: 'confused',
+          buttonText: 'Entendi',
+        });
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: false,
+        quality: 0.9,
+      });
+
+      if (!result.canceled && result.assets && result.assets[0]?.uri) {
+        setSelectedRawImageUri(result.assets[0].uri);
+        setShowCropModal(true);
+      }
+    } catch (err: any) {
+      setAlertConfig({
+        visible: true,
+        title: 'Erro na Galeria',
+        message: err.message || 'Não foi possível abrir a galeria de fotos.',
+        variant: 'angry',
+      });
+    }
+  };
+
+  const handleSaveCroppedImage = async (croppedUri: string) => {
+    try {
+      setIsUpdatingAvatar(true);
+      const formData = new FormData();
+      formData.append('file', {
+        uri: croppedUri,
+        name: 'avatar.jpg',
+        type: 'image/jpeg',
+      } as any);
+
+      const res = await api.auth.uploadAvatar(formData);
+      const updatedUser = res.user || (profile ? { ...profile, photoURL: res.photoURL } : null);
+      if (updatedUser) {
+        setProfile(updatedUser);
+        setProfileUser(updatedUser);
+        tokenStorage.setUser(updatedUser);
+      }
+
+      setAlertConfig({
+        visible: true,
+        title: 'Foto Atualizada!',
+        message: 'Sua foto de perfil foi ajustada e salva com sucesso!',
+        variant: 'success',
+        buttonText: 'Ficou ótimo!',
+      });
+    } catch (err: any) {
+      setAlertConfig({
+        visible: true,
+        title: 'Erro ao Salvar Foto',
+        message: err.message || 'Falha ao enviar a foto de perfil.',
+        variant: 'angry',
+      });
+    } finally {
+      setIsUpdatingAvatar(false);
+    }
+  };
+
+  const handleSelectPreset = async (photoURL: string) => {
+    try {
+      setIsUpdatingAvatar(true);
+      const updated = await api.auth.updateMe({ photoURL });
+      setProfile(updated);
+      setProfileUser(updated);
+      tokenStorage.setUser(updated);
+
+      setAlertConfig({
+        visible: true,
+        title: 'Avatar Atualizado!',
+        message: 'O avatar do mascote Nano foi definido com sucesso!',
+        variant: 'success',
+        buttonText: 'Muito legal!',
+      });
+    } catch (err: any) {
+      setAlertConfig({
+        visible: true,
+        title: 'Erro ao Atualizar',
+        message: err.message || 'Falha ao atualizar avatar.',
+        variant: 'angry',
+      });
+    } finally {
+      setIsUpdatingAvatar(false);
+    }
+  };
+
+  const handlePromptRemovePhoto = () => {
+    setAlertConfig({
+      visible: true,
+      title: 'Remover Foto de Perfil?',
+      message: 'Tem certeza que deseja remover sua foto? Você voltará a exibir o ícone padrão do Chef Tempera.',
+      variant: 'confused',
+      actions: [
+        {
+          text: 'Sim, Remover',
+          style: 'accent',
+          onPress: async () => {
+            setAlertConfig((prev) => ({ ...prev, visible: false }));
+            try {
+              setIsUpdatingAvatar(true);
+              await api.auth.removeAvatar();
+              const updated = profile ? { ...profile, photoURL: null } : null;
+              setProfile(updated);
+              setProfileUser(updated);
+              if (updated) tokenStorage.setUser(updated);
+
+              setAlertConfig({
+                visible: true,
+                title: 'Foto Removida',
+                message: 'Sua foto de perfil foi removida com sucesso.',
+                variant: 'success',
+                buttonText: 'OK',
+              });
+            } catch (err: any) {
+              setAlertConfig({
+                visible: true,
+                title: 'Erro ao Remover',
+                message: err.message || 'Falha ao remover foto de perfil.',
+                variant: 'angry',
+              });
+            } finally {
+              setIsUpdatingAvatar(false);
+            }
+          },
         },
-      },
-      {
-        text: 'Avatar Chef Clássico',
-        onPress: async () => {
-          try {
-            setIsUpdatingAvatar(true);
-            const photoURL = 'https://images.unsplash.com/photo-1577219491135-ce391730fb2c?auto=format&fit=crop&w=400&q=80';
-            const updated = await api.auth.updateMe({ photoURL });
-            setProfile(updated);
-            Alert.alert('Sucesso', 'Foto de perfil atualizada!');
-          } catch (err: any) {
-            Alert.alert('Erro', err.message || 'Falha ao atualizar foto.');
-          } finally {
-            setIsUpdatingAvatar(false);
-          }
+        {
+          text: 'Cancelar',
+          style: 'cancel',
+          onPress: () => setAlertConfig((prev) => ({ ...prev, visible: false })),
         },
-      },
-      ...(profile?.photoURL
-        ? [
-            {
-              text: 'Remover Foto',
-              style: 'destructive' as const,
-              onPress: async () => {
-                try {
-                  setIsUpdatingAvatar(true);
-                  await api.auth.removeAvatar();
-                  setProfile((prev) => (prev ? { ...prev, photoURL: undefined } : null));
-                  Alert.alert('Sucesso', 'Foto de perfil removida!');
-                } catch (err: any) {
-                  Alert.alert('Erro', err.message || 'Falha ao remover foto.');
-                } finally {
-                  setIsUpdatingAvatar(false);
-                }
-              },
-            },
-          ]
-        : []),
-      { text: 'Cancelar', style: 'cancel' },
-    ]);
+      ],
+    });
   };
 
   const handleLogout = () => {
-    Alert.alert(
-      isGuest ? 'Sair do Modo Visitante' : 'Sair do Aplicativo',
-      isGuest ? 'Deseja voltar para a tela de autenticação?' : 'Tem certeza que deseja encerrar sua sessão?',
-      [
-        { text: 'Cancelar', style: 'cancel' },
+    setAlertConfig({
+      visible: true,
+      title: isGuest ? 'Sair do Modo Visitante?' : 'Encerrar Sessão?',
+      message: isGuest
+        ? 'Deseja voltar para a tela inicial de autenticação?'
+        : 'Tem certeza que deseja sair da sua conta no Tempera?',
+      variant: 'confused',
+      actions: [
         {
           text: 'Sair',
-          style: 'destructive',
+          style: 'accent',
           onPress: () => {
-            if (onLogout) {
-              onLogout();
-            }
+            setAlertConfig((prev) => ({ ...prev, visible: false }));
+            if (onLogout) onLogout();
             logout();
           },
         },
-      ]
-    );
+        {
+          text: 'Cancelar',
+          style: 'cancel',
+          onPress: () => setAlertConfig((prev) => ({ ...prev, visible: false })),
+        },
+      ],
+    });
   };
 
   if (isGuest) {
@@ -497,6 +659,39 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
       <VoiceCommandCheatSheetModal
         visible={showVoiceModal}
         onClose={() => setShowVoiceModal(false)}
+      />
+
+      {/* Modal de Ações da Foto de Perfil */}
+      <AvatarActionModal
+        visible={showAvatarActions}
+        onClose={() => setShowAvatarActions(false)}
+        onSelectCamera={handleSelectCamera}
+        onSelectGallery={handleSelectGallery}
+        onSelectPreset={handleSelectPreset}
+        onRemovePhoto={handlePromptRemovePhoto}
+        hasCurrentPhoto={Boolean(profile?.photoURL)}
+      />
+
+      {/* Modal de Recorte e Edição 1:1 de Foto */}
+      <AvatarCropModal
+        visible={showCropModal}
+        imageUri={selectedRawImageUri}
+        onClose={() => {
+          setShowCropModal(false);
+          setSelectedRawImageUri(null);
+        }}
+        onSaveCroppedImage={handleSaveCroppedImage}
+      />
+
+      {/* Modal de Alerta / Confirmação Neo-Brutalista com o Mascote Nano */}
+      <AlertModal
+        visible={alertConfig.visible}
+        title={alertConfig.title}
+        message={alertConfig.message}
+        variant={alertConfig.variant}
+        buttonText={alertConfig.buttonText}
+        actions={alertConfig.actions}
+        onClose={() => setAlertConfig((prev) => ({ ...prev, visible: false }))}
       />
     </SafeAreaView>
   );

@@ -24,7 +24,20 @@ import type { UserProfile } from '../../types/api';
 export const AppHeader: React.FC = () => {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [user] = useState<UserProfile | null>(() => tokenStorage.getUser<UserProfile>());
+  const [user, setUser] = useState<UserProfile | null>(() => tokenStorage.getUser<UserProfile>());
+
+  React.useEffect(() => {
+    const handleProfileUpdate = (e: Event) => {
+      const customEvent = e as CustomEvent<UserProfile>;
+      if (customEvent.detail) {
+        setUser(customEvent.detail);
+      } else {
+        setUser(tokenStorage.getUser<UserProfile>());
+      }
+    };
+    window.addEventListener('user-profile-updated', handleProfileUpdate);
+    return () => window.removeEventListener('user-profile-updated', handleProfileUpdate);
+  }, []);
 
   const navLinks = [
     { href: '/feed', label: 'Início', icon: Utensils },
