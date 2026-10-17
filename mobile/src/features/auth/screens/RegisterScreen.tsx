@@ -99,16 +99,19 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   // Estado de foco no campo de senha
   const [isPasswordFocused, setIsPasswordFocused] = useState(false);
 
-  // ESTADO DO ALERT MODAL (NANO BRAVO)
+  // ESTADO DO ALERT MODAL (NANO FELIZ OU CONFUSO)
   const [alertConfig, setAlertConfig] = useState<{
     visible: boolean;
     title: string;
     message: string;
+    variant?: 'angry' | 'success' | 'info' | 'confused';
+    buttonText?: string;
     onConfirm?: () => void;
   }>({
     visible: false,
     title: '',
     message: '',
+    variant: 'confused',
   });
 
   // ANIMAÇÕES DO NANO (APROXIMAÇÃO, CAMINHADA CONTINUA PING-PONG E BRILHO DO OLHO)
@@ -286,11 +289,19 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
     updateGlintTracking(text.length);
   };
 
-  const showAlert = (title: string, message: string, onConfirm?: () => void) => {
+  const showAlert = (
+    title: string,
+    message: string,
+    variant: 'angry' | 'success' | 'info' | 'confused' = 'confused',
+    buttonText: string = 'Entendi!',
+    onConfirm?: () => void
+  ) => {
     setAlertConfig({
       visible: true,
       title,
       message,
+      variant,
+      buttonText,
       onConfirm,
     });
   };
@@ -333,23 +344,23 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
 
   const handleRegisterSubmit = async () => {
     if (!name.trim() || !email.trim() || !password.trim() || !confirmPassword.trim()) {
-      showAlert('Campos Incompletos!', 'Por favor, preencha todos os campos do cadastro para continuar.');
+      showAlert('Campos Incompletos!', 'Por favor, preencha todos os campos do cadastro para continuar.', 'confused');
       return;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email.trim())) {
-      showAlert('E-mail Inválido!', 'Por favor, insira um e-mail válido para continuar (exemplo: usuario@email.com).');
+      showAlert('E-mail Inválido!', 'Por favor, insira um e-mail válido para continuar (exemplo: usuario@email.com).', 'confused');
       return;
     }
 
     if (password.length < 6) {
-      showAlert('Senha Muito Curta!', 'Sua senha deve ter pelo menos 6 caracteres para garantir sua segurança.');
+      showAlert('Senha Muito Curta!', 'Sua senha deve ter pelo menos 6 caracteres para garantir sua segurança.', 'confused');
       return;
     }
 
     if (password !== confirmPassword) {
-      showAlert('Senhas Diferentes!', 'As senhas informadas não correspondem. Por favor, verifique e tente novamente.');
+      showAlert('Senhas Diferentes!', 'As senhas informadas não correspondem. Por favor, verifique e tente novamente.', 'confused');
       return;
     }
 
@@ -371,6 +382,8 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
       showAlert(
         'Conta Criada!',
         `Seja muito bem-vindo ao Tempera, ${name.trim()}!`,
+        'success',
+        'Bora Cozinhar!',
         () => {
           if (onRegisterSuccess) {
             onRegisterSuccess();
@@ -380,7 +393,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
     } catch (err: any) {
       setIsLoading(false);
       const errorMessage = err?.message || 'Não foi possível criar sua conta. Por favor, tente novamente.';
-      showAlert('Falha no Cadastro', errorMessage);
+      showAlert('Falha no Cadastro', errorMessage, 'confused', 'Tentar Novamente');
     }
   };
 
@@ -402,6 +415,8 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
         visible={alertConfig.visible}
         title={alertConfig.title}
         message={alertConfig.message}
+        variant={alertConfig.variant}
+        buttonText={alertConfig.buttonText}
         onClose={closeAlert}
       />
 

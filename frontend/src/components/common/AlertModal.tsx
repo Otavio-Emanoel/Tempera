@@ -19,7 +19,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
   title = 'Opa! Pensei que faltava algo...',
   message,
   buttonText = 'Entendi!',
-  variant = 'angry',
+  variant = 'info',
   secondaryButtonText,
   onSecondaryPress,
   onConfirm,

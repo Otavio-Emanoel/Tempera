@@ -26,17 +26,19 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
 
-  // ESTADO DO MODAL DE ALERTA (NANO BRAVO FIEL AO MOBILE)
+  // ESTADO DO MODAL DE ALERTA (NANO FELIZ OU CONFUSO)
   const [alertConfig, setAlertConfig] = useState<{
     isOpen: boolean;
     title: string;
     message: string;
     buttonText?: string;
+    variant?: 'angry' | 'success' | 'info' | 'confused';
     onConfirm?: () => void;
   }>({
     isOpen: false,
     title: '',
     message: '',
+    variant: 'confused',
   });
 
   // Estados do Mascote Nano no painel lateral
@@ -45,12 +47,19 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [laughText, setLaughText] = useState('HAHAHAHA!!');
   const [showToast, setShowToast] = useState(false);
 
-  const showAlert = (title: string, message: string, buttonText: string = 'Entendi!', onConfirm?: () => void) => {
+  const showAlert = (
+    title: string,
+    message: string,
+    buttonText: string = 'Entendi!',
+    variant: 'angry' | 'success' | 'info' | 'confused' = 'confused',
+    onConfirm?: () => void
+  ) => {
     setAlertConfig({
       isOpen: true,
       title,
       message,
       buttonText,
+      variant,
       onConfirm,
     });
   };
@@ -128,25 +137,27 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         showAlert(
           'Login Realizado!',
           'Bem-vindo de volta ao Tempera! Redirecionando para a cozinha...',
-          'Vamos Lá!'
+          'Vamos Lá!',
+          'success'
         );
       }
     } catch (err: unknown) {
       setIsLoading(false);
       const errorMessage = err instanceof Error ? err.message : 'E-mail ou senha incorretos. Por favor, tente novamente.';
-      showAlert('Falha no Login', errorMessage, 'Tentar Novamente');
+      showAlert('Falha no Login', errorMessage, 'Tentar Novamente', 'confused');
     }
   };
 
   return (
     <div className="min-h-screen min-h-[100dvh] w-full bg-[#FFF9F2] text-[#0C0A09] flex flex-col justify-between select-none animate-page-enter">
       
-      {/* MODAL DE AVISO COM NANO BRAVO */}
+      {/* MODAL DE AVISO COM NANO FELIZ OU CONFUSO */}
       <AlertModal
         isOpen={alertConfig.isOpen}
         title={alertConfig.title}
         message={alertConfig.message}
         buttonText={alertConfig.buttonText}
+        variant={alertConfig.variant}
         onClose={closeAlert}
       />
 

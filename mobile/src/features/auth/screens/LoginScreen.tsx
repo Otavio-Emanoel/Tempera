@@ -97,16 +97,19 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   // Estado de foco no campo de senha
   const [isPasswordFocused, setIsPasswordFocused] = useState(false);
 
-  // ESTADO DO ALERT MODAL (NANO BRAVO)
+  // ESTADO DO ALERT MODAL (NANO FELIZ OU CONFUSO)
   const [alertConfig, setAlertConfig] = useState<{
     visible: boolean;
     title: string;
     message: string;
+    variant?: 'angry' | 'success' | 'info' | 'confused';
+    buttonText?: string;
     onConfirm?: () => void;
   }>({
     visible: false,
     title: '',
     message: '',
+    variant: 'confused',
   });
 
   // ANIMAÇÕES DO NANO (APROXIMAÇÃO, CAMINHADA CONTINUA PING-PONG E BRILHO DO OLHO)
@@ -290,11 +293,19 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     updateGlintTracking(text.length);
   };
 
-  const showAlert = (title: string, message: string, onConfirm?: () => void) => {
+  const showAlert = (
+    title: string,
+    message: string,
+    variant: 'angry' | 'success' | 'info' | 'confused' = 'confused',
+    buttonText: string = 'Entendi!',
+    onConfirm?: () => void
+  ) => {
     setAlertConfig({
       visible: true,
       title,
       message,
+      variant,
+      buttonText,
       onConfirm,
     });
   };
@@ -337,13 +348,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
   const handleLoginSubmit = async () => {
     if (!email.trim() || !password.trim()) {
-      showAlert('Campos Incompletos!', 'Por favor, preencha seu e-mail e senha para continuar.');
+      showAlert('Campos Incompletos!', 'Por favor, preencha seu e-mail e senha para continuar.', 'confused');
       return;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email.trim())) {
-      showAlert('E-mail Inválido!', 'Por favor, insira um endereço de e-mail válido para continuar.');
+      showAlert('E-mail Inválido!', 'Por favor, insira um endereço de e-mail válido para continuar.', 'confused');
       return;
     }
 
@@ -364,6 +375,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       showAlert(
         'Login Realizado!',
         `Bem-vindo de volta ao Tempera! (Conta: ${email.trim().toLowerCase()})`,
+        'success',
+        'Vamos Cozinhar!',
         () => {
           if (onLoginSuccess) {
             onLoginSuccess();
@@ -373,7 +386,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     } catch (err: any) {
       setIsLoading(false);
       const errorMessage = err?.message || 'E-mail ou senha incorretos. Por favor, tente novamente.';
-      showAlert('Falha no Login', errorMessage);
+      showAlert('Falha no Login', errorMessage, 'confused', 'Tentar Novamente');
     }
   };
 
@@ -395,6 +408,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         visible={alertConfig.visible}
         title={alertConfig.title}
         message={alertConfig.message}
+        variant={alertConfig.variant}
+        buttonText={alertConfig.buttonText}
         onClose={closeAlert}
       />
 

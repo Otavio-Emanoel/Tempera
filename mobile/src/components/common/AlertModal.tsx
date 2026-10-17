@@ -38,7 +38,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
   message,
   buttonText = 'Entendi!',
   onClose,
-  variant = 'angry',
+  variant = 'info',
   secondaryButtonText,
   onSecondaryPress,
   actions,
