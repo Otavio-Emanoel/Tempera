@@ -1321,4 +1321,59 @@ export const EyeIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) =
   </View>
 );
 
+// 48. Ícone de Histórico (Clock with counter-clockwise circular notch)
+export const HistoryIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: size * 0.8,
+        height: size * 0.8,
+        borderRadius: (size * 0.8) / 2,
+        borderWidth: 2,
+        borderColor: color,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <View
+        style={{
+          width: 2,
+          height: size * 0.26,
+          backgroundColor: color,
+          position: 'absolute',
+          top: size * 0.1,
+          borderRadius: 1,
+        }}
+      />
+      <View
+        style={{
+          width: size * 0.22,
+          height: 2,
+          backgroundColor: color,
+          position: 'absolute',
+          right: size * 0.12,
+          borderRadius: 1,
+        }}
+      />
+    </View>
+    <View
+      style={{
+        position: 'absolute',
+        top: 1,
+        left: 2,
+        width: 0,
+        height: 0,
+        borderLeftWidth: 3,
+        borderRightWidth: 3,
+        borderBottomWidth: 4,
+        borderLeftColor: 'transparent',
+        borderRightColor: 'transparent',
+        borderBottomColor: color,
+        transform: [{ rotate: '-45deg' }],
+      }}
+    />
+  </View>
+);
+
+
 

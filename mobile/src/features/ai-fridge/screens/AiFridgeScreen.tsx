@@ -22,6 +22,7 @@ import {
   CheckIcon,
   FridgeIcon,
   TrashIcon,
+  HistoryIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import type { Recipe, SavedAiRecipe } from '../../../types/api';
@@ -66,6 +67,10 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
     title: string;
     message: string;
     variant?: 'angry' | 'success' | 'info' | 'confused';
+    buttonText?: string;
+    secondaryButtonText?: string;
+    onConfirm?: () => void;
+    onSecondaryPress?: () => void;
   }>({
     visible: false,
     title: '',
@@ -124,12 +129,49 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
         variant: 'success',
       });
     } catch (err: any) {
-      setAlertConfig({
-        visible: true,
-        title: 'Falha ao Customizar',
-        message: err?.message || 'Não foi possível refinar a receita. Verifique seus créditos e tente novamente.',
-        variant: 'angry',
-      });
+      if (err?.errorCode === 'AI_QUOTA_EXCEEDED' || err?.message?.includes('receitas gratuitas') || err?.message?.includes('cota')) {
+        setAlertConfig({
+          visible: true,
+          title: 'Limite Diário Atingido 🍳',
+          message:
+            err?.message ||
+            'Você atingiu o limite de customizações de hoje. Desbloqueie mais créditos assistindo a um anúncio curto ou assine o plano ilimitado!',
+          variant: 'info',
+          buttonText: 'Desbloquear com Anúncio',
+          secondaryButtonText: 'Fechar',
+          onConfirm: async () => {
+            try {
+              await api.payments.rewardedAdUnlock();
+              setAlertConfig({
+                visible: true,
+                title: 'Crédito Liberado! 🎉',
+                message: 'Você ganhou +1 crédito de IA! Pode customizar sua receita agora.',
+                variant: 'success',
+                buttonText: 'Legal!',
+              });
+            } catch (adErr: any) {
+              setAlertConfig({
+                visible: true,
+                title: 'Aviso',
+                message: adErr?.message || 'Não foi possível resgatar o bônus no momento.',
+                variant: 'angry',
+                buttonText: 'Ok',
+              });
+            }
+          },
+          onSecondaryPress: () => {
+            setAlertConfig((prev) => ({ ...prev, visible: false }));
+          },
+        });
+      } else {
+        setAlertConfig({
+          visible: true,
+          title: 'Falha ao Customizar',
+          message: err?.message || 'Não foi possível refinar a receita. Tente novamente em instantes.',
+          variant: 'angry',
+          buttonText: 'Entendido!',
+        });
+      }
     } finally {
       setIsRefining(false);
     }
@@ -169,13 +211,52 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
       setGeneratedRecipe(recipe);
       loadHistory();
     } catch (err: any) {
-      setAlertConfig({
-        visible: true,
-        title: 'Nano ficou confuso...',
-        message:
-          'Não foi possível se conectar ao servidor Tempera no momento. Verifique sua conexão e tente novamente em instantes!',
-        variant: 'confused',
-      });
+      if (err?.errorCode === 'AI_QUOTA_EXCEEDED' || err?.message?.includes('receitas gratuitas') || err?.message?.includes('cota')) {
+        setAlertConfig({
+          visible: true,
+          title: 'Limite Diário Atingido 🍳',
+          message:
+            err?.message ||
+            'Você utilizou todas as suas receitas gratuitas de hoje com a IA. Desbloqueie mais 1 receita assistindo a um vídeo curto de demonstração ou assine o plano ilimitado!',
+          variant: 'info',
+          buttonText: 'Desbloquear +1 com Anúncio',
+          secondaryButtonText: 'Fechar',
+          onConfirm: async () => {
+            try {
+              await api.payments.rewardedAdUnlock();
+              setAlertConfig({
+                visible: true,
+                title: 'Receita Liberada! 🎉',
+                message: 'Você ganhou +1 crédito de IA! Pode clicar em "Criar Receita Mágica" agora.',
+                variant: 'success',
+                buttonText: 'Maravilha!',
+              });
+            } catch (adErr: any) {
+              setAlertConfig({
+                visible: true,
+                title: 'Aviso',
+                message: adErr?.message || 'Não foi possível resgatar o bônus no momento.',
+                variant: 'angry',
+                buttonText: 'Ok',
+              });
+            }
+          },
+          onSecondaryPress: () => {
+            setAlertConfig((prev) => ({ ...prev, visible: false }));
+          },
+        });
+      } else {
+        const isNetworkErr = err?.statusCode === 0 || err?.errorCode === 'NETWORK_ERROR';
+        setAlertConfig({
+          visible: true,
+          title: 'Nano ficou confuso...',
+          message: isNetworkErr
+            ? 'Não foi possível se conectar ao servidor Tempera no momento. Verifique sua conexão e tente novamente em instantes!'
+            : err?.message || 'Ocorreu um erro ao gerar a receita. Tente novamente.',
+          variant: 'confused',
+          buttonText: 'Entendido!',
+        });
+      }
     } finally {
       setIsGenerating(false);
     }
@@ -231,9 +312,9 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
           <View style={styles.headerIconContainer}>
             <SparklesIcon size={24} color="#0C0A09" />
           </View>
-          <View>
-            <Text style={styles.headerTitle}>Geladeira IA</Text>
-            <Text style={styles.headerSubtitle}>Crie pratos incríveis sem desperdício</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.headerTitle} numberOfLines={1}>Geladeira IA</Text>
+            <Text style={styles.headerSubtitle} numberOfLines={1}>Crie pratos incríveis sem desperdício</Text>
           </View>
         </View>
 
@@ -241,9 +322,10 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
           style={styles.historyHeaderBtn}
           onPress={handleOpenHistory}
           activeOpacity={0.8}
+          accessibilityLabel="Histórico de receitas com IA"
+          accessibilityRole="button"
         >
-          <SparklesIcon size={14} color="#0C0A09" />
-          <Text style={styles.historyHeaderBtnText}>Histórico</Text>
+          <HistoryIcon size={20} color="#0C0A09" />
           {historyList.length > 0 && (
             <View style={styles.historyBadge}>
               <Text style={styles.historyBadgeText}>{historyList.length}</Text>
@@ -556,8 +638,14 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
         title={alertConfig.title}
         message={alertConfig.message}
         variant={alertConfig.variant}
-        buttonText="Entendido!"
-        onClose={() => setAlertConfig((prev) => ({ ...prev, visible: false }))}
+        buttonText={alertConfig.buttonText || 'Entendido!'}
+        secondaryButtonText={alertConfig.secondaryButtonText}
+        onSecondaryPress={alertConfig.onSecondaryPress}
+        onClose={() => {
+          const cb = alertConfig.onConfirm;
+          setAlertConfig((prev) => ({ ...prev, visible: false }));
+          if (cb) cb();
+        }}
       />
     </SafeAreaView>
   );
@@ -580,9 +668,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFF9F2',
   },
   headerLeft: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+    marginRight: 10,
   },
   headerIconContainer: {
     width: 44,
@@ -834,26 +924,33 @@ const styles = StyleSheet.create({
     color: '#0C0A09',
   },
   historyHeaderBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FED74C',
-    borderWidth: 2,
-    borderColor: '#0C0A09',
+    width: 44,
+    height: 44,
     borderRadius: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    gap: 6,
-  },
-  historyHeaderBtnText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#0C0A09',
+    backgroundColor: '#FED74C',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 2,
   },
   historyBadge: {
+    position: 'absolute',
+    top: -5,
+    right: -5,
     backgroundColor: '#0C0A09',
-    borderRadius: 8,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
+    borderRadius: 9,
+    minWidth: 18,
+    height: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+    borderWidth: 1.5,
+    borderColor: '#FED74C',
   },
   historyBadgeText: {
     fontSize: 9,

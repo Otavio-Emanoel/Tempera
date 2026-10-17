@@ -60,11 +60,13 @@ export async function buildApp() {
   app.setErrorHandler((error: FastifyError | AppError | Error, request: FastifyRequest, reply: FastifyReply) => {
     // 1. Instâncias da classe AppError
     if (error instanceof AppError) {
+      request.log.warn({ err: error, body: request.body }, `[AppError ${error.statusCode}] ${error.message}`);
       return reply.status(error.statusCode).send(error.toJSON());
     }
 
     // 2. Erros de validação do Zod
     if (error instanceof ZodError) {
+      request.log.warn({ err: error.format(), body: request.body }, `[ZodValidationError 400] Dados de entrada inválidos`);
       const appError = AppError.badRequest(
         'Dados de entrada inválidos.',
         ErrorCode.VALIDATION_ERROR,
