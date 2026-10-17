@@ -54,7 +54,7 @@ export class AiService {
     dto?: GenerateFromFridgeDTO,
     profile?: UserProfile | null
   ): GeneratedRecipeOutput {
-    // 1. Garantir que a lista de ingredientes nunca fique vazia
+    // 1. Garantir que a lista de ingredientes nunca fique vazia e inclua os ingredientes selecionados
     if (!recipe.ingredients || recipe.ingredients.length === 0) {
       const inputIngredients = dto?.ingredients || ['Ingrediente selecionado'];
       recipe.ingredients = inputIngredients.map((ing) => ({
@@ -66,6 +66,36 @@ export class AiService {
         { name: 'Azeite de oliva ou óleo vegetal', quantity: '1 colher de sopa', isFromFridge: false },
         { name: 'Sal e pimenta do reino', quantity: 'A gosto', isFromFridge: false }
       );
+    } else {
+      // Se a IA gerou apenas parte dos ingredientes enviados, complementa com os faltantes
+      if (dto?.ingredients && dto.ingredients.length > 0) {
+        const existingNames = recipe.ingredients.map((i) =>
+          (i.name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        );
+        for (const reqIng of dto.ingredients) {
+          const normReq = reqIng.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+          const found = existingNames.some((en) => en.includes(normReq) || normReq.includes(en));
+          if (!found) {
+            recipe.ingredients.push({
+              name: reqIng,
+              quantity: 'A gosto / porção média',
+              isFromFridge: true,
+            });
+          }
+        }
+      }
+
+      // Sanitiza medidas e quantidades geradas por LLMs ultraleves
+      recipe.ingredients = recipe.ingredients.map((ing) => {
+        let cleanQty = (ing.quantity || '').trim();
+        if (!cleanQty || /[>{}\[\]]/.test(cleanQty) || cleanQty.length < 2) {
+          cleanQty = 'A gosto / 1 porção';
+        }
+        return {
+          ...ing,
+          quantity: cleanQty,
+        };
+      });
     }
 
     // 2. Garantir passos culinários coerentes
@@ -179,13 +209,14 @@ Diretrizes Obrigatórias de Precisão e Segurança Alimentar:
 1. Priorize utilizar o máximo possível dos ingredientes disponíveis. Você pode assumir temperos básicos de despensa (sal, azeite, água, pimenta suave).
 2. NUNCA inclua ingredientes que violem as alergias, doenças ou restrições alimentares do usuário.
 3. Especifique quantidades em medidas culinárias precisas e padronizadas (gramas, ml, xícaras de 240ml, colheres de sopa/chá ou unidades).
-4. Organize os passos em sequência cronológica lógica:
+4. Organize os passos em sequência cronológica lógica (mantenha entre 3 e 5 passos concisos e objetivos):
    - Passo inicial: Higienização e cortes (mise en place).
    - Passos intermediários: Pré-aquecimento, tempero e cocção controlada.
    - Passo final: Finalização, verificação do ponto e sugestão de empratamento.
-5. Se o nível do usuário for BEGINNER, divida as instruções em passos curtos e claros, explicando termos técnicos.
+5. Se o nível do usuário for BEGINNER, divida as instruções em passos curtos e claros, explicando termos técnicos com simplicidade.
 6. A soma dos tempos estimados dos passos deve ser consistente com o tempo total da receita.
 7. Forneça uma estimativa nutricional coerente e uma dica amigável e animada no campo "nanoTip".
+8. Mantenha os textos objetivos para permitir rápida resposta e processamento.
 `;
 
     try {
@@ -195,9 +226,9 @@ Diretrizes Obrigatórias de Precisão e Segurança Alimentar:
         prompt,
       });
 
-      // Timeout de segurança de 25 segundos para garantir resposta imediata ao usuário
+      // Timeout de segurança de 60 segundos para permitir geração completa em modelos locais (Ollama)
       const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('AI generation timed out after 25s')), 25000)
+        setTimeout(() => reject(new Error('AI generation timed out after 60s')), 60000)
       );
 
       const { object } = await Promise.race([generatePromise, timeoutPromise]);
@@ -500,11 +531,11 @@ Diretrizes Obrigatórias de Refinamento:
       });
 
       const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('AI refine timed out after 25s')), 25000)
+        setTimeout(() => reject(new Error('AI refine timed out after 60s')), 60000)
       );
 
       const { object } = await Promise.race([generatePromise, timeoutPromise]);
-      const safeRecipe = this.enforceRecipeSafetyAndIntegrity(object, profile);
+      const safeRecipe = this.enforceRecipeSafetyAndIntegrity(object, undefined, profile);
 
       const now = new Date().toISOString();
       const updated: SavedAiRecipe = {
