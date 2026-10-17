@@ -159,6 +159,46 @@ export class MediaService {
         return '';
     }
   }
+
+  /**
+   * Obtém o stream legível e metadados de um arquivo salvo no Firebase Storage
+   * com proteção de caminhos e fallback transparente.
+   */
+  async getFileStream(
+    storagePath: string
+  ): Promise<{ stream: NodeJS.ReadableStream; contentType: string; size?: number }> {
+    const bucket = getFirebaseStorage().bucket();
+
+    // Tenta caminho direto
+    let file = bucket.file(storagePath);
+    let [exists] = await file.exists();
+
+    // Tenta prefixo tempera/ se não existir
+    if (!exists && !storagePath.startsWith('tempera/')) {
+      file = bucket.file(`tempera/${storagePath}`);
+      [exists] = await file.exists();
+    }
+
+    // Tenta sem prefixo tempera/ se não existir
+    if (!exists && storagePath.startsWith('tempera/')) {
+      file = bucket.file(storagePath.replace(/^tempera\//, ''));
+      [exists] = await file.exists();
+    }
+
+    if (!exists) {
+      throw AppError.notFound('Arquivo de mídia não encontrado.', ErrorCode.NOT_FOUND);
+    }
+
+    const [metadata] = await file.getMetadata();
+    const contentType = metadata.contentType || 'image/webp';
+    const size = metadata.size ? Number(metadata.size) : undefined;
+
+    return {
+      stream: file.createReadStream(),
+      contentType,
+      size,
+    };
+  }
 }
 
 export const mediaService = new MediaService();

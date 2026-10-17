@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { tokenStorage } from '../../services/tokenStorage';
 import type { UserProfile } from '../../types/api';
+import { resolveAvatarUrl } from '../../utils/avatarUrl';
 
 export const AppHeader: React.FC = () => {
   const pathname = usePathname();
@@ -118,7 +119,7 @@ export const AppHeader: React.FC = () => {
           >
             <div className="w-7 h-7 rounded-lg bg-[#FED74C] neo-border-sm flex items-center justify-center overflow-hidden">
               {user?.photoURL ? (
-                <Image src={user.photoURL} alt="Avatar" width={28} height={28} className="object-cover" unoptimized />
+                <Image src={resolveAvatarUrl(user.photoURL)} alt="Avatar" width={28} height={28} className="object-cover" unoptimized />
               ) : (
                 <User className="w-4 h-4 text-[#0C0A09]" />
               )}

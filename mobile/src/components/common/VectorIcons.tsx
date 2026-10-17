@@ -1295,3 +1295,30 @@ export const ShoppingBagIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A
   </View>
 );
 
+// 47. Ícone de Olho / Visualizar (Eye)
+export const EyeIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => (
+  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: size * 0.85,
+        height: size * 0.55,
+        borderRadius: size * 0.3,
+        borderWidth: 2,
+        borderColor: color,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <View
+        style={{
+          width: size * 0.26,
+          height: size * 0.26,
+          borderRadius: size * 0.13,
+          backgroundColor: color,
+        }}
+      />
+    </View>
+  </View>
+);
+
+

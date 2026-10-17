@@ -374,7 +374,8 @@ export class AuthService {
     uid: string,
     fileBuffer: Buffer,
     mimeType: string,
-    originalFilename: string
+    originalFilename: string,
+    baseUrl?: string
   ): Promise<{ user: UserProfile; photoURL: string }> {
     let normalizedMime = mimeType.toLowerCase();
 
@@ -474,25 +475,77 @@ export class AuthService {
       // no-op no emulador
     }
 
-    const publicUrl = newFile.publicUrl ? newFile.publicUrl() : `https://storage.googleapis.com/${bucket.name}/${storagePath}`;
+    const publicUrl = `/api/media/${storagePath}`;
+    const resolvedUrl = this.normalizePhotoURL(publicUrl, baseUrl) || publicUrl;
 
     // 8. Atualizar Firestore e Firebase Auth
     const now = new Date().toISOString();
     const updatedProfile: UserProfile = {
       ...currentProfile,
-      photoURL: publicUrl,
+      photoURL: resolvedUrl,
       updatedAt: now,
     };
 
     await userRef.set(updatedProfile, { merge: true });
 
     try {
-      await getFirebaseAuth().updateUser(uid, { photoURL: publicUrl });
+      await getFirebaseAuth().updateUser(uid, { photoURL: resolvedUrl });
     } catch {
       // Ignora erro no Auth se emulador ou custom token
     }
 
-    return { user: updatedProfile, photoURL: publicUrl };
+    return { user: updatedProfile, photoURL: resolvedUrl };
+  }
+
+  /**
+   * Normaliza a photoURL do usuário para garantir que o cliente (web/mobile)
+   * consiga carregar a imagem independentemente de ter sido salva com o host
+   * interno do Docker (firebase-emulator:9199) ou URL relativa.
+   */
+  normalizePhotoURL(photoURL?: string | null, baseUrl?: string): string | null {
+    if (!photoURL) return null;
+
+    // Presets do mascote Nano ou data URLs permanecem intocados
+    if (photoURL.startsWith('data:image/') || photoURL.startsWith('/avatars/nano/')) {
+      return photoURL;
+    }
+
+    // Se contiver caminho de storage nosso (tempera/avatars/...)
+    // Ex: http://firebase-emulator:9199/.../tempera%2Favatars%2Fxyz.webp
+    // ou https://storage.googleapis.com/.../tempera/avatars/xyz.webp
+    // ou /api/media/tempera/avatars/xyz.webp
+    const avatarMatch = photoURL.match(/(?:tempera(?:\/|%2F))?avatars(?:\/|%2F)([^?#]+)/);
+    if (avatarMatch) {
+      const filename = avatarMatch[1];
+      const mediaPath = `/api/media/tempera/avatars/${filename}`;
+      return baseUrl ? `${baseUrl.replace(/\/+$/, '')}${mediaPath}` : mediaPath;
+    }
+
+    // Se contiver o host inacessível do emulador docker
+    if (photoURL.includes('firebase-emulator:') || photoURL.includes('localhost:9199')) {
+      const pathPart = photoURL.split('/o/')[1] || photoURL.split('appspot.com/')[1] || '';
+      const decoded = decodeURIComponent(pathPart);
+      const cleanPath = decoded.replace(/^\/+/, '');
+      const mediaPath = `/api/media/${cleanPath}`;
+      return baseUrl ? `${baseUrl.replace(/\/+$/, '')}${mediaPath}` : mediaPath;
+    }
+
+    // Se for caminho relativo /api/media/...
+    if (photoURL.startsWith('/api/media/')) {
+      return baseUrl ? `${baseUrl.replace(/\/+$/, '')}${photoURL}` : photoURL;
+    }
+
+    return photoURL;
+  }
+
+  /**
+   * Normaliza o perfil completo do usuário aplicando URLs públicas acessíveis.
+   */
+  normalizeUserProfile(profile: UserProfile, baseUrl?: string): UserProfile {
+    return {
+      ...profile,
+      photoURL: this.normalizePhotoURL(profile.photoURL, baseUrl),
+    };
   }
 
   /**

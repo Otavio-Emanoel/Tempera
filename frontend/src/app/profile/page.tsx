@@ -19,6 +19,7 @@ import {
   Trash2,
   Loader2,
   Upload,
+  X,
 } from 'lucide-react';
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
@@ -27,6 +28,7 @@ import { NANO_AVATAR_PRESETS } from '../../constants/nanoAvatars';
 import { api } from '../../services/api';
 import { tokenStorage } from '../../services/tokenStorage';
 import type { UserProfile, DifficultyLevel } from '../../types/api';
+import { resolveAvatarUrl } from '../../utils/avatarUrl';
 
 const ALLERGEN_OPTIONS = [
   'Glúten (Doença Celíaca)',
@@ -76,6 +78,7 @@ export default function ProfilePage() {
   // Estados e ref para Avatar
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [showViewModal, setShowViewModal] = useState(false);
   const [avatarError, setAvatarError] = useState('');
 
   // Modal de Confirmação e Alertas do Tempera
@@ -350,10 +353,16 @@ export default function ProfilePage() {
             {/* Foto de Perfil / Avatar Seguro */}
             <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 p-4 bg-[#FFF9F2] neo-border-sm rounded-2xl">
               <div className="relative group">
-                <div className="w-24 h-24 rounded-full neo-border overflow-hidden bg-[#FED74C] flex items-center justify-center shadow-md relative">
+                <div
+                  onClick={() => profile?.photoURL && setShowViewModal(true)}
+                  className={`w-24 h-24 rounded-full neo-border overflow-hidden bg-[#FED74C] flex items-center justify-center shadow-md relative ${
+                    profile?.photoURL ? 'cursor-pointer hover:opacity-90' : ''
+                  }`}
+                  title={profile?.photoURL ? 'Clique para ver foto de perfil' : 'Foto de perfil'}
+                >
                   {profile?.photoURL ? (
                     <img
-                      src={profile.photoURL}
+                      src={resolveAvatarUrl(profile.photoURL)}
                       alt={displayName}
                       className="w-full h-full object-cover"
                     />
@@ -395,6 +404,17 @@ export default function ProfilePage() {
                     accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
                     className="hidden"
                   />
+                  {profile?.photoURL && (
+                    <button
+                      type="button"
+                      onClick={() => setShowViewModal(true)}
+                      className="bg-[#F0FDF4] hover:bg-[#DCFCE7] text-[#15803D] px-3.5 py-1.5 rounded-xl neo-border-sm text-xs font-black flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all"
+                    >
+                      <Eye className="w-3.5 h-3.5 text-[#16A34A]" />
+                      <span>Ver Foto</span>
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
@@ -402,7 +422,7 @@ export default function ProfilePage() {
                     className="bg-white hover:bg-[#FFF3D6] text-[#0C0A09] px-3.5 py-1.5 rounded-xl neo-border-sm text-xs font-black flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all disabled:opacity-50"
                   >
                     <Upload className="w-3.5 h-3.5 text-[#FF6B00]" />
-                    <span>{isUploadingAvatar ? 'Enviando...' : 'Carregar Nova Foto'}</span>
+                    <span>{isUploadingAvatar ? 'Enviando...' : profile?.photoURL ? 'Alterar Foto' : 'Carregar Nova Foto'}</span>
                   </button>
 
                   {profile?.photoURL && (
@@ -650,6 +670,71 @@ export default function ProfilePage() {
         onConfirm={modalConfig.onConfirm}
         onClose={() => setModalConfig((prev) => ({ ...prev, isOpen: false }))}
       />
+
+      {/* MODAL DE VISUALIZAÇÃO EXPANDIDA DA FOTO DE PERFIL */}
+      {showViewModal && profile?.photoURL && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 animate-fade-in backdrop-blur-sm"
+          onClick={() => setShowViewModal(false)}
+        >
+          <div
+            className="bg-[#FFF9F2] neo-border neo-shadow-lg rounded-3xl p-6 max-w-sm w-full space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b pb-2">
+              <div className="flex items-center gap-2">
+                <span className="bg-[#FED74C] p-1.5 rounded-lg neo-border-sm">
+                  <Eye className="w-4 h-4 text-[#0C0A09]" />
+                </span>
+                <div>
+                  <h3 className="font-display font-black text-sm text-[#0C0A09]">
+                    Foto de Perfil
+                  </h3>
+                  <p className="text-[11px] text-[#787878] font-bold">
+                    {displayName || 'Chef Tempera'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowViewModal(false)}
+                className="p-1.5 rounded-lg hover:bg-gray-100 text-[#0C0A09] neo-border-sm cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="w-64 h-64 mx-auto rounded-full neo-border overflow-hidden bg-[#FED74C] shadow-inner flex items-center justify-center">
+              <img
+                src={resolveAvatarUrl(profile.photoURL)}
+                alt={displayName}
+                className="w-full h-full object-cover"
+              />
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowViewModal(false);
+                  fileInputRef.current?.click();
+                }}
+                className="flex-1 bg-[#FED74C] hover:bg-[#FCD34D] text-[#0C0A09] py-2.5 rounded-xl neo-border-sm font-display text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
+              >
+                <Camera className="w-3.5 h-3.5" />
+                <span>Alterar Foto</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowViewModal(false)}
+                className="flex-1 bg-white hover:bg-gray-100 text-[#0C0A09] py-2.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer active:scale-95"
+              >
+                Fechar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -16,6 +16,7 @@ import {
   ChefHatIcon,
   CloseIcon,
   UserIcon,
+  EyeIcon,
 } from '../common/VectorIcons';
 
 interface AvatarActionModalProps {
@@ -25,6 +26,7 @@ interface AvatarActionModalProps {
   onSelectGallery: () => void;
   onSelectPreset: (photoUrl: string) => void;
   onRemovePhoto?: () => void;
+  onViewPhoto?: () => void;
   hasCurrentPhoto: boolean;
 }
 
@@ -49,6 +51,7 @@ export const AvatarActionModal: React.FC<AvatarActionModalProps> = ({
   onSelectGallery,
   onSelectPreset,
   onRemovePhoto,
+  onViewPhoto,
   hasCurrentPhoto,
 }) => {
   if (!visible) return null;
@@ -89,6 +92,26 @@ export const AvatarActionModal: React.FC<AvatarActionModalProps> = ({
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.optionsContent}
               >
+                {/* Opção Visualizar: Ver Foto de Perfil (se houver foto) */}
+                {hasCurrentPhoto && onViewPhoto && (
+                  <TouchableOpacity
+                    style={[styles.actionCard, { borderColor: '#16A34A', backgroundColor: '#F0FDF4' }]}
+                    onPress={() => {
+                      onClose();
+                      onViewPhoto();
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <View style={[styles.iconCircle, { backgroundColor: '#BBF7D0' }]}>
+                      <EyeIcon size={20} color="#0C0A09" />
+                    </View>
+                    <View style={styles.actionTexts}>
+                      <Text style={[styles.actionTitle, { color: '#15803D' }]}>Ver Foto de Perfil</Text>
+                      <Text style={styles.actionSub}>Visualizar sua foto em tamanho original</Text>
+                    </View>
+                  </TouchableOpacity>
+                )}
+
                 {/* Opção 1: Tirar com Câmera */}
                 <TouchableOpacity
                   style={styles.actionCard}

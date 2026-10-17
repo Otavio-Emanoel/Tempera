@@ -4,6 +4,17 @@ import { ALLOWED_MIME_TYPES, uploadMediaFolderSchema, type MediaFolder } from '.
 import { AppError } from '../../errors/AppError.js';
 import { ErrorCode } from '../../errors/errorCodes.js';
 
+function getBaseUrl(request: FastifyRequest): string {
+  const protocol =
+    (request.headers['x-forwarded-proto'] as string) ||
+    ((request.socket as any).encrypted ? 'https' : 'http');
+  const host =
+    (request.headers['x-forwarded-host'] as string) ||
+    request.headers.host ||
+    'localhost:3333';
+  return `${protocol}://${host}`;
+}
+
 export async function uploadMediaHandler(request: FastifyRequest, reply: FastifyReply) {
   // Obter o arquivo multipart
   const data = await request.file();
@@ -54,5 +65,27 @@ export async function uploadMediaHandler(request: FastifyRequest, reply: Fastify
     request.user.uid
   );
 
+  const baseUrl = getBaseUrl(request);
+  result.url = `${baseUrl}/api/media/tempera/${folder}/${result.filename}`;
+
   return reply.status(201).send(result);
 }
+
+export async function getMediaHandler(request: FastifyRequest, reply: FastifyReply) {
+  const wildcardPath = (request.params as { '*': string })['*'];
+  if (!wildcardPath) {
+    throw AppError.notFound('Caminho de mídia não especificado.', ErrorCode.NOT_FOUND);
+  }
+
+  // Prevenção contra Directory Traversal e decodificação correta de URLs
+  const sanitizedPath = decodeURIComponent(wildcardPath).replace(/\.\./g, '');
+  const { stream, contentType, size } = await mediaService.getFileStream(sanitizedPath);
+
+  reply.header('Content-Type', contentType);
+  if (size) reply.header('Content-Length', size);
+  reply.header('Cache-Control', 'public, max-age=31536000, immutable');
+  reply.header('Access-Control-Allow-Origin', '*');
+
+  return reply.send(stream);
+}
+

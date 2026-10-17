@@ -5,6 +5,17 @@ import { AppError } from '../../errors/AppError.js';
 import { ErrorCode } from '../../errors/errorCodes.js';
 import { inferMimeTypeFromMagicBytes } from '../media/media.validator.js';
 
+function getBaseUrl(request: FastifyRequest): string {
+  const protocol =
+    (request.headers['x-forwarded-proto'] as string) ||
+    ((request.socket as any).encrypted ? 'https' : 'http');
+  const host =
+    (request.headers['x-forwarded-host'] as string) ||
+    request.headers.host ||
+    'localhost:3333';
+  return `${protocol}://${host}`;
+}
+
 export async function registerHandler(request: FastifyRequest, reply: FastifyReply) {
   const bodyValidation = registerSchema.safeParse(request.body);
 
@@ -18,6 +29,8 @@ export async function registerHandler(request: FastifyRequest, reply: FastifyRep
   }
 
   const result = await authService.register(bodyValidation.data);
+  const baseUrl = getBaseUrl(request);
+  result.user = authService.normalizeUserProfile(result.user, baseUrl);
   return reply.status(201).send(result);
 }
 
@@ -34,12 +47,15 @@ export async function loginHandler(request: FastifyRequest, reply: FastifyReply)
   }
 
   const result = await authService.login(bodyValidation.data);
+  const baseUrl = getBaseUrl(request);
+  result.user = authService.normalizeUserProfile(result.user, baseUrl);
   return reply.status(200).send(result);
 }
 
 export async function getMeHandler(request: FastifyRequest, reply: FastifyReply) {
+  const baseUrl = getBaseUrl(request);
   const profile = await authService.getOrCreateProfile(request.user);
-  return reply.status(200).send(profile);
+  return reply.status(200).send(authService.normalizeUserProfile(profile, baseUrl));
 }
 
 export async function updateMeHandler(request: FastifyRequest, reply: FastifyReply) {
@@ -55,7 +71,8 @@ export async function updateMeHandler(request: FastifyRequest, reply: FastifyRep
   }
 
   const updatedProfile = await authService.updateProfile(request.user.uid, bodyValidation.data);
-  return reply.status(200).send(updatedProfile);
+  const baseUrl = getBaseUrl(request);
+  return reply.status(200).send(authService.normalizeUserProfile(updatedProfile, baseUrl));
 }
 
 export async function uploadAvatarHandler(request: FastifyRequest, reply: FastifyReply) {
@@ -91,11 +108,13 @@ export async function uploadAvatarHandler(request: FastifyRequest, reply: Fastif
     }
   }
 
+  const baseUrl = getBaseUrl(request);
   const result = await authService.uploadAvatar(
     request.user.uid,
     buffer,
     mimeType,
-    originalFilename
+    originalFilename,
+    baseUrl
   );
 
   return reply.status(200).send(result);

@@ -23,6 +23,7 @@ import {
   TrashIcon,
   SparklesIcon,
   HandGestureIcon,
+  EyeIcon,
 } from '../../../components/common/VectorIcons';
 import { GestureCalibrationModal } from '../../../components/gestures/GestureCalibrationModal';
 import { VoiceCommandCheatSheetModal } from '../../../components/voice/VoiceCommandCheatSheetModal';
@@ -39,6 +40,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { AlertModal, AlertModalAction } from '../../../components/common/AlertModal';
 import { AvatarActionModal } from '../../../components/profile/AvatarActionModal';
 import { AvatarCropModal } from '../../../components/profile/AvatarCropModal';
+import { AvatarViewModal } from '../../../components/profile/AvatarViewModal';
+import { resolveAvatarUrl } from '../../../utils/avatarUrl';
 
 interface ProfileScreenProps {
   navigation: any;
@@ -57,6 +60,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
   // Modais de Avatar e Edição
   const [showAvatarActions, setShowAvatarActions] = useState(false);
   const [showCropModal, setShowCropModal] = useState(false);
+  const [showViewPhotoModal, setShowViewPhotoModal] = useState(false);
   const [selectedRawImageUri, setSelectedRawImageUri] = useState<string | null>(null);
 
   // Modal Customizado do Tempera
@@ -465,51 +469,80 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Card do Usuário com Avatar Seguro */}
-        <View style={styles.userCard}>
-          <View style={styles.avatarWrapper}>
-            <View style={styles.avatarCircle}>
-              {profile?.photoURL ? (
-                <Image source={{ uri: profile.photoURL }} style={styles.avatarImg} />
-              ) : (
-                <ChefHatIcon size={36} color="#0C0A09" />
-              )}
-              {isUpdatingAvatar && (
-                <View style={styles.avatarLoadingOverlay}>
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                </View>
-              )}
+        {(() => {
+          const resolvedAvatarUri = resolveAvatarUrl(profile?.photoURL);
+          return (
+            <View style={styles.userCard}>
+              <View style={styles.avatarWrapper}>
+                <TouchableOpacity
+                  style={styles.avatarCircle}
+                  onPress={resolvedAvatarUri ? () => setShowViewPhotoModal(true) : handleAvatarOptions}
+                  disabled={isUpdatingAvatar}
+                  activeOpacity={resolvedAvatarUri ? 0.8 : 0.7}
+                >
+                  {resolvedAvatarUri ? (
+                    <Image
+                      source={{ uri: resolvedAvatarUri }}
+                      style={styles.avatarImg}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <ChefHatIcon size={36} color="#0C0A09" />
+                  )}
+                  {isUpdatingAvatar && (
+                    <View style={styles.avatarLoadingOverlay}>
+                      <ActivityIndicator size="small" color="#FFFFFF" />
+                    </View>
+                  )}
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.cameraBadge}
+                  onPress={handleAvatarOptions}
+                  disabled={isUpdatingAvatar}
+                  activeOpacity={0.8}
+                >
+                  <CameraIcon size={14} color="#FFFFFF" />
+                </TouchableOpacity>
+              </View>
+
+              <Text style={styles.userName}>{profile?.displayName || 'Chef Tempera'}</Text>
+              <Text style={styles.userEmail}>{profile?.email || 'usuario@tempera.app'}</Text>
+
+              {/* Botões de Ação para Foto de Perfil */}
+              <View style={styles.avatarButtonsRow}>
+                {resolvedAvatarUri && (
+                  <TouchableOpacity
+                    style={styles.viewPhotoBtn}
+                    onPress={() => setShowViewPhotoModal(true)}
+                    disabled={isUpdatingAvatar}
+                    activeOpacity={0.7}
+                  >
+                    <EyeIcon size={13} color="#0C0A09" />
+                    <Text style={styles.viewPhotoBtnText}>Ver Foto</Text>
+                  </TouchableOpacity>
+                )}
+
+                <TouchableOpacity
+                  style={styles.changePhotoBtn}
+                  onPress={handleAvatarOptions}
+                  disabled={isUpdatingAvatar}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.changePhotoBtnText}>
+                    {resolvedAvatarUri ? 'Alterar Foto' : '+ Adicionar foto de perfil'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.levelBadge}>
+                <ChefHatIcon size={14} color="#0C0A09" />
+                <Text style={styles.levelBadgeText}>
+                  Nível: {formatDifficulty(profile?.culinaryLiteracyLevel)}
+                </Text>
+              </View>
             </View>
-            <TouchableOpacity
-              style={styles.cameraBadge}
-              onPress={handleAvatarOptions}
-              disabled={isUpdatingAvatar}
-              activeOpacity={0.8}
-            >
-              <CameraIcon size={14} color="#FFFFFF" />
-            </TouchableOpacity>
-          </View>
-
-          <Text style={styles.userName}>{profile?.displayName || 'Chef Tempera'}</Text>
-          <Text style={styles.userEmail}>{profile?.email || 'usuario@tempera.app'}</Text>
-
-          <TouchableOpacity
-            style={styles.changePhotoBtn}
-            onPress={handleAvatarOptions}
-            disabled={isUpdatingAvatar}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.changePhotoBtnText}>
-              {profile?.photoURL ? 'Alterar foto de perfil' : '+ Adicionar foto de perfil'}
-            </Text>
-          </TouchableOpacity>
-
-          <View style={styles.levelBadge}>
-            <ChefHatIcon size={14} color="#0C0A09" />
-            <Text style={styles.levelBadgeText}>
-              Nível: {formatDifficulty(profile?.culinaryLiteracyLevel)}
-            </Text>
-          </View>
-        </View>
+          );
+        })()}
 
         {/* Atalhos para Módulos Especiais */}
         <View style={styles.menuCard}>
@@ -674,7 +707,17 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
         onSelectGallery={handleSelectGallery}
         onSelectPreset={handleSelectPreset}
         onRemovePhoto={handlePromptRemovePhoto}
+        onViewPhoto={() => setShowViewPhotoModal(true)}
         hasCurrentPhoto={Boolean(profile?.photoURL)}
+      />
+
+      {/* Modal de Visualização da Foto de Perfil */}
+      <AvatarViewModal
+        visible={showViewPhotoModal}
+        onClose={() => setShowViewPhotoModal(false)}
+        photoURL={profile?.photoURL}
+        userName={profile?.displayName}
+        onChangePhoto={handleAvatarOptions}
       />
 
       {/* Modal de Recorte e Edição 1:1 de Foto */}
@@ -813,10 +856,31 @@ const styles = StyleSheet.create({
     color: '#6B7280',
     marginTop: 2,
   },
-  changePhotoBtn: {
-    marginTop: 6,
+  avatarButtonsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 8,
+  },
+  viewPhotoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingHorizontal: 12,
-    paddingVertical: 4,
+    paddingVertical: 5,
+    backgroundColor: '#F0FDF4',
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+  },
+  viewPhotoBtnText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#15803D',
+  },
+  changePhotoBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 5,
     backgroundColor: '#FFF9F2',
     borderRadius: 8,
     borderWidth: 1.5,
