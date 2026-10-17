@@ -45,14 +45,66 @@ export class AiService {
   /**
    * Guardrail de Segurança Alimentar e Integridade da Receita Gerada.
    * 1. Bloqueia alucinações que conflitem com alergias severas cadastradas.
-   * 2. Assegura orientações de segurança biológica para aves e carnes suínas (anti-Salmonella).
-   * 3. Garante indexação sequencial rigorosa dos passos (0, 1, 2, ...).
+   * 2. Assegura ingredientes e passos culinários consistentes mesmo com LLMs compactos.
+   * 3. Assegura orientações de segurança biológica para aves e carnes suínas (anti-Salmonella).
+   * 4. Garante indexação sequencial rigorosa dos passos (0, 1, 2, ...).
    */
   private enforceRecipeSafetyAndIntegrity(
     recipe: GeneratedRecipeOutput,
+    dto?: GenerateFromFridgeDTO,
     profile?: UserProfile | null
   ): GeneratedRecipeOutput {
-    // 1. Verificar se algum ingrediente gerado viola restrições severas do usuário
+    // 1. Garantir que a lista de ingredientes nunca fique vazia
+    if (!recipe.ingredients || recipe.ingredients.length === 0) {
+      const inputIngredients = dto?.ingredients || ['Ingrediente selecionado'];
+      recipe.ingredients = inputIngredients.map((ing) => ({
+        name: ing,
+        quantity: 'A gosto / 1 porção',
+        isFromFridge: true,
+      }));
+      recipe.ingredients.push(
+        { name: 'Azeite de oliva ou óleo vegetal', quantity: '1 colher de sopa', isFromFridge: false },
+        { name: 'Sal e pimenta do reino', quantity: 'A gosto', isFromFridge: false }
+      );
+    }
+
+    // 2. Garantir passos culinários coerentes
+    if (!recipe.steps || recipe.steps.length === 0) {
+      const ings = dto?.ingredients?.join(', ') || 'ingredientes selecionados';
+      recipe.steps = [
+        {
+          order: 0,
+          instruction: `Higienize e prepare os ingredientes (${ings}), cortando em porções médias e uniformes.`,
+          estimatedTimeMinutes: 5,
+        },
+        {
+          order: 1,
+          instruction: `Aqueça uma panela ou frigideira em fogo médio com um fio de azeite e cozinhe os ingredientes até ficarem dourados e no ponto ideal.`,
+          estimatedTimeMinutes: Math.max(5, Math.floor((recipe.estimatedTimeMinutes || 20) / 2)),
+        },
+        {
+          order: 2,
+          instruction: `Ajuste os temperos com sal, pimenta e ervas a gosto, desligue o fogo e sirva quentinho!`,
+          estimatedTimeMinutes: 3,
+        },
+      ];
+    }
+
+    // 3. Garantir tags, título e dica amigável
+    if (!recipe.title || recipe.title.trim() === '') {
+      const ings = dto?.ingredients?.slice(0, 2).join(' e ') || 'Criativo';
+      recipe.title = `Prato Especial com ${ings}`;
+    }
+
+    if (!recipe.tags || recipe.tags.length === 0) {
+      recipe.tags = ['IA Tempera', 'Geladeira Inteligente', 'Prático'];
+    }
+
+    if (!recipe.nanoTip || recipe.nanoTip.trim() === '') {
+      recipe.nanoTip = '💡 Dica do Mascote Nano: Cozinhe com carinho e aproveite ao máximo os ingredientes disponíveis!';
+    }
+
+    // 4. Verificar se algum ingrediente gerado viola restrições severas do usuário
     if (profile?.dietaryRestrictions && profile.dietaryRestrictions.length > 0) {
       for (const restriction of profile.dietaryRestrictions) {
         const normRestriction = restriction.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -69,12 +121,12 @@ export class AiService {
       }
     }
 
-    // 2. Normalizar e ordenar sequencialmente os passos de preparo
+    // 5. Normalizar e ordenar sequencialmente os passos de preparo
     recipe.steps.forEach((step, idx) => {
       step.order = idx;
     });
 
-    // 3. Segurança alimentar para aves e suínos (prevenção de contaminação biológica)
+    // 6. Segurança alimentar para aves e suínos (prevenção de contaminação biológica)
     const hasPoultryOrPork = recipe.ingredients.some((ing) => {
       const n = ing.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       return /frango|galinha|peru|ave|porco|suino|bacon|linguica/i.test(n);
@@ -150,7 +202,7 @@ Diretrizes Obrigatórias de Precisão e Segurança Alimentar:
 
       const { object } = await Promise.race([generatePromise, timeoutPromise]);
 
-      const safeRecipe = this.enforceRecipeSafetyAndIntegrity(object, profile);
+      const safeRecipe = this.enforceRecipeSafetyAndIntegrity(object, dto, profile);
 
       metricsCollector.recordAiOperation(env.AI_PROVIDER, 'fridge', 'success', Date.now() - start);
       return safeRecipe;
