@@ -18,6 +18,7 @@ import type {
   PixChargeResponse,
   SystemMetrics,
   UserRole,
+  SavedAiRecipe,
 } from '../types/api';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api';
@@ -465,20 +466,31 @@ export const api = {
       ingredients: string[];
       mealType?: string;
       maxTimeMinutes?: number;
-    }): Promise<{
-      title: string;
-      description: string;
-      ingredients: { name: string; quantity: string; isFromFridge?: boolean }[];
-      steps: { order: number; instruction: string; estimatedTimeMinutes?: number }[];
-      estimatedTimeMinutes: number;
-      difficultyLevel: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
-      tags: string[];
-      nutrition?: Recipe['nutrition'];
-      nanoTip?: string;
-    }> => {
-      return request('/ai/generate-from-fridge', {
+    }): Promise<SavedAiRecipe> => {
+      return request<SavedAiRecipe>('/ai/generate-from-fridge', {
         method: 'POST',
         body: JSON.stringify(data),
+      });
+    },
+
+    getHistory: async (): Promise<{ items: SavedAiRecipe[] }> => {
+      return request<{ items: SavedAiRecipe[] }>('/ai/history');
+    },
+
+    getRecipe: async (id: string): Promise<SavedAiRecipe> => {
+      return request<SavedAiRecipe>(`/ai/history/${id}`);
+    },
+
+    refineRecipe: async (id: string, instruction: string): Promise<SavedAiRecipe> => {
+      return request<SavedAiRecipe>(`/ai/history/${id}/refine`, {
+        method: 'POST',
+        body: JSON.stringify({ instruction, allowFallback: true }),
+      });
+    },
+
+    deleteRecipe: async (id: string): Promise<{ success: boolean }> => {
+      return request<{ success: boolean }>(`/ai/history/${id}`, {
+        method: 'DELETE',
       });
     },
 

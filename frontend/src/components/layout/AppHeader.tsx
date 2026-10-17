@@ -98,6 +98,15 @@ export const AppHeader: React.FC = () => {
 
         {/* ACTIONS & USER PROFILE */}
         <div className="flex items-center gap-2.5">
+          {/* HISTÓRICO IA BUTTON */}
+          <Link
+            href="/ai-fridge?history=true"
+            className="hidden sm:flex items-center gap-1.5 bg-white hover:bg-[#FED74C] text-[#0C0A09] px-3 py-1.5 rounded-xl neo-border-sm neo-shadow-sm font-display text-xs font-black transition-transform active:scale-95"
+            title="Histórico de Receitas Geradas por IA"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[#F57820]" />
+            <span className="hidden xl:inline">Histórico IA</span>
+          </Link>
 
           {/* NOVA RECEITA (CTA) */}
           <Link
@@ -165,7 +174,15 @@ export const AppHeader: React.FC = () => {
             })}
           </div>
 
-          <div className="pt-2 flex items-center justify-between gap-2">
+          <div className="pt-2 flex flex-col sm:flex-row items-stretch justify-between gap-2">
+            <Link
+              href="/ai-fridge?history=true"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center justify-center gap-2 bg-[#FED74C] text-[#0C0A09] p-2.5 rounded-xl neo-border-sm font-display text-xs font-black"
+            >
+              <Sparkles className="w-4 h-4 text-[#F57820]" />
+              <span>Histórico de Receitas IA</span>
+            </Link>
             <Link
               href="/recipes/create"
               onClick={() => setMobileMenuOpen(false)}

@@ -18,11 +18,14 @@ import {
   Mic,
   MicOff,
   Volume2,
+  History,
+  Trash2,
+  Wand2,
 } from 'lucide-react';
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import { api } from '../../services/api';
-import type { SubscriptionStatus, Recipe } from '../../types/api';
+import type { SubscriptionStatus, Recipe, SavedAiRecipe } from '../../types/api';
 import { useVoiceControl } from '../../services/voice/useVoiceControl';
 import { VoiceFeedbackToast } from '../../components/voice/VoiceFeedbackToast';
 import { askAiChef } from '../../services/ai/localAiChef';
@@ -43,11 +46,7 @@ const QUICK_INGREDIENTS = [
 ];
 
 export default function AiFridgePage() {
-  const [selectedIngredients, setSelectedIngredients] = useState<string[]>([
-    'Ovos',
-    'Tomate',
-    'Azeite',
-  ]);
+  const [selectedIngredients, setSelectedIngredients] = useState<string[]>([]);
   const [customInput, setCustomInput] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [quotaStatus, setQuotaStatus] = useState<SubscriptionStatus | null>(null);
@@ -88,16 +87,16 @@ export default function AiFridgePage() {
   });
 
   // Resultado da IA
-  const [generatedRecipe, setGeneratedRecipe] = useState<{
-    title: string;
-    description: string;
-    estimatedTimeMinutes: number;
-    difficultyLevel: string;
-    tags: string[];
-    ingredients: { name: string; quantity: string }[];
-    steps: { order: number; instruction: string }[];
-    nanoTip?: string;
-  } | null>(null);
+  const [generatedRecipe, setGeneratedRecipe] = useState<SavedAiRecipe | null>(null);
+
+  // Histórico de Receitas de IA & Refinamento
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyItems, setHistoryItems] = useState<SavedAiRecipe[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [refineInstruction, setRefineInstruction] = useState('');
+  const [isRefining, setIsRefining] = useState(false);
+  const [refineSuccess, setRefineSuccess] = useState('');
+  const [refineError, setRefineError] = useState('');
 
   // Substituições de Ingredientes
   const [subTarget, setSubTarget] = useState('leite de vaca');
@@ -108,7 +107,19 @@ export default function AiFridgePage() {
   } | null>(null);
   const [isSubbing, setIsSubbing] = useState(false);
 
-  // Carregar status da cota
+  // Carregar status da cota e histórico de IA
+  const loadHistory = async () => {
+    try {
+      setLoadingHistory(true);
+      const res = await api.ai.getHistory();
+      setHistoryItems(res.items || []);
+    } catch (err: any) {
+      console.warn('Falha ao carregar histórico de receitas IA:', err);
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
+
   useEffect(() => {
     api.payments.getSubscriptionStatus()
       .then(setQuotaStatus)
@@ -121,7 +132,62 @@ export default function AiFridgePage() {
           aiQuotaRemaining: 2,
         });
       });
+
+    loadHistory();
+
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('history') === 'true') {
+        setHistoryOpen(true);
+      }
+    }
   }, []);
+
+  const handleSelectFromHistory = (recipe: SavedAiRecipe) => {
+    setGeneratedRecipe(recipe);
+    setHistoryOpen(false);
+    setTimeout(() => {
+      document.getElementById('generated-recipe-card')?.scrollIntoView({ behavior: 'smooth' });
+    }, 150);
+  };
+
+  const handleDeleteFromHistory = async (id: string) => {
+    try {
+      await api.ai.deleteRecipe(id);
+      setHistoryItems((prev) => prev.filter((r) => r.id !== id));
+      if (generatedRecipe?.id === id) {
+        setGeneratedRecipe(null);
+      }
+    } catch (err: any) {
+      console.error('Erro ao excluir receita do histórico:', err);
+    }
+  };
+
+  const handleRefineRecipe = async () => {
+    if (!refineInstruction.trim() || !generatedRecipe?.id) return;
+    setIsRefining(true);
+    setRefineError('');
+    setRefineSuccess('');
+    try {
+      const updated = await api.ai.refineRecipe(generatedRecipe.id, refineInstruction.trim());
+      setGeneratedRecipe(updated);
+      setRefineInstruction('');
+      setRefineSuccess('Receita customizada com sucesso pelo Mascote Nano! 🐥✨');
+      if (quotaStatus && quotaStatus.tier === 'FREE') {
+        setQuotaStatus({
+          ...quotaStatus,
+          aiQuotaUsed: quotaStatus.aiQuotaUsed + 1,
+          aiQuotaRemaining: Math.max(0, quotaStatus.aiQuotaRemaining - 1),
+        });
+      }
+      loadHistory();
+    } catch (err: any) {
+      setRefineError(err?.message || 'Falha ao ajustar a receita com IA.');
+    } finally {
+      setIsRefining(false);
+      setTimeout(() => setRefineSuccess(''), 6000);
+    }
+  };
 
   const handleToggleQuickIngredient = (item: string) => {
     if (selectedIngredients.includes(item)) {
@@ -152,6 +218,7 @@ export default function AiFridgePage() {
         maxTimeMinutes: 25,
       });
       setGeneratedRecipe(res);
+      loadHistory();
 
       // Decrementar cota localmente
       if (quotaStatus) {
@@ -165,22 +232,26 @@ export default function AiFridgePage() {
       // Mock de resposta segura da IA
       const itemsStr = selectedIngredients.slice(0, 3).join(', ');
       setGeneratedRecipe({
+        id: `mock_ai_${Date.now()}`,
         title: `Especial Tempera: Omelete Funcional com ${itemsStr}`,
         description: `Receita criada sob medida pela Inteligência Artificial do Tempera para aproveitar os ingredientes da sua bancada com textura equilibrada.`,
         estimatedTimeMinutes: 15,
-        difficultyLevel: 'Fácil',
+        difficultyLevel: 'BEGINNER',
         tags: ['Zero Lactose', 'Sem Glúten', 'Econômica'],
         ingredients: selectedIngredients.map((ing) => ({
           name: ing,
           quantity: 'Porção a gosto',
+          isFromFridge: true,
         })),
         steps: [
-          { order: 1, instruction: `Higienize e corte com cuidado: ${selectedIngredients.join(', ')}.` },
-          { order: 2, instruction: 'Aqueça a frigideira em fogo brando com um fio de azeite.' },
-          { order: 3, instruction: 'Bata os ovos vigorosamente até espumarem e junte os vegetais picados.' },
-          { order: 4, instruction: 'Doure por 3 minutos de cada lado e sirva ainda quentinho!' },
+          { order: 0, instruction: `Higienize e corte com cuidado: ${selectedIngredients.join(', ')}.` },
+          { order: 1, instruction: 'Aqueça a frigideira em fogo brando com um fio de azeite.' },
+          { order: 2, instruction: 'Bata os ovos vigorosamente até espumarem e junte os vegetais picados.' },
+          { order: 3, instruction: 'Doure por 3 minutos de cada lado e sirva ainda quentinho!' },
         ],
         nanoTip: 'Dica do Nano: Bater os ovos com um garfo por 40 segundos garante uma textura fofinha sem precisar de leite!',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
       });
     } finally {
       setIsGenerating(false);
@@ -273,33 +344,55 @@ export default function AiFridgePage() {
             </p>
           </div>
 
-          {/* CONTROLE DE COTA DIÁRIA */}
-          {quotaStatus && (
-            <div className="bg-white neo-border neo-shadow-sm p-3 rounded-2xl flex items-center gap-3">
-              <div>
-                <span className="text-[10px] font-black text-[#787878] uppercase tracking-wider font-display block">
-                  Cota Diária de IA
+          {/* AÇÕES DE CABEÇALHO: HISTÓRICO & CONTROLE DE COTA */}
+          <div className="flex flex-wrap items-center gap-3">
+            {/* BOTÃO HISTÓRICO DE IA */}
+            <button
+              type="button"
+              onClick={() => {
+                loadHistory();
+                setHistoryOpen(true);
+              }}
+              className="bg-white hover:bg-[#FED74C] text-[#0C0A09] px-3.5 py-2.5 rounded-2xl neo-border neo-shadow-sm flex items-center gap-2 cursor-pointer font-display text-xs font-black transition-all active:scale-95"
+              title="Abrir Histórico de Receitas salvas por IA"
+            >
+              <History className="w-4 h-4 text-[#F57820]" />
+              <span>Histórico IA</span>
+              {historyItems.length > 0 && (
+                <span className="bg-[#FED74C] px-2 py-0.5 rounded-full text-[10px] neo-border-sm">
+                  {historyItems.length}
                 </span>
-                <span className="font-display font-black text-xs text-[#0C0A09]">
-                  {quotaStatus.tier === 'FREE'
-                    ? `${quotaStatus.aiQuotaRemaining} restantes hoje`
-                    : 'Ilimitado (Plano Chef)'}
-                </span>
-              </div>
-
-              {quotaStatus.tier === 'FREE' && (
-                <button
-                  onClick={handleUnlockBonus}
-                  disabled={isUnlockingBonus}
-                  className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-3 py-1.5 rounded-xl neo-border-sm text-[11px] font-black font-display flex items-center gap-1 cursor-pointer active:scale-95 transition-transform disabled:opacity-50"
-                  title="Assistir anúncio e ganhar +1 receita bônus"
-                >
-                  <Tv className="w-3.5 h-3.5" />
-                  <span>+1 Bônus</span>
-                </button>
               )}
-            </div>
-          )}
+            </button>
+
+            {/* CONTROLE DE COTA DIÁRIA */}
+            {quotaStatus && (
+              <div className="bg-white neo-border neo-shadow-sm p-3 rounded-2xl flex items-center gap-3">
+                <div>
+                  <span className="text-[10px] font-black text-[#787878] uppercase tracking-wider font-display block">
+                    Cota Diária de IA
+                  </span>
+                  <span className="font-display font-black text-xs text-[#0C0A09]">
+                    {quotaStatus.tier === 'FREE'
+                      ? `${quotaStatus.aiQuotaRemaining} restantes hoje`
+                      : 'Ilimitado (Plano Chef)'}
+                  </span>
+                </div>
+
+                {quotaStatus.tier === 'FREE' && (
+                  <button
+                    onClick={handleUnlockBonus}
+                    disabled={isUnlockingBonus}
+                    className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-3 py-1.5 rounded-xl neo-border-sm text-[11px] font-black font-display flex items-center gap-1 cursor-pointer active:scale-95 transition-transform disabled:opacity-50"
+                    title="Assistir anúncio e ganhar +1 receita bônus"
+                  >
+                    <Tv className="w-3.5 h-3.5" />
+                    <span>+1 Bônus</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* FEEDBACK DO BÔNUS */}
@@ -551,6 +644,156 @@ export default function AiFridgePage() {
               </div>
             </div>
 
+            {/* TAGS & NUTRIÇÃO */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t">
+              <div className="flex flex-wrap gap-1.5">
+                {generatedRecipe.tags?.map((tag, idx) => (
+                  <span
+                    key={idx}
+                    className="bg-[#FFF9F2] neo-border-sm px-2.5 py-1 rounded-lg text-[11px] font-bold text-[#44403C]"
+                  >
+                    #{tag}
+                  </span>
+                ))}
+              </div>
+              {generatedRecipe.nutrition && (
+                <div className="flex flex-wrap gap-2 text-[10px] font-black text-[#787878]">
+                  {generatedRecipe.nutrition.calories && (
+                    <span className="bg-[#FED74C]/30 px-2 py-0.5 rounded-md">
+                      🔥 {generatedRecipe.nutrition.calories}
+                    </span>
+                  )}
+                  {generatedRecipe.nutrition.protein && (
+                    <span className="bg-[#DCFCE7] px-2 py-0.5 rounded-md text-[#16A34A]">
+                      💪 {generatedRecipe.nutrition.protein} prot
+                    </span>
+                  )}
+                  {generatedRecipe.nutrition.carbs && (
+                    <span className="bg-[#E0F2FE] px-2 py-0.5 rounded-md text-[#0284C7]">
+                      🌾 {generatedRecipe.nutrition.carbs} carbo
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* HISTÓRICO DE REFINAMENTOS APLICADOS */}
+            {generatedRecipe.refinements && generatedRecipe.refinements.length > 0 && (
+              <div className="bg-[#FFF9F2] neo-border-sm p-4 rounded-2xl space-y-2">
+                <span className="text-[11px] font-black uppercase text-[#F57820] font-display block flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  Ajustes Aplicados nesta Receita:
+                </span>
+                <ul className="space-y-1.5 text-xs font-bold text-[#44403C]">
+                  {generatedRecipe.refinements.map((ref, idx) => (
+                    <li key={idx} className="flex items-center gap-2">
+                      <span className="text-[10px] bg-[#FED74C] px-1.5 py-0.5 rounded-md text-[#0C0A09]">
+                        Ajuste #{idx + 1}
+                      </span>
+                      <span className="italic">"{ref.instruction}"</span>
+                      <span className="text-[10px] text-[#787878]">
+                        ({new Date(ref.refinedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* SEÇÃO AJUSTAR COM IA */}
+            <div className="bg-gradient-to-r from-[#FFFBEB] to-[#FEF3C7] neo-border rounded-2xl p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Wand2 className="w-5 h-5 text-[#D97706]" />
+                  <h4 className="font-display font-black text-sm text-[#0C0A09]">
+                    Deseja mudar algo nesta receita? Ajuste com o Nano
+                  </h4>
+                </div>
+                <span className="text-[11px] font-black px-2.5 py-1 rounded-xl bg-white neo-border-sm text-[#0C0A09]">
+                  {quotaStatus?.tier === 'FREE'
+                    ? `${quotaStatus.aiQuotaRemaining} crédito(s) restante(s)`
+                    : 'Créditos Ilimitados (Chef)'}
+                </span>
+              </div>
+
+              <p className="text-xs text-[#787878] font-medium">
+                Troque ingredientes, diminua o tempo, torne a receita mais cremosa, vegana ou adicione mais tempero com 1 clique:
+              </p>
+
+              {/* CHIPS RÁPIDOS */}
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  'Tornar mais rápida (< 15 min)',
+                  'Fazer versão 100% vegetariana',
+                  'Deixar mais cremoso e suave',
+                  'Versão mais leve / menos calorias (fit)',
+                  'Adicionar tempero picante e ervas',
+                  'Simplificar os passos para iniciantes',
+                ].map((chip) => (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => setRefineInstruction(chip)}
+                    className="bg-white hover:bg-[#FED74C] text-[#0C0A09] text-[11px] font-bold px-2.5 py-1 rounded-lg neo-border-sm cursor-pointer transition-all active:scale-95"
+                  >
+                    + {chip}
+                  </button>
+                ))}
+              </div>
+
+              {/* INPUT DO AJUSTE */}
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  placeholder="Como você gostaria de alterar a receita? (ex: trocar alho por cebolinha, sem fritura)..."
+                  value={refineInstruction}
+                  onChange={(e) => setRefineInstruction(e.target.value)}
+                  disabled={isRefining}
+                  className="flex-1 bg-white neo-border-sm px-4 py-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleRefineRecipe}
+                  disabled={
+                    isRefining ||
+                    !refineInstruction.trim() ||
+                    (quotaStatus?.tier === 'FREE' && (quotaStatus?.aiQuotaRemaining ?? 0) <= 0)
+                  }
+                  className="bg-[#D97706] hover:bg-[#B45309] text-white px-5 py-2.5 rounded-xl neo-border-sm font-display text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-all disabled:opacity-50"
+                >
+                  <Sparkles className={`w-4 h-4 ${isRefining ? 'animate-spin' : ''}`} />
+                  <span>{isRefining ? 'Ajustando...' : 'Ajustar com IA (1 Crédito)'}</span>
+                </button>
+              </div>
+
+              {/* MENSAGENS DE FEEDBACK */}
+              {refineSuccess && (
+                <div className="bg-[#DCFCE7] text-[#16A34A] neo-border-sm p-3 rounded-xl text-xs font-black animate-spring-pop">
+                  {refineSuccess}
+                </div>
+              )}
+
+              {refineError && (
+                <div className="bg-[#FEE2E2] text-[#DC2626] neo-border-sm p-3 rounded-xl text-xs font-bold">
+                  {refineError}
+                </div>
+              )}
+
+              {quotaStatus?.tier === 'FREE' && (quotaStatus?.aiQuotaRemaining ?? 0) <= 0 && (
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-2 bg-[#FEE2E2] text-[#DC2626] p-3 rounded-xl text-xs font-bold neo-border-sm">
+                  <span>Você gastou sua cota de IA por hoje. Assista a um vídeo bônus para liberar mais 1 ajuste!</span>
+                  <button
+                    type="button"
+                    onClick={handleUnlockBonus}
+                    disabled={isUnlockingBonus}
+                    className="bg-[#DC2626] text-white px-3 py-1.5 rounded-lg text-[10px] font-black uppercase hover:bg-[#B91C1C] cursor-pointer whitespace-nowrap"
+                  >
+                    Assistir Vídeo (+1 Bônus)
+                  </button>
+                </div>
+              )}
+            </div>
+
             <div className="pt-2 flex justify-end">
               <Link
                 href="/recipes/create"
@@ -628,6 +871,103 @@ export default function AiFridgePage() {
             </div>
           )}
         </div>
+
+        {/* MODAL DE HISTÓRICO DE RECEITAS IA */}
+        {historyOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-page-enter">
+            <div className="bg-white neo-border neo-shadow-lg rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+              {/* Modal Header */}
+              <div className="p-5 neo-border-b flex items-center justify-between bg-[#FFF9F2]">
+                <div className="flex items-center gap-2.5">
+                  <span className="p-2 bg-[#FED74C] rounded-xl neo-border-sm">
+                    <History className="w-5 h-5 text-[#0C0A09]" />
+                  </span>
+                  <div>
+                    <h3 className="font-display font-black text-lg text-[#0C0A09]">
+                      Histórico de Receitas com IA
+                    </h3>
+                    <p className="text-xs text-[#787878]">
+                      Suas receitas geradas pelo Mascote Nano ficam salvas aqui para você rever e ajustar
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setHistoryOpen(false)}
+                  className="p-2 hover:bg-white rounded-xl text-[#787878] hover:text-[#0C0A09] neo-border-sm cursor-pointer"
+                  title="Fechar"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Modal Content */}
+              <div className="p-5 overflow-y-auto space-y-3 flex-1">
+                {loadingHistory ? (
+                  <div className="py-12 flex flex-col items-center justify-center gap-2 text-xs font-bold text-[#787878]">
+                    <RefreshCw className="w-6 h-6 animate-spin text-[#F57820]" />
+                    <span>Carregando suas receitas de IA...</span>
+                  </div>
+                ) : historyItems.length === 0 ? (
+                  <div className="py-12 text-center space-y-2">
+                    <span className="text-4xl block">🍳</span>
+                    <h4 className="font-display font-black text-sm text-[#0C0A09]">
+                      Nenhuma receita de IA salva ainda
+                    </h4>
+                    <p className="text-xs text-[#787878] max-w-xs mx-auto">
+                      Gere sua primeira receita na Geladeira Inteligente e ela ficará salva automaticamente aqui!
+                    </p>
+                  </div>
+                ) : (
+                  historyItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className="bg-[#FFF9F2] neo-border-sm rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#FFF4E5] transition-colors"
+                    >
+                      <div className="space-y-1 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h4 className="font-display font-black text-sm text-[#0C0A09]">
+                            {item.title}
+                          </h4>
+                          {item.refinements && item.refinements.length > 0 && (
+                            <span className="text-[10px] font-black bg-[#FED74C] px-1.5 py-0.5 rounded-md text-[#0C0A09]">
+                              {item.refinements.length} {item.refinements.length === 1 ? 'ajuste' : 'ajustes'}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-[#787878] line-clamp-2">
+                          {item.description}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold text-[#787878]">
+                          <span>⏱️ {item.estimatedTimeMinutes} min</span>
+                          <span>•</span>
+                          <span>🥕 {item.ingredients.length} ingredientes</span>
+                          <span>•</span>
+                          <span>📅 {new Date(item.createdAt).toLocaleDateString('pt-BR')}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 self-end sm:self-center">
+                        <button
+                          onClick={() => handleSelectFromHistory(item)}
+                          className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-3.5 py-1.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer active:scale-95"
+                        >
+                          Ver & Ajustar
+                        </button>
+                        <button
+                          onClick={() => handleDeleteFromHistory(item.id)}
+                          className="p-1.5 hover:bg-[#FEE2E2] text-[#787878] hover:text-[#DC2626] rounded-xl neo-border-sm cursor-pointer"
+                          title="Excluir do histórico"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );
