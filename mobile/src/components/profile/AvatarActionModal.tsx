@@ -129,9 +129,6 @@ export const AvatarActionModal: React.FC<AvatarActionModalProps> = ({
                 <View style={styles.presetsSection}>
                   <View style={styles.presetsHeaderRow}>
                     <Text style={styles.presetsSectionTitle}>Avatares do Mascote Nano</Text>
-                    <View style={styles.countBadge}>
-                      <Text style={styles.countBadgeText}>{NANO_AVATAR_PRESETS.length} versões</Text>
-                    </View>
                   </View>
                   <Text style={styles.presetsSectionSub}>
                     Deslize para o lado e escolha a sua versão favorita do Nano:

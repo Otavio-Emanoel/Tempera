@@ -129,9 +129,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
     } catch (err: any) {
       setAlertConfig({
         visible: true,
-        title: 'Erro na Câmera',
+        title: 'Câmera Indisponível',
         message: err.message || 'Não foi possível abrir a câmera.',
-        variant: 'angry',
+        variant: 'confused',
       });
     }
   };
@@ -163,9 +163,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
     } catch (err: any) {
       setAlertConfig({
         visible: true,
-        title: 'Erro na Galeria',
+        title: 'Galeria Indisponível',
         message: err.message || 'Não foi possível abrir a galeria de fotos.',
-        variant: 'angry',
+        variant: 'confused',
       });
     }
   };
@@ -173,12 +173,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
   const handleSaveCroppedImage = async (croppedUri: string) => {
     try {
       setIsUpdatingAvatar(true);
+      const imageBlob = await (await fetch(croppedUri)).blob();
       const formData = new FormData();
-      formData.append('file', {
-        uri: croppedUri,
-        name: 'avatar.jpg',
-        type: 'image/jpeg',
-      } as any);
+      formData.append('file', imageBlob, 'avatar.jpg');
 
       const res = await api.auth.uploadAvatar(formData);
       const updatedUser = res.user || (profile ? { ...profile, photoURL: res.photoURL } : null);
@@ -198,9 +195,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
     } catch (err: any) {
       setAlertConfig({
         visible: true,
-        title: 'Erro ao Salvar Foto',
+        title: 'Falha ao Salvar Foto',
         message: err.message || 'Falha ao enviar a foto de perfil.',
-        variant: 'angry',
+        variant: 'confused',
       });
     } finally {
       setIsUpdatingAvatar(false);
@@ -225,9 +222,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
     } catch (err: any) {
       setAlertConfig({
         visible: true,
-        title: 'Erro ao Atualizar',
+        title: 'Falha ao Atualizar',
         message: err.message || 'Falha ao atualizar avatar.',
-        variant: 'angry',
+        variant: 'confused',
       });
     } finally {
       setIsUpdatingAvatar(false);
@@ -264,9 +261,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
             } catch (err: any) {
               setAlertConfig({
                 visible: true,
-                title: 'Erro ao Remover',
+                title: 'Falha ao Remover',
                 message: err.message || 'Falha ao remover foto de perfil.',
-                variant: 'angry',
+                variant: 'confused',
               });
             } finally {
               setIsUpdatingAvatar(false);

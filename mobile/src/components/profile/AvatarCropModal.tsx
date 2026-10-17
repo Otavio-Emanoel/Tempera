@@ -40,16 +40,21 @@ export const AvatarCropModal: React.FC<AvatarCropModalProps> = ({
   const [isProcessing, setIsProcessing] = useState(false);
   const [imgSize, setImgSize] = useState<{ width: number; height: number } | null>(null);
 
-  // Animação e offsets de Pan (Arrasto)
+  // Animação e offsets de Pan (Arrasto) e Pinch (Zoom por Gesto)
   const pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const currentPan = useRef({ x: 0, y: 0 });
+  const currentScaleRef = useRef(1);
+  const initialDistanceRef = useRef<number | null>(null);
+  const initialScaleRef = useRef(1);
 
   useEffect(() => {
     if (visible && imageUri) {
       setScale(1);
+      currentScaleRef.current = 1;
       setRotation(0);
       pan.setValue({ x: 0, y: 0 });
       currentPan.current = { x: 0, y: 0 };
+      initialDistanceRef.current = null;
       Image.getSize(
         imageUri,
         (width, height) => setImgSize({ width, height }),
@@ -61,23 +66,56 @@ export const AvatarCropModal: React.FC<AvatarCropModalProps> = ({
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
-      onPanResponderGrant: () => {
-        pan.setOffset({
-          x: currentPan.current.x,
-          y: currentPan.current.y,
-        });
-        pan.setValue({ x: 0, y: 0 });
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: (e) => {
+        if (e.nativeEvent.touches && e.nativeEvent.touches.length === 2) {
+          const [t1, t2] = e.nativeEvent.touches;
+          const dist = Math.hypot(t1.pageX - t2.pageX, t1.pageY - t2.pageY);
+          initialDistanceRef.current = dist;
+          initialScaleRef.current = currentScaleRef.current;
+        } else {
+          initialDistanceRef.current = null;
+          pan.setOffset({
+            x: currentPan.current.x,
+            y: currentPan.current.y,
+          });
+          pan.setValue({ x: 0, y: 0 });
+        }
       },
-      onPanResponderMove: Animated.event([null, { dx: pan.x, dy: pan.y }], {
-        useNativeDriver: false,
-      }),
+      onPanResponderMove: (e, gestureState) => {
+        if (e.nativeEvent.touches && e.nativeEvent.touches.length === 2) {
+          const [t1, t2] = e.nativeEvent.touches;
+          const dist = Math.hypot(t1.pageX - t2.pageX, t1.pageY - t2.pageY);
+          if (!initialDistanceRef.current) {
+            initialDistanceRef.current = dist;
+            initialScaleRef.current = currentScaleRef.current;
+          } else if (dist > 0 && initialDistanceRef.current > 0) {
+            const factor = dist / initialDistanceRef.current;
+            const newScale = Math.min(3.0, Math.max(1.0, +(initialScaleRef.current * factor).toFixed(2)));
+            currentScaleRef.current = newScale;
+            setScale(newScale);
+          }
+        } else if (e.nativeEvent.touches && e.nativeEvent.touches.length === 1) {
+          if (initialDistanceRef.current !== null) {
+            initialDistanceRef.current = null;
+            pan.setOffset({
+              x: currentPan.current.x,
+              y: currentPan.current.y,
+            });
+            pan.setValue({ x: 0, y: 0 });
+          }
+          pan.x.setValue(gestureState.dx);
+          pan.y.setValue(gestureState.dy);
+        }
+      },
       onPanResponderRelease: (e, gestureState) => {
+        initialDistanceRef.current = null;
         pan.flattenOffset();
         currentPan.current.x += gestureState.dx;
         currentPan.current.y += gestureState.dy;
 
         // Limita o arrasto para não sumir da tela
-        const maxOffset = 120 * scale;
+        const maxOffset = 120 * currentScaleRef.current;
         if (Math.abs(currentPan.current.x) > maxOffset) {
           currentPan.current.x = Math.sign(currentPan.current.x) * maxOffset;
           pan.x.setValue(currentPan.current.x);
@@ -95,18 +133,28 @@ export const AvatarCropModal: React.FC<AvatarCropModalProps> = ({
   };
 
   const handleZoomIn = () => {
-    setScale((prev) => Math.min(3, +(prev + 0.25).toFixed(2)));
+    setScale((prev) => {
+      const next = Math.min(3, +(prev + 0.25).toFixed(2));
+      currentScaleRef.current = next;
+      return next;
+    });
   };
 
   const handleZoomOut = () => {
-    setScale((prev) => Math.max(1, +(prev - 0.25).toFixed(2)));
+    setScale((prev) => {
+      const next = Math.max(1, +(prev - 0.25).toFixed(2));
+      currentScaleRef.current = next;
+      return next;
+    });
   };
 
   const handleReset = () => {
     setScale(1);
+    currentScaleRef.current = 1;
     setRotation(0);
     pan.setValue({ x: 0, y: 0 });
     currentPan.current = { x: 0, y: 0 };
+    initialDistanceRef.current = null;
   };
 
   const handleConfirmCrop = async () => {
@@ -233,7 +281,7 @@ export const AvatarCropModal: React.FC<AvatarCropModalProps> = ({
           </View>
 
           <Text style={styles.cropHintText}>
-            Dica: Posicione o rosto dentro do círculo central
+            Dica: Arraste para mover e use dois dedos (pinça) ou os botões para dar zoom
           </Text>
         </View>
 

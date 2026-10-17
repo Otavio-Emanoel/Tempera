@@ -42,6 +42,20 @@ export async function buildApp() {
   await registerRateLimit(app);
   await registerCors(app);
 
+  // Trata requisições com Content-Type application/json mas corpo vazio sem disparar erro FST_ERR_CTP_EMPTY_JSON_BODY
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body: string, defaultDone) => {
+    if (!body || body.trim() === '') {
+      defaultDone(null, {});
+      return;
+    }
+    try {
+      defaultDone(null, JSON.parse(body));
+    } catch (err: any) {
+      err.statusCode = 400;
+      defaultDone(err, undefined);
+    }
+  });
+
   // Handler Global de Erros Estruturados (Error Taxonomy & i18n)
   app.setErrorHandler((error: FastifyError | AppError | Error, request: FastifyRequest, reply: FastifyReply) => {
     // 1. Instâncias da classe AppError

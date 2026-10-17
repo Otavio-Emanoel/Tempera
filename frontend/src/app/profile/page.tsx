@@ -416,11 +416,8 @@ export default function ProfilePage() {
             <div className="p-4 bg-[#FFF1E0] neo-border-sm rounded-2xl space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-black text-[#0C0A09] font-display flex items-center gap-2">
-                    <span>Avatares do Mascote Nano</span>
-                    <span className="text-[10px] font-black bg-[#FED74C] text-[#0C0A09] px-2 py-0.5 rounded-full neo-border-sm">
-                      {NANO_AVATAR_PRESETS.length} versões
-                    </span>
+                  <h3 className="text-sm font-black text-[#0C0A09] font-display">
+                    Avatares do Mascote Nano
                   </h3>
                   <p className="text-xs text-[#787878] font-medium mt-0.5">
                     Deslize para o lado e clique para usar uma versão especial do Nano:
