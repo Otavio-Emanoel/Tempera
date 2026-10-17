@@ -66,7 +66,16 @@ export async function uploadAvatarHandler(request: FastifyRequest, reply: Fastif
 
   const buffer = await data.toBuffer();
   const originalFilename = data.filename || 'avatar-photo';
-  const mimeType = data.mimetype;
+  let mimeType = data.mimetype?.toLowerCase() || '';
+
+  // Normalização caso o navegador envie application/octet-stream para fotos de iPhone (.heic / .heif)
+  if (mimeType === 'application/octet-stream' || !mimeType) {
+    if (originalFilename.toLowerCase().endsWith('.heic')) {
+      mimeType = 'image/heic';
+    } else if (originalFilename.toLowerCase().endsWith('.heif')) {
+      mimeType = 'image/heif';
+    }
+  }
 
   const result = await authService.uploadAvatar(
     request.user.uid,

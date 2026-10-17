@@ -98,10 +98,24 @@ export default function ProfilePage() {
 
     setAvatarError('');
 
-    // Validação estrita de formato
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
-    if (!allowedTypes.includes(file.type)) {
-      setAvatarError('Formato inválido. Envie uma imagem em JPG, PNG ou WebP.');
+    // Validação estrita de formato (JPG, PNG, WebP e fotos de iPhone HEIC/HEIF)
+    const fileName = (file.name || '').toLowerCase();
+    const isHeic =
+      file.type === 'image/heic' ||
+      file.type === 'image/heif' ||
+      fileName.endsWith('.heic') ||
+      fileName.endsWith('.heif');
+    const allowedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/jpg',
+      'image/heic',
+      'image/heif',
+    ];
+
+    if (!allowedTypes.includes(file.type) && !isHeic) {
+      setAvatarError('Formato inválido. Envie uma imagem em JPG, PNG, WebP ou HEIC (iPhone).');
       return;
     }
 
@@ -369,7 +383,7 @@ export default function ProfilePage() {
                     Foto de Perfil do Cozinheiro
                   </h3>
                   <p className="text-xs text-[#787878] font-medium mt-0.5">
-                    Envie uma foto em formato JPG, PNG ou WebP (máx. 5MB). O Tempera corta e otimiza automaticamente para 512×512 sem metadados sensíveis.
+                    Envie uma foto em formato JPG, PNG, WebP ou HEIC (iPhone) (máx. 5MB). O Tempera converte automaticamente para WebP e ajusta para 512×512 sem metadados sensíveis.
                   </p>
                 </div>
 
@@ -378,7 +392,7 @@ export default function ProfilePage() {
                     type="file"
                     ref={fileInputRef}
                     onChange={handleAvatarChange}
-                    accept="image/jpeg,image/png,image/webp"
+                    accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
                     className="hidden"
                   />
                   <button

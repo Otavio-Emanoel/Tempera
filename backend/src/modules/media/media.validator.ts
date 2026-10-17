@@ -57,5 +57,22 @@ export function validateMagicBytes(buffer: Buffer, mimeType: string): boolean {
     );
   }
 
+  // 6. HEIC / HEIF (Apple iPhone / ISOBMFF - box ftyp no offset 4)
+  if (
+    mime === 'image/heic' ||
+    mime === 'image/heif' ||
+    mime === 'image/heic-sequence' ||
+    mime === 'image/heif-sequence'
+  ) {
+    const hasFtyp =
+      buffer[4] === 0x66 && buffer[5] === 0x74 && buffer[6] === 0x79 && buffer[7] === 0x70;
+    if (!hasFtyp) return false;
+
+    // Inspeciona marcas compatíveis padrão do ecossistema HEIF/HEIC (offset 8 a 32)
+    const brandSlice = buffer.subarray(8, Math.min(buffer.length, 32)).toString('latin1');
+    const heifBrands = ['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'mif1', 'msf1', 'miaf'];
+    return heifBrands.some((b) => brandSlice.includes(b));
+  }
+
   return false;
 }

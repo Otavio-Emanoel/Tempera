@@ -73,10 +73,38 @@ describe('Media Security Validator (validateMagicBytes)', () => {
     expect(validateMagicBytes(invalidWebm, 'video/webm')).toBe(false);
   });
 
+  it('deve validar magic bytes para fotos de iPhone (HEIC e HEIF)', () => {
+    // ftyp at offset 4 with major brand 'heic' (0x68, 0x65, 0x69, 0x63)
+    const validHeic = Buffer.from([
+      0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63, 0x00, 0x00, 0x00, 0x00,
+    ]);
+    expect(validateMagicBytes(validHeic, 'image/heic')).toBe(true);
+    expect(validateMagicBytes(validHeic, 'image/heic-sequence')).toBe(true);
+
+    // ftyp with 'mif1' brand (common HEIF standard)
+    const validHeif = Buffer.from([
+      0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x69, 0x66, 0x31, 0x00, 0x00, 0x00, 0x00,
+    ]);
+    expect(validateMagicBytes(validHeif, 'image/heif')).toBe(true);
+
+    // ftyp with 'mp42' brand (vídeo MP4 tentando se passar por HEIC)
+    const fakeHeicMp4 = Buffer.from([
+      0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32, 0x00, 0x00, 0x00, 0x00,
+    ]);
+    expect(validateMagicBytes(fakeHeicMp4, 'image/heic')).toBe(false);
+
+    // buffer sem ftyp
+    const invalidHeic = Buffer.from([
+      0x00, 0x00, 0x00, 0x18, 0x00, 0x00, 0x00, 0x00, 0x68, 0x65, 0x69, 0x63, 0x00, 0x00, 0x00, 0x00,
+    ]);
+    expect(validateMagicBytes(invalidHeic, 'image/heic')).toBe(false);
+  });
+
   it('deve rejeitar tipos MIME não suportados ou scripts maliciosos disfarçados', () => {
     const phpScript = Buffer.from('<?php echo "pwned"; ?>');
     expect(validateMagicBytes(phpScript, 'image/jpeg')).toBe(false);
     expect(validateMagicBytes(phpScript, 'image/png')).toBe(false);
+    expect(validateMagicBytes(phpScript, 'image/heic')).toBe(false);
     expect(validateMagicBytes(phpScript, 'application/x-php')).toBe(false);
   });
 });

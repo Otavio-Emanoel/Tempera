@@ -32,7 +32,7 @@ export class MediaService {
     // 1. Validar tipo MIME declarado
     if (!ALLOWED_MIME_TYPES.includes(normalizedMime)) {
       throw AppError.badRequest(
-        `Tipo de arquivo não permitido (${mimeType}). Formatos suportados: JPG, PNG, WEBP, MP4, WEBM, MOV.`,
+        `Tipo de arquivo não permitido (${mimeType}). Formatos suportados: JPG, PNG, WEBP, HEIC, MP4, WEBM, MOV.`,
         ErrorCode.VALIDATION_ERROR
       );
     }
@@ -136,6 +136,12 @@ export class MediaService {
         return '.png';
       case 'image/webp':
         return '.webp';
+      case 'image/heic':
+      case 'image/heic-sequence':
+        return '.heic';
+      case 'image/heif':
+      case 'image/heif-sequence':
+        return '.heif';
       case 'video/mp4':
         return '.mp4';
       case 'video/webm':

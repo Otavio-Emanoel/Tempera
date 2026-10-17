@@ -381,7 +381,7 @@ export class AuthService {
     // 1. Valida MIME declarado
     if (!ALLOWED_IMAGE_MIME_TYPES.includes(normalizedMime)) {
       throw AppError.badRequest(
-        `Formato não suportado (${mimeType}). Envie uma foto em JPG, PNG ou WebP.`,
+        `Formato não suportado (${mimeType}). Envie uma foto em JPG, PNG, WebP ou HEIC (iPhone).`,
         ErrorCode.VALIDATION_ERROR
       );
     }

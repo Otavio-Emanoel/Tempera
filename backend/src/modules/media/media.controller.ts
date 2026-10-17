@@ -12,13 +12,23 @@ export async function uploadMediaHandler(request: FastifyRequest, reply: Fastify
     throw AppError.badRequest('Nenhum arquivo de mídia enviado.', ErrorCode.VALIDATION_ERROR);
   }
 
-  const mimeType = (data.mimetype || '').toLowerCase();
+  let mimeType = (data.mimetype || '').toLowerCase();
+  const originalFilename = data.filename || 'media-file';
+
+  // Normalização caso o navegador envie application/octet-stream para fotos de iPhone (.heic / .heif)
+  if (mimeType === 'application/octet-stream' || !mimeType) {
+    if (originalFilename.toLowerCase().endsWith('.heic')) {
+      mimeType = 'image/heic';
+    } else if (originalFilename.toLowerCase().endsWith('.heif')) {
+      mimeType = 'image/heif';
+    }
+  }
 
   // Validar previamente o tipo MIME antes de alocar buffer de até 50MB na memória heap
   if (!ALLOWED_MIME_TYPES.includes(mimeType)) {
     data.file.resume();
     throw AppError.badRequest(
-      `Tipo de arquivo não permitido (${data.mimetype}). Formatos suportados: JPG, PNG, WEBP, MP4, WEBM, MOV.`,
+      `Tipo de arquivo não permitido (${data.mimetype}). Formatos suportados: JPG, PNG, WEBP, HEIC, MP4, WEBM, MOV.`,
       ErrorCode.VALIDATION_ERROR
     );
   }
@@ -29,7 +39,6 @@ export async function uploadMediaHandler(request: FastifyRequest, reply: Fastify
   const folder: MediaFolder = folderParsed.success ? folderParsed.data : 'recipes';
 
   const buffer = await data.toBuffer();
-  const originalFilename = data.filename || 'media-file';
 
   const result = await mediaService.uploadFile(
     buffer,
