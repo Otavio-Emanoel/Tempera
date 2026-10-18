@@ -191,6 +191,12 @@ export default function ShoppingListPage() {
 
   // Limpar itens já comprados
   const handleClearChecked = async () => {
+    if (!summary || summary.checkedItems === 0) return;
+    const confirmClear = window.confirm(
+      `Deseja realmente remover os ${summary.checkedItems} ${summary.checkedItems === 1 ? 'item marcado como comprado' : 'itens marcados como comprados'} da sua lista?`
+    );
+    if (!confirmClear) return;
+
     setSummary((prev) => {
       if (!prev) return null;
       const updatedItems = prev.items.filter((i) => !i.checked);
