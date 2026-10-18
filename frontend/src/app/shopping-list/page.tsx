@@ -379,7 +379,10 @@ export default function ShoppingListPage() {
                   key={categoryKey}
                   className="bg-white neo-border neo-shadow-sm rounded-3xl p-5 sm:p-6"
                 >
-                  <div className="flex items-center gap-2 border-b pb-3 mb-4">
+                  <div
+                    className="flex items-center gap-2 border-b pb-3 mb-4"
+                    aria-label={`Categoria ${catInfo.label}: ${categoryItems.length} ${categoryItems.length === 1 ? 'item' : 'itens'}`}
+                  >
                     <Tag className="w-4 h-4 text-[#F57820]" />
                     <h2 className="text-base font-black text-[#0C0A09] font-display">
                       {catInfo.label} ({categoryItems.length})
@@ -390,7 +393,16 @@ export default function ShoppingListPage() {
                     {categoryItems.map((item) => (
                       <div
                         key={item.id}
+                        role="checkbox"
+                        aria-checked={item.checked}
+                        tabIndex={0}
                         onClick={() => handleToggleItem(item)}
+                        onKeyDown={(e) => {
+                          if (e.key === ' ' || e.key === 'Enter') {
+                            e.preventDefault();
+                            handleToggleItem(item);
+                          }
+                        }}
                         className={`p-3 rounded-xl neo-border-sm flex items-center justify-between gap-3 cursor-pointer transition-all ${
                           item.checked
                             ? 'bg-gray-100 opacity-60'
