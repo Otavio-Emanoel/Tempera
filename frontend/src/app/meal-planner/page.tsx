@@ -88,7 +88,7 @@ export default function MealPlannerPage() {
           variant: 'angry',
         });
       }
-      // Mock inicial caso o backend esteja offline
+      // Mock inicial equilibrado para modo offline ou convidado
       const mockPlan: WeeklyPlan = {
         monday: {
           breakfast: { recipeTitle: 'Omelete de Ervas com Tomate', estimatedTimeMinutes: 10, isCustom: false, recipeImageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80' },
@@ -96,12 +96,42 @@ export default function MealPlannerPage() {
           snack: null,
           dinner: { recipeTitle: 'Sopa Creme de Abóbora com Gengibre', estimatedTimeMinutes: 15, isCustom: false, recipeImageUrl: 'https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?auto=format&fit=crop&w=400&q=80' },
         },
-        tuesday: { breakfast: null, lunch: null, snack: null, dinner: null },
-        wednesday: { breakfast: null, lunch: null, snack: null, dinner: null },
-        thursday: { breakfast: null, lunch: null, snack: null, dinner: null },
-        friday: { breakfast: null, lunch: null, snack: null, dinner: null },
-        saturday: { breakfast: null, lunch: null, snack: null, dinner: null },
-        sunday: { breakfast: null, lunch: null, snack: null, dinner: null },
+        tuesday: {
+          breakfast: { recipeTitle: 'Tapioca com Queijo Vegano', estimatedTimeMinutes: 8, isCustom: false, recipeImageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80' },
+          lunch: { recipeTitle: 'Bowl de Quinoa com Legumes Assados', estimatedTimeMinutes: 25, isCustom: false, recipeImageUrl: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=400&q=80' },
+          snack: null,
+          dinner: { recipeTitle: 'Filé de Tilápia com Aspargos', estimatedTimeMinutes: 18, isCustom: false, recipeImageUrl: 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=400&q=80' },
+        },
+        wednesday: {
+          breakfast: { recipeTitle: 'Smoothie Proteico de Frutas Vermelhas', estimatedTimeMinutes: 5, isCustom: false, recipeImageUrl: 'https://images.unsplash.com/photo-1553530666-ba11a7da3888?auto=format&fit=crop&w=400&q=80' },
+          lunch: { recipeTitle: 'Arroz Integral com Lentilha e Especiarias', estimatedTimeMinutes: 30, isCustom: false, recipeImageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80' },
+          snack: null,
+          dinner: { recipeTitle: 'Creme Aveludado de Mandioca com Alho-Poró', estimatedTimeMinutes: 20, isCustom: false, recipeImageUrl: 'https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?auto=format&fit=crop&w=400&q=80' },
+        },
+        thursday: {
+          breakfast: { recipeTitle: 'Panqueca de Aveia e Banana', estimatedTimeMinutes: 12, isCustom: false, recipeImageUrl: 'https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=400&q=80' },
+          lunch: { recipeTitle: 'Poke Bowl Inclusivo com Salmão e Manga', estimatedTimeMinutes: 15, isCustom: false, recipeImageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80' },
+          snack: null,
+          dinner: { recipeTitle: 'Omelete de Cogumelos Shimeji e Espinafre', estimatedTimeMinutes: 12, isCustom: false, recipeImageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80' },
+        },
+        friday: {
+          breakfast: { recipeTitle: 'Mingau Quente de Aveia com Canela', estimatedTimeMinutes: 8, isCustom: false, recipeImageUrl: 'https://images.unsplash.com/photo-1584776296944-ab6fb57b0bdd?auto=format&fit=crop&w=400&q=80' },
+          lunch: { recipeTitle: 'Risoto de Cogumelos Sem Lactose', estimatedTimeMinutes: 30, isCustom: false, recipeImageUrl: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=400&q=80' },
+          snack: null,
+          dinner: { recipeTitle: 'Wrap de Frango com Salada Crocante', estimatedTimeMinutes: 15, isCustom: false, recipeImageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80' },
+        },
+        saturday: {
+          breakfast: { recipeTitle: 'Waffle Sem Glúten com Geleia Caseira', estimatedTimeMinutes: 15, isCustom: false, recipeImageUrl: 'https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=400&q=80' },
+          lunch: { recipeTitle: 'Moqueca de Banana da Terra com Arroz de Coco', estimatedTimeMinutes: 35, isCustom: false, recipeImageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80' },
+          snack: null,
+          dinner: { recipeTitle: 'Pizza de Frigideira com Massa de Couve-Flor', estimatedTimeMinutes: 20, isCustom: false, recipeImageUrl: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=400&q=80' },
+        },
+        sunday: {
+          breakfast: { recipeTitle: 'Tigela de Açaí com Granola Artesanal', estimatedTimeMinutes: 10, isCustom: false, recipeImageUrl: 'https://images.unsplash.com/photo-1590080875515-8a3a8dc5735e?auto=format&fit=crop&w=400&q=80' },
+          lunch: { recipeTitle: 'Nhoque de Mandioquinha ao Molho Rústico', estimatedTimeMinutes: 35, isCustom: false, recipeImageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80' },
+          snack: null,
+          dinner: { recipeTitle: 'Sopa Leve de Abobrinha com Ervas Finas', estimatedTimeMinutes: 15, isCustom: false, recipeImageUrl: 'https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?auto=format&fit=crop&w=400&q=80' },
+        },
       };
       setWeeklyPlan(mockPlan);
     } finally {
