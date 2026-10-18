@@ -22,7 +22,7 @@ export const envSchema = z.object({
   AI_PROVIDER: z.enum(['ollama', 'gemini']).default('ollama'),
   GOOGLE_GENERATIVE_AI_API_KEY: z.string().optional(),
   OLLAMA_BASE_URL: z.string().default('http://localhost:11434/v1'),
-  OLLAMA_MODEL: z.string().default('qwen2.5:0.5b'),
+  OLLAMA_MODEL: z.string().default('qwen2.5:1.5b'),
 
   // Configurações do Sistema de Monetização e Pagamentos (Agnóstico)
   PAYMENT_ENABLED: z.coerce.boolean().default(true),

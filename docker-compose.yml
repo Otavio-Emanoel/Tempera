@@ -46,7 +46,7 @@ services:
       - FIREBASE_STORAGE_EMULATOR_HOST=firebase-emulator:9199
       - FIREBASE_WEB_API_KEY=emulator-api-key
       - OLLAMA_BASE_URL=http://host.docker.internal:11434/v1
-      - OLLAMA_MODEL=qwen2.5:0.5b
+      - OLLAMA_MODEL=qwen2.5:1.5b
     depends_on:
       - firebase-emulator
     restart: unless-stopped

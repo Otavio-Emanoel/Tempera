@@ -18,23 +18,27 @@ export type GenerateFromFridgeDTO = z.input<typeof generateFromFridgeSchema>;
 export const generatedRecipeOutputSchema = z.object({
   title: z.string().describe('Nome apetitoso e claro do prato'),
   description: z.string().describe('Breve resumo do prato e por que ele é perfeito para as restrições do usuário'),
-  ingredients: z.array(
-    z.object({
-      name: z.string().describe('Nome do ingrediente'),
-      quantity: z.string().describe('Quantidade recomendada para a receita'),
-      isFromFridge: z.boolean().describe('True se foi um dos ingredientes fornecidos pelo usuário, false se for básico de despensa como azeite/sal'),
-    })
-  ),
-  steps: z.array(
-    z.object({
-      order: z.number().int().describe('Número sequencial do passo iniciando em 0'),
-      instruction: z.string().describe('Instrução clara e detalhada adaptada ao nível do usuário'),
-      estimatedTimeMinutes: z.number().int().optional().describe('Tempo estimado deste passo em minutos'),
-    })
-  ),
+  ingredients: z
+    .array(
+      z.object({
+        name: z.string().describe('Nome do ingrediente'),
+        quantity: z.string().describe('Quantidade recomendada para a receita'),
+        isFromFridge: z.boolean().describe('True se foi um dos ingredientes fornecidos pelo usuário, false se for básico de despensa como azeite/sal'),
+      })
+    )
+    .max(12),
+  steps: z
+    .array(
+      z.object({
+        order: z.number().int().describe('Número sequencial do passo iniciando em 0'),
+        instruction: z.string().describe('Instrução clara e detalhada adaptada ao nível do usuário'),
+        estimatedTimeMinutes: z.number().int().optional().describe('Tempo estimado deste passo em minutos'),
+      })
+    )
+    .max(6),
   estimatedTimeMinutes: z.number().int().describe('Tempo total de preparo em minutos'),
   difficultyLevel: z.enum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED']),
-  tags: z.array(z.string()).describe('Tags relevantes ex: sem-gluten, zero-lactose, rapido, vegano'),
+  tags: z.array(z.string()).max(5).describe('Tags relevantes ex: sem-gluten, zero-lactose, rapido, vegano'),
   nutrition: z.object({
     calories: z.string().optional().describe('Estimativa de calorias por porção ex: 250 kcal'),
     carbs: z.string().optional().describe('Estimativa de carboidratos ex: 15g'),

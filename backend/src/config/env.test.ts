@@ -13,7 +13,7 @@ describe('Configuração de Variáveis de Ambiente (envSchema)', () => {
     expect(result.data.HOST).toBe('0.0.0.0');
     expect(result.data.CORS_ORIGIN).toBe('*');
     expect(result.data.AI_PROVIDER).toBe('ollama');
-    expect(result.data.OLLAMA_MODEL).toBe('qwen2.5:0.5b');
+    expect(result.data.OLLAMA_MODEL).toBe('qwen2.5:1.5b');
     expect(result.data.OLLAMA_BASE_URL).toBe('http://localhost:11434/v1');
     expect(result.data.PAYMENT_ENABLED).toBe(true);
     expect(result.data.PAYMENT_PROVIDER).toBe('mock');

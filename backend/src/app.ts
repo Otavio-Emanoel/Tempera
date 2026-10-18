@@ -19,11 +19,11 @@ export async function buildApp() {
     logger: true,
     // Permite identificar com precisão o IP real do dispositivo atrás de Docker / Reverse Proxies
     trustProxy: true,
-    // Blindagem contra DoS, Slowloris e JSON Bombs com tempo suficiente para operações de IA
+    // Blindagem contra DoS, Slowloris e JSON Bombs com margem de segurança para operações de IA local
     bodyLimit: 512 * 1024, // 512 KB limite global para payloads JSON
-    connectionTimeout: 60000, // 60s para fechar sockets inativos
+    connectionTimeout: 75000, // 75s para fechar sockets inativos (margem para geração de IA)
     keepAliveTimeout: 10000, // 10s timeout de keep-alive
-    requestTimeout: 60000, // 60s tempo máximo para resolução de requisições (compatível com geração por IA)
+    requestTimeout: 75000, // 75s tempo máximo para resolução de requisições
   });
 
   // Inicializar Conexões (Firebase Admin, Firestore e Storage)

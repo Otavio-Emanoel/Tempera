@@ -219,17 +219,26 @@ Diretrizes Obrigatórias de Precisão e Segurança Alimentar:
 8. Mantenha os textos objetivos para permitir rápida resposta e processamento.
 `;
 
+    const abortController = new AbortController();
+    let timeoutId: NodeJS.Timeout | null = null;
+
     try {
+      // Timeout de segurança de 40 segundos com aborto ativo da inferência no Ollama
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timeoutId = setTimeout(() => {
+          abortController.abort();
+          reject(new Error('AI generation timed out after 40s'));
+        }, 40000);
+      });
+
       const generatePromise = generateObject({
         model: getAiModel(),
         schema: generatedRecipeOutputSchema,
         prompt,
+        maxTokens: 1200,
+        temperature: 0.2,
+        abortSignal: abortController.signal,
       });
-
-      // Timeout de segurança de 60 segundos para permitir geração completa em modelos locais (Ollama)
-      const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('AI generation timed out after 60s')), 60000)
-      );
 
       const { object } = await Promise.race([generatePromise, timeoutPromise]);
 
@@ -253,6 +262,10 @@ Diretrizes Obrigatórias de Precisão e Segurança Alimentar:
         ErrorCode.AI_SERVICE_UNAVAILABLE,
         'O assistente de IA está temporariamente indisponível. Verifique se o modelo Ollama está rodando ou se a chave do Gemini está configurada.'
       );
+    } finally {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
     }
   }
 
@@ -350,6 +363,8 @@ Diretrizes Obrigatórias de Precisão:
         model: getAiModel(),
         schema: substitutionOutputSchema,
         prompt,
+        maxTokens: 500,
+        temperature: 0.2,
       });
 
       metricsCollector.recordAiOperation(env.AI_PROVIDER, 'substitute', 'success', Date.now() - start);
@@ -396,6 +411,8 @@ Diretrizes de Segurança e Precisão Culinária:
         model: getAiModel(),
         schema: nanoTipOutputSchema,
         prompt,
+        maxTokens: 500,
+        temperature: 0.2,
       });
 
       metricsCollector.recordAiOperation(env.AI_PROVIDER, 'tips', 'success', Date.now() - start);
@@ -523,16 +540,25 @@ Diretrizes Obrigatórias de Refinamento:
 4. No campo "nanoTip", inclua uma mensagem amigável explicando com emojis a mudança realizada!
 `;
 
+    const abortController = new AbortController();
+    let timeoutId: NodeJS.Timeout | null = null;
+
     try {
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timeoutId = setTimeout(() => {
+          abortController.abort();
+          reject(new Error('AI refine timed out after 40s'));
+        }, 40000);
+      });
+
       const generatePromise = generateObject({
         model: getAiModel(),
         schema: generatedRecipeOutputSchema,
         prompt,
+        maxTokens: 1200,
+        temperature: 0.2,
+        abortSignal: abortController.signal,
       });
-
-      const timeoutPromise = new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error('AI refine timed out after 60s')), 60000)
-      );
 
       const { object } = await Promise.race([generatePromise, timeoutPromise]);
       const safeRecipe = this.enforceRecipeSafetyAndIntegrity(object, undefined, profile);
@@ -583,6 +609,10 @@ Diretrizes Obrigatórias de Refinamento:
         ErrorCode.AI_SERVICE_UNAVAILABLE,
         'Não foi possível customizar a receita com IA no momento. Tente novamente em instantes.'
       );
+    } finally {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
     }
   }
 }
