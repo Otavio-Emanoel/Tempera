@@ -264,12 +264,10 @@ export default function ProfilePage() {
     loadProfile();
   }, []);
 
-  const toggleArrayItem = (list: string[], setList: (items: string[]) => void, item: string) => {
-    if (list.includes(item)) {
-      setList(list.filter((i) => i !== item));
-    } else {
-      setList([...list, item]);
-    }
+  const toggleArrayItem = (setList: React.Dispatch<React.SetStateAction<string[]>>, item: string) => {
+    setList((prev) =>
+      prev.includes(item) ? prev.filter((i) => i !== item) : [...prev, item]
+    );
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -550,7 +548,8 @@ export default function ProfilePage() {
                   <button
                     key={item}
                     type="button"
-                    onClick={() => toggleArrayItem(selectedRestrictions, setSelectedRestrictions, item)}
+                    aria-pressed={isSelected}
+                    onClick={() => toggleArrayItem(setSelectedRestrictions, item)}
                     className={`px-3.5 py-2 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer transition-all active:scale-95 ${
                       isSelected
                         ? 'bg-[#DC2626] text-white neo-shadow-sm'
@@ -583,7 +582,8 @@ export default function ProfilePage() {
                   <button
                     key={item}
                     type="button"
-                    onClick={() => toggleArrayItem(selectedTextures, setSelectedTextures, item)}
+                    aria-pressed={isSelected}
+                    onClick={() => toggleArrayItem(setSelectedTextures, item)}
                     className={`px-3.5 py-2 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer transition-all active:scale-95 ${
                       isSelected
                         ? 'bg-[#F57820] text-white neo-shadow-sm'
