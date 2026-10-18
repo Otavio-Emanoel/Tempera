@@ -133,7 +133,13 @@ export const AuthNavigator: React.FC<AuthNavigatorProps> = ({
         {({ navigation }) => (
           <StepHabilidadeScreen
             initialLevel={surveyData.skillLevel}
-            onBack={() => navigation.goBack()}
+            onBack={() => {
+              if (navigation.canGoBack()) {
+                navigation.goBack();
+              } else {
+                navigation.navigate('StepRestricoes');
+              }
+            }}
             onNextStep={(level) => {
               setSurveyData((prev) => ({ ...prev, skillLevel: level }));
               navigation.navigate('StepPreferencias');
