@@ -106,14 +106,27 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
       return;
     }
 
+    const parsedTime = parseInt(timeMin, 10);
+    const parsedServings = parseInt(servings, 10);
+
+    if (isNaN(parsedTime) || parsedTime <= 0) {
+      Alert.alert('Atenção', 'Informe um tempo de preparo válido em minutos (maior que zero).');
+      return;
+    }
+
+    if (isNaN(parsedServings) || parsedServings <= 0) {
+      Alert.alert('Atenção', 'Informe um número de porções válido (maior que zero).');
+      return;
+    }
+
     try {
       setIsSubmitting(true);
       await api.recipes.create({
         title: title.trim(),
         description: description.trim() || 'Receita compartilhada pela comunidade Tempera.',
         difficultyLevel: difficulty,
-        estimatedTimeMinutes: parseInt(timeMin, 10) || 20,
-        servings: parseInt(servings, 10) || 2,
+        estimatedTimeMinutes: parsedTime,
+        servings: parsedServings,
         tags: selectedTags,
         ingredients: validIngredients,
         steps: validSteps.map((inst, idx) => ({ order: idx + 1, instruction: inst.trim() })),
