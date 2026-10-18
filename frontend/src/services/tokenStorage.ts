@@ -5,8 +5,23 @@
 const TOKEN_KEY = 'tempera_auth_token';
 const REFRESH_TOKEN_KEY = 'tempera_refresh_token';
 const USER_KEY = 'tempera_user_profile';
+const GUEST_KEY = 'tempera_is_guest';
 
 export const tokenStorage = {
+  isGuest: (): boolean => {
+    if (typeof window === 'undefined') return false;
+    return localStorage.getItem(GUEST_KEY) === 'true';
+  },
+
+  setIsGuest: (isGuest: boolean): void => {
+    if (typeof window === 'undefined') return;
+    if (isGuest) {
+      localStorage.setItem(GUEST_KEY, 'true');
+    } else {
+      localStorage.removeItem(GUEST_KEY);
+    }
+  },
+
   getToken: (): string | null => {
     if (typeof window === 'undefined') return null;
     return localStorage.getItem(TOKEN_KEY);
