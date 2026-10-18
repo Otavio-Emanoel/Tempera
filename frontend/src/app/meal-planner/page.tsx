@@ -188,14 +188,26 @@ export default function MealPlannerPage() {
     setIsExporting(true);
     try {
       const res = await api.mealPlanner.exportToShoppingList();
-      setExportSuccessMessage(`Sucesso! ${res.addedItemsCount || 24} ingredientes exportados para sua Lista de Compras.`);
-      setAlertModal({
-        isOpen: true,
-        title: 'Lista de Compras Atualizada!',
-        message: `${res.addedItemsCount || 24} ingredientes do seu cardápio semanal foram transferidos diretamente para sua Lista de Compras.`,
-        buttonText: 'Perfeito!',
-        variant: 'success',
-      });
+      const count = typeof res?.addedItemsCount === 'number' ? res.addedItemsCount : 0;
+      if (count > 0) {
+        setExportSuccessMessage(`Sucesso! ${count} ingrediente${count > 1 ? 's' : ''} transferido${count > 1 ? 's' : ''} para sua Lista de Compras.`);
+        setAlertModal({
+          isOpen: true,
+          title: 'Lista de Compras Atualizada!',
+          message: `${count} ingrediente${count > 1 ? 's' : ''} do seu cardápio semanal foram transferidos diretamente para sua Lista de Compras.`,
+          buttonText: 'Perfeito!',
+          variant: 'success',
+        });
+      } else {
+        setExportSuccessMessage('Nenhum novo item pendente: sua lista já contém todos os ingredientes necessários.');
+        setAlertModal({
+          isOpen: true,
+          title: 'Lista Já Atualizada',
+          message: 'Todos os ingredientes das receitas do seu cardápio semanal já estão na sua Lista de Compras ou o cardápio não possui itens pendentes.',
+          buttonText: 'Entendido',
+          variant: 'info',
+        });
+      }
     } catch (err: any) {
       const friendly = getFriendlyErrorMessage(err, 'exportar');
       setAlertModal({
