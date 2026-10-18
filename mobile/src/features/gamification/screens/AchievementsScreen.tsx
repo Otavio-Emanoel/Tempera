@@ -81,11 +81,19 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
 
   const progressPercent = data && data.total > 0 ? (data.unlockedCount / data.total) * 100 : 0;
 
+  const handleBack = () => {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else {
+      navigation.navigate('Main', { screen: 'ProfileTab' });
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       {/* TopBar */}
       <View style={styles.topBar}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
+        <TouchableOpacity style={styles.backBtn} onPress={handleBack} activeOpacity={0.7}>
           <CloseIcon size={18} color="#0C0A09" />
         </TouchableOpacity>
         <Text style={styles.topBarTitle}>Conquistas do Nano</Text>
