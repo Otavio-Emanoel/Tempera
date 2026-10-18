@@ -45,6 +45,10 @@ export const AlertModal: React.FC<AlertModalProps> = ({
     >
       {/* CARD DO MODAL NEO-BRUTALIST */}
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="alert-modal-title"
+        aria-describedby="alert-modal-message"
         className="relative w-full max-w-sm bg-[#FFFFFF] neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8 flex flex-col items-center text-center animate-spring-pop"
         onClick={(e) => e.stopPropagation()}
       >
@@ -145,12 +149,12 @@ export const AlertModal: React.FC<AlertModalProps> = ({
         </div>
 
         {/* TÍTULO DO AVISO */}
-        <h3 className="text-xl sm:text-2xl font-black text-[#0C0A09] font-display tracking-tight mb-2">
+        <h3 id="alert-modal-title" className="text-xl sm:text-2xl font-black text-[#0C0A09] font-display tracking-tight mb-2">
           {title}
         </h3>
 
         {/* MENSAGEM EXPLICATIVA */}
-        <p className="text-xs sm:text-sm font-semibold text-[#4A4A4A] leading-relaxed mb-6">
+        <p id="alert-modal-message" className="text-xs sm:text-sm font-semibold text-[#4A4A4A] leading-relaxed mb-6">
           {message}
         </p>
 
