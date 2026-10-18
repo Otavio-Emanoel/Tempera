@@ -859,6 +859,8 @@ const styles = StyleSheet.create({
   avatarButtonsRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
     gap: 8,
     marginTop: 8,
   },
