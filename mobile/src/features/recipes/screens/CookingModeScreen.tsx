@@ -144,8 +144,10 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
               if (!isGuest) {
                 api.history.recordCooking({ recipeId, timeSpentMinutes: 20 }).catch(() => {});
               }
-              if (navigation.canGoBack()) {
-                navigation.popToTop();
+              if (typeof (navigation as any).popToTop === 'function' && navigation.canGoBack()) {
+                (navigation as any).popToTop();
+              } else if (navigation.canGoBack()) {
+                navigation.goBack();
               } else {
                 navigation.navigate('Main', { screen: 'FeedTab' });
               }
@@ -215,8 +217,10 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
               if (!isGuest) {
                 api.history.recordCooking({ recipeId, timeSpentMinutes: 20 }).catch(() => {});
               }
-              if (navigation.canGoBack()) {
-                navigation.popToTop();
+              if (typeof (navigation as any).popToTop === 'function' && navigation.canGoBack()) {
+                (navigation as any).popToTop();
+              } else if (navigation.canGoBack()) {
+                navigation.goBack();
               } else {
                 navigation.navigate('Main', { screen: 'FeedTab' });
               }
