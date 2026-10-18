@@ -473,6 +473,56 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
               </View>
             )}
 
+            {/* Ingredientes da Receita */}
+            {generatedRecipe.ingredients && generatedRecipe.ingredients.length > 0 && (
+              <View style={styles.previewSection}>
+                <Text style={styles.previewSectionTitle}>
+                  Ingredientes ({generatedRecipe.ingredients.length}):
+                </Text>
+                <View style={styles.previewIngredientsList}>
+                  {generatedRecipe.ingredients.map((ing, idx) => (
+                    <View key={idx} style={styles.previewIngredientRow}>
+                      <Text style={styles.previewBullet}>•</Text>
+                      <Text style={styles.previewIngredientText}>
+                        <Text style={styles.previewIngredientName}>{ing.name}</Text>
+                        {ing.quantity ? ` — ${ing.quantity}` : ''}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            )}
+
+            {/* Passo a Passo / Modo de Preparo */}
+            {generatedRecipe.steps && generatedRecipe.steps.length > 0 && (
+              <View style={styles.previewSection}>
+                <Text style={styles.previewSectionTitle}>
+                  Modo de Preparo ({generatedRecipe.steps.length} passos):
+                </Text>
+                <View style={styles.previewStepsList}>
+                  {generatedRecipe.steps.map((st, idx) => (
+                    <View key={idx} style={styles.previewStepRow}>
+                      <View style={styles.previewStepNumberBadge}>
+                        <Text style={styles.previewStepNumberText}>{st.order || idx + 1}</Text>
+                      </View>
+                      <Text style={styles.previewStepInstructionText}>{st.instruction}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            )}
+
+            {/* Botão de Ver Passo a Passo Completo */}
+            <TouchableOpacity
+              style={styles.openRecipeBtn}
+              onPress={() => onNavigateToRecipe(generatedRecipe.id)}
+              activeOpacity={0.8}
+            >
+              <ChefHatIcon size={16} color="#0C0A09" />
+              <Text style={styles.openRecipeBtnText}>Ver Passo a Passo Completo</Text>
+              <ArrowRightIcon size={14} color="#0C0A09" />
+            </TouchableOpacity>
+
             {/* SEÇÃO AJUSTAR RECEITA COM IA */}
             <View style={styles.refineSection}>
               <View style={styles.refineHeaderRow}>
@@ -529,15 +579,6 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
                 </TouchableOpacity>
               </View>
             </View>
-
-            <TouchableOpacity
-              style={styles.openRecipeBtn}
-              onPress={() => onNavigateToRecipe(generatedRecipe.id)}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.openRecipeBtnText}>Ver Passo a Passo Completo</Text>
-              <ArrowRightIcon size={14} color="#0C0A09" />
-            </TouchableOpacity>
           </View>
         )}
       </ScrollView>
@@ -587,10 +628,20 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
               ) : (
                 historyList.map((item) => (
                   <View key={item.id} style={styles.historyItemCard}>
-                    <View style={styles.historyItemInfo}>
-                      <Text style={styles.historyItemTitle} numberOfLines={1}>
-                        {item.title}
-                      </Text>
+                    <TouchableOpacity
+                      style={styles.historyItemInfo}
+                      activeOpacity={0.7}
+                      onPress={() => {
+                        setHistoryVisible(false);
+                        onNavigateToRecipe(item.id);
+                      }}
+                    >
+                      <View style={styles.historyItemTitleRow}>
+                        <Text style={styles.historyItemTitle} numberOfLines={1}>
+                          {item.title}
+                        </Text>
+                        <ArrowRightIcon size={14} color="#0C0A09" />
+                      </View>
                       <Text style={styles.historyItemDesc} numberOfLines={2}>
                         {item.description}
                       </Text>
@@ -607,16 +658,30 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
                           </>
                         )}
                       </View>
-                    </View>
+                    </TouchableOpacity>
 
                     <View style={styles.historyItemActions}>
+                      <TouchableOpacity
+                        style={styles.historyViewRecipeBtn}
+                        onPress={() => {
+                          setHistoryVisible(false);
+                          onNavigateToRecipe(item.id);
+                        }}
+                        activeOpacity={0.8}
+                      >
+                        <ChefHatIcon size={13} color="#0C0A09" />
+                        <Text style={styles.historyViewRecipeBtnText}>Ver Passo a Passo</Text>
+                      </TouchableOpacity>
+
                       <TouchableOpacity
                         style={styles.historySelectBtn}
                         onPress={() => handleSelectHistoryItem(item)}
                         activeOpacity={0.8}
                       >
-                        <Text style={styles.historySelectBtnText}>Ver & Ajustar</Text>
+                        <SparklesIcon size={12} color="#B45309" />
+                        <Text style={styles.historySelectBtnText}>Ajustar com IA</Text>
                       </TouchableOpacity>
+
                       <TouchableOpacity
                         style={styles.historyDeleteBtn}
                         onPress={() => handleDeleteHistoryItem(item.id)}
@@ -1201,19 +1266,48 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     borderRadius: 4,
   },
+  historyItemTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
   historyItemActions: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-end',
+    flexWrap: 'wrap',
     gap: 8,
-    marginTop: 4,
+    marginTop: 6,
+    borderTopWidth: 1,
+    borderTopColor: '#E5E7EB',
+    paddingTop: 8,
   },
-  historySelectBtn: {
+  historyViewRecipeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: '#FED74C',
     borderWidth: 1.8,
     borderColor: '#0C0A09',
     borderRadius: 8,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  historyViewRecipeBtnText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  historySelectBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.8,
+    borderColor: '#0C0A09',
+    borderRadius: 8,
+    paddingHorizontal: 10,
     paddingVertical: 6,
   },
   historySelectBtnText: {
@@ -1229,5 +1323,73 @@ const styles = StyleSheet.create({
     padding: 6,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  previewSection: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 12,
+    padding: 12,
+    marginTop: 6,
+    gap: 8,
+  },
+  previewSectionTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#0C0A09',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  previewIngredientsList: {
+    gap: 6,
+  },
+  previewIngredientRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  previewBullet: {
+    fontSize: 14,
+    color: '#FED74C',
+    fontWeight: '900',
+  },
+  previewIngredientText: {
+    fontSize: 12,
+    color: '#4B5563',
+    flex: 1,
+  },
+  previewIngredientName: {
+    fontWeight: '700',
+    color: '#0C0A09',
+  },
+  previewStepsList: {
+    gap: 8,
+  },
+  previewStepRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  previewStepNumberBadge: {
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    backgroundColor: '#FED74C',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+  },
+  previewStepNumberText: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: '#0C0A09',
+  },
+  previewStepInstructionText: {
+    fontSize: 12,
+    color: '#374151',
+    flex: 1,
+    lineHeight: 18,
   },
 });

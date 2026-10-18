@@ -151,7 +151,45 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
     const load = async () => {
       try {
         setLoading(true);
-        const data = await api.recipes.getById(recipeId);
+        let data: Recipe | null = null;
+        try {
+          data = await api.recipes.getById(recipeId);
+        } catch (fetchErr) {
+          try {
+            const aiRecipe = await api.ai.getRecipe(recipeId);
+            if (aiRecipe) {
+              data = {
+                id: aiRecipe.id,
+                title: aiRecipe.title,
+                description: aiRecipe.description,
+                difficultyLevel: aiRecipe.difficultyLevel || 'BEGINNER',
+                estimatedTimeMinutes: aiRecipe.estimatedTimeMinutes || 20,
+                servings: 2,
+                imageUrl: null,
+                images: [],
+                tags: aiRecipe.tags || ['IA Tempera', 'Geladeira Inteligente'],
+                isOfficial: false,
+                authorName: 'Chef Nano (IA)',
+                nutrition: aiRecipe.nutrition,
+                ingredients: (aiRecipe.ingredients || []).map((i) => ({
+                  name: i.name,
+                  quantity: i.quantity || 'A gosto',
+                })),
+                steps: (aiRecipe.steps || []).map((s, idx) => ({
+                  order: s.order ?? idx,
+                  instruction: s.instruction,
+                  estimatedTimeMinutes: s.estimatedTimeMinutes || 5,
+                })),
+                createdBy: aiRecipe.createdBy,
+                createdAt: aiRecipe.createdAt,
+                updatedAt: aiRecipe.updatedAt,
+              };
+            }
+          } catch {
+            throw fetchErr;
+          }
+        }
+        if (!data) throw new Error('Receita não encontrada.');
         setRecipe(data);
       } catch (err: any) {
         const friendly = getFriendlyErrorMessage(err, 'carregar-receita');

@@ -15,7 +15,8 @@ import {
   type RefineAiRecipeDTO,
   type SavedAiRecipe,
 } from './ai.schema.js';
-import type { UserProfile } from '../auth/auth.schema.js';
+import { CulinaryLiteracyLevel, type UserProfile } from '../auth/auth.schema.js';
+import type { Recipe } from '../recipes/recipes.schema.js';
 import { sanitizeAiIngredientsList, sanitizeIngredientForAi } from './ai.sanitizer.js';
 import { env } from '../../config/env.js';
 import { metricsCollector } from '../metrics/metrics.collector.js';
@@ -453,6 +454,45 @@ Diretrizes de Segurança e Precisão Culinária:
       updatedAt: now,
     };
     await this.getUserAiRecipesCollection(uid).doc(id).set(saved);
+
+    // Salva também na coleção global 'recipes' para que possa ser aberta em RecipeDetail, CookingMode, etc.
+    try {
+      const publicRecipe: Recipe = {
+        id,
+        title: saved.title,
+        titleLower: saved.title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''),
+        description: saved.description || 'Receita personalizada criada pelo Chef Nano com IA.',
+        ingredients: (saved.ingredients || []).map((i) => ({
+          name: i.name,
+          quantity: i.quantity || 'A gosto',
+        })),
+        steps: (saved.steps || []).map((s, idx) => ({
+          order: s.order ?? idx,
+          instruction: s.instruction,
+          estimatedTimeMinutes: s.estimatedTimeMinutes || 5,
+        })),
+        tags: saved.tags || ['IA Tempera', 'Geladeira Inteligente'],
+        allergens: [],
+        textureTags: [],
+        difficultyLevel: (saved.difficultyLevel as any) || CulinaryLiteracyLevel.BEGINNER,
+        estimatedTimeMinutes: saved.estimatedTimeMinutes || 20,
+        servings: 2,
+        imageUrl: null,
+        images: [],
+        videoUrl: null,
+        videos: [],
+        nutrition: saved.nutrition,
+        isOfficial: false,
+        authorName: 'Chef Nano (IA)',
+        createdBy: uid,
+        createdAt: now,
+        updatedAt: now,
+      };
+      await getDb().collection('recipes').doc(id).set(publicRecipe);
+    } catch (e) {
+      console.warn('⚠️ Falha ao salvar receita de IA na coleção global recipes:', e);
+    }
+
     return saved;
   }
 
@@ -491,6 +531,9 @@ Diretrizes de Segurança e Precisão Culinária:
       throw AppError.notFound('Receita não encontrada.', ErrorCode.NOT_FOUND);
     }
     await doc.ref.delete();
+    try {
+      await getDb().collection('recipes').doc(id).delete();
+    } catch {}
     return { success: true };
   }
 
@@ -579,6 +622,25 @@ Diretrizes Obrigatórias de Refinamento:
       };
 
       await this.getUserAiRecipesCollection(uid).doc(id).set(updated);
+      try {
+        await getDb().collection('recipes').doc(id).set({
+          title: updated.title,
+          titleLower: updated.title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''),
+          description: updated.description,
+          ingredients: (updated.ingredients || []).map((i) => ({
+            name: i.name,
+            quantity: i.quantity || 'A gosto',
+          })),
+          steps: (updated.steps || []).map((s, idx) => ({
+            order: s.order ?? idx,
+            instruction: s.instruction,
+            estimatedTimeMinutes: s.estimatedTimeMinutes || 5,
+          })),
+          nutrition: updated.nutrition,
+          updatedAt: now,
+        }, { merge: true });
+      } catch {}
+
       metricsCollector.recordAiOperation(env.AI_PROVIDER, 'refine', 'success', Date.now() - start);
       return updated;
     } catch (err: any) {

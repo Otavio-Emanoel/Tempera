@@ -84,10 +84,85 @@ export class RecipesService {
     return recipe;
   }
 
-  async getById(id: string): Promise<Recipe | null> {
+  async getById(id: string, requesterUid?: string): Promise<Recipe | null> {
     const doc = await this.collection.doc(id).get();
-    if (!doc.exists) return null;
-    return doc.data() as Recipe;
+    if (doc.exists) return doc.data() as Recipe;
+
+    // Se não encontrou no catálogo global, busca no histórico de IA do usuário
+    if (requesterUid) {
+      try {
+        const aiDoc = await getDb()
+          .collection('users')
+          .doc(requesterUid)
+          .collection('ai_recipes')
+          .doc(id)
+          .get();
+
+        if (aiDoc.exists) {
+          const aiData = aiDoc.data() as any;
+          const adapted = this.mapAiRecipeToRecipe(aiData, requesterUid);
+          await this.collection.doc(id).set(adapted).catch(() => {});
+          return adapted;
+        }
+      } catch (err) {
+        console.warn('Erro ao buscar receita de IA por usuário:', err);
+      }
+    }
+
+    // Busca alternativa em collectionGroup('ai_recipes') caso seja acessada diretamente por ID
+    try {
+      const groupSnap = await getDb()
+        .collectionGroup('ai_recipes')
+        .where('id', '==', id)
+        .limit(1)
+        .get();
+
+      if (!groupSnap.empty) {
+        const aiData = groupSnap.docs[0].data() as any;
+        const adapted = this.mapAiRecipeToRecipe(aiData, requesterUid);
+        await this.collection.doc(id).set(adapted).catch(() => {});
+        return adapted;
+      }
+    } catch {
+      // Ignora erro se índice collectionGroup não estiver configurado no Firestore
+    }
+
+    return null;
+  }
+
+  private mapAiRecipeToRecipe(data: any, requesterUid?: string): Recipe {
+    const now = new Date().toISOString();
+    return {
+      id: data.id,
+      title: data.title || 'Receita Personalizada da IA',
+      titleLower: normalizeText(data.title || ''),
+      description: data.description || 'Receita personalizada criada pelo Chef Nano com IA.',
+      ingredients: (data.ingredients || []).map((i: any) => ({
+        name: i.name,
+        quantity: i.quantity || 'A gosto',
+      })),
+      steps: (data.steps || []).map((s: any, idx: number) => ({
+        order: s.order ?? idx,
+        instruction: s.instruction,
+        estimatedTimeMinutes: s.estimatedTimeMinutes || 5,
+      })),
+      tags: data.tags || ['IA Tempera', 'Geladeira Inteligente'],
+      allergens: [],
+      textureTags: [],
+      difficultyLevel: data.difficultyLevel || CulinaryLiteracyLevel.BEGINNER,
+      estimatedTimeMinutes: data.estimatedTimeMinutes || 20,
+      servings: 2,
+      imageUrl: data.imageUrl || null,
+      images: data.images || [],
+      videoUrl: null,
+      videos: [],
+      nutrition: data.nutrition,
+      isOfficial: false,
+      authorName: 'Chef Nano (IA)',
+      createdBy: data.createdBy || requesterUid || '',
+      createdAt: data.createdAt || now,
+      updatedAt: data.updatedAt || now,
+    };
   }
 
   /**

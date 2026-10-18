@@ -78,7 +78,7 @@ export async function getForYouHandler(request: FastifyRequest, reply: FastifyRe
 
 export async function getRecipeHandler(request: FastifyRequest, reply: FastifyReply) {
   const { id } = request.params as { id: string };
-  const recipe = await recipesService.getById(id);
+  const recipe = await recipesService.getById(id, request.user?.uid);
 
   if (!recipe) {
     const error = AppError.notFound('Receita não encontrada.', ErrorCode.RECIPE_NOT_FOUND);
