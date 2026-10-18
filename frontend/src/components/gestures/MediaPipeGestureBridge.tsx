@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useEffect, useImperativeHandle, forwardRef, useMemo } from 'react';
+import React, { useRef, useEffect, useState, useImperativeHandle, forwardRef, useMemo } from 'react';
 import { getMediaPipeHtml } from '../../services/mediapipe/mediaPipeHtml';
 import type { MediaPipeBridgeMessage } from '../../services/mediapipe/types';
 
@@ -10,12 +10,14 @@ export interface MediaPipeGestureBridgeRef {
 
 export interface MediaPipeGestureBridgeProps {
   onMessage: (msg: MediaPipeBridgeMessage) => void;
+  onError?: (error: string) => void;
   active?: boolean;
 }
 
 export const MediaPipeGestureBridge = forwardRef<MediaPipeGestureBridgeRef, MediaPipeGestureBridgeProps>(
-  ({ onMessage, active = true }, ref) => {
+  ({ onMessage, onError, active = true }, ref) => {
     const iframeRef = useRef<HTMLIFrameElement>(null);
+    const [cameraError, setCameraError] = useState<string | null>(null);
     const html = useMemo(() => getMediaPipeHtml(), []);
 
     useImperativeHandle(ref, () => ({
@@ -39,6 +41,10 @@ export const MediaPipeGestureBridge = forwardRef<MediaPipeGestureBridgeRef, Medi
         try {
           const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
           if (data && data.type && ['READY', 'GESTURE', 'HAND_STATUS', 'ERROR'].includes(data.type)) {
+            if (data.type === 'ERROR') {
+              setCameraError(data.error || 'Erro na câmera');
+              onError?.(data.error);
+            }
             onMessage(data as MediaPipeBridgeMessage);
           }
         } catch {
@@ -50,14 +56,14 @@ export const MediaPipeGestureBridge = forwardRef<MediaPipeGestureBridgeRef, Medi
       return () => {
         window.removeEventListener('message', handleWindowMessage);
       };
-    }, [onMessage]);
+    }, [onMessage, onError]);
 
     if (!active) {
       return null;
     }
 
     return (
-      <div className="w-full h-full overflow-hidden bg-[#0C0A09]">
+      <div className="w-full h-full overflow-hidden bg-[#0C0A09] relative">
         <iframe
           ref={iframeRef}
           srcDoc={html}
@@ -65,6 +71,14 @@ export const MediaPipeGestureBridge = forwardRef<MediaPipeGestureBridgeRef, Medi
           allow="camera; microphone"
           title="Tempera MediaPipe View"
         />
+        {cameraError && (
+          <div
+            className="absolute bottom-2 left-2 right-2 bg-[#7F1D1D]/90 text-[#FEE2E2] border border-[#DC2626] rounded px-2 py-1 text-[10px] text-center font-bold pointer-events-none z-10 leading-tight"
+            role="alert"
+          >
+            {cameraError}
+          </div>
+        )}
       </div>
     );
   }

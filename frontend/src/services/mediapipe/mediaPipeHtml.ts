@@ -415,6 +415,7 @@ export const getMediaPipeHtml = (): string => `
               '<span style="font-size:9px;color:#FFF9F2;font-weight:600;">Use os botões de simulação abaixo.</span>' +
               '</div>';
           }
+          sendToApp({ type: 'ERROR', error: 'Câmera não suportada neste navegador' });
           sendToApp({ type: 'READY' });
           return;
         }
@@ -433,21 +434,29 @@ export const getMediaPipeHtml = (): string => `
               sendToApp({ type: 'READY' });
             })
             .catch(function(err) {
+              var errorMsg = (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError'))
+                ? 'Permissão de câmera negada. Habilite nas permissões do navegador.'
+                : ((err && err.message) || 'Acesso à webcam indisponível.');
               if (loadingMsg) {
                 loadingMsg.innerHTML = '<div style="color:#FED74C;font-weight:800;font-size:11px;padding:8px;text-align:center;">' +
                   'Permissão de Câmera Necessária<br>' +
-                  '<span style="font-size:9px;color:#FFF9F2;font-weight:600;">' + (err.message || 'Permita o acesso à webcam') + '<br>Ou use os botões de teste rápido.</span>' +
+                  '<span style="font-size:9px;color:#FFF9F2;font-weight:600;">' + errorMsg + '<br>Ou use os botões de teste rápido.</span>' +
                   '</div>';
               }
+              sendToApp({ type: 'ERROR', error: errorMsg });
               sendToApp({ type: 'READY' });
             });
         } catch (err) {
+          var catchMsg = (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError'))
+            ? 'Permissão de câmera negada.'
+            : ((err && err.message) || 'Erro ao inicializar câmera.');
           if (loadingMsg) {
             loadingMsg.innerHTML = '<div style="color:#FED74C;font-weight:800;font-size:11px;padding:8px;text-align:center;">' +
               'Modo Demonstração Ativo<br>' +
-              '<span style="font-size:9px;color:#FFF9F2;font-weight:600;">Use os botões de teste rápido.</span>' +
+              '<span style="font-size:9px;color:#FFF9F2;font-weight:600;">' + catchMsg + '<br>Use os botões de teste rápido.</span>' +
               '</div>';
           }
+          sendToApp({ type: 'ERROR', error: catchMsg });
           sendToApp({ type: 'READY' });
         }
       }
