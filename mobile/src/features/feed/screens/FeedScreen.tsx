@@ -159,7 +159,9 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
             )}
 
             <View style={styles.forYouDetails}>
-              <Text style={styles.forYouTitle}>{forYouRecipe.title}</Text>
+              <Text style={styles.forYouTitle} numberOfLines={2}>
+                {forYouRecipe.title}
+              </Text>
               <Text style={styles.forYouDesc} numberOfLines={2}>
                 {forYouRecipe.description}
               </Text>
