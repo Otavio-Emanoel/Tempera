@@ -508,7 +508,10 @@ const styles = StyleSheet.create({
   topBarRightControls: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'flex-end',
+    flexWrap: 'wrap',
+    flexShrink: 1,
+    gap: 6,
   },
   handsFreeToggleBtn: {
     flexDirection: 'row',
