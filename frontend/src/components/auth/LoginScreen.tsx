@@ -303,6 +303,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 <input
                   id="password"
                   name="password"
+                  aria-label="Senha de acesso"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="current-password"
                   required
@@ -313,6 +314,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 />
                 <button
                   type="button"
+                  aria-label={showPassword ? 'Ocultar senha' : 'Exibir senha'}
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 text-lg cursor-pointer select-none opacity-80 hover:opacity-100 active:scale-90 transition-transform"
                   title={showPassword ? 'Ocultar senha' : 'Exibir senha'}
