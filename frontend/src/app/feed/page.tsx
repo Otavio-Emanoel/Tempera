@@ -51,6 +51,13 @@ const FILTER_TAGS = [
   'Anti-inflamatório',
 ];
 
+const formatCalories = (val?: string | number | null, fallback = 320): string => {
+  if (val === undefined || val === null || val === '') return `${fallback} kcal`;
+  const str = String(val).trim();
+  if (str.toLowerCase().includes('kcal')) return str;
+  return `${str} kcal`;
+};
+
 export default function FeedPage() {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [featuredRecipe, setFeaturedRecipe] = useState<Recipe | null>(null);
@@ -218,7 +225,7 @@ export default function FeedPage() {
                   </span>
                   <span className="flex items-center gap-1 bg-white/80 neo-border-sm px-2.5 py-1 rounded-lg">
                     <Flame className="w-3.5 h-3.5 text-[#DC2626]" />
-                    <span>{featuredRecipe.nutrition?.calories || '350 kcal'}</span>
+                    <span>{formatCalories(featuredRecipe.nutrition?.calories, 350)}</span>
                   </span>
                   <span className="flex items-center gap-1 bg-white/80 neo-border-sm px-2.5 py-1 rounded-lg">
                     <Star className="w-3.5 h-3.5 text-[#EAB308] fill-[#EAB308]" />
@@ -467,7 +474,7 @@ export default function FeedPage() {
                         </span>
                         <span className="flex items-center gap-1">
                           <Flame className="w-3.5 h-3.5 text-[#DC2626]" />
-                          <span>{recipe.nutrition?.calories || '320 kcal'}</span>
+                          <span>{formatCalories(recipe.nutrition?.calories, 320)}</span>
                         </span>
                         <span className="flex items-center gap-1">
                           <Star className="w-3.5 h-3.5 text-[#EAB308] fill-[#EAB308]" />
