@@ -296,7 +296,7 @@ export default function CreateRecipePage() {
 
               <div className="space-y-2">
                 {ingredients.map((ing, idx) => (
-                  <div key={idx} className="flex items-center gap-2">
+                  <div key={idx} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                     <input
                       type="text"
                       placeholder="Nome do ingrediente"
@@ -306,28 +306,31 @@ export default function CreateRecipePage() {
                         copy[idx].name = e.target.value;
                         setIngredients(copy);
                       }}
-                      className="flex-2 bg-[#FFF9F2] neo-border-sm p-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
+                      className="flex-1 sm:flex-[2] min-w-0 bg-[#FFF9F2] neo-border-sm p-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
                     />
-                    <input
-                      type="text"
-                      placeholder="Qtd (ex: 2 xícaras)"
-                      value={ing.quantity}
-                      onChange={(e) => {
-                        const copy = [...ingredients];
-                        copy[idx].quantity = e.target.value;
-                        setIngredients(copy);
-                      }}
-                      className="flex-1 bg-[#FFF9F2] neo-border-sm p-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
-                    />
-                    {ingredients.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveIngredient(idx)}
-                        className="p-2.5 bg-[#FEE2E2] text-[#DC2626] neo-border-sm rounded-xl cursor-pointer hover:scale-105"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    )}
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <input
+                        type="text"
+                        placeholder="Qtd (ex: 2 xícaras)"
+                        value={ing.quantity}
+                        onChange={(e) => {
+                          const copy = [...ingredients];
+                          copy[idx].quantity = e.target.value;
+                          setIngredients(copy);
+                        }}
+                        className="flex-1 min-w-0 bg-[#FFF9F2] neo-border-sm p-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
+                      />
+                      {ingredients.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveIngredient(idx)}
+                          aria-label={`Remover ingrediente ${idx + 1}`}
+                          className="p-2.5 bg-[#FEE2E2] text-[#DC2626] neo-border-sm rounded-xl cursor-pointer hover:scale-105 shrink-0"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
