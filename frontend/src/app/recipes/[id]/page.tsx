@@ -313,7 +313,7 @@ export default function RecipeDetailPage({ params }: PageProps) {
 
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent flex flex-col justify-end p-6 sm:p-8 text-white">
               <div className="flex flex-wrap gap-2 mb-2">
-                {recipe.tags.map((tag, idx) => (
+                {(recipe.tags ?? []).map((tag, idx) => (
                   <span
                     key={idx}
                     className="bg-[#FED74C] text-[#0C0A09] neo-border-sm px-2.5 py-0.5 rounded-md text-[11px] font-black font-display"
