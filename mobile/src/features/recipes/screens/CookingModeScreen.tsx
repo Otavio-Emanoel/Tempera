@@ -185,7 +185,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
       return;
     }
     const ingList = recipe.ingredients
-      .map((i) => `${i.quantity} de ${i.name}`)
+      .map((i) => (i.quantity?.trim() ? `${i.quantity} de ${i.name}` : i.name))
       .join(', ');
     voiceCtrl.speak(`Ingredientes necessários: ${ingList}`);
   };
