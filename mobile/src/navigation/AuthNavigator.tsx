@@ -154,7 +154,13 @@ export const AuthNavigator: React.FC<AuthNavigatorProps> = ({
             initialCookingTime={surveyData.cookingTime}
             initialPortions={surveyData.portions}
             initialFavoriteIngredients={surveyData.favoriteIngredients}
-            onBack={() => navigation.goBack()}
+            onBack={() => {
+              if (navigation.canGoBack()) {
+                navigation.goBack();
+              } else {
+                navigation.navigate('StepHabilidade');
+              }
+            }}
             onFinishOnboarding={(prefData) => {
               setSurveyData((prev) => ({ ...prev, ...prefData }));
               navigation.navigate('StepAcessibilidade');
