@@ -149,16 +149,18 @@ export default function RecipeDetailPage({ params }: PageProps) {
   }, [resolvedParams.id]);
 
   // Recalcular porções multiplicando quantidades numéricas
-  const scaleQuantity = (quantityStr: string): string => {
+  const scaleQuantity = (quantityStr?: string | null): string => {
+    if (!quantityStr || typeof quantityStr !== 'string') return '';
     if (portions === basePortions) return quantityStr;
-    const ratio = portions / basePortions;
+    const ratio = portions / (basePortions || 1);
 
     // Tentar encontrar número no início da string
     const match = quantityStr.match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/);
     if (!match) return quantityStr;
 
     const num = parseFloat(match[1].replace(',', '.'));
-    const unit = match[2];
+    if (isNaN(num)) return quantityStr;
+    const unit = match[2] || '';
     const scaled = (num * ratio).toFixed(1).replace(/\.0$/, '');
 
     return `${scaled} ${unit}`.trim();
