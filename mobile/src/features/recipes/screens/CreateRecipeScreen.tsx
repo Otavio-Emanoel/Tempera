@@ -300,7 +300,7 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
                 value={ing.quantity}
                 onChangeText={(v) => updateIngredient(idx, 'quantity', v)}
               />
-              {ingredients.length > 1 && (
+              {ingredients.length > 1 ? (
                 <TouchableOpacity
                   style={styles.removeRowBtn}
                   onPress={() => removeIngredient(idx)}
@@ -308,6 +308,10 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
                 >
                   <TrashIcon size={14} color="#EF4444" />
                 </TouchableOpacity>
+              ) : (
+                <View style={[styles.removeRowBtn, { opacity: 0 }]} pointerEvents="none">
+                  <TrashIcon size={14} color="transparent" />
+                </View>
               )}
             </View>
           ))}
@@ -335,7 +339,7 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
                 value={st}
                 onChangeText={(v) => updateStep(idx, v)}
               />
-              {steps.length > 1 && (
+              {steps.length > 1 ? (
                 <TouchableOpacity
                   style={styles.removeRowBtn}
                   onPress={() => removeStep(idx)}
@@ -343,6 +347,10 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
                 >
                   <TrashIcon size={14} color="#EF4444" />
                 </TouchableOpacity>
+              ) : (
+                <View style={[styles.removeRowBtn, { opacity: 0 }]} pointerEvents="none">
+                  <TrashIcon size={14} color="transparent" />
+                </View>
               )}
             </View>
           ))}
