@@ -307,6 +307,16 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
             setAlertConfig((prev) => ({ ...prev, visible: false }));
             if (onLogout) onLogout();
             logout();
+            if (navigation && typeof navigation.reset === 'function') {
+              try {
+                navigation.reset({
+                  index: 0,
+                  routes: [{ name: 'Auth' }],
+                });
+              } catch {
+                // Safe fallback if navigation stack differs
+              }
+            }
           },
         },
         {
