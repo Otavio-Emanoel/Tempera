@@ -96,10 +96,10 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
 
     if (!matchesSearch) return false;
     if (selectedCat === 'all') return true;
-    if (selectedCat === 'zero-lactose') return r.tags.some((t) => t.toLowerCase().includes('lactose'));
-    if (selectedCat === 'sem-gluten') return r.tags.some((t) => t.toLowerCase().includes('glúten') || t.toLowerCase().includes('gluten'));
+    if (selectedCat === 'zero-lactose') return (r.tags ?? []).some((t) => t.toLowerCase().includes('lactose'));
+    if (selectedCat === 'sem-gluten') return (r.tags ?? []).some((t) => t.toLowerCase().includes('glúten') || t.toLowerCase().includes('gluten'));
     if (selectedCat === 'rapida') return r.estimatedTimeMinutes <= 20;
-    if (selectedCat === 'proteico') return r.tags.some((t) => t.toLowerCase().includes('proteico'));
+    if (selectedCat === 'proteico') return (r.tags ?? []).some((t) => t.toLowerCase().includes('proteico'));
     return true;
   });
 
