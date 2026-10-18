@@ -15,6 +15,7 @@ import {
   TrendingUp,
   Tag,
   Hand,
+  Sparkles,
 } from 'lucide-react';
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
@@ -223,12 +224,21 @@ export default function HistoryPage() {
               <p className="text-xs text-[#787878] max-w-sm mx-auto">
                 Escolha uma receita no feed e conclua seu primeiro prato no Modo Hands-Free para vê-lo aqui.
               </p>
-              <Link
-                href="/feed"
-                className="inline-block bg-[#F57820] text-white px-5 py-2.5 rounded-xl neo-border font-display text-xs font-black mt-2"
-              >
-                Explorar Receitas
-              </Link>
+              <div className="flex flex-wrap items-center justify-center gap-3 mt-3">
+                <Link
+                  href="/feed"
+                  className="bg-[#F57820] hover:bg-[#D8620D] text-white px-5 py-2.5 rounded-xl neo-border font-display text-xs font-black shadow-sm"
+                >
+                  Explorar Receitas
+                </Link>
+                <Link
+                  href="/ai-fridge"
+                  className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-5 py-2.5 rounded-xl neo-border font-display text-xs font-black shadow-sm flex items-center gap-1.5"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-[#0C0A09]" />
+                  <span>Cozinhar com Geladeira IA</span>
+                </Link>
+              </div>
             </div>
           ) : (
             <div className="space-y-4">
