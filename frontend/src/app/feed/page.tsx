@@ -333,18 +333,28 @@ export default function FeedPage() {
             )}
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-8 gap-3">
             {CATEGORIES.map((cat) => {
               const isSelected = selectedCategory === cat.name;
               return (
                 <div
                   key={cat.name}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={isSelected}
+                  aria-label={`Filtrar por categoria ${cat.name}`}
                   onClick={() => setSelectedCategory(isSelected ? null : cat.name)}
+                  onKeyDown={(e) => {
+                    if (e.key === ' ' || e.key === 'Enter') {
+                      e.preventDefault();
+                      setSelectedCategory(isSelected ? null : cat.name);
+                    }
+                  }}
                   className={`${cat.color} ${
-                    isSelected ? 'ring-3 ring-[#0C0A09] scale-105' : ''
-                  } neo-border neo-shadow-sm rounded-2xl p-2.5 flex flex-col items-center text-center cursor-pointer transition-all hover:scale-105`}
+                    isSelected ? 'ring-3 ring-[#0C0A09] scale-105 neo-shadow' : ''
+                  } neo-border neo-shadow-sm rounded-2xl p-2.5 flex flex-col items-center text-center cursor-pointer transition-all hover:scale-105 active:scale-95`}
                 >
-                  <div className="w-12 h-12 rounded-xl overflow-hidden neo-border-sm mb-2 relative bg-white">
+                  <div className="w-12 h-12 rounded-xl overflow-hidden neo-border-sm mb-2 relative bg-white flex-shrink-0">
                     <Image src={cat.img} alt={cat.name} fill className="object-cover" />
                   </div>
                   <span className="font-black text-[11px] text-[#0C0A09] font-display leading-tight line-clamp-1">
