@@ -256,7 +256,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
                   </View>
 
                   <View style={styles.cardTagsRow}>
-                    {item.tags.slice(0, 2).map((t, i) => (
+                    {(item.tags ?? []).slice(0, 2).map((t, i) => (
                       <View key={i} style={styles.tagPill}>
                         <Text style={styles.tagPillText}>{t}</Text>
                       </View>
