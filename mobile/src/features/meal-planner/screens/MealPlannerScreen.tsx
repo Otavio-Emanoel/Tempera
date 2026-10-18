@@ -117,13 +117,15 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
         friendly.title,
         friendly.message,
         {
-          buttonText: friendly.buttonText,
+          buttonText: 'Entendi',
           variant: 'angry',
-          onConfirm: () => {
-            if (!friendly.isAuthError) {
-              fetchPlan();
-            }
-          },
+          secondaryButtonText: !friendly.isAuthError ? 'Tentar Novamente' : undefined,
+          onSecondaryPress: !friendly.isAuthError
+            ? () => {
+                setModalConfig((prev) => ({ ...prev, visible: false }));
+                fetchPlan();
+              }
+            : undefined,
         }
       );
     } finally {
