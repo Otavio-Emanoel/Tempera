@@ -610,6 +610,17 @@ export default function AiFridgePage() {
               </div>
             </div>
 
+            {/* BANNER / ILUSTRAÇÃO DA RECEITA GERADA */}
+            <div className="w-full h-36 sm:h-44 rounded-2xl neo-border-sm bg-gradient-to-r from-[#FED74C]/30 via-[#F57820]/15 to-[#16A34A]/20 flex flex-col items-center justify-center p-4 text-center relative overflow-hidden">
+              <span className="text-4xl sm:text-5xl mb-1.5 animate-bounce-short">🍲</span>
+              <p className="font-display font-black text-xs sm:text-sm text-[#0C0A09]">
+                Receita Exclusiva Criada com seus Ingredientes
+              </p>
+              <span className="text-[10px] text-[#787878] font-bold mt-0.5">
+                Balanceada e customizada pelo Assistente Nano
+              </span>
+            </div>
+
             <p className="text-xs sm:text-sm font-medium text-[#4A4A4A] leading-relaxed">
               {generatedRecipe.description}
             </p>

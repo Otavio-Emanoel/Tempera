@@ -252,6 +252,7 @@ export interface SavedAiRecipe {
   id: string;
   title: string;
   description: string;
+  imageUrl?: string;
   ingredients: { name: string; quantity: string; isFromFridge?: boolean }[];
   steps: { order: number; instruction: string; estimatedTimeMinutes?: number }[];
   estimatedTimeMinutes: number;
