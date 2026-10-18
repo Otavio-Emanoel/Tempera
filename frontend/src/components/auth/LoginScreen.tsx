@@ -275,7 +275,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 id="email"
                 name="email"
                 type="email"
-                autoComplete="username"
+                autoComplete="email"
+                inputMode="email"
+                aria-label="Endereço de e-mail"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
