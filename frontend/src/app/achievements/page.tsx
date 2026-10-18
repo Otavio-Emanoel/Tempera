@@ -25,6 +25,13 @@ export default function AchievementsPage() {
   const [unlockedCount, setUnlockedCount] = useState<number>(0);
   const [total, setTotal] = useState<number>(0);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [filter, setFilter] = useState<'ALL' | 'UNLOCKED' | 'LOCKED'>('ALL');
+
+  const filteredAchievements = achievements.filter((a) => {
+    if (filter === 'UNLOCKED') return a.unlocked;
+    if (filter === 'LOCKED') return !a.unlocked;
+    return true;
+  });
 
   useEffect(() => {
     const fetchAchievements = async () => {
@@ -176,10 +183,38 @@ export default function AchievementsPage() {
 
         {/* VITRINE DE TROFÉUS */}
         <section>
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
             <h2 className="text-xl font-black text-[#0C0A09] font-display">
-              Todos os Troféus ({achievements.length})
+              Troféus ({filteredAchievements.length})
             </h2>
+
+            <div role="tablist" aria-label="Filtro de Troféus" className="flex items-center gap-1.5 bg-white neo-border-sm p-1 rounded-2xl">
+              {(
+                [
+                  { id: 'ALL', label: `Todos (${achievements.length})` },
+                  { id: 'UNLOCKED', label: `Conquistados (${unlockedCount})` },
+                  { id: 'LOCKED', label: `Bloqueados (${Math.max(0, achievements.length - unlockedCount)})` },
+                ] as const
+              ).map((tab) => {
+                const isSelected = filter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => setFilter(tab.id)}
+                    className={`px-3 py-1 rounded-xl text-xs font-black font-display cursor-pointer transition-all ${
+                      isSelected
+                        ? 'bg-[#FED74C] text-[#0C0A09] neo-border-sm neo-shadow-sm'
+                        : 'text-[#787878] hover:text-[#0C0A09]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {isLoading ? (
@@ -191,7 +226,7 @@ export default function AchievementsPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {achievements.map((item) => (
+              {filteredAchievements.map((item) => (
                 <div
                   key={item.id}
                   className={`rounded-3xl p-5 neo-border flex items-start gap-4 transition-all duration-200 ${
