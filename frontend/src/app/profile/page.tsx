@@ -122,7 +122,12 @@ export default function ProfilePage() {
       return;
     }
 
-    // Validação estrita de tamanho (máx 5MB)
+    // Validação estrita de tamanho (máx 5MB e mín > 0 bytes)
+    if (file.size === 0) {
+      setAvatarError('O arquivo selecionado está vazio ou corrompido.');
+      return;
+    }
+
     const MAX_SIZE = 5 * 1024 * 1024;
     if (file.size > MAX_SIZE) {
       setAvatarError(`Imagem muito grande (${(file.size / 1024 / 1024).toFixed(1)}MB). O limite é de 5MB.`);
@@ -408,6 +413,7 @@ export default function ProfilePage() {
                   <input
                     type="file"
                     ref={fileInputRef}
+                    aria-label="Upload de foto de perfil"
                     onChange={handleAvatarChange}
                     accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
                     className="hidden"
