@@ -342,7 +342,15 @@ export default function ProfilePage() {
           </div>
         )}
 
-        <form onSubmit={handleSave} className="space-y-6">
+        {isLoading ? (
+          <div className="bg-white neo-border neo-shadow-sm rounded-3xl p-12 text-center space-y-4">
+            <div className="w-10 h-10 border-3 border-[#0C0A09] border-t-[#F57820] rounded-full animate-spin mx-auto" />
+            <p className="font-display font-black text-sm text-[#0C0A09]">
+              Carregando seu perfil e preferências inclusivas...
+            </p>
+          </div>
+        ) : (
+          <form onSubmit={handleSave} className="space-y-6">
           
           {/* 1. DADOS PESSOAIS */}
           <div className="bg-white neo-border neo-shadow-sm rounded-3xl p-6 sm:p-7 space-y-4">
@@ -657,6 +665,7 @@ export default function ProfilePage() {
             </button>
           </div>
         </form>
+        )}
       </main>
 
       {/* MODAL DE ALERTA E CONFIRMAÇÃO DO TEMPERA */}
