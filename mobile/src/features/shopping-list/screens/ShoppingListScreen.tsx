@@ -459,10 +459,15 @@ export const ShoppingListScreen: React.FC = () => {
                           {item.checked && <CheckIcon size={14} color="#0C0A09" />}
                         </View>
                         <View style={styles.itemTextContainer}>
-                          <Text style={[styles.itemName, item.checked && styles.itemNameChecked]}>
+                          <Text
+                            style={[styles.itemName, item.checked && styles.itemNameChecked]}
+                            numberOfLines={2}
+                          >
                             {item.name}
                           </Text>
-                          <Text style={styles.itemQuantity}>{item.quantity}</Text>
+                          <Text style={styles.itemQuantity} numberOfLines={1}>
+                            {item.quantity}
+                          </Text>
                         </View>
                       </TouchableOpacity>
 
