@@ -266,15 +266,18 @@ export default function FeedPage() {
               <Search className="w-5 h-5 text-[#787878] absolute left-4 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
+                aria-label="Buscar receitas, ingredientes ou restrições alimentares"
                 placeholder="Buscar por receita, ingrediente ou restrição (ex: Sem Glúten, Frango, Risoto)..."
                 value={searchQuery}
                 onChange={(e) => startTransition(() => setSearchQuery(e.target.value))}
-                className="w-full pl-11 pr-4 py-3.5 bg-white neo-border neo-shadow-sm rounded-2xl text-sm font-bold text-[#0C0A09] placeholder:text-[#787878] focus:outline-none focus:ring-2 focus:ring-[#0C0A09]"
+                className={`w-full pl-11 ${searchQuery ? 'pr-20' : 'pr-4'} py-3.5 bg-white neo-border neo-shadow-sm rounded-2xl text-sm font-bold text-[#0C0A09] placeholder:text-[#787878] focus:outline-none focus:ring-2 focus:ring-[#0C0A09]`}
               />
               {searchQuery && (
                 <button
+                  type="button"
+                  aria-label="Limpar texto de busca"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-black bg-[#FFF9F2] neo-border-sm px-2 py-1 rounded-md cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-black bg-[#FFF9F2] hover:bg-[#FED74C] neo-border-sm px-2.5 py-1 rounded-md cursor-pointer transition-colors"
                 >
                   Limpar
                 </button>
