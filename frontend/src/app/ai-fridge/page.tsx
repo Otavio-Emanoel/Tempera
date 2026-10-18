@@ -190,8 +190,9 @@ export default function AiFridgePage() {
   };
 
   const handleToggleQuickIngredient = (item: string) => {
-    if (selectedIngredients.includes(item)) {
-      setSelectedIngredients(selectedIngredients.filter((i) => i !== item));
+    const exists = selectedIngredients.some((i) => i.toLowerCase() === item.toLowerCase());
+    if (exists) {
+      setSelectedIngredients(selectedIngredients.filter((i) => i.toLowerCase() !== item.toLowerCase()));
     } else {
       setSelectedIngredients([...selectedIngredients, item]);
     }
@@ -199,9 +200,10 @@ export default function AiFridgePage() {
 
   const handleAddCustom = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customInput.trim()) return;
     const item = customInput.trim();
-    if (!selectedIngredients.includes(item)) {
+    if (!item) return;
+    const exists = selectedIngredients.some((i) => i.toLowerCase() === item.toLowerCase());
+    if (!exists) {
       setSelectedIngredients([...selectedIngredients, item]);
     }
     setCustomInput('');
