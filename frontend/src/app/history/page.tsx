@@ -168,7 +168,7 @@ export default function HistoryPage() {
         )}
 
         {/* GALERIA VISUAL "MEUS PRATOS" */}
-        {stats && stats.recentPhotos?.length > 0 && (
+        {stats && (stats.recentPhotos?.length ?? 0) > 0 && (
           <section className="mb-10">
             <h2 className="text-lg font-black text-[#0C0A09] font-display mb-4 flex items-center gap-2">
               <Camera className="w-5 h-5 text-[#F57820]" />
@@ -176,7 +176,7 @@ export default function HistoryPage() {
             </h2>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-              {stats.recentPhotos.map((photo) => (
+              {(stats.recentPhotos ?? []).map((photo) => (
                 <div
                   key={photo.id}
                   className="group relative rounded-2xl overflow-hidden neo-border neo-shadow-sm h-48 bg-white"
