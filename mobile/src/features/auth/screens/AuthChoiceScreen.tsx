@@ -4,6 +4,7 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
+  ScrollView,
   Animated,
   Easing,
   PanResponder,
@@ -412,7 +413,8 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
         onConfirm={handleConfirmGuest} // Clicar em "Entendi" ENTRA como visitante
       />
 
-      <Animated.View style={[styles.content, { opacity: screenFadeAnim }]}>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <Animated.View style={[styles.content, { opacity: screenFadeAnim }]}>
         {/* HERO SECTION RESPONSIVA COM SAÍDA ANIMADA */}
         <Animated.View
           style={[
@@ -644,6 +646,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
           </Text>
         </View>
       </Animated.View>
+      </ScrollView>
     </SafeAreaView>
   );
 };
@@ -656,12 +659,16 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.background,
     paddingTop: isAndroid ? 16 : 0,
   },
+  scrollContent: {
+    flexGrow: 1,
+  },
   content: {
     flex: 1,
     paddingHorizontal: theme.spacing.lg,
-    paddingBottom: theme.spacing.md,
+    paddingBottom: theme.spacing.xl,
     justifyContent: 'space-around',
     alignItems: 'center',
+    minHeight: 560,
   },
 
   /* HERO SECTION RESPONSIVA */
