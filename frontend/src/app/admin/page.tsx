@@ -170,6 +170,13 @@ export default function AdminDashboardPage() {
     );
   }
 
+  const formatNumber = (num: number, decimals = 0): string => {
+    return new Intl.NumberFormat('pt-BR', {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    }).format(num);
+  };
+
   return (
     <div className="min-h-screen flex flex-col bg-[#FFF9F2] pb-24 lg:pb-12 animate-page-enter">
       <AppHeader />
@@ -215,15 +222,15 @@ export default function AdminDashboardPage() {
               <div className="space-y-1">
                 <div className="flex justify-between text-xs font-bold">
                   <span>p50 (Mediana):</span>
-                  <span className="font-mono text-[#16A34A]">{metrics.httpLatencyPercentilesMs.p50} ms</span>
+                  <span className="font-mono text-[#16A34A]">{formatNumber(metrics.httpLatencyPercentilesMs.p50, 1)} ms</span>
                 </div>
                 <div className="flex justify-between text-xs font-bold">
                   <span>p95:</span>
-                  <span className="font-mono text-[#EAB308]">{metrics.httpLatencyPercentilesMs.p95} ms</span>
+                  <span className="font-mono text-[#EAB308]">{formatNumber(metrics.httpLatencyPercentilesMs.p95, 1)} ms</span>
                 </div>
                 <div className="flex justify-between text-xs font-bold">
                   <span>p99 (Pico):</span>
-                  <span className="font-mono text-[#DC2626]">{metrics.httpLatencyPercentilesMs.p99} ms</span>
+                  <span className="font-mono text-[#DC2626]">{formatNumber(metrics.httpLatencyPercentilesMs.p99, 1)} ms</span>
                 </div>
               </div>
             </div>
@@ -239,15 +246,15 @@ export default function AdminDashboardPage() {
               <div className="space-y-1">
                 <div className="flex justify-between text-xs font-bold">
                   <span>IPs Bloqueados:</span>
-                  <span className="font-mono font-black text-[#DC2626]">{metrics.security.blockedIpCount}</span>
+                  <span className="font-mono font-black text-[#DC2626]">{formatNumber(metrics.security.blockedIpCount)}</span>
                 </div>
                 <div className="flex justify-between text-xs font-bold">
                   <span>Rate Limit Hits:</span>
-                  <span className="font-mono text-[#F57820]">{metrics.security.rateLimitHits}</span>
+                  <span className="font-mono text-[#F57820]">{formatNumber(metrics.security.rateLimitHits)}</span>
                 </div>
                 <div className="flex justify-between text-xs font-bold">
                   <span>Ataques Barrados:</span>
-                  <span className="font-mono text-[#16A34A]">{metrics.security.suspiciousRequestsBlocked}</span>
+                  <span className="font-mono text-[#16A34A]">{formatNumber(metrics.security.suspiciousRequestsBlocked)}</span>
                 </div>
               </div>
             </div>
@@ -263,15 +270,15 @@ export default function AdminDashboardPage() {
               <div className="space-y-1">
                 <div className="flex justify-between text-xs font-bold">
                   <span>Chamadas:</span>
-                  <span className="font-mono font-black">{metrics.aiEngine.totalCalls}</span>
+                  <span className="font-mono font-black">{formatNumber(metrics.aiEngine.totalCalls)}</span>
                 </div>
                 <div className="flex justify-between text-xs font-bold">
                   <span>Taxa de Sucesso:</span>
-                  <span className="font-mono text-[#16A34A]">{metrics.aiEngine.successRate}%</span>
+                  <span className="font-mono text-[#16A34A]">{formatNumber(metrics.aiEngine.successRate, 1)}%</span>
                 </div>
                 <div className="flex justify-between text-xs font-bold">
                   <span>Tempo Médio:</span>
-                  <span className="font-mono">{metrics.aiEngine.averageResponseTimeMs} ms</span>
+                  <span className="font-mono">{formatNumber(metrics.aiEngine.averageResponseTimeMs)} ms</span>
                 </div>
               </div>
             </div>
@@ -287,11 +294,11 @@ export default function AdminDashboardPage() {
               <div className="space-y-1">
                 <div className="flex justify-between text-xs font-bold">
                   <span>Heap Utilizado:</span>
-                  <span className="font-mono">{metrics.server.heapUsedMB} MB</span>
+                  <span className="font-mono">{formatNumber(metrics.server.heapUsedMB, 1)} MB</span>
                 </div>
                 <div className="flex justify-between text-xs font-bold">
                   <span>RSS Total:</span>
-                  <span className="font-mono">{metrics.server.rssMB} MB</span>
+                  <span className="font-mono">{formatNumber(metrics.server.rssMB, 1)} MB</span>
                 </div>
                 <div className="flex justify-between text-xs font-bold">
                   <span>Ambiente:</span>
