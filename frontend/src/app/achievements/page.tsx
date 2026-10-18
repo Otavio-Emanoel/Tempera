@@ -146,14 +146,21 @@ export default function AchievementsPage() {
 
             {/* BARRA DE PROGRESSO XP */}
             <div className="pt-2">
-              <div className="w-full md:w-80 bg-white h-4 rounded-full neo-border-sm overflow-hidden">
+              <div
+                role="progressbar"
+                aria-label="Progresso de conquistas gastronômicas"
+                aria-valuenow={progressPercent}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                className="w-full md:w-80 bg-white h-4 rounded-full neo-border-sm overflow-hidden"
+              >
                 <div
                   className="h-full bg-[#F57820] transition-all duration-500 rounded-full"
-                  style={{ width: `${progressPercent}%` }}
+                  style={{ width: `${Math.min(100, Math.max(0, progressPercent))}%` }}
                 />
               </div>
               <span className="text-[10px] font-black text-[#0C0A09] font-display block mt-1">
-                {progressPercent}% do Nível 4 concluído (Faltam {total - unlockedCount} troféus)
+                {progressPercent}% do Nível 4 concluído {total > 0 ? (total > unlockedCount ? `(Faltam ${total - unlockedCount} troféus)` : '• Todos os troféus conquistados!') : ''}
               </span>
             </div>
           </div>
