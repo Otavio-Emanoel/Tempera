@@ -407,6 +407,8 @@ const IosNativeLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, naviga
                   {renderIcon()}
                 </View>
                 <Text
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
                   style={[
                     styles.nativeTabLabel,
                     isTabActive && styles.nativeTabLabelActive,
@@ -812,6 +814,8 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
                     {renderIcon()}
                   </View>
                   <Text
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
                     style={[
                       styles.tabLabel,
                       isTabActive && styles.tabLabelActive,
