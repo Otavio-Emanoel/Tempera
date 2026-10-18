@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   ShieldAlert,
   Activity,
@@ -17,14 +18,42 @@ import {
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import { api } from '../../services/api';
+import { tokenStorage } from '../../services/tokenStorage';
 import type { SystemMetrics, UserProfile, UserRole } from '../../types/api';
 
 export default function AdminDashboardPage() {
+  const router = useRouter();
   const [metrics, setMetrics] = useState<SystemMetrics | null>(null);
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [searchUser, setSearchUser] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [updatingUid, setUpdatingUid] = useState<string | null>(null);
+  const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const checkRole = async () => {
+      try {
+        const cached = tokenStorage.getUser<UserProfile>();
+        if (cached?.role === 'ADMIN') {
+          setIsAuthorized(true);
+          return;
+        }
+        const user = await api.auth.getMe();
+        if (user && user.role === 'ADMIN') {
+          setIsAuthorized(true);
+        } else if (user && user.role !== 'ADMIN') {
+          setIsAuthorized(false);
+          router.replace('/feed');
+        } else {
+          setIsAuthorized(true);
+        }
+      } catch {
+        // Fallback no modo de demonstração acadêmica local
+        setIsAuthorized(true);
+      }
+    };
+    checkRole();
+  }, [router]);
 
   const fetchAdminData = async () => {
     setIsLoading(true);
@@ -126,6 +155,20 @@ export default function AdminDashboardPage() {
     u.email.toLowerCase().includes(searchUser.toLowerCase()) ||
     (u.displayName && u.displayName.toLowerCase().includes(searchUser.toLowerCase()))
   );
+
+  if (isAuthorized === false) {
+    return (
+      <div className="min-h-screen flex flex-col bg-[#FFF9F2] pb-24 items-center justify-center p-4">
+        <div className="bg-white neo-border neo-shadow-lg rounded-3xl p-8 max-w-md text-center space-y-4">
+          <ShieldAlert className="w-12 h-12 text-[#DC2626] mx-auto" />
+          <h1 className="text-xl font-black text-[#0C0A09] font-display">Acesso Restrito</h1>
+          <p className="text-xs text-[#787878]">
+            Esta área é reservada para administradores do sistema Tempera. Redirecionando para o feed...
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FFF9F2] pb-24 lg:pb-12 animate-page-enter">
