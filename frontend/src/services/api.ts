@@ -260,7 +260,7 @@ export const api = {
     },
 
     getById: async (id: string): Promise<Recipe> => {
-      return request<Recipe>(`/recipes/${id}`);
+      return request<Recipe>(`/recipes/${encodeURIComponent(id)}`);
     },
 
     getNextStep: async (id: string, currentStep: number): Promise<{
@@ -273,7 +273,7 @@ export const api = {
       } | null;
       totalSteps: number;
     }> => {
-      return request(`/recipes/${id}/next-step?currentStep=${currentStep}`);
+      return request(`/recipes/${encodeURIComponent(id)}/next-step?currentStep=${encodeURIComponent(currentStep)}`);
     },
 
     create: async (data: Partial<Recipe>): Promise<Recipe> => {
@@ -284,14 +284,14 @@ export const api = {
     },
 
     update: async (id: string, data: Partial<Recipe>): Promise<Recipe> => {
-      return request<Recipe>(`/recipes/${id}`, {
+      return request<Recipe>(`/recipes/${encodeURIComponent(id)}`, {
         method: 'PATCH',
         body: JSON.stringify(data),
       });
     },
 
     delete: async (id: string): Promise<void> => {
-      return request<void>(`/recipes/${id}`, {
+      return request<void>(`/recipes/${encodeURIComponent(id)}`, {
         method: 'DELETE',
       });
     },
