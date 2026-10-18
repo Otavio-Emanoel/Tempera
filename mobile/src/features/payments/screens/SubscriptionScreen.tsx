@@ -166,7 +166,7 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
                   )}
 
                   <View style={styles.planHeader}>
-                    <View>
+                    <View style={{ flex: 1, paddingRight: 8 }}>
                       <Text style={styles.planName}>{plan.name}</Text>
                       <Text style={styles.planDesc}>{plan.description}</Text>
                     </View>
