@@ -644,10 +644,12 @@ const styles = StyleSheet.create({
   },
   addRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
   nameInput: {
     flex: 2,
+    minWidth: 180,
     height: 42,
     borderWidth: 2,
     borderColor: '#0C0A09',
@@ -659,6 +661,7 @@ const styles = StyleSheet.create({
   },
   qtyInput: {
     flex: 1,
+    minWidth: 90,
     height: 42,
     borderWidth: 2,
     borderColor: '#0C0A09',
