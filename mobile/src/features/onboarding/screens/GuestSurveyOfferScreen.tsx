@@ -4,6 +4,7 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
+  ScrollView,
   Animated,
   Easing,
   PanResponder,
@@ -281,7 +282,8 @@ export const GuestSurveyOfferScreen: React.FC<GuestSurveyOfferScreenProps> = ({
     <SafeAreaView style={styles.container}>
       <StatusBar style="dark" />
 
-      <Animated.View style={[styles.content, { opacity: screenFadeAnim }]}>
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <Animated.View style={[styles.content, { opacity: screenFadeAnim }]}>
         {onBack && (
           <View style={styles.topNavRow}>
             <TouchableOpacity
@@ -449,6 +451,7 @@ export const GuestSurveyOfferScreen: React.FC<GuestSurveyOfferScreenProps> = ({
           </Text>
         </View>
       </Animated.View>
+      </ScrollView>
     </SafeAreaView>
   );
 };
@@ -461,12 +464,16 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.background,
     paddingTop: Platform.OS === 'android' ? ANDROID_STATUS_BAR + 10 : 0,
   },
+  scrollContent: {
+    flexGrow: 1,
+  },
   content: {
     flex: 1,
     paddingHorizontal: theme.spacing.lg,
-    paddingBottom: theme.spacing.md,
+    paddingBottom: theme.spacing.xl,
     justifyContent: 'space-around',
     alignItems: 'center',
+    minHeight: 560,
   },
 
   /* HERO SECTION */
