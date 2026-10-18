@@ -77,7 +77,7 @@ export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navi
         )}
 
         {/* Galeria Visual de Fotos */}
-        {stats && stats.recentPhotos.length > 0 && (
+        {stats && stats.recentPhotos && stats.recentPhotos.length > 0 && (
           <View style={styles.galleryCard}>
             <Text style={styles.sectionTitle}>Galeria do Chef</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.galleryScroll}>
