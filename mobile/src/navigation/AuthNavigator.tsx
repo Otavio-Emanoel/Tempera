@@ -174,7 +174,13 @@ export const AuthNavigator: React.FC<AuthNavigatorProps> = ({
           <StepAcessibilidadeScreen
             initialCameraEnabled={surveyData.cameraEnabled}
             initialMicEnabled={surveyData.micEnabled}
-            onBack={() => navigation.goBack()}
+            onBack={() => {
+              if (navigation.canGoBack()) {
+                navigation.goBack();
+              } else {
+                navigation.navigate('StepPreferencias');
+              }
+            }}
             onFinishOnboarding={(accessData) => {
               setSurveyData((prev) => ({ ...prev, ...accessData }));
               handleGuestEntry();
