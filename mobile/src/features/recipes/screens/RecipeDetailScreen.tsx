@@ -636,6 +636,7 @@ const styles = StyleSheet.create({
   },
   heroOverlayBadges: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     position: 'absolute',
     bottom: 12,
     left: 12,
