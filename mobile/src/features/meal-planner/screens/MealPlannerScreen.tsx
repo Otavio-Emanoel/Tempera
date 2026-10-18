@@ -418,7 +418,7 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
                               onPress={() => onNavigateToRecipe(item.recipeId!)}
                               activeOpacity={0.7}
                             >
-                              <Text style={styles.actionBtnViewText}>Ver Passo a Passo</Text>
+                              <Text style={styles.actionBtnViewText} numberOfLines={1}>Ver Passo a Passo</Text>
                               <ArrowRightIcon size={12} color="#0C0A09" />
                             </TouchableOpacity>
                           )}
@@ -753,11 +753,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 6,
     marginTop: 4,
   },
   actionBtnView: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 1,
     gap: 4,
     backgroundColor: '#FED74C',
     borderWidth: 1.8,
