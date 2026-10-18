@@ -314,7 +314,13 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
                   { transform: [{ scale: btnScale }] },
                 ]}
               >
-                <Text style={styles.submitButtonText}>{headerInfo.nextText}</Text>
+                <Text
+                  style={styles.submitButtonText}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
+                  {headerInfo.nextText}
+                </Text>
                 <View style={styles.submitArrowBadge}>
                   <Text style={styles.submitArrowText}>→</Text>
                 </View>
@@ -420,9 +426,11 @@ const styles = StyleSheet.create({
     minHeight: 54,
   },
   submitButtonText: {
+    flex: 1,
     fontSize: theme.typography.sizes.lg,
     fontWeight: theme.typography.weights.black,
     color: theme.colors.blackContour,
+    marginRight: 8,
   },
   submitArrowBadge: {
     width: 30,
