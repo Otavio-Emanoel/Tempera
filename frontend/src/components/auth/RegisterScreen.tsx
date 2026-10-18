@@ -388,8 +388,15 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
               <input
                 type="checkbox"
                 id="acceptTerms"
+                aria-label="Concordo com os Termos e Políticas do Tempera"
                 checked={acceptTerms}
                 onChange={(e) => setAcceptTerms(e.target.checked)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    setAcceptTerms((prev) => !prev);
+                  }
+                }}
                 className="w-4 h-4 border-2 border-[#0C0A09] rounded accent-[#FED74C] cursor-pointer"
               />
               <label htmlFor="acceptTerms" className="text-xs font-bold text-[#4A4A4A] cursor-pointer">
