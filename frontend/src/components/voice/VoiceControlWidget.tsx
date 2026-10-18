@@ -52,13 +52,17 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
             onClick={() => setMinimized(false)}
             data-testid="voice-widget-minimized-pill"
             className={`flex items-center gap-2 px-3 sm:px-4 py-2 sm:py-2.5 rounded-full border-2 border-[#0C0A09] neo-shadow-sm hover:bg-[#FFF9F2] active:scale-95 transition-transform cursor-pointer ${
-              isListening ? 'bg-[#86EFAC]' : 'bg-white'
+              !isSupported ? 'bg-[#FEE2E2]' : isListening ? 'bg-[#86EFAC]' : 'bg-white'
             }`}
-            title="Expandir controle de voz"
+            title={!isSupported ? 'Voz indisponível neste navegador' : 'Expandir controle de voz'}
           >
             <span
               className={`w-2.5 h-2.5 rounded-full ${
-                isListening ? 'bg-[#15803D] animate-ping' : 'bg-[#FED74C]'
+                !isSupported
+                  ? 'bg-[#EF4444]'
+                  : isListening
+                  ? 'bg-[#15803D] animate-ping'
+                  : 'bg-[#FED74C]'
               }`}
             />
             {isListening ? (
@@ -67,7 +71,7 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
               <MicOff className="w-4 h-4 text-[#78716C]" />
             )}
             <span className="font-display font-black text-xs text-[#0C0A09]">
-              {isListening ? 'Voz Ativa' : 'Voz Silenciada'}
+              {!isSupported ? 'Voz Indisponível' : isListening ? 'Voz Ativa' : 'Voz Silenciada'}
             </span>
             <ChevronUp className="w-3.5 h-3.5 text-[#78716C]" />
           </button>
@@ -79,15 +83,17 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
               <div className="flex items-center gap-1.5 overflow-hidden">
                 <span
                   className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                    isListening
+                    !isSupported
+                      ? 'bg-[#EF4444]'
+                      : isListening
                       ? 'bg-[#22C55E] animate-pulse'
-                      : isSupported
-                      ? 'bg-[#FED74C]'
-                      : 'bg-[#EF4444]'
+                      : 'bg-[#FED74C]'
                   }`}
                 />
                 <span className="font-display font-black text-[10px] tracking-wide text-[#0C0A09] truncate">
-                  {isSpeaking
+                  {!isSupported
+                    ? 'NÃO SUPORTADO'
+                    : isSpeaking
                     ? 'FALANDO...'
                     : isListening
                     ? 'OUVINDO...'
@@ -122,14 +128,24 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
             <div className="p-3 bg-[#0C0A09] text-white flex flex-col items-center justify-center gap-2 relative min-h-[90px]">
               {/* Botão Principal do Microfone */}
               <button
-                onClick={onToggleListening}
+                onClick={isSupported ? onToggleListening : undefined}
+                disabled={!isSupported}
                 data-testid="voice-toggle-mic-btn"
-                className={`w-12 h-12 rounded-2xl border-2 border-white flex items-center justify-center cursor-pointer active:scale-95 transition-all shadow-md ${
-                  isListening
-                    ? 'bg-[#22C55E] hover:bg-[#16A34A] text-[#0C0A09]'
-                    : 'bg-[#262626] hover:bg-[#404040] text-white'
+                className={`w-12 h-12 rounded-2xl border-2 border-white flex items-center justify-center transition-all shadow-md ${
+                  !isSupported
+                    ? 'bg-[#262626] opacity-60 cursor-not-allowed text-[#78716C]'
+                    : isListening
+                    ? 'bg-[#22C55E] hover:bg-[#16A34A] text-[#0C0A09] cursor-pointer active:scale-95'
+                    : 'bg-[#262626] hover:bg-[#404040] text-white cursor-pointer active:scale-95'
                 }`}
-                title={isListening ? 'Silenciar Microfone' : 'Ativar Microfone de Voz'}
+                title={
+                  !isSupported
+                    ? 'Reconhecimento de voz não suportado neste navegador. Use os botões de atalho abaixo.'
+                    : isListening
+                    ? 'Silenciar Microfone'
+                    : 'Ativar Microfone de Voz'
+                }
+                aria-disabled={!isSupported}
               >
                 {isListening ? (
                   <Mic className="w-6 h-6 animate-bounce" />
@@ -149,8 +165,20 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
                 </div>
               )}
 
-              {/* Transcrição ao vivo */}
-              {transcript ? (
+              {/* Transcrição ao vivo ou aviso de não suportado */}
+              {!isSupported ? (
+                <div
+                  role="alert"
+                  className="bg-[#EF4444]/20 border border-[#EF4444]/40 px-2 py-1.5 rounded-lg text-center w-full max-w-[200px]"
+                >
+                  <p className="text-[10px] font-bold text-[#FCA5A5] leading-tight">
+                    Navegador sem suporte a voz
+                  </p>
+                  <p className="text-[8.5px] text-[#D6D3D1] mt-0.5">
+                    Utilize os botões abaixo para controlar.
+                  </p>
+                </div>
+              ) : transcript ? (
                 <div className="bg-white/10 px-2.5 py-1 rounded-lg border border-white/20 text-center w-full max-w-[200px]">
                   <p className="text-[10px] font-bold text-[#FED74C] line-clamp-1 italic">
                     "{transcript}"
