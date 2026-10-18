@@ -28,7 +28,7 @@ export const BottomNav: React.FC = () => {
   ];
 
   return (
-    <nav className="lg:hidden fixed bottom-3 left-3 right-3 max-w-lg mx-auto z-40 bg-white neo-border neo-shadow-lg rounded-3xl p-1.5 flex items-center justify-between">
+    <nav aria-label="Navegação inferior principal" className="lg:hidden fixed bottom-3 left-3 right-3 max-w-lg mx-auto z-40 bg-white neo-border neo-shadow-lg rounded-3xl p-1.5 flex items-center justify-between">
       {tabs.map((tab) => {
         const isActive = pathname === tab.href || (tab.href !== '/feed' && pathname?.startsWith(tab.href));
         const Icon = tab.icon;
@@ -37,6 +37,8 @@ export const BottomNav: React.FC = () => {
           <Link
             key={tab.href}
             href={tab.href}
+            aria-label={tab.label}
+            aria-current={isActive ? 'page' : undefined}
             className={`flex-1 flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl font-display transition-all duration-150 active:scale-90 ${
               isActive
                 ? 'bg-[#FED74C] neo-border-sm text-[#0C0A09] font-black scale-105 neo-shadow-sm'
