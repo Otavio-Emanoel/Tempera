@@ -271,6 +271,7 @@ export default function AiFridgePage() {
 
   // Desbloquear receita bônus
   const handleUnlockBonus = async () => {
+    if (isUnlockingBonus) return;
     setIsUnlockingBonus(true);
     try {
       await api.payments.rewardedAdUnlock();
@@ -394,11 +395,11 @@ export default function AiFridgePage() {
                   <button
                     onClick={handleUnlockBonus}
                     disabled={isUnlockingBonus}
-                    className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-3 py-1.5 rounded-xl neo-border-sm text-[11px] font-black font-display flex items-center gap-1 cursor-pointer active:scale-95 transition-transform disabled:opacity-50"
+                    className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-3 py-1.5 rounded-xl neo-border-sm text-[11px] font-black font-display flex items-center gap-1 cursor-pointer active:scale-95 transition-transform disabled:opacity-50 disabled:cursor-not-allowed"
                     title="Assistir anúncio e ganhar +1 receita bônus"
                   >
-                    <Tv className="w-3.5 h-3.5" />
-                    <span>+1 Bônus</span>
+                    <Tv className={`w-3.5 h-3.5 ${isUnlockingBonus ? 'animate-pulse' : ''}`} />
+                    <span>{isUnlockingBonus ? 'Liberando...' : '+1 Bônus'}</span>
                   </button>
                 )}
               </div>
@@ -816,9 +817,9 @@ export default function AiFridgePage() {
                     type="button"
                     onClick={handleUnlockBonus}
                     disabled={isUnlockingBonus}
-                    className="bg-[#DC2626] text-white px-3 py-1.5 rounded-lg text-[10px] font-black uppercase hover:bg-[#B91C1C] cursor-pointer whitespace-nowrap"
+                    className="bg-[#DC2626] text-white px-3 py-1.5 rounded-lg text-[10px] font-black uppercase hover:bg-[#B91C1C] cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Assistir Vídeo (+1 Bônus)
+                    {isUnlockingBonus ? 'Liberando...' : 'Assistir Vídeo (+1 Bônus)'}
                   </button>
                 </div>
               )}
