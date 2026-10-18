@@ -55,7 +55,8 @@ async function request<T>(
     headers['Authorization'] = `Bearer ${token}`;
   }
 
-  const url = `${API_BASE_URL}${endpoint}`;
+  const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  const url = `${API_BASE_URL}${normalizedEndpoint}`;
 
   try {
     const response = await fetch(url, {
@@ -83,11 +84,14 @@ async function request<T>(
     if (error instanceof ApiError) {
       throw error;
     }
-    // Erro de rede ou indisponibilidade do backend Fastify
+    const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
+    const message = isOffline
+      ? 'Você está sem conexão com a internet. Verifique sua conexão e tente novamente.'
+      : 'Não foi possível conectar ao servidor Tempera API. Verifique sua rede ou tente novamente em instantes.';
     throw new ApiError(
-      'Não foi possível conectar ao servidor Tempera API (http://localhost:3333). Verifique se o backend está em execução.',
+      message,
       0,
-      'NETWORK_ERROR'
+      isOffline ? 'OFFLINE_ERROR' : 'NETWORK_ERROR'
     );
   }
 }
