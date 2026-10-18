@@ -60,6 +60,7 @@ export default function RecipeDetailPage({ params }: PageProps) {
   const [newComment, setNewComment] = useState<string>('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [isSubmittingReview, setIsSubmittingReview] = useState<boolean>(false);
+  const [reviewValidationError, setReviewValidationError] = useState<string | null>(null);
 
   const availableInclusiveTags = [
     { id: 'LACTOSE_FREE_FRIENDLY', label: '100% Sem Lactose' },
@@ -184,7 +185,12 @@ export default function RecipeDetailPage({ params }: PageProps) {
 
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!recipe || !newComment.trim()) return;
+    if (!recipe) return;
+    if (newComment.trim().length < 3) {
+      setReviewValidationError('O comentário deve ter no mínimo 3 caracteres.');
+      return;
+    }
+    setReviewValidationError(null);
 
     setIsSubmittingReview(true);
     try {
@@ -665,11 +671,17 @@ export default function RecipeDetailPage({ params }: PageProps) {
 
                 <textarea
                   value={newComment}
-                  onChange={(e) => setNewComment(e.target.value)}
+                  onChange={(e) => {
+                    setNewComment(e.target.value);
+                    if (reviewValidationError) setReviewValidationError(null);
+                  }}
                   placeholder="Compartilhe como foi a textura, digestão e praticidade da receita..."
                   rows={2}
                   className="w-full bg-white neo-border-sm p-3 rounded-xl text-xs font-medium text-[#0C0A09] focus:outline-none focus:ring-1 focus:ring-[#0C0A09]"
                 />
+                {reviewValidationError && (
+                  <p className="text-[11px] font-bold text-red-600">{reviewValidationError}</p>
+                )}
 
                 <div className="flex justify-end">
                   <button
