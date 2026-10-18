@@ -360,12 +360,27 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
                 name="confirmPassword"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="new-password"
+                aria-invalid={Boolean(confirmPassword && password !== confirmPassword)}
                 required
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Repita a senha"
-                className="w-full bg-[#FFF9F2] neo-border neo-shadow-sm px-4 py-2.5 rounded-xl font-medium text-sm text-[#0C0A09] placeholder-[#787878] focus:outline-none focus:bg-white focus:border-[#F57820] transition-colors"
+                className={`w-full bg-[#FFF9F2] neo-border neo-shadow-sm px-4 py-2.5 rounded-xl font-medium text-sm text-[#0C0A09] placeholder-[#787878] focus:outline-none focus:bg-white transition-colors ${
+                  confirmPassword && password !== confirmPassword
+                    ? 'border-red-500 focus:border-red-600'
+                    : 'focus:border-[#F57820]'
+                }`}
               />
+              {confirmPassword && password !== confirmPassword && (
+                <span className="text-[11px] font-bold text-red-600">
+                  As senhas não coincidem.
+                </span>
+              )}
+              {confirmPassword && password === confirmPassword && (
+                <span className="text-[11px] font-bold text-green-600">
+                  ✓ As senhas coincidem.
+                </span>
+              )}
             </div>
 
             {/* ACEITAR TERMOS */}
