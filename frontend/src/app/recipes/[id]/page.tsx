@@ -426,8 +426,9 @@ export default function RecipeDetailPage({ params }: PageProps) {
 
                 <div className="flex items-center gap-2 bg-[#FFF9F2] neo-border-sm p-1 rounded-xl">
                   <button
-                    onClick={() => setPortions(Math.max(1, portions - 1))}
-                    className="w-7 h-7 bg-white hover:bg-[#FED74C] rounded-lg neo-border-sm flex items-center justify-center font-black cursor-pointer active:scale-90"
+                    onClick={() => setPortions((p) => Math.max(1, p - 1))}
+                    disabled={portions <= 1}
+                    className="w-7 h-7 bg-white hover:bg-[#FED74C] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white rounded-lg neo-border-sm flex items-center justify-center font-black cursor-pointer active:scale-90"
                     aria-label="Diminuir porção"
                   >
                     <Minus className="w-3.5 h-3.5" />
@@ -436,8 +437,9 @@ export default function RecipeDetailPage({ params }: PageProps) {
                     {portions} {portions === 1 ? 'pessoa' : 'pessoas'}
                   </span>
                   <button
-                    onClick={() => setPortions(portions + 1)}
-                    className="w-7 h-7 bg-white hover:bg-[#FED74C] rounded-lg neo-border-sm flex items-center justify-center font-black cursor-pointer active:scale-90"
+                    onClick={() => setPortions((p) => Math.min(50, p + 1))}
+                    disabled={portions >= 50}
+                    className="w-7 h-7 bg-white hover:bg-[#FED74C] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-white rounded-lg neo-border-sm flex items-center justify-center font-black cursor-pointer active:scale-90"
                     aria-label="Aumentar porção"
                   >
                     <Plus className="w-3.5 h-3.5" />
