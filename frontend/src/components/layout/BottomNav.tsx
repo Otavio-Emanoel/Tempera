@@ -8,8 +8,14 @@ import { Utensils, Calendar, ShoppingCart, Sparkles, User } from 'lucide-react';
 export const BottomNav: React.FC = () => {
   const pathname = usePathname();
 
-  // Não exibir no modo de cozinha em tela cheia nem na splash/landing inicial
-  if (pathname?.includes('/cook') || pathname === '/' || pathname === '/goal') {
+  // Não exibir no modo de cozinha em tela cheia nem na splash/landing inicial ou telas de autenticação
+  if (
+    pathname?.includes('/cook') ||
+    pathname === '/' ||
+    pathname === '/goal' ||
+    pathname === '/login' ||
+    pathname === '/register'
+  ) {
     return null;
   }
 
