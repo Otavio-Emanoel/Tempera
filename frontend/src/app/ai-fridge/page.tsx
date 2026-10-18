@@ -49,6 +49,7 @@ export default function AiFridgePage() {
   const [selectedIngredients, setSelectedIngredients] = useState<string[]>([]);
   const [customInput, setCustomInput] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
+  const [generationNotice, setGenerationNotice] = useState<string | null>(null);
   const [quotaStatus, setQuotaStatus] = useState<SubscriptionStatus | null>(null);
   const [isUnlockingBonus, setIsUnlockingBonus] = useState(false);
   const [bonusSuccess, setBonusSuccess] = useState('');
@@ -214,6 +215,7 @@ export default function AiFridgePage() {
     if (selectedIngredients.length === 0) return;
 
     setIsGenerating(true);
+    setGenerationNotice(null);
     try {
       const res = await api.ai.generateFromFridge({
         ingredients: selectedIngredients,
@@ -230,7 +232,14 @@ export default function AiFridgePage() {
           aiQuotaRemaining: Math.max(0, quotaStatus.aiQuotaRemaining - 1),
         });
       }
-    } catch {
+    } catch (err: any) {
+      const msg = (err?.message || '').toLowerCase();
+      if (msg.includes('cota') || msg.includes('quota') || msg.includes('limit') || msg.includes('403')) {
+        setGenerationNotice('Cota diária atingida: apresentando uma receita inteligente pré-calculada pelo Nano!');
+      } else {
+        setGenerationNotice('Servidor de IA offline: geramos uma receita especial local com base na sua bancada!');
+      }
+
       // Mock de resposta segura da IA
       const itemsStr = selectedIngredients.slice(0, 3).join(', ');
       setGeneratedRecipe({
@@ -564,6 +573,14 @@ export default function AiFridgePage() {
             </span>
           </button>
         </div>
+
+        {/* AVISO DE GERAÇÃO INTELIGENTE / OFFLINE */}
+        {generationNotice && generatedRecipe && (
+          <div className="bg-[#FEF08A] neo-border-sm p-3.5 rounded-2xl mb-6 flex items-center gap-2 text-xs font-bold text-[#0C0A09] animate-fade-in">
+            <Sparkles className="w-4 h-4 text-[#F57820] flex-shrink-0" />
+            <span>{generationNotice}</span>
+          </div>
+        )}
 
         {/* CARD DA RECEITA GERADA PELA IA */}
         {generatedRecipe && (
