@@ -313,7 +313,9 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
               ) : (
                 <>
                   <SparklesIcon size={16} color="#0C0A09" />
-                  <Text style={styles.aiButtonText}>Preencher com IA</Text>
+                  <Text style={styles.aiButtonText} numberOfLines={1} adjustsFontSizeToFit>
+                    Preencher com IA
+                  </Text>
                 </>
               )}
             </TouchableOpacity>
@@ -329,7 +331,9 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
               ) : (
                 <>
                   <ShoppingCartIcon size={16} color="#0C0A09" />
-                  <Text style={styles.exportButtonText}>Exportar Compras</Text>
+                  <Text style={styles.exportButtonText} numberOfLines={1} adjustsFontSizeToFit>
+                    Exportar Compras
+                  </Text>
                 </>
               )}
             </TouchableOpacity>
