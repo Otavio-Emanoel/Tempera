@@ -143,13 +143,17 @@ export default function ShoppingListPage() {
   // Adicionar item avulso
   const handleAddItem = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newItemName.trim()) return;
+    const trimmedName = newItemName.trim();
+    if (!trimmedName) {
+      setNewItemName('');
+      return;
+    }
 
     setIsAdding(true);
     const tempId = Date.now().toString();
     const newItem: ShoppingItem = {
       id: tempId,
-      name: newItemName.trim(),
+      name: trimmedName,
       quantity: newItemQuantity.trim() || '1 un',
       category: newItemCategory,
       checked: false,
@@ -296,24 +300,27 @@ export default function ShoppingListPage() {
         >
           <input
             type="text"
+            aria-label="Nome do item para lista de compras"
             placeholder="Adicionar item (ex: Abacate, Castanhas, Farinha sem glúten)..."
             value={newItemName}
             onChange={(e) => setNewItemName(e.target.value)}
-            className="flex-3 w-full bg-[#FFF9F2] neo-border-sm px-3 py-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
+            className="sm:flex-[3] w-full min-w-0 bg-[#FFF9F2] neo-border-sm px-3 py-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
           />
 
           <input
             type="text"
+            aria-label="Quantidade do item"
             placeholder="Qtd (ex: 2 un)"
             value={newItemQuantity}
             onChange={(e) => setNewItemQuantity(e.target.value)}
-            className="flex-1 w-full bg-[#FFF9F2] neo-border-sm px-3 py-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
+            className="sm:flex-1 w-full min-w-0 bg-[#FFF9F2] neo-border-sm px-3 py-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
           />
 
           <select
+            aria-label="Categoria do produto"
             value={newItemCategory}
             onChange={(e) => setNewItemCategory(e.target.value as ShoppingCategory)}
-            className="flex-2 w-full bg-[#FFF9F2] neo-border-sm px-3 py-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
+            className="sm:flex-[2] w-full min-w-0 bg-[#FFF9F2] neo-border-sm px-3 py-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
           >
             <option value="produce">Hortifrúti</option>
             <option value="butchery">Carnes & Aves</option>
