@@ -24,11 +24,16 @@ export default defineConfig({
   ],
   use: {
     /* URL base do Next.js local */
-    baseURL: 'http://localhost:3000',
+    baseURL: 'http://localhost:3001',
+    /* Executável do Chrome instalado no sistema */
+    launchOptions: {
+      executablePath: '/usr/local/sbin/google-chrome',
+      args: ['--no-sandbox', '--disable-dev-shm-usage'],
+    },
     /* Coleta de traces e evidências visuais */
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    video: 'off',
   },
 
   projects: [
@@ -44,8 +49,8 @@ export default defineConfig({
 
   /* Inicia o servidor local Next.js automaticamente antes dos testes, se não estiver rodando */
   webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:3000',
+    command: 'npx next dev -p 3001',
+    url: 'http://localhost:3001',
     reuseExistingServer: true,
     timeout: 120 * 1000,
   },
