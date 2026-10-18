@@ -397,8 +397,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 8,
   },
   achievementTitle: {
+    flex: 1,
     fontSize: 15,
     fontWeight: '800',
     color: '#0C0A09',
