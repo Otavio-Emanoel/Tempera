@@ -31,6 +31,7 @@ export default function SubscriptionPage() {
   const [copiedPix, setCopiedPix] = useState(false);
   const [isMockApproving, setIsMockApproving] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
+  const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const loadData = async () => {
@@ -94,13 +95,20 @@ export default function SubscriptionPage() {
   // Gerar cobrança PIX
   const handleGeneratePix = async () => {
     setIsGeneratingPix(true);
+    setCheckoutNotice(null);
     const planId = billingPeriod === 'monthly' ? 'tempera-chef-monthly' : 'tempera-chef-annual';
 
     try {
-      const pix = await api.payments.createPix(planId);
+      const pix = await Promise.race([
+        api.payments.createPix(planId),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('TIMEOUT')), 10000)
+        ),
+      ]);
       setPixModalData(pix);
     } catch {
-      // Mock de PIX para demonstração no TCC
+      // Mock de PIX para demonstração segura no TCC quando gateway estiver indisponível
+      setCheckoutNotice('Modo de Demonstração (Sandbox): Gateway simulado para testes rápidos no ambiente acadêmico.');
       setPixModalData({
         paymentId: 'pix_mock_' + Date.now(),
         status: 'PENDING',
@@ -348,6 +356,12 @@ export default function SubscriptionPage() {
                       R$ {pixModalData.amountBrl.toFixed(2).replace('.', ',')}
                     </h3>
                   </div>
+
+                  {checkoutNotice && (
+                    <div className="bg-[#FEF08A] neo-border-sm p-2.5 rounded-xl text-[11px] font-bold text-[#0C0A09] text-left">
+                      {checkoutNotice}
+                    </div>
+                  )}
 
                   {/* QR CODE ILUSTRADO */}
                   <div className="w-48 h-48 mx-auto bg-[#FFF9F2] neo-border rounded-2xl flex flex-col items-center justify-center p-3 relative">
