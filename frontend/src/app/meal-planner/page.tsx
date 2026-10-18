@@ -70,6 +70,7 @@ export default function MealPlannerPage() {
     day: DayOfWeek;
     slot: MealSlot;
   } | null>(null);
+  const [isAssigningSlot, setIsAssigningSlot] = useState<boolean>(false);
 
   // Carregar plano semanal
   const fetchWeeklyPlan = async () => {
@@ -253,7 +254,8 @@ export default function MealPlannerPage() {
 
   // Adicionar Refeição ao Slot
   const handleSelectRecipeForSlot = async (recipe: typeof MOCK_RECIPES[0]) => {
-    if (!selectedSlotModal) return;
+    if (!selectedSlotModal || isAssigningSlot) return;
+    setIsAssigningSlot(true);
     const { day, slot } = selectedSlotModal;
 
     const planned: PlannedMeal = {
@@ -272,20 +274,20 @@ export default function MealPlannerPage() {
       });
     } catch {
       // Local
+    } finally {
+      setWeeklyPlan((prev) => {
+        if (!prev) return null;
+        return {
+          ...prev,
+          [day]: {
+            ...prev[day],
+            [slot]: planned,
+          },
+        };
+      });
+      setIsAssigningSlot(false);
+      setSelectedSlotModal(null);
     }
-
-    setWeeklyPlan((prev) => {
-      if (!prev) return null;
-      return {
-        ...prev,
-        [day]: {
-          ...prev[day],
-          [slot]: planned,
-        },
-      };
-    });
-
-    setSelectedSlotModal(null);
   };
 
   return (
@@ -482,10 +484,12 @@ export default function MealPlannerPage() {
 
               <div className="overflow-y-auto space-y-2 flex-1 pr-1">
                 {MOCK_RECIPES.map((recipe) => (
-                  <div
+                  <button
                     key={recipe.id}
+                    type="button"
+                    disabled={isAssigningSlot}
                     onClick={() => handleSelectRecipeForSlot(recipe)}
-                    className="p-3 bg-[#FFF9F2] hover:bg-[#FED74C] neo-border-sm rounded-2xl flex items-center justify-between gap-3 cursor-pointer transition-colors"
+                    className="w-full text-left p-3 bg-[#FFF9F2] hover:bg-[#FED74C] disabled:opacity-50 disabled:cursor-not-allowed neo-border-sm rounded-2xl flex items-center justify-between gap-3 cursor-pointer transition-colors"
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-12 h-12 rounded-xl overflow-hidden neo-border-sm relative bg-white flex-shrink-0">
@@ -502,9 +506,9 @@ export default function MealPlannerPage() {
                     </div>
 
                     <span className="text-xs font-black text-[#F57820] flex-shrink-0">
-                      Selecionar →
+                      {isAssigningSlot ? 'Adicionando...' : 'Selecionar →'}
                     </span>
-                  </div>
+                  </button>
                 ))}
               </div>
             </div>
