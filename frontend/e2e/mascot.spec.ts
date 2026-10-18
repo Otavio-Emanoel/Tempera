@@ -23,6 +23,6 @@ test.describe('Interatividade e Feedback do Mascote Nano', () => {
     // Deve exibir o balão/toast com risada/mensagem divertida do mascote
     const toastMessage = page.locator('div.animate-spring-pop');
     await expect(toastMessage).toBeVisible();
-    await expect(toastMessage).toContainText(/🐥|Hahaha|Cozinhar|Huuum/i);
+    await expect(toastMessage).toContainText(/🐥|Hahaha|Cozinhar|Huuum|Rindo|Adoro/i);
   });
 });

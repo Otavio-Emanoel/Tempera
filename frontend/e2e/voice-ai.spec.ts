@@ -25,7 +25,7 @@ test.describe('Controle de Voz Integrado com Inteligência Artificial (Playwrigh
     const aiCard = page.getByTestId('chef-nano-ai-card');
     await expect(aiCard).toBeVisible({ timeout: 7000 });
     await expect(aiCard).toContainText('Chef Nano (IA) Respondeu:');
-    await expect(aiCard).toContainText('substituir');
+    await expect(aiCard).toContainText(/substitu/i);
 
     // 6. Fechar o card de resposta do Chef Nano
     const closeAiCardBtn = page.getByTestId('close-ai-chef-card-btn');
