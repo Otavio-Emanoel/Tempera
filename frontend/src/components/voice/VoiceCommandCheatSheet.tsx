@@ -15,6 +15,17 @@ export const VoiceCommandCheatSheet: React.FC<VoiceCommandCheatSheetProps> = ({
   onClose,
   onSimulateCommand,
 }) => {
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const commandsList: Array<{
@@ -94,6 +105,9 @@ export const VoiceCommandCheatSheet: React.FC<VoiceCommandCheatSheetProps> = ({
   return (
     <div
       data-testid="voice-cheat-sheet-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Comandos de Voz"
       onClick={onClose}
       className="fixed inset-0 z-50 bg-[#0C0A09]/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4"
     >

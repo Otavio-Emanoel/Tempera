@@ -105,8 +105,15 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
                 {/* Botão de Ajuda de Comandos */}
                 <button
                   onClick={() => setShowCheatSheet(true)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setShowCheatSheet(true);
+                    }
+                  }}
                   data-testid="voice-help-btn"
-                  className="p-1 rounded-md bg-[#F5F5F4] hover:bg-[#FED74C] border border-[#0C0A09] cursor-pointer transition-colors"
+                  aria-label="Ver comandos de voz"
+                  className="p-1 rounded-md bg-[#F5F5F4] hover:bg-[#FED74C] border border-[#0C0A09] cursor-pointer transition-colors focus-visible:ring-2 focus-visible:ring-[#FED74C] focus-visible:outline-none"
                   title="Ver comandos de voz"
                 >
                   <HelpCircle className="w-3 h-3 text-[#0C0A09]" />
