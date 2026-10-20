@@ -62,6 +62,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
   const [showCropModal, setShowCropModal] = useState(false);
   const [showViewPhotoModal, setShowViewPhotoModal] = useState(false);
   const [selectedRawImageUri, setSelectedRawImageUri] = useState<string | null>(null);
+  const [imageLoadFailed, setImageLoadFailed] = useState(false);
+
+  useEffect(() => {
+    setImageLoadFailed(false);
+  }, [profile?.photoURL]);
 
   // Modal Customizado do Tempera
   const [alertConfig, setAlertConfig] = useState<{
@@ -490,11 +495,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
                   disabled={isUpdatingAvatar}
                   activeOpacity={resolvedAvatarUri ? 0.8 : 0.7}
                 >
-                  {resolvedAvatarUri ? (
+                  {resolvedAvatarUri && !imageLoadFailed ? (
                     <Image
                       source={{ uri: resolvedAvatarUri }}
                       style={styles.avatarImg}
                       resizeMode="cover"
+                      onError={() => setImageLoadFailed(true)}
                     />
                   ) : (
                     <ChefHatIcon size={36} color="#0C0A09" />
