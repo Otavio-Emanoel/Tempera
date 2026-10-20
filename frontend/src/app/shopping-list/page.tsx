@@ -88,21 +88,33 @@ export default function ShoppingListPage() {
     // Atualização otimista
     setSummary((prev) => {
       if (!prev) return null;
-      const updatedItems = prev.items.map((i) =>
+      const updatedItems = (prev.items || []).map((i) =>
         i.id === item.id ? { ...i, checked: updatedChecked } : i
       );
 
       const grouped = { ...prev.groupedByCategory };
       Object.keys(grouped).forEach((cat) => {
-        grouped[cat as ShoppingCategory] = grouped[cat as ShoppingCategory].map((i) =>
-          i.id === item.id ? { ...i, checked: updatedChecked } : i
-        );
+        const catKey = cat as ShoppingCategory;
+        if (Array.isArray(grouped[catKey])) {
+          grouped[catKey] = grouped[catKey].map((i) =>
+            i.id === item.id ? { ...i, checked: updatedChecked } : i
+          );
+        }
       });
+
+      const checkedCount = updatedItems.filter((i) => i.checked).length;
+      const pendingCount = updatedItems.filter((i) => !i.checked).length;
+
+      try {
+        localStorage.setItem('tempera_unread_notifications', pendingCount.toString());
+        window.dispatchEvent(new CustomEvent('notifications-updated', { detail: pendingCount }));
+      } catch {}
 
       return {
         ...prev,
-        checkedItems: updatedItems.filter((i) => i.checked).length,
-        pendingItems: updatedItems.filter((i) => !i.checked).length,
+        totalItems: updatedItems.length,
+        checkedItems: checkedCount,
+        pendingItems: pendingCount,
         items: updatedItems,
         groupedByCategory: grouped,
       };
