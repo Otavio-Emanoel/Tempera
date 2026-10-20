@@ -184,9 +184,14 @@ export class ShoppingListService {
       return { deletedCount: 0 };
     }
 
-    const batch = getDb().batch();
-    snapshot.docs.forEach((doc) => batch.delete(doc.ref));
-    await batch.commit();
+    const docs = snapshot.docs;
+    const CHUNK_SIZE = 500;
+    for (let i = 0; i < docs.length; i += CHUNK_SIZE) {
+      const chunk = docs.slice(i, i + CHUNK_SIZE);
+      const batch = getDb().batch();
+      chunk.forEach((doc) => batch.delete(doc.ref));
+      await batch.commit();
+    }
 
     return { deletedCount: snapshot.size };
   }
@@ -202,9 +207,14 @@ export class ShoppingListService {
       return { deletedCount: 0 };
     }
 
-    const batch = getDb().batch();
-    snapshot.docs.forEach((doc) => batch.delete(doc.ref));
-    await batch.commit();
+    const docs = snapshot.docs;
+    const CHUNK_SIZE = 500;
+    for (let i = 0; i < docs.length; i += CHUNK_SIZE) {
+      const chunk = docs.slice(i, i + CHUNK_SIZE);
+      const batch = getDb().batch();
+      chunk.forEach((doc) => batch.delete(doc.ref));
+      await batch.commit();
+    }
 
     return { deletedCount: snapshot.size };
   }
