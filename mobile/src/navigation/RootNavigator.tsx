@@ -23,6 +23,7 @@ const AuthScreen: React.FC = () => {
   const { authInitialRoute, finishAuthSuccess, enterAsGuest } = useAuth();
   return (
     <AuthNavigator
+      key={authInitialRoute}
       initialRouteName={authInitialRoute}
       onFinishAuth={finishAuthSuccess}
       onEnterAsGuest={enterAsGuest}
