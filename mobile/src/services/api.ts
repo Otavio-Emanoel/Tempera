@@ -43,12 +43,17 @@ async function refreshAuthToken(): Promise<string | null> {
     const storedRefreshToken = tokenStorage.getRefreshToken();
     if (!storedRefreshToken) return null;
 
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 10000);
+
     try {
       const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refreshToken: storedRefreshToken }),
+        signal: controller.signal,
       });
+      clearTimeout(timeoutId);
 
       if (!res.ok) return null;
       const data = await res.json();
@@ -61,6 +66,7 @@ async function refreshAuthToken(): Promise<string | null> {
       }
       return null;
     } catch {
+      clearTimeout(timeoutId);
       return null;
     } finally {
       refreshPromise = null;
@@ -75,7 +81,7 @@ async function refreshAuthToken(): Promise<string | null> {
 // ==========================================
 async function httpApiRequest<T>(
   endpoint: string,
-  options: RequestInit = {},
+  options: RequestInit & { timeoutMs?: number } = {},
   isRetry = false
 ): Promise<T> {
   const token = tokenStorage.getToken();
@@ -92,12 +98,16 @@ async function httpApiRequest<T>(
   }
 
   const url = `${API_BASE_URL}${endpoint}`;
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), options.timeoutMs || 15000);
 
   try {
     const response = await fetch(url, {
       ...options,
       headers,
+      signal: options.signal || controller.signal,
     });
+    clearTimeout(timeoutId);
 
     if (response.status === 204) {
       return null as T;
@@ -129,8 +139,16 @@ async function httpApiRequest<T>(
     }
 
     return data as T;
-  } catch (error) {
+  } catch (error: any) {
+    clearTimeout(timeoutId);
     if (error instanceof ApiError) throw error;
+    if (error?.name === 'AbortError') {
+      throw new ApiError(
+        'A requisição demorou muito para responder. Verifique sua conexão com a internet.',
+        408,
+        'TIMEOUT'
+      );
+    }
     // Erro de rede estrito no modo API
     throw new ApiError(
       'Não foi possível conectar ao servidor Tempera. Verifique sua conexão com a internet.',
