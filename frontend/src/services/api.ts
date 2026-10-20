@@ -233,14 +233,16 @@ export const api = {
     list: async (params?: {
       search?: string;
       tags?: string;
+      difficulty?: string;
       limit?: number;
       cursor?: string;
     }): Promise<{ items: Recipe[]; nextCursor?: string | null }> => {
       const query = new URLSearchParams();
-      if (params?.search) query.set('search', params.search);
-      if (params?.tags) query.set('tags', params.tags);
-      if (params?.limit) query.set('limit', String(params.limit));
-      if (params?.cursor) query.set('cursor', params.cursor);
+      if (params?.search?.trim()) query.set('search', params.search.trim());
+      if (params?.tags?.trim()) query.set('tags', params.tags.trim());
+      if (params?.difficulty?.trim()) query.set('difficulty', params.difficulty.trim());
+      if (typeof params?.limit === 'number' && !Number.isNaN(params.limit)) query.set('limit', String(params.limit));
+      if (params?.cursor?.trim()) query.set('cursor', params.cursor.trim());
 
       const qs = query.toString();
       return request<{ items: Recipe[]; nextCursor?: string | null }>(
@@ -253,9 +255,9 @@ export const api = {
       timeLabel: string;
       items: Recipe[];
     }> => {
-      const hour = clientHour ?? new Date().getHours();
+      const hour = typeof clientHour === 'number' && !Number.isNaN(clientHour) ? clientHour : new Date().getHours();
       return request<{ timePeriod: string; timeLabel: string; items: Recipe[] }>(
-        `/recipes/for-you?clientHour=${hour}`
+        `/recipes/for-you?clientHour=${encodeURIComponent(hour)}`
       );
     },
 
