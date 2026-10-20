@@ -75,6 +75,18 @@ export default function MealPlannerPage() {
   } | null>(null);
   const [isAssigningSlot, setIsAssigningSlot] = useState<boolean>(false);
 
+  // Fechar modal de slot com a tecla ESC
+  useEffect(() => {
+    if (!selectedSlotModal) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedSlotModal(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedSlotModal]);
+
   // Carregar plano semanal
   const fetchWeeklyPlan = async () => {
     setIsLoading(true);
@@ -485,6 +497,9 @@ export default function MealPlannerPage() {
         {/* MODAL DE SELEÇÃO DE RECEITA */}
         {selectedSlotModal && (
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Escolher Receita para o Cardápio"
             className="fixed inset-0 z-50 bg-[#0C0A09]/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
             onClick={() => setSelectedSlotModal(null)}
           >
