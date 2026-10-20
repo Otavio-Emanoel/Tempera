@@ -354,7 +354,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email.trim())) {
-      showAlert('E-mail Inválido!', 'Por favor, insira um endereço de e-mail válido para continuar.', 'confused');
+      showAlert('E-mail Inválido!', 'Por favor, insira um endereço de e-mail válido para continuar (exemplo: usuario@email.com).', 'confused');
+      return;
+    }
+
+    if (password.length < 6) {
+      showAlert('Senha Muito Curta!', 'Sua senha deve ter pelo menos 6 caracteres.', 'confused');
       return;
     }
 
