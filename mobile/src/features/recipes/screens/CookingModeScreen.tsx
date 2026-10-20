@@ -193,6 +193,8 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
   const handleSpeakCurrentStep = () => {
     if (currentStep?.instruction) {
       voiceCtrl.speak(currentStep.instruction);
+    } else {
+      voiceCtrl.speak('Esta receita não possui instruções cadastradas.');
     }
   };
 
@@ -371,7 +373,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
         {/* Contador do Passo */}
         <View style={styles.stepBadge}>
           <Text style={styles.stepBadgeText}>
-            PASSO {currentStepIdx + 1} DE {steps.length}
+            PASSO {steps.length > 0 ? currentStepIdx + 1 : 0} DE {steps.length}
           </Text>
         </View>
 
@@ -436,7 +438,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
           activeOpacity={0.8}
         >
           <Text style={styles.navBtnNextText}>
-            {currentStepIdx === steps.length - 1 ? 'Concluir Prato' : 'Próximo Passo'}
+            {steps.length === 0 || currentStepIdx >= steps.length - 1 ? 'Concluir Prato' : 'Próximo Passo'}
           </Text>
           <ArrowRightIcon size={18} color="#0C0A09" />
         </TouchableOpacity>
