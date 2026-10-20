@@ -26,6 +26,31 @@ export const AppHeader: React.FC = () => {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [user, setUser] = useState<UserProfile | null>(() => tokenStorage.getUser<UserProfile>());
+  const [notificationCount, setNotificationCount] = useState<number>(0);
+
+  React.useEffect(() => {
+    try {
+      const stored = localStorage.getItem('tempera_unread_notifications');
+      if (stored) {
+        const parsed = parseInt(stored, 10);
+        if (!Number.isNaN(parsed)) setNotificationCount(parsed);
+      }
+    } catch {}
+
+    const handleNotificationUpdate = (e: Event) => {
+      const customEvent = e as CustomEvent<number>;
+      if (typeof customEvent.detail === 'number') {
+        setNotificationCount(customEvent.detail);
+      }
+    };
+    window.addEventListener('notifications-updated', handleNotificationUpdate);
+    return () => window.removeEventListener('notifications-updated', handleNotificationUpdate);
+  }, []);
+
+  const formatBadgeCount = (count: number): string | null => {
+    if (count <= 0) return null;
+    return count > 99 ? '99+' : `${count}`;
+  };
 
   React.useEffect(() => {
     const handleProfileUpdate = (e: Event) => {
@@ -91,6 +116,11 @@ export const AppHeader: React.FC = () => {
               >
                 <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#0C0A09]' : 'text-[#787878]'}`} />
                 <span>{link.label}</span>
+                {link.href === '/shopping-list' && formatBadgeCount(notificationCount) && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#EF4444] text-white text-[9px] font-black leading-none shrink-0">
+                    {formatBadgeCount(notificationCount)}
+                  </span>
+                )}
               </Link>
             );
           })}
@@ -169,6 +199,11 @@ export const AppHeader: React.FC = () => {
                 >
                   <Icon className="w-4 h-4 text-[#0C0A09]" />
                   <span>{link.label}</span>
+                  {link.href === '/shopping-list' && formatBadgeCount(notificationCount) && (
+                    <span className="ml-auto px-1.5 py-0.5 rounded-full bg-[#EF4444] text-white text-[9px] font-black leading-none shrink-0">
+                      {formatBadgeCount(notificationCount)}
+                    </span>
+                  )}
                 </Link>
               );
             })}
