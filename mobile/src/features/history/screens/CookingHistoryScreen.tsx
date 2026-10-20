@@ -118,6 +118,13 @@ export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navi
             <Text style={styles.emptySubtitle}>
               Ao finalizar uma receita no Modo Cozinha, ela aparecerá aqui automaticamente!
             </Text>
+            <TouchableOpacity
+              style={styles.emptyCtaButton}
+              onPress={() => navigation.navigate('Main', { screen: 'FeedTab' })}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.emptyCtaText}>Explorar Receitas no Feed</Text>
+            </TouchableOpacity>
           </View>
         ) : (
           <View style={styles.itemsList}>
@@ -285,6 +292,25 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 4,
     lineHeight: 18,
+  },
+  emptyCtaButton: {
+    marginTop: 16,
+    backgroundColor: '#FED74C',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    borderRadius: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 3,
+  },
+  emptyCtaText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#0C0A09',
   },
   itemsList: {
     gap: 12,
