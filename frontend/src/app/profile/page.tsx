@@ -272,11 +272,18 @@ export default function ProfilePage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedName = displayName.trim();
+    if (trimmedName.length < 2) {
+      setSaveFeedback('⚠️ O nome de exibição deve ter pelo menos 2 caracteres.');
+      setTimeout(() => setSaveFeedback(''), 4000);
+      return;
+    }
+
     setIsSaving(true);
     setSaveFeedback('');
 
     const updatedData: Partial<UserProfile> = {
-      displayName,
+      displayName: trimmedName,
       culinaryLiteracyLevel: culinaryLevel,
       dietaryRestrictions: selectedRestrictions,
       diseases: selectedConditions,
@@ -290,12 +297,18 @@ export default function ProfilePage() {
     };
 
     try {
-      await api.auth.updateMe(updatedData);
+      const savedProfile = await api.auth.updateMe(updatedData);
+      setProfile(savedProfile);
+      tokenStorage.setUser(savedProfile);
+      window.dispatchEvent(new CustomEvent('user-profile-updated', { detail: savedProfile }));
       setSaveFeedback('✓ Preferências e perfil salvos com sucesso!');
     } catch {
       // Salva em localStorage se backend offline
       if (profile) {
-        tokenStorage.setUser({ ...profile, ...updatedData });
+        const merged = { ...profile, ...updatedData };
+        setProfile(merged as UserProfile);
+        tokenStorage.setUser(merged);
+        window.dispatchEvent(new CustomEvent('user-profile-updated', { detail: merged }));
       }
       setSaveFeedback('✓ Preferências atualizadas localmente!');
     } finally {
