@@ -8,7 +8,7 @@ import {
   ActivityIndicator,
   Image,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../../../constants/theme';
 import {
   CalendarIcon,
@@ -54,6 +54,7 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
   onNavigateToShoppingList,
 }) => {
   const { isGuest } = useAuth();
+  const insets = useSafeAreaInsets();
   const [selectedDay, setSelectedDay] = useState<DayOfWeek>('monday');
   const [plan, setPlan] = useState<WeeklyPlan | null>(null);
   const [loading, setLoading] = useState(true);
@@ -287,7 +288,7 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: 100 + insets.bottom }]} showsVerticalScrollIndicator={false}>
         {/* Banner IA de Ação Rápida */}
         <View style={styles.aiBanner}>
           <View style={styles.aiBannerContent}>
