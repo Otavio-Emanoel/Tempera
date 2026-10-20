@@ -276,24 +276,42 @@ export const ShoppingListScreen: React.FC = () => {
     }
   };
 
-  const handleClearChecked = async () => {
-    try {
-      const res = await api.shoppingList.clearChecked();
-      setAlertConfig({
-        visible: true,
-        title: 'Lista Atualizada!',
-        message: `${res.deletedCount} itens concluídos foram removidos da sua lista.`,
-        variant: 'success',
-      });
-      await fetchShoppingList();
-    } catch (err: any) {
-      setAlertConfig({
-        visible: true,
-        title: 'Erro ao limpar',
-        message: err?.message || 'Falha ao limpar itens concluídos.',
-        variant: 'angry',
-      });
-    }
+  const handleClearChecked = () => {
+    if (!summary || summary.checkedItems === 0) return;
+
+    Alert.alert(
+      'Limpar Itens Concluídos',
+      `Deseja realmente remover os ${summary.checkedItems} itens marcados como comprados da sua lista?`,
+      [
+        {
+          text: 'Cancelar',
+          style: 'cancel',
+        },
+        {
+          text: 'Sim, Limpar',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const res = await api.shoppingList.clearChecked();
+              setAlertConfig({
+                visible: true,
+                title: 'Lista Atualizada!',
+                message: `${res.deletedCount} itens concluídos foram removidos da sua lista.`,
+                variant: 'success',
+              });
+              await fetchShoppingList();
+            } catch (err: any) {
+              setAlertConfig({
+                visible: true,
+                title: 'Erro ao limpar',
+                message: err?.message || 'Falha ao limpar itens concluídos.',
+                variant: 'angry',
+              });
+            }
+          },
+        },
+      ]
+    );
   };
 
   const progress = summary && summary.totalItems > 0 ? (summary.checkedItems / summary.totalItems) * 100 : 0;
