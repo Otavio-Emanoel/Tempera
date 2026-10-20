@@ -79,7 +79,10 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
       ? achievements
       : achievements.filter((a) => a.category.toLowerCase() === selectedCategory.toLowerCase());
 
-  const progressPercent = data && data.total > 0 ? (data.unlockedCount / data.total) * 100 : 0;
+  const totalTrophies = typeof data?.total === 'number' && data.total > 0 ? data.total : 0;
+  const unlockedTrophies = typeof data?.unlockedCount === 'number' && data.unlockedCount > 0 ? data.unlockedCount : 0;
+  const rawPercent = totalTrophies > 0 ? (unlockedTrophies / totalTrophies) * 100 : 0;
+  const progressPercent = Math.min(100, Math.max(0, Math.round(rawPercent)));
 
   const handleBack = () => {
     if (navigation.canGoBack()) {
@@ -117,7 +120,7 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
               <View style={styles.progressHeader}>
                 <Text style={styles.progressLabel}>Progresso Geral</Text>
                 <Text style={styles.progressCount}>
-                  {data.unlockedCount} de {data.total} troféus ({Math.round(progressPercent)}%)
+                  {unlockedTrophies} de {totalTrophies} troféus ({progressPercent}%)
                 </Text>
               </View>
               <View style={styles.progressTrack}>
@@ -151,7 +154,14 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
           </View>
         ) : (
           <View style={styles.achievementsGrid}>
-            {filtered.map((item) => (
+            {filtered.length === 0 ? (
+              <View style={styles.emptyCategoryBox}>
+                <Text style={styles.emptyCategoryText}>
+                  Nenhuma conquista encontrada nesta categoria.
+                </Text>
+              </View>
+            ) : (
+              filtered.map((item) => (
               <View
                 key={item.id}
                 style={[styles.achievementCard, !item.unlocked && styles.achievementCardLocked]}
@@ -181,7 +191,8 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
                   <Text style={styles.achievementDesc}>{item.description}</Text>
                 </View>
               </View>
-            ))}
+            ))
+          )}
           </View>
         )}
       </ScrollView>
@@ -433,5 +444,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#4B5563',
     lineHeight: 16,
+  },
+  emptyCategoryBox: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: '#D1D5DB',
+    borderRadius: 14,
+    padding: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '100%',
+  },
+  emptyCategoryText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#6B7280',
+    textAlign: 'center',
   },
 });
