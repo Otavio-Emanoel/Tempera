@@ -327,7 +327,7 @@ Diretrizes Obrigatórias de Precisão e Segurança Alimentar:
       nanoTip: '💡 Dica do Mascote Nano: Devido à alta demanda na rede da IA, ativei nossa receita assistida de contingência para você não parar de cozinhar!',
     };
 
-    return this.enforceRecipeSafetyAndIntegrity(recipe, profile);
+    return this.enforceRecipeSafetyAndIntegrity(recipe, dto, profile);
   }
 
   /**
