@@ -57,7 +57,10 @@ export default function MealPlannerPage() {
     title: string;
     message: string;
     buttonText?: string;
-    variant?: 'angry' | 'success' | 'info';
+    secondaryButtonText?: string;
+    onSecondaryPress?: () => void;
+    onConfirm?: () => void;
+    variant?: 'angry' | 'success' | 'info' | 'confused';
   }>({
     isOpen: false,
     title: '',
@@ -223,6 +226,25 @@ export default function MealPlannerPage() {
       setIsExporting(false);
       setTimeout(() => setExportSuccessMessage(''), 4500);
     }
+  };
+
+  // Solicitar confirmação antes de remover Refeição
+  const requestRemoveSlot = (day: DayOfWeek, slot: MealSlot, recipeTitle?: string) => {
+    setAlertModal({
+      isOpen: true,
+      title: 'Remover Refeição?',
+      message: `Tem certeza que deseja remover "${recipeTitle || 'esta refeição'}" do cardápio semanal?`,
+      buttonText: 'Sim, Remover',
+      secondaryButtonText: 'Cancelar',
+      variant: 'confused',
+      onConfirm: () => {
+        handleRemoveSlot(day, slot);
+        setAlertModal((prev) => ({ ...prev, isOpen: false }));
+      },
+      onSecondaryPress: () => {
+        setAlertModal((prev) => ({ ...prev, isOpen: false }));
+      },
+    });
   };
 
   // Remover Refeição do Slot
@@ -400,7 +422,7 @@ export default function MealPlannerPage() {
 
                               {meal && (
                                 <button
-                                  onClick={() => handleRemoveSlot(day.key, slot.key)}
+                                  onClick={() => requestRemoveSlot(day.key, slot.key, meal.recipeTitle)}
                                   className="text-gray-400 hover:text-[#DC2626] p-1 cursor-pointer"
                                   title="Remover refeição"
                                 >
@@ -520,6 +542,9 @@ export default function MealPlannerPage() {
           title={alertModal.title}
           message={alertModal.message}
           buttonText={alertModal.buttonText}
+          secondaryButtonText={alertModal.secondaryButtonText}
+          onSecondaryPress={alertModal.onSecondaryPress}
+          onConfirm={alertModal.onConfirm}
           variant={alertModal.variant}
           onClose={() => setAlertModal((prev) => ({ ...prev, isOpen: false }))}
         />
