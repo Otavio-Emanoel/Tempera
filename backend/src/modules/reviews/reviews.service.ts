@@ -25,6 +25,12 @@ export class ReviewsService {
    * Recalcula a média, o total e os destaques inclusivos da receita no Firestore.
    */
   async recalculateRecipeRating(recipeId: string): Promise<{ averageRating: number; totalReviews: number; inclusiveHighlights: string[] }> {
+    const recipeDocRef = this.getRecipeDoc(recipeId);
+    const recipeSnap = await recipeDocRef.get();
+    if (!recipeSnap.exists) {
+      return { averageRating: 0, totalReviews: 0, inclusiveHighlights: [] };
+    }
+
     const snapshot = await this.getReviewsCollection(recipeId).get();
     const reviews = snapshot.docs.map((doc) => doc.data() as RecipeReview);
 
@@ -34,12 +40,12 @@ export class ReviewsService {
     const tagCounts: Record<string, number> = {};
 
     if (totalReviews > 0) {
-      const sum = reviews.reduce((acc, r) => acc + (r.rating || 0), 0);
+      const sum = reviews.reduce((acc, r) => acc + (typeof r.rating === 'number' && !Number.isNaN(r.rating) ? r.rating : 0), 0);
       averageRating = Math.round((sum / totalReviews) * 10) / 10; // 1 casa decimal (ex: 4.8)
 
       // Contabilizar tags inclusivas
       reviews.forEach((r) => {
-        r.inclusiveTags?.forEach((tag) => {
+        (r.inclusiveTags || []).forEach((tag) => {
           tagCounts[tag] = (tagCounts[tag] || 0) + 1;
         });
       });
@@ -52,7 +58,7 @@ export class ReviewsService {
       .map(([tag]) => INCLUSIVE_TAG_LABELS[tag as InclusiveFeedbackTag] || tag);
 
     // Atualizar no documento pai da receita
-    await this.getRecipeDoc(recipeId).set(
+    await recipeDocRef.set(
       {
         averageRating,
         totalReviews,
