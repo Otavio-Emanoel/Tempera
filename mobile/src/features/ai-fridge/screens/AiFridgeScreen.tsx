@@ -178,19 +178,37 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
   };
 
   const toggleIngredient = (ing: string) => {
-    if (selectedIngredients.includes(ing)) {
-      setSelectedIngredients(selectedIngredients.filter((i) => i !== ing));
+    const trimmed = ing.trim();
+    if (!trimmed) return;
+    const lower = trimmed.toLowerCase();
+    const exists = selectedIngredients.some((i) => i.toLowerCase() === lower);
+    if (exists) {
+      setSelectedIngredients(selectedIngredients.filter((i) => i.toLowerCase() !== lower));
     } else {
-      setSelectedIngredients([...selectedIngredients, ing]);
+      const formatted = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+      setSelectedIngredients([...selectedIngredients, formatted]);
     }
   };
 
   const addCustomIngredient = () => {
-    const trimmed = customInput.trim();
-    if (!trimmed) return;
-    if (!selectedIngredients.includes(trimmed)) {
-      setSelectedIngredients([...selectedIngredients, trimmed]);
-    }
+    const raw = customInput.trim();
+    if (!raw) return;
+
+    const parts = raw.split(/[,;\n]+/).map((p) => p.trim()).filter((p) => p.length > 0);
+
+    setSelectedIngredients((prev) => {
+      const updated = [...prev];
+      for (const part of parts) {
+        const sanitized = part.replace(/[<>{}\\]/g, '').trim();
+        if (sanitized.length < 2) continue;
+        const formatted = sanitized.charAt(0).toUpperCase() + sanitized.slice(1);
+        if (!updated.some((i) => i.toLowerCase() === formatted.toLowerCase())) {
+          updated.push(formatted);
+        }
+      }
+      return updated;
+    });
+
     setCustomInput('');
   };
 
@@ -387,7 +405,7 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
           <Text style={styles.cardLabel}>Sugestões Rápidas da Cozinha:</Text>
           <View style={styles.chipsWrap}>
             {QUICK_INGREDIENTS.map((ing) => {
-              const isSelected = selectedIngredients.includes(ing);
+              const isSelected = selectedIngredients.some((i) => i.toLowerCase() === ing.toLowerCase());
               return (
                 <TouchableOpacity
                   key={ing}
