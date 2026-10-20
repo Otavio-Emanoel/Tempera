@@ -31,7 +31,7 @@ export interface RecipeStep {
   order: number;
   instruction: string;
   estimatedTimeMinutes?: number;
-  videoUrl?: string; // Vídeo demonstrativo do passo no Storage
+  videoUrl?: string | null; // Vídeo demonstrativo do passo no Storage
 }
 
 // Documento de receita armazenado no Firestore (coleção 'recipes')
@@ -48,9 +48,9 @@ export interface Recipe {
   difficultyLevel: CulinaryLiteracyLevel;
   estimatedTimeMinutes?: number; // Tempo total estimado em minutos
   servings?: number; // Rendimento de porções
-  imageUrl?: string; // Foto de capa da receita no Storage
+  imageUrl?: string | null; // Foto de capa da receita no Storage
   images?: string[]; // Galeria com fotos adicionais da receita (preparo, ingredientes, empratamento)
-  videoUrl?: string; // Vídeo geral ou trailer do prato no Storage
+  videoUrl?: string | null; // Vídeo geral ou trailer do prato no Storage
   videos?: string[]; // Vídeos adicionais do prato
   nutrition?: RecipeNutrition; // Tabela nutricional
   averageRating?: number; // Média de avaliação da comunidade de 1.0 a 5.0 estrelas
@@ -77,7 +77,7 @@ const stepSchema = z.object({
   order: z.number().int().nonnegative().max(100),
   instruction: z.string().min(1, 'Instrução do passo é obrigatória').max(1000, 'Instrução muito longa').transform(sanitizeText),
   estimatedTimeMinutes: z.number().nonnegative().max(720).optional(),
-  videoUrl: z.string().url().optional(),
+  videoUrl: z.string().url().nullable().optional(),
 });
 
 export const recipeNutritionSchema = z.object({
@@ -100,9 +100,9 @@ export const createRecipeSchema = z.object({
   difficultyLevel: z.nativeEnum(CulinaryLiteracyLevel).optional().default(CulinaryLiteracyLevel.BEGINNER),
   estimatedTimeMinutes: z.number().int().positive().max(720).optional().default(30),
   servings: z.number().int().positive().max(100).optional().default(2),
-  imageUrl: z.string().url().optional(),
+  imageUrl: z.string().url().nullable().optional(),
   images: z.array(z.string().url()).max(10).optional().default([]),
-  videoUrl: z.string().url().optional(),
+  videoUrl: z.string().url().nullable().optional(),
   videos: z.array(z.string().url()).max(5).optional().default([]),
   nutrition: recipeNutritionSchema.optional(),
   isOfficial: z.boolean().optional().default(false),
