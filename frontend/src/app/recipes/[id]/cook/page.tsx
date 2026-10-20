@@ -364,8 +364,11 @@ export default function CookingModePage({ params }: PageProps) {
     );
   }
 
-  const currentStep = recipe.steps[currentStepIndex] || { order: 1, instruction: '' };
-  const progressPercent = Math.round(((currentStepIndex + 1) / recipe.steps.length) * 100);
+  const stepsCount = recipe.steps?.length || 0;
+  const currentStep = stepsCount > 0 && recipe.steps[currentStepIndex]
+    ? recipe.steps[currentStepIndex]
+    : { order: 1, instruction: 'Esta receita ainda não possui passos cadastrados.' };
+  const progressPercent = stepsCount > 0 ? Math.round(((currentStepIndex + 1) / stepsCount) * 100) : 0;
 
   // TELA DE CONCLUSAO
   if (isCompleted) {
@@ -520,7 +523,7 @@ export default function CookingModePage({ params }: PageProps) {
                   Etapa de Preparo
                 </span>
                 <h2 className="text-base sm:text-lg font-black text-[#0C0A09] font-display">
-                  Passo {currentStepIndex + 1} de {recipe.steps.length}
+                  Passo {stepsCount > 0 ? currentStepIndex + 1 : 0} de {stepsCount}
                 </h2>
               </div>
             </div>
@@ -637,7 +640,7 @@ export default function CookingModePage({ params }: PageProps) {
             <span>Passo Anterior</span>
           </button>
 
-          {currentStepIndex === recipe.steps.length - 1 ? (
+          {stepsCount === 0 || currentStepIndex >= stepsCount - 1 ? (
             <button
               onClick={handleFinishCooking}
               className="flex-1 bg-[#16A34A] hover:bg-[#15803D] text-white px-8 py-4 rounded-2xl neo-border neo-shadow font-display text-base font-black flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition-transform"
