@@ -130,6 +130,9 @@ export class MealPlannerService {
     const dinnerList = recipes.filter((r) =>
       (r.tags || []).some((t) => ['jantar', 'leve', 'sopa', 'salada', 'grelhado'].includes(t.toLowerCase()))
     );
+    const snackList = recipes.filter((r) =>
+      (r.tags || []).some((t) => ['lanche', 'snack', 'sobremesa', 'frutas', 'rapido', 'smoothie', 'suco', 'doce'].includes(t.toLowerCase()))
+    );
 
     const plan = createEmptyWeeklyPlan();
     const now = new Date().toISOString();
@@ -138,6 +141,7 @@ export class MealPlannerService {
     days.forEach((day, index) => {
       const bRecipe = breakfastList[index % (breakfastList.length || 1)] || recipes[index % (recipes.length || 1)];
       const lRecipe = lunchList[index % (lunchList.length || 1)] || recipes[(index + 1) % (recipes.length || 1)];
+      const sRecipe = snackList[index % (snackList.length || 1)] || recipes[(index + 3) % (recipes.length || 1)];
       const dRecipe = dinnerList[index % (dinnerList.length || 1)] || recipes[(index + 2) % (recipes.length || 1)];
 
       if (bRecipe) {
@@ -158,6 +162,18 @@ export class MealPlannerService {
           recipeTitle: lRecipe.title,
           recipeImageUrl: lRecipe.imageUrl || null,
           estimatedTimeMinutes: lRecipe.estimatedTimeMinutes || null,
+          isCustom: false,
+          notes: 'Sugestão Inteligente Tempera',
+          updatedAt: now,
+        };
+      }
+
+      if (sRecipe) {
+        plan[day][MealSlot.SNACK] = {
+          recipeId: sRecipe.id,
+          recipeTitle: sRecipe.title,
+          recipeImageUrl: sRecipe.imageUrl || null,
+          estimatedTimeMinutes: sRecipe.estimatedTimeMinutes || null,
           isCustom: false,
           notes: 'Sugestão Inteligente Tempera',
           updatedAt: now,
