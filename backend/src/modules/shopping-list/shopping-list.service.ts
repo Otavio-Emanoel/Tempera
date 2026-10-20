@@ -96,11 +96,12 @@ export class ShoppingListService {
     const collection = this.getUserShoppingCollection(uid);
 
     // Filtrar ingredientes selecionados (ou usar todos se não especificado)
-    let targetIngredients = recipe.ingredients;
+    const allIngredients = Array.isArray(recipe.ingredients) ? recipe.ingredients : [];
+    let targetIngredients = allIngredients;
     if (dto.selectedIngredients?.length) {
       const selectedSet = new Set(dto.selectedIngredients.map((i) => i.toLowerCase().trim()));
-      targetIngredients = recipe.ingredients.filter((ing) =>
-        selectedSet.has(ing.name.toLowerCase().trim())
+      targetIngredients = allIngredients.filter((ing) =>
+        Boolean(ing?.name && selectedSet.has(ing.name.toLowerCase().trim()))
       );
     }
 
