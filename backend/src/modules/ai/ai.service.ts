@@ -236,7 +236,7 @@ Diretrizes Obrigatórias de Precisão e Segurança Alimentar:
         model: getAiModel(),
         schema: generatedRecipeOutputSchema,
         prompt,
-        maxTokens: 1200,
+        maxOutputTokens: 1200,
         temperature: 0.2,
         abortSignal: abortController.signal,
       });
@@ -364,7 +364,7 @@ Diretrizes Obrigatórias de Precisão:
         model: getAiModel(),
         schema: substitutionOutputSchema,
         prompt,
-        maxTokens: 500,
+        maxOutputTokens: 500,
         temperature: 0.2,
       });
 
@@ -412,7 +412,7 @@ Diretrizes de Segurança e Precisão Culinária:
         model: getAiModel(),
         schema: nanoTipOutputSchema,
         prompt,
-        maxTokens: 500,
+        maxOutputTokens: 500,
         temperature: 0.2,
       });
 
@@ -598,7 +598,7 @@ Diretrizes Obrigatórias de Refinamento:
         model: getAiModel(),
         schema: generatedRecipeOutputSchema,
         prompt,
-        maxTokens: 1200,
+        maxOutputTokens: 1200,
         temperature: 0.2,
         abortSignal: abortController.signal,
       });
