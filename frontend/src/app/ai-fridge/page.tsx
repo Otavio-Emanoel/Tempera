@@ -191,22 +191,38 @@ export default function AiFridgePage() {
   };
 
   const handleToggleQuickIngredient = (item: string) => {
-    const exists = selectedIngredients.some((i) => i.toLowerCase() === item.toLowerCase());
-    if (exists) {
-      setSelectedIngredients(selectedIngredients.filter((i) => i.toLowerCase() !== item.toLowerCase()));
-    } else {
-      setSelectedIngredients([...selectedIngredients, item]);
-    }
+    const trimmed = item.trim();
+    if (!trimmed) return;
+    const formatted = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+    setSelectedIngredients((prev) => {
+      const exists = prev.some((i) => i.toLowerCase() === formatted.toLowerCase());
+      if (exists) {
+        return prev.filter((i) => i.toLowerCase() !== formatted.toLowerCase());
+      }
+      return [...prev, formatted];
+    });
   };
 
   const handleAddCustom = (e: React.FormEvent) => {
     e.preventDefault();
-    const item = customInput.trim();
-    if (!item) return;
-    const exists = selectedIngredients.some((i) => i.toLowerCase() === item.toLowerCase());
-    if (!exists) {
-      setSelectedIngredients([...selectedIngredients, item]);
-    }
+    const raw = customInput.trim();
+    if (!raw) return;
+
+    // Permitir adicionar múltiplos ingredientes separados por vírgula ou quebra de linha
+    const parts = raw.split(/[,;\n]+/).map((p) => p.trim()).filter((p) => p.length > 0);
+
+    setSelectedIngredients((prev) => {
+      const updated = [...prev];
+      for (const part of parts) {
+        const sanitized = part.replace(/[<>{}\\]/g, '').trim();
+        if (sanitized.length < 2) continue;
+        const formatted = sanitized.charAt(0).toUpperCase() + sanitized.slice(1);
+        if (!updated.some((i) => i.toLowerCase() === formatted.toLowerCase())) {
+          updated.push(formatted);
+        }
+      }
+      return updated;
+    });
     setCustomInput('');
   };
 
