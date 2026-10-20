@@ -181,9 +181,14 @@ export default function CookingModePage({ params }: PageProps) {
     }
   };
 
+  const lastStepTransitionRef = React.useRef<number>(0);
+
   const handleNextStep = useCallback(() => {
+    const now = Date.now();
+    if (now - lastStepTransitionRef.current < 400) return;
+    lastStepTransitionRef.current = now;
     setCurrentStepIndex((prev) => {
-      if (!recipe) return prev;
+      if (!recipe || !recipe.steps?.length) return prev;
       if (prev < recipe.steps.length - 1) {
         return prev + 1;
       }
@@ -192,6 +197,9 @@ export default function CookingModePage({ params }: PageProps) {
   }, [recipe]);
 
   const handlePrevStep = useCallback(() => {
+    const now = Date.now();
+    if (now - lastStepTransitionRef.current < 400) return;
+    lastStepTransitionRef.current = now;
     setCurrentStepIndex((prev) => {
       if (prev > 0) {
         return prev - 1;
