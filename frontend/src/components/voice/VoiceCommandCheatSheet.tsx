@@ -86,11 +86,11 @@ export const VoiceCommandCheatSheet: React.FC<VoiceCommandCheatSheetProps> = ({
     },
     {
       type: 'GENERATE_RECIPE',
-      title: 'Gerar com IA',
-      keywords: ['"Criar receita com IA"', '"Gerar receita da geladeira"'],
+      title: 'Buscar Receita',
+      keywords: ['"Buscar receita"', '"Criar receita da geladeira"'],
       icon: <Sparkles className="w-4 h-4 text-[#B45309]" />,
       color: 'bg-[#FEF08A]',
-      sample: 'Criar receita com IA',
+      sample: 'Buscar receita',
     },
     {
       type: 'FINISH_RECIPE',

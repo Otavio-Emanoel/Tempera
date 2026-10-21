@@ -439,12 +439,12 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
           {isGenerating ? (
             <View style={styles.generatingRow}>
               <ActivityIndicator size="small" color="#0C0A09" />
-              <Text style={styles.generateBtnText}>Nano está criando a receita...</Text>
+              <Text style={styles.generateBtnText}>Nano está buscando a receita...</Text>
             </View>
           ) : (
             <>
               <SparklesIcon size={20} color="#0C0A09" />
-              <Text style={styles.generateBtnText}>Gerar Receita com IA</Text>
+              <Text style={styles.generateBtnText}>Buscar Receita</Text>
             </>
           )}
         </TouchableOpacity>
@@ -454,7 +454,7 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
           <View style={styles.recipeResultCard}>
             <View style={styles.resultBadge}>
               <SparklesIcon size={14} color="#0C0A09" />
-              <Text style={styles.resultBadgeText}>RECEITA SALVA COM IA</Text>
+              <Text style={styles.resultBadgeText}>RECEITA SUGERIDA</Text>
             </View>
 
             <Text style={styles.resultTitle}>{generatedRecipe.title}</Text>

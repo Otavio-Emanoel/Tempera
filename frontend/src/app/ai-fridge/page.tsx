@@ -470,7 +470,7 @@ export default function AiFridgePage() {
               {voiceTranscript ? (
                 <span className="text-[#F57820] font-black">"{voiceTranscript}"</span>
               ) : (
-                'Fale "Adicionar tomate" ou "Gerar receita com IA"'
+                'Fale "Adicionar tomate" ou "Buscar receita"'
               )}
             </span>
           </div>
@@ -486,12 +486,12 @@ export default function AiFridgePage() {
             </button>
 
             <button
-              onClick={() => simulateVoiceCommand('GENERATE_RECIPE', 'Gerar receita com IA')}
+              onClick={() => simulateVoiceCommand('GENERATE_RECIPE', 'Buscar receita')}
               data-testid="simulate-voice-generate-btn"
               className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] text-[10px] font-black px-2.5 py-1.5 rounded-lg neo-border-sm cursor-pointer active:scale-95"
-              title='Simular voz: "Gerar receita com IA"'
+              title='Simular voz: "Buscar receita"'
             >
-              Voz: Gerar Receita
+              Voz: Buscar Receita
             </button>
           </div>
         </div>
@@ -576,7 +576,7 @@ export default function AiFridgePage() {
             )}
           </div>
 
-          {/* BOTÃO GERAR RECEITA */}
+          {/* BOTÃO BUSCAR RECEITA */}
           <button
             onClick={handleGenerateRecipe}
             disabled={isGenerating || selectedIngredients.length === 0}
@@ -585,8 +585,8 @@ export default function AiFridgePage() {
             <Sparkles className={`w-5 h-5 ${isGenerating ? 'animate-spin' : ''}`} />
             <span>
               {isGenerating
-                ? 'Nano está calculando sua receita com IA...'
-                : 'Criar Receita Sob Medida com IA'}
+                ? 'Nano está buscando sua receita...'
+                : 'Buscar Receita com meus Ingredientes'}
             </span>
           </button>
         </div>
@@ -608,7 +608,7 @@ export default function AiFridgePage() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
               <div>
                 <span className="bg-[#FED74C] neo-border-sm px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase font-display">
-                  Receita Gerada pela IA
+                  Receita Sugerida
                 </span>
                 <h3 className="text-xl sm:text-2xl font-black text-[#0C0A09] font-display mt-1">
                   {generatedRecipe.title}

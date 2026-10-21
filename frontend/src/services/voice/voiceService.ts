@@ -133,9 +133,9 @@ export function parseVoiceCommand(rawText: string, confidence: number = 0.95): V
     };
   }
 
-  // 9. Gerar / Criar Receita com IA
+  // 9. Gerar / Buscar Receita com IA
   if (
-    /\b(criar receita|gerar receita|gerar com ia|fazer receita|cozinhar com o que tenho|gerar da geladeira)\b/i.test(norm)
+    /\b(buscar receita|encontrar receita|criar receita|gerar receita|gerar com ia|fazer receita|cozinhar com o que tenho|gerar da geladeira)\b/i.test(norm)
   ) {
     return { type: 'GENERATE_RECIPE', transcript: rawText, confidence, rawText };
   }
