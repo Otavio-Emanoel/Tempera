@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diagrama ER & Modelagem de Dados — Tempera (TCC)</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <!-- Mermaid.js -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+  <!-- SVG Pan Zoom -->
+  <script src="https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.1/dist/svg-pan-zoom.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent: #f97316;
+      --accent-hover: #ea580c;
+      --accent-glow: rgba(249, 115, 22, 0.2);
+      --success: #10b981;
+      --code-bg: #0b1120;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    header {
+      background: linear-gradient(180deg, #1e293b 0%, rgba(30, 41, 59, 0.8) 100%);
+      border-bottom: 2px solid var(--accent);
+      padding: 1.5rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(8px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-badge {
+      background: var(--accent);
+      color: #000;
+      font-weight: 800;
+      font-size: 0.8rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .nav-controls {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .btn {
+      background: var(--card-bg);
+      color: var(--text);
+      border: 1px solid var(--card-border);
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      transition: all 0.2s ease;
+    }
+
+    .btn:hover {
+      background: #334155;
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      color: #fff;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 2rem;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 0.5rem;
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.6rem 1.2rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      color: var(--accent);
+      background: var(--card-bg);
+      box-shadow: 0 0 15px var(--accent-glow);
+    }
+
+    .viewer-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
+      margin-bottom: 2.5rem;
+    }
+
+    .viewer-toolbar {
+      background: rgba(15, 23, 42, 0.6);
+      border-bottom: 1px solid var(--card-border);
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .viewer-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .viewer-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .viewer-canvas {
+      width: 100%;
+      height: 720px;
+      background: #090d16;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .viewer-canvas svg {
+      width: 100% !important;
+      height: 100% !important;
+      max-width: none !important;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.5rem;
+      margin-bottom: 3rem;
+    }
+
+    .info-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+
+    .info-card h3 {
+      font-size: 1.1rem;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .info-card p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .badge-pill {
+      display: inline-block;
+      padding: 0.2rem 0.5rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border-radius: 4px;
+      margin-right: 0.4rem;
+      background: #334155;
+      color: #38bdf8;
+    }
+
+    footer {
+      text-align: center;
+      padding: 2rem;
+      border-top: 1px solid var(--card-border);
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    @media print {
+      header, .nav-controls, .tabs, .viewer-toolbar {
+        display: none !important;
+      }
+      body {
+        background: #fff;
+        color: #000;
+      }
+      .viewer-canvas {
+        height: auto;
+        background: #fff;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span class="brand-badge">TCC • ETEC</span>
+      <div>
+        <h1>Tempera — Modelagem de Dados & Diagrama ER</h1>
+        <div class="subtitle">Arquitetura de Dados NoSQL no Cloud Firestore com Validação Zod & TypeScript</div>
+      </div>
+    </div>
+    <div class="nav-controls">
+      <button class="btn" onclick="zoomIn()">➕ Zoom In</button>
+      <button class="btn" onclick="zoomOut()">➖ Zoom Out</button>
+      <button class="btn" onclick="resetZoom()">🔄 Resetar Zoom</button>
+      <button class="btn btn-primary" onclick="window.print()">🖨️ Imprimir / PDF</button>
+    </div>
+  </header>
+
+  <div class="container">
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchView('er')">📐 Diagrama Entidade-Relacionamento (Crow's Foot)</button>
+      <button class="tab-btn" onclick="switchView('topology')">🔥 Topologia de Subcoleções Firestore</button>
+    </div>
+
+    <!-- Viewer Card -->
+    <div class="viewer-card">
+      <div class="viewer-toolbar">
+        <span class="viewer-title" id="viewTitle">📐 Notação Crow's Foot — Entidades, Atributos e Relações</span>
+        <div class="viewer-actions">
+          <span style="font-size: 0.8rem; color: var(--text-muted); align-self: center;">Arraste para mover • Scroll para zoom</span>
+        </div>
+      </div>
+      <div class="viewer-canvas" id="canvas">
+        <div id="mermaidTarget" class="mermaid" style="width: 100%; height: 100%;">
+erDiagram
+    USERS ||--o{ FAVORITES : "favorita"
+    USERS ||--o{ COOKING_HISTORY : "registra_preparo"
+    USERS ||--o{ SHOPPING_LIST : "gerencia"
+    USERS ||--o{ AI_RECIPES : "solicita_geracao"
+    USERS ||--o{ PAYMENTS : "efetua_transacao"
+    USERS ||--o| MEAL_PLANNER : "define_agenda"
+    USERS ||--o{ RECIPES : "cadastra_audita"
+    USERS ||--o{ RECIPE_REVIEWS : "publica_avaliacao"
+    USERS ||--o{ BACKGROUND_JOBS : "enfileira_tarefas"
+
+    RECIPES ||--o{ RECIPE_REVIEWS : "recebe_feedback"
+    RECIPES ||--o{ FAVORITES : "referenciada_em"
+    RECIPES ||--o{ COOKING_HISTORY : "concluida_em"
+    RECIPES ||--o{ SHOPPING_LIST : "origina_itens"
+    RECIPES ||--o{ MEAL_PLANNER : "alocada_em_refeicao"
+
+    CATEGORIES ||--o{ RECIPES : "categoriza_por_tag"
+    ACHIEVEMENTS ||--o{ USERS : "desbloqueada_por"
+
+    USERS {
+        string uid PK
+        string email UK
+        string displayName
+        string photoURL
+        string birthDate
+        string role
+        string culinaryLiteracyLevel
+        array diseases
+        array diets
+        array dietaryRestrictions
+        array textureAversions
+        string preferredCookingTime
+        int defaultPortions
+        array favoriteIngredients
+        int completedRecipesCount
+        array achievements
+        object accessibilitySettings
+        object subscription
+        string createdAt
+        string updatedAt
+    }
+
+    RECIPES {
+        string id PK
+        string title
+        string titleLower
+        string description
+        array ingredients
+        array steps
+        array tags
+        array allergens
+        array textureTags
+        string difficultyLevel
+        int estimatedTimeMinutes
+        int servings
+        string imageUrl
+        array images
+        string videoUrl
+        array videos
+        object nutrition
+        float averageRating
+        int totalReviews
+        array inclusiveHighlights
+        boolean isOfficial
+        string authorName
+        string createdBy FK
+        string createdAt
+        string updatedAt
+    }
+
+    RECIPE_REVIEWS {
+        string id PK
+        string recipeId FK
+        string userId FK
+        string userDisplayName
+        string userPhotoURL
+        int rating
+        string comment
+        array inclusiveTags
+        string photoUrl
+        string createdAt
+        string updatedAt
+    }
+
+    FAVORITES {
+        string recipeId PK_FK
+        string recipeTitle
+        string favoritedAt
+    }
+
+    COOKING_HISTORY {
+        string id PK
+        string recipeId FK
+        string recipeTitle
+        string recipeImageUrl
+        string cookedImageUrl
+        boolean usedHandsFree
+        string notes
+        int timeSpentMinutes
+        array tags
+        string cookedAt
+        string createdAt
+    }
+
+    MEAL_PLANNER {
+        string documentId PK
+        object monday
+        object tuesday
+        object wednesday
+        object thursday
+        object friday
+        object saturday
+        object sunday
+    }
+
+    SHOPPING_LIST {
+        string id PK
+        string name
+        string quantity
+        string category
+        boolean checked
+        string sourceRecipeId FK
+        string sourceRecipeTitle
+        string createdAt
+        string updatedAt
+    }
+
+    AI_RECIPES {
+        string id PK
+        string title
+        string description
+        array ingredients
+        array steps
+        int estimatedTimeMinutes
+        string difficultyLevel
+        array tags
+        object nutrition
+        string nanoTip
+        array generatedFromIngredients
+        string createdAt
+    }
+
+    PAYMENTS {
+        string paymentId PK
+        string uid FK
+        string planId
+        float amountBrl
+        string status
+        string provider
+        string pixQrCodeBase64
+        string pixCopiaECola
+        string createdAt
+        string expiresAt
+    }
+
+    CATEGORIES {
+        string id PK
+        string name
+        string tag
+        string description
+        string color
+        string img
+    }
+
+    ACHIEVEMENTS {
+        string id PK
+        string title
+        string description
+        string icon
+        string category
+    }
+
+    BACKGROUND_JOBS {
+        string id PK
+        string userId FK
+        string type
+        string status
+        object payload
+        object result
+        string error
+        int attempts
+        int maxAttempts
+        string createdAt
+        string startedAt
+        string completedAt
+        int durationMs
+    }
+        </div>
+      </div>
+    </div>
+
+    <!-- Informative Cards -->
+    <div class="info-grid">
+      <div class="info-card">
+        <h3>🥗 Inclusão & Seletividade</h3>
+        <p>A entidade <strong>USERS</strong> rastreia condições crônicas (diabetes, hipertensão), alergias estritas (glúten, lactose) e <strong>aversões a texturas</strong> (viscoso, pastoso, crocante), permitindo que o algoritmo de recomendação elimine riscos alimentares com precisão cirúrgica.</p>
+      </div>
+
+      <div class="info-card">
+        <h3>🖐️ Culinária Hands-Free</h3>
+        <p>A entidade <strong>COOKING_HISTORY</strong> audita se a receita foi concluída utilizando navegação por gestos de mão ou comandos vocais via MediaPipe, liberando conquistas automáticas na entidade <strong>ACHIEVEMENTS</strong> (ex: "Mestre dos Gestos").</p>
+      </div>
+
+      <div class="info-card">
+        <h3>⚡ Arquitetura NoSQL Otimizada</h3>
+        <p>Adoção de <strong>Document Embedding</strong> para passos e ingredientes e <strong>Subcoleções</strong> para histórico, favoritos e listas de compras. Elimina custos de JOIN e permite que a aplicação mobile opere em modo <strong>Local-First resiliente offline</strong>.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    <p>Projeto de Conclusão de Curso (TCC) — ETEC / Centro Paula Souza</p>
+    <p>Documentação Técnica gerada em conformidade com as normas acadêmicas da ABNT.</p>
+  </footer>
+
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: 'dark',
+      er: {
+        useMaxWidth: false,
+        layoutDirection: 'TB',
+        entityPadding: 15
+      },
+      flowchart: {
+        useMaxWidth: false,
+        curve: 'basis'
+      }
+    });
+
+    let panZoomInstance = null;
+
+    function initPanZoom() {
+      setTimeout(() => {
+        const svg = document.querySelector('#canvas svg');
+        if (svg) {
+          if (panZoomInstance) {
+            panZoomInstance.destroy();
+          }
+          panZoomInstance = svgPanZoom(svg, {
+            zoomEnabled: true,
+            controlIconsEnabled: false,
+            fit: true,
+            center: true,
+            minZoom: 0.2,
+            maxZoom: 10
+          });
+        }
+      }, 500);
+    }
+
+    window.addEventListener('load', () => {
+      initPanZoom();
+    });
+
+    function zoomIn() {
+      if (panZoomInstance) panZoomInstance.zoomIn();
+    }
+
+    function zoomOut() {
+      if (panZoomInstance) panZoomInstance.zoomOut();
+    }
+
+    function resetZoom() {
+      if (panZoomInstance) {
+        panZoomInstance.resetZoom();
+        panZoomInstance.center();
+      }
+    }
+
+    const diagrams = {
+      er: `erDiagram
+    USERS ||--o{ FAVORITES : "favorita"
+    USERS ||--o{ COOKING_HISTORY : "registra_preparo"
+    USERS ||--o{ SHOPPING_LIST : "gerencia"
+    USERS ||--o{ AI_RECIPES : "solicita_geracao"
+    USERS ||--o{ PAYMENTS : "efetua_transacao"
+    USERS ||--o| MEAL_PLANNER : "define_agenda"
+    USERS ||--o{ RECIPES : "cadastra_audita"
+    USERS ||--o{ RECIPE_REVIEWS : "publica_avaliacao"
+    USERS ||--o{ BACKGROUND_JOBS : "enfileira_tarefas"
+
+    RECIPES ||--o{ RECIPE_REVIEWS : "recebe_feedback"
+    RECIPES ||--o{ FAVORITES : "referenciada_em"
+    RECIPES ||--o{ COOKING_HISTORY : "concluida_em"
+    RECIPES ||--o{ SHOPPING_LIST : "origina_itens"
+    RECIPES ||--o{ MEAL_PLANNER : "alocada_em_refeicao"
+
+    CATEGORIES ||--o{ RECIPES : "categoriza_por_tag"
+    ACHIEVEMENTS ||--o{ USERS : "desbloqueada_por"
+
+    USERS {
+        string uid PK
+        string email UK
+        string displayName
+        string photoURL
+        string birthDate
+        string role
+        string culinaryLiteracyLevel
+        array diseases
+        array diets
+        array dietaryRestrictions
+        array textureAversions
+        string preferredCookingTime
+        int defaultPortions
+        array favoriteIngredients
+        int completedRecipesCount
+        array achievements
+        object accessibilitySettings
+        object subscription
+        string createdAt
+        string updatedAt
+    }
+
+    RECIPES {
+        string id PK
+        string title
+        string titleLower
+        string description
+        array ingredients
+        array steps
+        array tags
+        array allergens
+        array textureTags
+        string difficultyLevel
+        int estimatedTimeMinutes
+        int servings
+        string imageUrl
+        array images
+        string videoUrl
+        array videos
+        object nutrition
+        float averageRating
+        int totalReviews
+        array inclusiveHighlights
+        boolean isOfficial
+        string authorName
+        string createdBy FK
+        string createdAt
+        string updatedAt
+    }
+
+    RECIPE_REVIEWS {
+        string id PK
+        string recipeId FK
+        string userId FK
+        string userDisplayName
+        string userPhotoURL
+        int rating
+        string comment
+        array inclusiveTags
+        string photoUrl
+        string createdAt
+        string updatedAt
+    }
+
+    FAVORITES {
+        string recipeId PK_FK
+        string recipeTitle
+        string favoritedAt
+    }
+
+    COOKING_HISTORY {
+        string id PK
+        string recipeId FK
+        string recipeTitle
+        string recipeImageUrl
+        string cookedImageUrl
+        boolean usedHandsFree
+        string notes
+        int timeSpentMinutes
+        array tags
+        string cookedAt
+        string createdAt
+    }
+
+    MEAL_PLANNER {
+        string documentId PK
+        object monday
+        object tuesday
+        object wednesday
+        object thursday
+        object friday
+        object saturday
+        object sunday
+    }
+
+    SHOPPING_LIST {
+        string id PK
+        string name
+        string quantity
+        string category
+        boolean checked
+        string sourceRecipeId FK
+        string sourceRecipeTitle
+        string createdAt
+        string updatedAt
+    }
+
+    AI_RECIPES {
+        string id PK
+        string title
+        string description
+        array ingredients
+        array steps
+        int estimatedTimeMinutes
+        string difficultyLevel
+        array tags
+        object nutrition
+        string nanoTip
+        array generatedFromIngredients
+        string createdAt
+    }
+
+    PAYMENTS {
+        string paymentId PK
+        string uid FK
+        string planId
+        float amountBrl
+        string status
+        string provider
+        string pixQrCodeBase64
+        string pixCopiaECola
+        string createdAt
+        string expiresAt
+    }
+
+    CATEGORIES {
+        string id PK
+        string name
+        string tag
+        string description
+        string color
+        string img
+    }
+
+    ACHIEVEMENTS {
+        string id PK
+        string title
+        string description
+        string icon
+        string category
+    }
+
+    BACKGROUND_JOBS {
+        string id PK
+        string userId FK
+        string type
+        string status
+        object payload
+        object result
+        string error
+        int attempts
+        int maxAttempts
+        string createdAt
+        string startedAt
+        string completedAt
+        int durationMs
+    }`,
+
+      topology: `graph TD
+    subgraph FirestoreRoot ["🔥 Cloud Firestore (Nível Raiz)"]
+        ColUsers["📁 users (Coleção Raiz)"]
+        ColRecipes["📁 recipes (Coleção Raiz)"]
+        ColPayments["📁 payments (Coleção Raiz)"]
+    end
+
+    subgraph UserDocument ["👤 Documento do Usuário: users/{uid}"]
+        ColUsers --> DocUser["📄 {uid} - Perfil, Restrições, Preferências, Cota"]
+        DocUser --> SubFav["📂 favorites/{recipeId} (Receitas Salvas)"]
+        DocUser --> SubHist["📂 history/{historyId} (Histórico de Preparos e Fotos)"]
+        DocUser --> SubMeal["📂 meal_planner/current_week (Planejador Semanal)"]
+        DocUser --> SubShop["📂 shopping_list/{itemId} (Lista de Compras)"]
+        DocUser --> SubAi["📂 ai_recipes/{recipeId} (Receitas da Geladeira IA)"]
+    end
+
+    subgraph RecipeDocument ["🍲 Documento da Receita: recipes/{recipeId}"]
+        ColRecipes --> DocRecipe["📄 {recipeId} - Metadados, Ingredientes, Passos, Nutrição"]
+        DocRecipe --> SubReviews["📂 reviews/{uid} (Avaliações Inclusivas & Fotos)"]
+    end
+
+    subgraph PaymentDocument ["💳 Documento de Pagamento: payments/{paymentId}"]
+        ColPayments --> DocPay["📄 {paymentId} - Transação PIX, Status, Plano, Auditoria"]
+    end
+
+    DocUser -.->|"Referência por UID"| DocPay
+    DocUser -.->|"Referência por UID"| SubReviews
+    DocRecipe -.->|"Referência por ID"| SubFav
+    DocRecipe -.->|"Referência por ID"| SubHist
+    DocRecipe -.->|"Referência por ID"| SubMeal
+    DocRecipe -.->|"Referência por ID"| SubShop
+
+    classDef root fill:#ffefe6,stroke:#ff5722,stroke-width:2px,color:#d84315;
+    classDef doc fill:#e8f4fd,stroke:#2196f3,stroke-width:2px,color:#0d47a1;
+    classDef sub fill:#f1f8e9,stroke:#689f38,stroke-width:2px,color:#33691e;
+    class ColUsers,ColRecipes,ColPayments root;
+    class DocUser,DocRecipe,DocPay doc;
+    class SubFav,SubHist,SubMeal,SubShop,SubAi,SubReviews sub;`
+    };
+
+    async function switchView(type) {
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      event.target.classList.add('active');
+
+      const titleEl = document.getElementById('viewTitle');
+      if (type === 'er') {
+        titleEl.textContent = "📐 Notação Crow's Foot — Entidades, Atributos e Relações";
+      } else {
+        titleEl.textContent = "🔥 Topologia Física — Hierarquia de Coleções e Subcoleções Firestore";
+      }
+
+      const canvas = document.getElementById('canvas');
+      canvas.innerHTML = '<div id="mermaidTarget" class="mermaid" style="width: 100%; height: 100%;"></div>';
+      const target = document.getElementById('mermaidTarget');
+      target.removeAttribute('data-processed');
+
+      const { svg } = await mermaid.render('renderedDiagram' + Date.now(), diagrams[type]);
+      canvas.innerHTML = svg;
+      initPanZoom();
+    }
+  </script>
+</body>
+</html>
