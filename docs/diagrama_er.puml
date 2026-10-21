@@ -1,0 +1,265 @@
+@startuml Diagrama_ER_Tempera
+' ==============================================================================
+' PROJETO TEMPERA — TCC ETEC (Centro Paula Souza)
+' DIAGRAMA ENTIDADE-RELACIONAMENTO (ER) EM PLANTUML
+' Banco de Dados: Google Cloud Firestore (NoSQL Hierárquico)
+' Validação: TypeScript & Schemas Zod em Tempo de Execução
+' ==============================================================================
+
+!theme plain
+skinparam linetype ortho
+skinparam roundcorner 6
+skinparam shadowing false
+skinparam dpi 300
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 11
+skinparam ArrowColor #334155
+skinparam ArrowThickness 1.2
+
+skinparam entity {
+    BackgroundColor #F8FAFC
+    BorderColor #475569
+    HeaderBackgroundColor #1E293B
+    FontColor #0F172A
+    FontSize 11
+}
+
+' ==============================================================================
+' PACOTE 1: COLEÇÕES RAIZ (ROOT COLLECTIONS)
+' ==============================================================================
+package "Coleções Raiz (Root Collections)" #F1F5F9 {
+
+    entity "USERS\n(users/{uid})" as users {
+        * **uid** : VARCHAR(128) [PK] -- Firebase Auth UID
+        --
+        * email : VARCHAR(100) [UK, NN] -- E-mail de login
+        displayName : VARCHAR(60) -- Nome público
+        photoURL : VARCHAR(500) -- Foto no Storage
+        birthDate : DATE -- YYYY-MM-DD
+        * role : ENUM('USER', 'ADMIN') [NN] -- Privilégios RBAC
+        * culinaryLiteracyLevel : ENUM('BEGINNER', 'INTERMEDIATE', 'ADVANCED') [NN]
+        diseases : ARRAY<VARCHAR> -- Doenças crônicas (diabetes, hipertensão)
+        diets : ARRAY<VARCHAR> -- Dietas (vegano, cetogênica)
+        dietaryRestrictions : ARRAY<VARCHAR> -- Alergias (glúten, lactose)
+        textureAversions : ARRAY<VARCHAR> -- Aversões sensoriais (pastoso, viscoso)
+        preferredCookingTime : VARCHAR(30) -- Tempo preferido
+        defaultPortions : INT [NN] -- Porções padrão (default: 2)
+        favoriteIngredients : ARRAY<VARCHAR> -- Ingredientes preferidos
+        completedRecipesCount : INT [NN] -- Total de pratos preparados
+        achievements : ARRAY<VARCHAR> -- Troféus desbloqueados
+        accessibilitySettings : JSON [NN] -- Voz, gestos, contraste e fontes
+        subscription : JSON [NN] -- Plano, cota de IA e bônus
+        * createdAt : TIMESTAMP [NN] -- Criação da conta
+        * updatedAt : TIMESTAMP [NN] -- Última alteração
+    }
+
+    entity "RECIPES\n(recipes/{id})" as recipes {
+        * **id** : VARCHAR(64) [PK] -- Identificador da receita
+        --
+        * title : VARCHAR(100) [NN] -- Título gastronômico
+        * titleLower : VARCHAR(100) [NN] -- Normalizado para busca por prefixo
+        * description : TEXT [NN] -- Descrição e contexto
+        * ingredients : JSON_ARRAY [NN] -- Lista de ingredientes e medidas
+        * steps : JSON_ARRAY [NN] -- Passos atômicos com tempos e vídeos
+        tags : ARRAY<VARCHAR> -- Tags inclusivas e temáticas
+        allergens : ARRAY<VARCHAR> -- Alérgenos (glúten, leite, amendoim)
+        textureTags : ARRAY<VARCHAR> -- Tags de textura (crocante, macio)
+        * difficultyLevel : ENUM('BEGINNER', 'INTERMEDIATE', 'ADVANCED') [NN]
+        estimatedTimeMinutes : INT [NN] -- Tempo total em minutos
+        servings : INT [NN] -- Rendimento em porções
+        imageUrl : VARCHAR(500) -- Foto de capa principal
+        images : ARRAY<VARCHAR> -- Galeria de fotos adicionais
+        videoUrl : VARCHAR(500) -- Vídeo geral ou trailer do prato
+        videos : ARRAY<VARCHAR> -- Galeria de vídeos demonstrativos
+        nutrition : JSON -- Calorias, carbs, proteínas, gorduras, fibras
+        averageRating : FLOAT [NN] -- Média ponderada de avaliações (1.0 - 5.0)
+        totalReviews : INT [NN] -- Quantidade total de avaliações
+        inclusiveHighlights : ARRAY<VARCHAR> -- Destaques inclusivos mais votados
+        isOfficial : BOOLEAN [NN] -- Selo da curadoria Tempera
+        authorName : VARCHAR(100) [NN] -- Nome público do autor
+        * createdBy : VARCHAR(128) [FK] -- UID do autor ou admin
+        * createdAt : TIMESTAMP [NN] -- Data de publicação
+        * updatedAt : TIMESTAMP [NN] -- Data de revisão
+    }
+
+    entity "PAYMENTS\n(payments/{paymentId})" as payments {
+        * **paymentId** : VARCHAR(64) [PK] -- UUID da cobrança
+        --
+        * uid : VARCHAR(128) [FK] -- UID do usuário pagador
+        * planId : VARCHAR(64) [NN] -- Plano (monthly_chef, annual_chef)
+        * amountBrl : DECIMAL(10,2) [NN] -- Valor nominal em Reais R$
+        * status : ENUM('pending', 'approved', 'expired') [NN]
+        * provider : VARCHAR(32) [NN] -- Provedor (mock, mercadopago)
+        pixQrCodeBase64 : TEXT -- Imagem base64 do QR Code PIX
+        * pixCopiaECola : TEXT [NN] -- Linha digitável do PIX
+        * createdAt : TIMESTAMP [NN] -- Emissão da cobrança
+        * expiresAt : TIMESTAMP [NN] -- Expiração do QR Code (TTL)
+    }
+
+}
+
+' ==============================================================================
+' PACOTE 2: SUBCOLEÇÕES DO USUÁRIO (users/{uid}/*)
+' ==============================================================================
+package "Subcoleções do Usuário (users/{uid}/*)" #F8FAFC {
+
+    entity "FAVORITES\n(users/{uid}/favorites/{recipeId})" as favorites {
+        * **recipeId** : VARCHAR(64) [PK, FK] -- ID da receita salva
+        --
+        * recipeTitle : VARCHAR(100) [NN] -- Nome desnormalizado da receita
+        * favoritedAt : TIMESTAMP [NN] -- Timestamp de adição
+    }
+
+    entity "COOKING_HISTORY\n(users/{uid}/history/{historyId})" as history {
+        * **id** : VARCHAR(64) [PK] -- UUID do histórico de preparo
+        --
+        * recipeId : VARCHAR(64) [FK] -- Receita concluída
+        * recipeTitle : VARCHAR(100) [NN] -- Nome da receita
+        recipeImageUrl : VARCHAR(500) -- Foto oficial do prato
+        cookedImageUrl : VARCHAR(500) -- Foto real feita pelo usuário
+        usedHandsFree : BOOLEAN [NN] -- Cozinhou com voz e gestos MediaPipe
+        notes : VARCHAR(500) -- Adaptações e notas culinárias
+        timeSpentMinutes : INT -- Tempo real gasto na cozinha
+        tags : ARRAY<VARCHAR> -- Tags da receita para métricas mensais
+        * cookedAt : TIMESTAMP [NN] -- Data/hora do preparo
+        * createdAt : TIMESTAMP [NN] -- Registro no servidor
+    }
+
+    entity "MEAL_PLANNER\n(users/{uid}/meal_planner/current_week)" as planner {
+        * **documentId** : VARCHAR(32) [PK] -- 'current_week'
+        --
+        monday : JSON [NN] -- Slots café, almoço, lanche e jantar
+        tuesday : JSON [NN] -- Slots de Terça-feira
+        wednesday : JSON [NN] -- Slots de Quarta-feira
+        thursday : JSON [NN] -- Slots de Quinta-feira
+        friday : JSON [NN] -- Slots de Sexta-feira
+        saturday : JSON [NN] -- Slots de Sábado
+        sunday : JSON [NN] -- Slots de Domingo
+    }
+
+    entity "SHOPPING_LIST\n(users/{uid}/shopping_list/{itemId})" as shopping {
+        * **id** : VARCHAR(64) [PK] -- UUID do item na lista
+        --
+        * name : VARCHAR(100) [NN] -- Nome do produto ou ingrediente
+        * quantity : VARCHAR(50) [NN] -- Quantidade e medida
+        * category : ENUM('produce', 'butchery', 'dairy', 'pantry', 'spices', 'bakery', 'other') [NN]
+        * checked : BOOLEAN [NN] -- Status no carrinho de compras
+        sourceRecipeId : VARCHAR(64) [FK] -- Receita geradora opcional
+        sourceRecipeTitle : VARCHAR(100) -- Nome da receita geradora
+        * createdAt : TIMESTAMP [NN] -- Data de inclusão
+        * updatedAt : TIMESTAMP [NN] -- Data de atualização
+    }
+
+    entity "AI_RECIPES\n(users/{uid}/ai_recipes/{recipeId})" as ai_recipes {
+        * **id** : VARCHAR(64) [PK] -- UUID da receita da IA
+        --
+        * title : VARCHAR(100) [NN] -- Título gerado pela IA
+        * description : TEXT [NN] -- Justificativa e resumo do prato
+        * ingredients : JSON_ARRAY [NN] -- Ingredientes com flag isFromFridge
+        * steps : JSON_ARRAY [NN] -- Instruções adaptadas ao nível
+        estimatedTimeMinutes : INT [NN] -- Tempo estimado de preparo
+        difficultyLevel : ENUM [NN] -- Dificuldade ajustada
+        tags : ARRAY<VARCHAR> -- Tags nutricionais geradas
+        nutrition : JSON -- Estimativa de calorias e macros
+        nanoTip : TEXT [NN] -- Conselho acolhedor do Mascote Nano
+        generatedFromIngredients : ARRAY<VARCHAR> -- Ingredientes fornecidos
+        * createdAt : TIMESTAMP [NN] -- Data e hora de geração
+    }
+
+}
+
+' ==============================================================================
+' PACOTE 3: SUBCOLEÇÕES DA RECEITA (recipes/{recipeId}/*)
+' ==============================================================================
+package "Subcoleções da Receita (recipes/{recipeId}/*)" #F8FAFC {
+
+    entity "RECIPE_REVIEWS\n(recipes/{recipeId}/reviews/{uid})" as reviews {
+        * **id** : VARCHAR(128) [PK, FK] -- UID do avaliador
+        --
+        * recipeId : VARCHAR(64) [FK] -- Receita que recebeu o feedback
+        * userId : VARCHAR(128) [FK] -- Autor da avaliação
+        * userDisplayName : VARCHAR(60) [NN] -- Nome desnormalizado
+        userPhotoURL : VARCHAR(500) -- Foto de perfil do autor
+        * rating : INT [NN] -- Nota quantitativa de 1 a 5 estrelas
+        comment : VARCHAR(500) -- Comentário qualitativo
+        inclusiveTags : ARRAY<ENUM> -- Tags inclusivas (CLEAR_FOR_BEGINNERS, etc.)
+        photoUrl : VARCHAR(500) -- Foto real do prato da comunidade
+        * createdAt : TIMESTAMP [NN] -- Data da avaliação
+        * updatedAt : TIMESTAMP [NN] -- Data de edição
+    }
+
+}
+
+' ==============================================================================
+' PACOTE 4: CATÁLOGOS E SUPORTE DE DOMÍNIO
+' ==============================================================================
+package "Catálogos e Suporte Operacional" #F1F5F9 {
+
+    entity "CATEGORIES\n(categories)" as categories {
+        * **id** : VARCHAR(64) [PK] -- Slug da categoria (sem-gluten, rapidas)
+        --
+        * name : VARCHAR(100) [NN] -- Nome amigável de exibição
+        * tag : VARCHAR(50) [NN] -- Tag associada nas receitas
+        description : TEXT -- Descrição da proposta gastronômica
+        color : VARCHAR(16) [NN] -- Cor temática Hexadecimal neo-brutalista
+        img : VARCHAR(500) [NN] -- Ícone ilustrativo no Storage
+    }
+
+    entity "ACHIEVEMENTS\n(Domínio Estático)" as achievements {
+        * **id** : VARCHAR(64) [PK] -- FIRST_DISH, HANDS_FREE_MASTER, etc.
+        --
+        * title : VARCHAR(100) [NN] -- Nome da conquista
+        * description : TEXT [NN] -- Critério para desbloqueio
+        icon : VARCHAR(16) [NN] -- Emoji ou ícone vetorial
+        category : ENUM('milestone', 'handsFree', 'nutrition', 'speed') [NN]
+    }
+
+    entity "BACKGROUND_JOBS\n(jobs)" as jobs {
+        * **id** : VARCHAR(64) [PK] -- UUID da tarefa assíncrona
+        --
+        * userId : VARCHAR(128) [FK] -- UID do usuário solicitante
+        * type : ENUM('OPTIMIZE_RECIPE_MEDIA', 'PRECOMPUTE_FOR_YOU', etc.) [NN]
+        * status : ENUM('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED') [NN]
+        payload : JSON [NN] -- Parâmetros de execução
+        result : JSON -- Retorno processado com sucesso
+        error : TEXT -- Descrição do erro em caso de falha
+        attempts : INT [NN] -- Tentativas executadas
+        maxAttempts : INT [NN] -- Limite máximo de retentativas (default: 3)
+        * createdAt : TIMESTAMP [NN] -- Momento de inclusão na fila
+        startedAt : TIMESTAMP -- Início do processamento
+        completedAt : TIMESTAMP -- Conclusão do processamento
+        durationMs : INT -- Duração em milissegundos
+    }
+
+}
+
+' ==============================================================================
+' RELACIONAMENTOS E CARDINALIDADES (CROW'S FOOT NOTATION)
+' ==============================================================================
+
+' Usuário e suas subcoleções / transações
+users ||--o{ favorites : "salva (1:N)"
+users ||--o{ history : "acumula (1:N)"
+users ||--o| planner : "mantém ativo (1:1)"
+users ||--o{ shopping : "gerencia itens (1:N)"
+users ||--o{ ai_recipes : "gera sob demanda (1:N)"
+users ||--o{ payments : "realiza transações (1:N)"
+users ||--o{ jobs : "solicita processamento (1:N)"
+
+' Usuário e Receitas / Avaliações
+users ||--o{ recipes : "cadastra e audita (1:N)"
+users ||--o{ reviews : "redige avaliações (1:N)"
+
+' Receitas e Subcoleções / Vínculos
+recipes ||--o{ reviews : "recebe feedbacks (1:N)"
+recipes ||--o{ favorites : "referenciada em (1:N)"
+recipes ||--o{ history : "preparada em (1:N)"
+recipes ||--o{ planner : "alocada em slots (1:N)"
+recipes ||--o{ shopping : "exporta ingredientes (1:N)"
+
+' Catálogos e Regras de Negócio
+categories ||--o{ recipes : "agrupa logicamente por tags (1:N)"
+achievements ||--o{ users : "desbloqueada e salva em perfil (1:N)"
+
+@enduml
