@@ -83,7 +83,7 @@ export default function AiFridgePage() {
           ut.lang = 'pt-BR';
           window.speechSynthesis.speak(ut);
         }
-      } catch (err) {}
+      } catch (err) { }
     },
   });
 
@@ -191,38 +191,22 @@ export default function AiFridgePage() {
   };
 
   const handleToggleQuickIngredient = (item: string) => {
-    const trimmed = item.trim();
-    if (!trimmed) return;
-    const formatted = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
-    setSelectedIngredients((prev) => {
-      const exists = prev.some((i) => i.toLowerCase() === formatted.toLowerCase());
-      if (exists) {
-        return prev.filter((i) => i.toLowerCase() !== formatted.toLowerCase());
-      }
-      return [...prev, formatted];
-    });
+    const exists = selectedIngredients.some((i) => i.toLowerCase() === item.toLowerCase());
+    if (exists) {
+      setSelectedIngredients(selectedIngredients.filter((i) => i.toLowerCase() !== item.toLowerCase()));
+    } else {
+      setSelectedIngredients([...selectedIngredients, item]);
+    }
   };
 
   const handleAddCustom = (e: React.FormEvent) => {
     e.preventDefault();
-    const raw = customInput.trim();
-    if (!raw) return;
-
-    // Permitir adicionar múltiplos ingredientes separados por vírgula ou quebra de linha
-    const parts = raw.split(/[,;\n]+/).map((p) => p.trim()).filter((p) => p.length > 0);
-
-    setSelectedIngredients((prev) => {
-      const updated = [...prev];
-      for (const part of parts) {
-        const sanitized = part.replace(/[<>{}\\]/g, '').trim();
-        if (sanitized.length < 2) continue;
-        const formatted = sanitized.charAt(0).toUpperCase() + sanitized.slice(1);
-        if (!updated.some((i) => i.toLowerCase() === formatted.toLowerCase())) {
-          updated.push(formatted);
-        }
-      }
-      return updated;
-    });
+    const item = customInput.trim();
+    if (!item) return;
+    const exists = selectedIngredients.some((i) => i.toLowerCase() === item.toLowerCase());
+    if (!exists) {
+      setSelectedIngredients([...selectedIngredients, item]);
+    }
     setCustomInput('');
   };
 
@@ -368,7 +352,7 @@ export default function AiFridgePage() {
               </h1>
             </div>
             <p className="text-xs sm:text-sm text-[#787878] font-medium">
-              Informe o que você tem na despensa e a IA cria uma receita segura sem desperdício
+              Informe o que você tem na despensa e a IA sugere uma receita segura sem desperdício
             </p>
           </div>
 
@@ -446,11 +430,10 @@ export default function AiFridgePage() {
                 }
               }}
               data-testid="fridge-voice-toggle"
-              className={`p-2.5 rounded-xl neo-border-sm flex items-center gap-2 font-display text-xs font-black cursor-pointer active:scale-95 transition-all ${
-                voiceEnabled && isVoiceListening
-                  ? 'bg-[#86EFAC] text-[#0C0A09]'
-                  : 'bg-white text-[#787878] hover:bg-[#F5F5F4]'
-              }`}
+              className={`p-2.5 rounded-xl neo-border-sm flex items-center gap-2 font-display text-xs font-black cursor-pointer active:scale-95 transition-all ${voiceEnabled && isVoiceListening
+                ? 'bg-[#86EFAC] text-[#0C0A09]'
+                : 'bg-white text-[#787878] hover:bg-[#F5F5F4]'
+                }`}
               title="Ativar/Desativar microfone da Geladeira Inteligente"
             >
               {voiceEnabled && isVoiceListening ? (
@@ -470,7 +453,7 @@ export default function AiFridgePage() {
               {voiceTranscript ? (
                 <span className="text-[#F57820] font-black">"{voiceTranscript}"</span>
               ) : (
-                'Fale "Adicionar tomate" ou "Buscar receita"'
+                'Fale "Adicionar tomate" ou "Gerar receita com IA"'
               )}
             </span>
           </div>
@@ -486,12 +469,12 @@ export default function AiFridgePage() {
             </button>
 
             <button
-              onClick={() => simulateVoiceCommand('GENERATE_RECIPE', 'Buscar receita')}
+              onClick={() => simulateVoiceCommand('GENERATE_RECIPE', 'Gerar receita com IA')}
               data-testid="simulate-voice-generate-btn"
               className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] text-[10px] font-black px-2.5 py-1.5 rounded-lg neo-border-sm cursor-pointer active:scale-95"
-              title='Simular voz: "Buscar receita"'
+              title='Simular voz: "Gerar receita com IA"'
             >
-              Voz: Buscar Receita
+              Voz: Gerar Receita
             </button>
           </div>
         </div>
@@ -516,11 +499,10 @@ export default function AiFridgePage() {
                   key={item}
                   type="button"
                   onClick={() => handleToggleQuickIngredient(item)}
-                  className={`px-3 py-1.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer transition-all active:scale-95 ${
-                    isSelected
-                      ? 'bg-[#FED74C] text-[#0C0A09] neo-shadow-sm scale-105'
-                      : 'bg-[#FFF9F2] text-[#4A4A4A] hover:bg-white'
-                  }`}
+                  className={`px-3 py-1.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer transition-all active:scale-95 ${isSelected
+                    ? 'bg-[#FED74C] text-[#0C0A09] neo-shadow-sm scale-105'
+                    : 'bg-[#FFF9F2] text-[#4A4A4A] hover:bg-white'
+                    }`}
                 >
                   {isSelected ? `✓ ${item}` : `+ ${item}`}
                 </button>
@@ -576,7 +558,7 @@ export default function AiFridgePage() {
             )}
           </div>
 
-          {/* BOTÃO BUSCAR RECEITA */}
+          {/* BOTÃO GERAR RECEITA */}
           <button
             onClick={handleGenerateRecipe}
             disabled={isGenerating || selectedIngredients.length === 0}
@@ -585,8 +567,8 @@ export default function AiFridgePage() {
             <Sparkles className={`w-5 h-5 ${isGenerating ? 'animate-spin' : ''}`} />
             <span>
               {isGenerating
-                ? 'Nano está buscando sua receita...'
-                : 'Buscar Receita com meus Ingredientes'}
+                ? 'Nano está calculando sua receita com IA...'
+                : 'Criar Receita Sob Medida com IA'}
             </span>
           </button>
         </div>
@@ -608,7 +590,7 @@ export default function AiFridgePage() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
               <div>
                 <span className="bg-[#FED74C] neo-border-sm px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase font-display">
-                  Receita Sugerida
+                  Receita Gerada pela IA
                 </span>
                 <h3 className="text-xl sm:text-2xl font-black text-[#0C0A09] font-display mt-1">
                   {generatedRecipe.title}
