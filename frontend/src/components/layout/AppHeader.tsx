@@ -8,7 +8,7 @@ import {
   Utensils,
   Calendar,
   ShoppingCart,
-  Sparkles,
+  Refrigerator,
   Trophy,
   History,
   Crown,
@@ -17,6 +17,7 @@ import {
   ShieldAlert,
   Menu,
   X,
+  RotateCcwClock
 } from 'lucide-react';
 import { tokenStorage } from '../../services/tokenStorage';
 import type { UserProfile } from '../../types/api';
@@ -69,7 +70,7 @@ export const AppHeader: React.FC = () => {
     { href: '/feed', label: 'Início', icon: Utensils },
     { href: '/meal-planner', label: 'Planejador', icon: Calendar },
     { href: '/shopping-list', label: 'Lista', icon: ShoppingCart },
-    { href: '/ai-fridge', label: 'Geladeira IA', icon: Sparkles },
+    { href: '/ai-fridge', label: 'Geladeira', icon: Refrigerator },
     { href: '/history', label: 'Meus Pratos', icon: History },
     { href: '/achievements', label: 'Conquistas', icon: Trophy },
     { href: '/subscription', label: 'Assinatura', icon: Crown },
@@ -134,8 +135,8 @@ export const AppHeader: React.FC = () => {
             className="hidden sm:flex items-center gap-1.5 bg-white hover:bg-[#FED74C] text-[#0C0A09] px-3 py-1.5 rounded-xl neo-border-sm neo-shadow-sm font-display text-xs font-black transition-transform active:scale-95"
             title="Histórico de Receitas Geradas por IA"
           >
-            <Sparkles className="w-3.5 h-3.5 text-[#F57820]" />
-            <span className="hidden xl:inline">Histórico IA</span>
+            <RotateCcwClock className="w-3.5 h-3.5 text-[#F57820]" />
+            <span className="hidden xl:inline">Histórico</span>
           </Link>
 
           {/* NOVA RECEITA (CTA) */}
@@ -144,7 +145,7 @@ export const AppHeader: React.FC = () => {
             className="hidden sm:flex items-center gap-1.5 bg-[#F57820] hover:bg-[#D8620D] text-white px-3.5 py-1.5 rounded-xl neo-border-sm neo-shadow-sm font-display text-xs font-black transition-transform active:scale-95"
           >
             <PlusCircle className="w-3.5 h-3.5" />
-            <span>Criar Receita</span>
+            <span>Criar</span>
           </Link>
 
           {/* PROFILE BUTTON */}
@@ -215,7 +216,7 @@ export const AppHeader: React.FC = () => {
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center justify-center gap-2 bg-[#FED74C] text-[#0C0A09] p-2.5 rounded-xl neo-border-sm font-display text-xs font-black"
             >
-              <Sparkles className="w-4 h-4 text-[#F57820]" />
+              <RotateCcwClock className="w-4 h-4 text-[#F57820]" />
               <span>Histórico de Receitas IA</span>
             </Link>
             <Link
