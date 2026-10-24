@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 export interface AlertModalProps {
   isOpen: boolean;
@@ -25,6 +26,10 @@ export const AlertModal: React.FC<AlertModalProps> = ({
   onConfirm,
   onClose,
 }) => {
+  // Garante que o portal só é montado no cliente (evita erro de SSR)
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+
   // Fechar com a tecla ESC e bloquear rolagem de fundo do body
   useEffect(() => {
     if (!isOpen) return;
@@ -45,11 +50,30 @@ export const AlertModal: React.FC<AlertModalProps> = ({
     };
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !mounted) return null;
 
-  return (
+  const modalContent = (
+    // Overlay fixo na viewport — renderizado via portal no document.body,
+    // fora de qualquer ancestral com transform (ex: .neo-shadow:hover),
+    // garantindo centralização correta em qualquer nível de zoom.
     <div
-      className="fixed inset-0 min-h-screen min-h-[100dvh] w-full z-50 flex items-center justify-center p-4 bg-[#0C0A09]/70 backdrop-blur-xs select-none animate-fade-in"
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        width: '100vw',
+        height: '100vh',
+        zIndex: 9999,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '1rem',
+        backgroundColor: 'rgba(12, 10, 9, 0.70)',
+        backdropFilter: 'blur(4px)',
+        WebkitBackdropFilter: 'blur(4px)',
+        userSelect: 'none',
+      }}
+      className="animate-fade-in"
       onClick={onClose}
     >
       {/* CARD DO MODAL NEO-BRUTALIST */}
@@ -191,7 +215,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
           </div>
         ) : (
           <button
-            onClick={onClose}
+            onClick={onConfirm || onClose}
             className={`w-full ${
               variant === 'success' ? 'bg-[#34D399] hover:bg-[#22C55E]' : 'bg-[#FED74C] hover:bg-[#E5C038]'
             } text-[#0C0A09] font-black text-base py-3 px-6 rounded-2xl neo-border neo-shadow transition-all duration-200 transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer font-display`}
@@ -202,6 +226,10 @@ export const AlertModal: React.FC<AlertModalProps> = ({
       </div>
     </div>
   );
+
+  // Renderiza diretamente no document.body via portal,
+  // escapando de qualquer contexto de transform de ancestrais.
+  return createPortal(modalContent, document.body);
 };
 
 export default AlertModal;

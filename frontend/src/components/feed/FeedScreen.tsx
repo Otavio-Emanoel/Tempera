@@ -1191,7 +1191,8 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
       {/* 9. MODAL DE RECEITA */}
       {selectedRecipe && (
         <div
-          className="fixed inset-0 z-50 bg-[#0C0A09]/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 select-none animate-fade-in"
+          className="fixed z-50 bg-[#0C0A09]/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 select-none animate-fade-in"
+          style={{ top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }}
           onClick={() => setSelectedRecipe(null)}
         >
           <div

@@ -317,7 +317,8 @@ export default function SubscriptionPage() {
         {/* MODAL PIX */}
         {pixModalData && (
           <div
-            className="fixed inset-0 z-50 bg-[#0C0A09]/75 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+            className="fixed z-50 bg-[#0C0A09]/75 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
+            style={{ top: 0, left: 0, right: 0, bottom: 0, width: '100%', height: '100%' }}
             onClick={() => setPixModalData(null)}
           >
             <div
