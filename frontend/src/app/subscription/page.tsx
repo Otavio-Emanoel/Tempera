@@ -7,11 +7,10 @@ import {
   Check,
   QrCode,
   Copy,
-  Clock,
   Sparkles,
   Zap,
   ShieldCheck,
-  HelpCircle,
+  ChefHat,
   X,
 } from 'lucide-react';
 import AppHeader from '../../components/layout/AppHeader';
@@ -168,8 +167,10 @@ export default function SubscriptionPage() {
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 flex-1 w-full">
         {/* HEADER */}
         <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12 space-y-3">
-          <span className="bg-[#FED74C] neo-border-sm px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider font-display inline-block">
+          <span className="bg-[#FED74C] inline-flex flex-row items-center justify-center gap-1.5 neo-border-sm px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider font-display">
+            <ChefHat className="w-4 h-4" />
             Seja um Tempera Chef
+            <ChefHat className="w-4 h-4" />
           </span>
           <h1 className="text-3xl sm:text-4xl font-black text-[#0C0A09] font-display">
             A Culinária do Futuro sem Limites
@@ -179,7 +180,7 @@ export default function SubscriptionPage() {
           </p>
 
           {/* SELETOR DE PERÍODO (MENSAL / ANUAL) */}
-          <div className="pt-4 inline-flex items-center bg-white neo-border-sm p-1.5 rounded-2xl neo-shadow-sm">
+          <div className="inline-flex items-center bg-white neo-border-sm p-1.5 rounded-2xl neo-shadow-sm">
             <button
               onClick={() => setBillingPeriod('monthly')}
               className={`px-4 py-2 rounded-xl font-display text-xs font-black cursor-pointer transition-all ${
