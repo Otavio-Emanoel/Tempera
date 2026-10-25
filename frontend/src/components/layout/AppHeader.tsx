@@ -71,7 +71,6 @@ export const AppHeader: React.FC = () => {
     { href: '/meal-planner', label: 'Planejador', icon: Calendar },
     { href: '/shopping-list', label: 'Lista', icon: ShoppingCart },
     { href: '/ai-fridge', label: 'Geladeira', icon: Refrigerator },
-    { href: '/history', label: 'Meus Pratos', icon: History },
     { href: '/achievements', label: 'Conquistas', icon: Trophy },
     { href: '/subscription', label: 'Assinatura', icon: Crown },
     ...(user?.role === 'ADMIN' ? [{ href: '/admin', label: 'Admin', icon: ShieldAlert }] : []),
@@ -112,7 +111,7 @@ export const AppHeader: React.FC = () => {
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-display text-xs font-black transition-all duration-150 ${
                   isActive
                     ? 'bg-[#FED74C] text-[#0C0A09] neo-border-sm neo-shadow-sm'
-                    : 'text-[#4A4A4A] hover:bg-[#FFF9F2] hover:text-[#0C0A09]'
+                    : 'text-[#4A4A4A] hover:bg-[#FFF9F2] hover:text-[#ebaf91]'
                 }`}
               >
                 <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#0C0A09]' : 'text-[#787878]'}`} />
@@ -131,8 +130,10 @@ export const AppHeader: React.FC = () => {
         <div className="flex items-center gap-2.5">
           {/* HISTÓRICO IA BUTTON */}
           <Link
-            href="/ai-fridge?history=true"
-            className="hidden sm:flex items-center gap-1.5 bg-white hover:bg-[#FED74C] text-[#0C0A09] px-3 py-1.5 rounded-xl neo-border-sm neo-shadow-sm font-display text-xs font-black transition-transform active:scale-95"
+            href="/history"
+            className={`hidden sm:flex items-center gap-1.5 text-[#0C0A09] px-3 py-1.5 rounded-xl neo-border-sm neo-shadow-sm font-display text-xs font-black transition-transform active:scale-95 ${
+              pathname === '/history' ? 'bg-[#FED74C]' : 'bg-white hover:bg-[#FED74C]'
+            }`}
             title="Histórico de Receitas Geradas por IA"
           >
             <RotateCcwClock className="w-3.5 h-3.5 text-[#F57820]" />

@@ -4,21 +4,13 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Sparkles,
-  Plus,
   X,
   ChefHat,
   Tv,
   Clock,
-  Flame,
-  Utensils,
   ArrowRight,
-  RefreshCw,
-  HelpCircle,
-  ShieldCheck,
   Mic,
   MicOff,
-  Volume2,
-  History,
   Trash2,
   Wand2,
   Refrigerator,
@@ -26,7 +18,7 @@ import {
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import { api } from '../../services/api';
-import type { SubscriptionStatus, Recipe, SavedAiRecipe } from '../../types/api';
+import type { SubscriptionStatus, SavedAiRecipe } from '../../types/api';
 import { useVoiceControl } from '../../services/voice/useVoiceControl';
 import { VoiceFeedbackToast } from '../../components/voice/VoiceFeedbackToast';
 import { askAiChef } from '../../services/ai/localAiChef';
@@ -91,10 +83,7 @@ export default function AiFridgePage() {
   // Resultado da busca inteligente
   const [generatedRecipe, setGeneratedRecipe] = useState<SavedAiRecipe | null>(null);
 
-  // Histórico de Receitas Buscadas & Refinamento
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const [historyItems, setHistoryItems] = useState<SavedAiRecipe[]>([]);
-  const [loadingHistory, setLoadingHistory] = useState(false);
+  // Refinamento de receitas
   const [refineInstruction, setRefineInstruction] = useState('');
   const [isRefining, setIsRefining] = useState(false);
   const [refineSuccess, setRefineSuccess] = useState('');
@@ -109,19 +98,6 @@ export default function AiFridgePage() {
   } | null>(null);
   const [isSubbing, setIsSubbing] = useState(false);
 
-  // Carregar status da cota e histórico de buscas
-  const loadHistory = async () => {
-    try {
-      setLoadingHistory(true);
-      const res = await api.ai.getHistory();
-      setHistoryItems(res.items || []);
-    } catch (err: any) {
-      console.warn('Falha ao carregar histórico de buscas:', err);
-    } finally {
-      setLoadingHistory(false);
-    }
-  };
-
   useEffect(() => {
     api.payments.getSubscriptionStatus()
       .then(setQuotaStatus)
@@ -135,34 +111,10 @@ export default function AiFridgePage() {
         });
       });
 
-    loadHistory();
-
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('history') === 'true') {
-        setHistoryOpen(true);
-      }
-    }
   }, []);
 
-  const handleSelectFromHistory = (recipe: SavedAiRecipe) => {
-    setGeneratedRecipe(recipe);
-    setHistoryOpen(false);
-    setTimeout(() => {
-      document.getElementById('generated-recipe-card')?.scrollIntoView({ behavior: 'smooth' });
-    }, 150);
-  };
-
-  const handleDeleteFromHistory = async (id: string) => {
-    try {
-      await api.ai.deleteRecipe(id);
-      setHistoryItems((prev) => prev.filter((r) => r.id !== id));
-      if (generatedRecipe?.id === id) {
-        setGeneratedRecipe(null);
-      }
-    } catch (err: any) {
-      console.error('Erro ao excluir receita do histórico:', err);
-    }
+  const handleClearGeneratedRecipe = () => {
+    setGeneratedRecipe(null);
   };
 
   const handleRefineRecipe = async () => {
@@ -182,7 +134,6 @@ export default function AiFridgePage() {
           aiQuotaRemaining: Math.max(0, quotaStatus.aiQuotaRemaining - 1),
         });
       }
-      loadHistory();
     } catch (err: any) {
       setRefineError(err?.message || 'Falha ao ajustar a receita.');
     } finally {
@@ -200,7 +151,7 @@ export default function AiFridgePage() {
     }
   };
 
-  const handleAddCustom = (e: React.FormEvent) => {
+  const handleAddCustom = (e: { preventDefault(): void }) => {
     e.preventDefault();
     const item = customInput.trim();
     if (!item) return;
@@ -223,7 +174,6 @@ export default function AiFridgePage() {
         maxTimeMinutes: 25,
       });
       setGeneratedRecipe(res);
-      loadHistory();
 
       // Decrementar cota localmente
       if (quotaStatus) {
@@ -298,7 +248,7 @@ export default function AiFridgePage() {
   };
 
   // Buscar substituição
-  const handleFindSubstitution = async (e: React.FormEvent) => {
+  const handleFindSubstitution = async (e: { preventDefault(): void }) => {
     e.preventDefault();
     if (!subTarget.trim()) return;
 
@@ -359,24 +309,6 @@ export default function AiFridgePage() {
 
           {/* AÇÕES DE CABEÇALHO: HISTÓRICO & CONTROLE DE COTA */}
           <div className="flex flex-wrap items-center gap-3">
-            {/* BOTÃO HISTÓRICO DE BUSCAS */}
-            <button
-              type="button"
-              onClick={() => {
-                loadHistory();
-                setHistoryOpen(true);
-              }}
-              className="bg-white hover:bg-[#FED74C] text-[#0C0A09] px-3.5 py-2.5 rounded-2xl neo-border neo-shadow-sm flex items-center gap-2 cursor-pointer font-display text-xs font-black transition-transform active:scale-95"
-              title="Abrir Histórico de Receitas Buscadas"
-            >
-              <History className="w-4 h-4 text-[#F57820]" />
-              <span>Histórico de Buscas</span>
-              {historyItems.length > 0 && (
-                <span className="bg-[#FED74C] px-2 py-0.5 rounded-full text-[10px] neo-border-sm">
-                  {historyItems.length}
-                </span>
-              )}
-            </button>
 
             {/* CONTROLE DE COTA DIÁRIA */}
             {quotaStatus && (
@@ -609,7 +541,7 @@ export default function AiFridgePage() {
             </div>
 
             {/* BANNER / ILUSTRAÇÃO DA RECEITA */}
-            <div className="w-full h-36 sm:h-44 rounded-2xl neo-border-sm bg-gradient-to-r from-[#FED74C]/30 via-[#F57820]/15 to-[#16A34A]/20 flex flex-col items-center justify-center p-4 text-center relative overflow-hidden">
+            <div className="w-full h-36 sm:h-44 rounded-2xl neo-border-sm bg-linear-to-r from-[#FED74C]/30 via-[#F57820]/15 to-[#16A34A]/20 flex flex-col items-center justify-center p-4 text-center relative overflow-hidden">
               <span className="text-4xl sm:text-5xl mb-1.5 animate-bounce-short">🍲</span>
               <p className="font-display font-black text-xs sm:text-sm text-[#0C0A09]">
                 Receita Selecionada para seus Ingredientes
@@ -662,7 +594,7 @@ export default function AiFridgePage() {
                       key={step.order}
                       className="bg-[#FFF9F2] neo-border-sm p-3 rounded-xl flex items-start gap-2.5 text-xs font-medium"
                     >
-                      <span className="w-5 h-5 rounded-md bg-[#F57820] text-white font-black flex items-center justify-center flex-shrink-0 text-[10px] font-display">
+                        <span className="w-5 h-5 rounded-md bg-[#F57820] text-white font-black flex items-center justify-center shrink-0 text-[10px] font-display">
                         {step.order}
                       </span>
                       <p className="flex-1 leading-snug">{step.instruction}</p>
@@ -708,7 +640,7 @@ export default function AiFridgePage() {
             {/* HISTÓRICO DE REFINAMENTOS APLICADOS */}
             {generatedRecipe.refinements && generatedRecipe.refinements.length > 0 && (
               <div className="bg-[#FFF9F2] neo-border-sm p-4 rounded-2xl space-y-2">
-                <span className="text-[11px] font-black uppercase text-[#F57820] font-display block flex items-center gap-1.5">
+                <span className="text-[11px] font-black uppercase text-[#F57820] font-display flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5" />
                   Ajustes Aplicados nesta Receita:
                 </span>
@@ -729,7 +661,7 @@ export default function AiFridgePage() {
             )}
 
             {/* SEÇÃO AJUSTAR COM IA */}
-            <div className="bg-gradient-to-r from-[#FFFBEB] to-[#FEF3C7] neo-border rounded-2xl p-5 space-y-3">
+            <div className="bg-linear-to-r from-[#FFFBEB] to-[#FEF3C7] neo-border rounded-2xl p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Wand2 className="w-5 h-5 text-[#D97706]" />
@@ -809,11 +741,11 @@ export default function AiFridgePage() {
 
               <button
                 type="button"
-                onClick={() => handleDeleteFromHistory(generatedRecipe.id)}
+                onClick={handleClearGeneratedRecipe}
                 className="text-[#787878] hover:text-[#DC2626] text-xs font-bold flex items-center gap-1 cursor-pointer transition-transform active:scale-95"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Excluir do histórico</span>
+                <span>Fechar receita</span>
               </button>
             </div>
           </div>
@@ -888,81 +820,6 @@ export default function AiFridgePage() {
           )}
         </div>
       </main>
-
-      {/* MODAL / GAVETA DE HISTÓRICO DE BUSCAS */}
-      {historyOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-end p-0 sm:p-4 animate-fade-in">
-          <div className="bg-[#FFF9F2] w-full max-w-md h-full sm:h-[90vh] sm:rounded-3xl neo-border flex flex-col shadow-2xl overflow-hidden">
-            <div className="p-4 sm:p-6 bg-white neo-border-b flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <History className="w-5 h-5 text-[#F57820]" />
-                <h3 className="font-display font-black text-base text-[#0C0A09]">
-                  Histórico de Buscas
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setHistoryOpen(false)}
-                className="p-1.5 rounded-xl hover:bg-[#FFF9F2] neo-border-sm cursor-pointer transition-transform active:scale-95"
-              >
-                <X className="w-5 h-5 text-[#0C0A09]" />
-              </button>
-            </div>
-
-            <div className="p-4 sm:p-6 flex-1 overflow-y-auto space-y-3">
-              {loadingHistory ? (
-                <div className="text-center py-12 text-xs font-bold text-[#787878]">
-                  Carregando histórico...
-                </div>
-              ) : historyItems.length === 0 ? (
-                <div className="text-center py-12 space-y-2">
-                  <span className="text-3xl">📭</span>
-                  <p className="text-xs font-bold text-[#787878]">
-                    Nenhuma receita encontrada no histórico ainda.
-                  </p>
-                </div>
-              ) : (
-                historyItems.map((rec) => (
-                  <div
-                    key={rec.id}
-                    className="bg-white neo-border-sm p-4 rounded-2xl flex items-center justify-between gap-3 hover:neo-shadow-sm transition-all"
-                  >
-                    <div
-                      className="flex-1 cursor-pointer"
-                      onClick={() => handleSelectFromHistory(rec)}
-                    >
-                      <span className="font-display font-black text-xs text-[#0C0A09] block line-clamp-1">
-                        {rec.title}
-                      </span>
-                      <span className="text-[10px] text-[#787878] block">
-                        {new Date(rec.createdAt).toLocaleDateString()} • {rec.estimatedTimeMinutes} min
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => handleSelectFromHistory(rec)}
-                        className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-2.5 py-1 rounded-lg neo-border-sm text-[10px] font-black font-display cursor-pointer transition-transform active:scale-95"
-                      >
-                        Ver
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteFromHistory(rec.id)}
-                        className="p-1.5 rounded-lg hover:bg-red-50 text-[#787878] hover:text-[#DC2626] cursor-pointer neo-border-sm transition-transform active:scale-95"
-                        title="Excluir"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
