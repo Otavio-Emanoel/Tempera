@@ -19,6 +19,7 @@ import {
   CheckIcon,
   ArrowRightIcon,
   VolumeUpIcon,
+  VolumeMuteIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import type { Recipe } from '../../../types/api';
@@ -186,6 +187,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
 
   const [handsFreeEnabled, setHandsFreeEnabled] = useState(false);
   const [voiceControlEnabled, setVoiceControlEnabled] = useState(false);
+  const [audioDescriptionEnabled, setAudioDescriptionEnabled] = useState(false);
 
   // Leitura em áudio dos passos e ingredientes
   const handleReadIngredients = () => {
@@ -206,6 +208,25 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
       voiceCtrl.speak('Esta receita não possui instruções cadastradas.');
     }
   };
+
+  const handleToggleAudioDescription = () => {
+    const nextVal = !audioDescriptionEnabled;
+    setAudioDescriptionEnabled(nextVal);
+    if (nextVal) {
+      if (currentStep?.instruction) {
+        voiceCtrl.speak(currentStep.instruction);
+      }
+    } else {
+      voiceCtrl.stopSpeaking();
+    }
+  };
+
+  // Narração automática de audiodescrição ao avançar/voltar passos
+  useEffect(() => {
+    if (audioDescriptionEnabled && currentStep?.instruction) {
+      voiceCtrl.speak(currentStep.instruction);
+    }
+  }, [currentStepIdx]);
 
   // Controle por Voz Hands-Free (Web Speech API)
   const voiceCtrl = useVoiceControl({
@@ -297,6 +318,39 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
         </TouchableOpacity>
 
         <View style={styles.topBarRightControls}>
+          {/* Botão de Audiodescrição / Áudio Falado */}
+          <TouchableOpacity
+            style={[
+              styles.handsFreeToggleBtn,
+              audioDescriptionEnabled
+                ? styles.handsFreeToggleBtnActive
+                : styles.handsFreeToggleBtnInactive,
+            ]}
+            onPress={handleToggleAudioDescription}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel={audioDescriptionEnabled ? 'Audiodescrição ativada' : 'Audiodescrição desativada'}
+          >
+            <View
+              style={[
+                styles.statusDot,
+                {
+                  backgroundColor: !audioDescriptionEnabled
+                    ? '#A8A29E'
+                    : '#15803D',
+                },
+              ]}
+            />
+            {audioDescriptionEnabled ? (
+              <VolumeUpIcon size={15} color="#0C0A09" />
+            ) : (
+              <VolumeMuteIcon size={15} color="#0C0A09" />
+            )}
+            <Text style={styles.handsFreeToggleBtnText}>
+              {audioDescriptionEnabled ? 'ÁUDIO ON' : 'ÁUDIO'}
+            </Text>
+          </TouchableOpacity>
+
           {/* Botão de Toggle de Voz */}
           <TouchableOpacity
             style={[
@@ -472,7 +526,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
       {/* Widget Flutuante de Voz (Canto Esquerdo) */}
       <VoiceControlWidget
         active={voiceControlEnabled}
-        bridgeActive={true}
+        bridgeActive={voiceControlEnabled || audioDescriptionEnabled}
         isListening={voiceCtrl.isListening}
         isSpeaking={voiceCtrl.isSpeaking}
         isReady={voiceCtrl.isReady}
