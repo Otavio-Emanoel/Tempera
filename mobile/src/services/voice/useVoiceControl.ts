@@ -112,6 +112,10 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
         case 'VOICE_READY':
           setIsReady(true);
           setError(null);
+          if (enabled) {
+            bridgeRef.current?.startListening();
+            setIsListening(true);
+          }
           break;
         case 'VOICE_LISTENING_STATE':
           setIsListening(msg.isListening);
@@ -135,7 +139,7 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
           break;
       }
     },
-    [executeCommand, onTranscriptChange, onError]
+    [enabled, executeCommand, onTranscriptChange, onError]
   );
 
   const startListening = useCallback(() => {
@@ -191,11 +195,17 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
     [executeCommand]
   );
 
+  // Sincroniza a escuta automaticamente quando enabled mudar
   useEffect(() => {
-    if (!enabled && isListening) {
+    if (enabled) {
+      const timer = setTimeout(() => {
+        startListening();
+      }, 300);
+      return () => clearTimeout(timer);
+    } else {
       stopListening();
     }
-  }, [enabled, isListening, stopListening]);
+  }, [enabled, startListening, stopListening]);
 
   // Limpeza de ciclo de vida ao desmontar (desliga microfone e áudio)
   useEffect(() => {

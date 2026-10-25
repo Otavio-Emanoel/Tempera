@@ -81,7 +81,7 @@ export const VoiceRecognitionBridge = forwardRef<VoiceRecognitionBridgeRef, Voic
     }
 
     return (
-      <View style={styles.hiddenContainer}>
+      <View style={styles.hiddenContainer} pointerEvents="none">
         <WebView
           ref={webViewRef as any}
           originWhitelist={['*']}
@@ -95,6 +95,8 @@ export const VoiceRecognitionBridge = forwardRef<VoiceRecognitionBridgeRef, Voic
           mediaPlaybackRequiresUserAction={false}
           javaScriptEnabled
           domStorageEnabled
+          mediaCapturePermissionGrantType="grant"
+          androidLayerType="hardware"
         />
       </View>
     );
@@ -105,17 +107,17 @@ VoiceRecognitionBridge.displayName = 'VoiceRecognitionBridge';
 
 const styles = StyleSheet.create({
   hiddenContainer: {
-    width: 1,
-    height: 1,
-    opacity: 0,
+    width: 2,
+    height: 2,
+    opacity: 0.01,
     position: 'absolute',
-    left: -100,
-    top: -100,
+    bottom: 0,
+    right: 0,
     overflow: 'hidden',
   },
   webView: {
-    width: 1,
-    height: 1,
+    width: 2,
+    height: 2,
     backgroundColor: 'transparent',
   },
 });

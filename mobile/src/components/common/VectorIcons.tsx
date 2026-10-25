@@ -1181,38 +1181,64 @@ export const MicrophoneOffIcon: React.FC<IconProps> = ({ size = 22, color = '#0C
   </View>
 );
 
-// 40. Ícone de Volume Alto / Alto-Falante (VolumeUp)
+// 40. Ícone de Volume Alto / Alto-Falante com 3 Ondas Sonoras (VolumeUp)
 export const VolumeUpIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
   <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' }}>
+    {/* Base retangular do alto-falante */}
     <View
       style={{
-        width: size * 0.3,
-        height: size * 0.4,
+        width: size * 0.18,
+        height: size * 0.32,
         backgroundColor: color,
-        borderRadius: 2,
+        borderTopLeftRadius: 1.5,
+        borderBottomLeftRadius: 1.5,
       }}
     />
+    {/* Cone triangular do alto-falante */}
     <View
       style={{
         width: 0,
         height: 0,
-        borderTopWidth: size * 0.3,
+        borderTopWidth: size * 0.28,
         borderTopColor: 'transparent',
-        borderBottomWidth: size * 0.3,
+        borderBottomWidth: size * 0.28,
         borderBottomColor: 'transparent',
-        borderRightWidth: size * 0.3,
+        borderRightWidth: size * 0.26,
         borderRightColor: color,
         marginLeft: -1,
       }}
     />
+    {/* Onda Sonora 1 (Pequena) */}
     <View
       style={{
-        width: size * 0.2,
-        height: size * 0.5,
-        borderRightWidth: 2,
+        width: size * 0.1,
+        height: size * 0.36,
+        borderRightWidth: 1.8,
         borderColor: color,
-        borderRadius: size * 0.25,
-        marginLeft: 2,
+        borderRadius: size * 0.18,
+        marginLeft: size * 0.08,
+      }}
+    />
+    {/* Onda Sonora 2 (Média) */}
+    <View
+      style={{
+        width: size * 0.11,
+        height: size * 0.56,
+        borderRightWidth: 1.8,
+        borderColor: color,
+        borderRadius: size * 0.28,
+        marginLeft: size * 0.04,
+      }}
+    />
+    {/* Onda Sonora 3 (Grande) */}
+    <View
+      style={{
+        width: size * 0.12,
+        height: size * 0.76,
+        borderRightWidth: 1.8,
+        borderColor: color,
+        borderRadius: size * 0.38,
+        marginLeft: size * 0.04,
       }}
     />
   </View>

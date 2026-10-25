@@ -12,9 +12,6 @@ import {
   MicrophoneIcon,
   MicrophoneOffIcon,
   HelpCircleIcon,
-  RotateCcwIcon,
-  VolumeUpIcon,
-  VolumeMuteIcon,
 } from '../common/VectorIcons';
 import { VoiceRecognitionBridge, VoiceRecognitionBridgeRef } from '../../services/voice/VoiceRecognitionBridge';
 import type { VoiceBridgeMessage, VoiceCommandType } from '../../services/voice/types';
@@ -278,43 +275,6 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
                 </Text>
               )}
             </View>
-
-            {/* Ação de Acessibilidade: Repetir Instrução do Passo */}
-            {onRepeatInstruction && (
-              <TouchableOpacity
-                style={styles.repeatInstructionBtn}
-                onPress={onRepeatInstruction}
-                activeOpacity={0.7}
-              >
-                <RotateCcwIcon size={11} color="#0C0A09" />
-                <Text style={styles.repeatInstructionBtnText}>Ouvir Passo</Text>
-              </TouchableOpacity>
-            )}
-
-            {onToggleAutoSpeech && (
-              <TouchableOpacity
-                style={[
-                  styles.autoSpeechBtn,
-                  autoSpeechEnabled ? styles.autoSpeechBtnActive : styles.autoSpeechBtnInactive,
-                ]}
-                onPress={onToggleAutoSpeech}
-                activeOpacity={0.8}
-              >
-                {autoSpeechEnabled ? (
-                  <VolumeUpIcon size={11} color="#15803D" />
-                ) : (
-                  <VolumeMuteIcon size={11} color="#78716C" />
-                )}
-                <Text
-                  style={[
-                    styles.autoSpeechBtnText,
-                    { color: autoSpeechEnabled ? '#15803D' : '#78716C' },
-                  ]}
-                >
-                  Voz Auto: {autoSpeechEnabled ? 'ON' : 'OFF'}
-                </Text>
-              </TouchableOpacity>
-            )}
           </View>
         )}
       </Animated.View>
@@ -507,40 +467,6 @@ const styles = StyleSheet.create({
     color: '#A8A29E',
     marginTop: 4,
     textAlign: 'center',
-  },
-  repeatInstructionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FED74C',
-    paddingVertical: 5,
-    borderTopWidth: 1,
-    borderColor: '#0C0A09',
-    gap: 4,
-  },
-  repeatInstructionBtnText: {
-    fontSize: 8.5,
-    fontWeight: '900',
-    color: '#0C0A09',
-  },
-  autoSpeechBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 3,
-    paddingVertical: 3,
-    borderTopWidth: 1,
-    borderColor: '#E7E5E4',
-  },
-  autoSpeechBtnActive: {
-    backgroundColor: '#DCFCE7',
-  },
-  autoSpeechBtnInactive: {
-    backgroundColor: '#FFFFFF',
-  },
-  autoSpeechBtnText: {
-    fontSize: 7.5,
-    fontWeight: '900',
   },
 });
 

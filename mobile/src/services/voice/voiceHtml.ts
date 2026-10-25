@@ -101,15 +101,43 @@ export const getVoiceHtml = (): string => `
       var recognition = null;
       var isListening = false;
       var shouldKeepListening = false;
+      var hasRequestedMic = false;
+
+      function ensureMicPermission(callback) {
+        if (hasRequestedMic) {
+          if (callback) callback();
+          return;
+        }
+        if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
+          navigator.mediaDevices.getUserMedia({ audio: true })
+            .then(function(stream) {
+              hasRequestedMic = true;
+              try {
+                stream.getTracks().forEach(function(t) { t.stop(); });
+              } catch(e) {}
+              if (callback) callback();
+            })
+            .catch(function(err) {
+              sendToApp({ type: 'VOICE_ERROR', error: 'Permissão de microfone: ' + (err.message || err.name) });
+              if (callback) callback();
+            });
+        } else {
+          hasRequestedMic = true;
+          if (callback) callback();
+        }
+      }
 
       function initRecognition() {
         var SpeechRecognitionClass = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognitionClass) {
-          sendToApp({ type: 'VOICE_READY' });
+          sendToApp({ type: 'VOICE_READY', supported: false });
           return;
         }
 
         try {
+          if (recognition) {
+            try { recognition.abort(); } catch(e) {}
+          }
           recognition = new SpeechRecognitionClass();
           recognition.continuous = true;
           recognition.interimResults = true;
@@ -125,15 +153,29 @@ export const getVoiceHtml = (): string => `
             isListening = false;
             sendToApp({ type: 'VOICE_LISTENING_STATE', isListening: false });
             if (shouldKeepListening) {
-              try {
-                recognition.start();
-              } catch(e) {}
+              setTimeout(function() {
+                if (shouldKeepListening && !isListening && recognition) {
+                  try {
+                    recognition.start();
+                  } catch(e) {
+                    try {
+                      initRecognition();
+                      recognition.start();
+                    } catch(err) {}
+                  }
+                }
+              }, 250);
             }
           };
 
           recognition.onerror = function(event) {
             if (event.error !== 'no-speech') {
               sendToApp({ type: 'VOICE_ERROR', error: event.error });
+            }
+            if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+              shouldKeepListening = false;
+              isListening = false;
+              sendToApp({ type: 'VOICE_LISTENING_STATE', isListening: false });
             }
           };
 
@@ -170,19 +212,30 @@ export const getVoiceHtml = (): string => `
             }
           };
 
-          sendToApp({ type: 'VOICE_READY' });
+          sendToApp({ type: 'VOICE_READY', supported: true });
         } catch(err) {
-          sendToApp({ type: 'VOICE_READY' });
+          sendToApp({ type: 'VOICE_READY', supported: false });
         }
       }
 
       window.startListening = function() {
         shouldKeepListening = true;
-        if (recognition && !isListening) {
-          try {
-            recognition.start();
-          } catch(e) {}
-        }
+        ensureMicPermission(function() {
+          if (!recognition) {
+            initRecognition();
+          }
+          if (recognition && !isListening) {
+            try {
+              recognition.start();
+            } catch(e) {
+              setTimeout(function() {
+                if (shouldKeepListening && !isListening && recognition) {
+                  try { recognition.start(); } catch(err) {}
+                }
+              }, 300);
+            }
+          }
+        });
       };
 
       window.stopListening = function() {

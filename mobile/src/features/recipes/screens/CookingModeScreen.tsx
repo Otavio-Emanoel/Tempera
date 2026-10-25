@@ -19,7 +19,6 @@ import {
   CheckIcon,
   ArrowRightIcon,
   VolumeUpIcon,
-  VolumeMuteIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import type { Recipe } from '../../../types/api';
@@ -135,6 +134,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
   const currentStep = steps[currentStepIdx] || null;
 
   const handleNextStep = () => {
+    voiceCtrl.stopSpeaking();
     if (currentStepIdx < steps.length - 1) {
       const nextIdx = currentStepIdx + 1;
       setCurrentStepIdx(nextIdx);
@@ -168,6 +168,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
   };
 
   const handlePrevStep = () => {
+    voiceCtrl.stopSpeaking();
     if (currentStepIdx > 0) {
       const prevIdx = currentStepIdx - 1;
       setCurrentStepIdx(prevIdx);
@@ -185,7 +186,6 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
 
   const [handsFreeEnabled, setHandsFreeEnabled] = useState(false);
   const [voiceControlEnabled, setVoiceControlEnabled] = useState(false);
-  const [audioDescriptionEnabled, setAudioDescriptionEnabled] = useState(false);
 
   // Leitura em áudio dos passos e ingredientes
   const handleReadIngredients = () => {
@@ -205,20 +205,6 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
     } else {
       voiceCtrl.speak('Esta receita não possui instruções cadastradas.');
     }
-  };
-
-  const handleToggleAudioDescription = () => {
-    setAudioDescriptionEnabled((prev) => {
-      const next = !prev;
-      if (next) {
-        if (currentStep?.instruction) {
-          voiceCtrl.speak(currentStep.instruction);
-        }
-      } else {
-        voiceCtrl.stopSpeaking();
-      }
-      return next;
-    });
   };
 
   // Controle por Voz Hands-Free (Web Speech API)
@@ -275,13 +261,6 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
     onOpenPalm: () => setTimerRunning((prev) => !prev),
   });
 
-  // Leitura automática do passo atual ao avançar ou retroceder
-  useEffect(() => {
-    if (audioDescriptionEnabled && currentStep?.instruction) {
-      voiceCtrl.speak(currentStep.instruction);
-    }
-  }, [currentStepIdx, audioDescriptionEnabled]);
-
   const handleExitCooking = () => {
     if (navigation.canGoBack()) {
       navigation.goBack();
@@ -318,36 +297,6 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
         </TouchableOpacity>
 
         <View style={styles.topBarRightControls}>
-          {/* Botão Acessível de Audiodescrição */}
-          <TouchableOpacity
-            style={[
-              styles.handsFreeToggleBtn,
-              audioDescriptionEnabled
-                ? styles.handsFreeToggleBtnActive
-                : styles.handsFreeToggleBtnInactive,
-            ]}
-            onPress={handleToggleAudioDescription}
-            activeOpacity={0.8}
-            accessibilityLabel="Ativar ou desativar audiodescrição da receita"
-          >
-            <View
-              style={[
-                styles.statusDot,
-                {
-                  backgroundColor: audioDescriptionEnabled ? '#22C55E' : '#A8A29E',
-                },
-              ]}
-            />
-            {audioDescriptionEnabled ? (
-              <VolumeUpIcon size={14} color="#0C0A09" />
-            ) : (
-              <VolumeMuteIcon size={14} color="#78716C" />
-            )}
-            <Text style={styles.handsFreeToggleBtnText}>
-              {audioDescriptionEnabled ? 'ÁUDIO ON' : 'ÁUDIO'}
-            </Text>
-          </TouchableOpacity>
-
           {/* Botão de Toggle de Voz */}
           <TouchableOpacity
             style={[
@@ -436,9 +385,12 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
             {currentStep?.instruction || 'Siga as instruções com calma.'}
           </Text>
 
-          {/* Botão Acessível de Ouvir/Repetir Passo */}
+          {/* Botão Único de Áudio: Ouvir Passo / Parar Áudio */}
           <TouchableOpacity
-            style={styles.listenStepBtn}
+            style={[
+              styles.listenStepBtn,
+              voiceCtrl.isSpeaking && styles.listenStepBtnSpeaking,
+            ]}
             onPress={() => {
               if (voiceCtrl.isSpeaking) {
                 voiceCtrl.stopSpeaking();
@@ -446,17 +398,14 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
                 handleSpeakCurrentStep();
               }
             }}
-            activeOpacity={0.7}
-            accessibilityLabel="Ouvir instrução do passo em voz alta"
+            activeOpacity={0.8}
+            accessibilityLabel={voiceCtrl.isSpeaking ? 'Parar leitura de áudio' : 'Ouvir instrução do passo em voz alta'}
           >
-            {voiceCtrl.isSpeaking ? (
-              <VolumeMuteIcon size={16} color="#0C0A09" />
-            ) : (
-              <VolumeUpIcon size={16} color="#0C0A09" />
-            )}
+            <VolumeUpIcon size={18} color="#0C0A09" />
             <Text style={styles.listenStepBtnText}>
               {voiceCtrl.isSpeaking ? 'Parar Áudio' : 'Ouvir Passo'}
             </Text>
+            {voiceCtrl.isSpeaking && <View style={styles.speakingIndicatorDot} />}
           </TouchableOpacity>
         </View>
 
@@ -523,15 +472,15 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
       {/* Widget Flutuante de Voz (Canto Esquerdo) */}
       <VoiceControlWidget
         active={voiceControlEnabled}
-        bridgeActive={audioDescriptionEnabled}
+        bridgeActive={true}
         isListening={voiceCtrl.isListening}
         isSpeaking={voiceCtrl.isSpeaking}
         isReady={voiceCtrl.isReady}
         transcript={voiceCtrl.transcript}
-        autoSpeechEnabled={audioDescriptionEnabled}
+        autoSpeechEnabled={false}
         onBridgeMessage={voiceCtrl.handleBridgeMessage}
         onToggleListening={voiceCtrl.toggleListening}
-        onToggleAutoSpeech={handleToggleAudioDescription}
+        onToggleAutoSpeech={() => {}}
         onSimulateCommand={voiceCtrl.simulateVoiceCommand}
         onRepeatInstruction={handleSpeakCurrentStep}
         bridgeRef={voiceCtrl.bridgeRef}
@@ -710,6 +659,17 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     color: '#0C0A09',
     letterSpacing: 0.2,
+  },
+  listenStepBtnSpeaking: {
+    backgroundColor: '#FED74C',
+    borderColor: '#0C0A09',
+  },
+  speakingIndicatorDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#DC2626',
+    marginLeft: 2,
   },
   timerCard: {
     backgroundColor: '#FFFFFF',
