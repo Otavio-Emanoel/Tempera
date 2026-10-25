@@ -151,20 +151,6 @@ export default function HistoryPage() {
                 </span>
               </div>
             </div>
-
-            <div className="bg-white neo-border neo-shadow-sm rounded-3xl p-5 flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-[#FEF3C7] neo-border-sm flex items-center justify-center text-[#F57820] flex-shrink-0">
-                <TrendingUp className="w-6 h-6" />
-              </div>
-              <div>
-                <span className="text-[10px] font-black uppercase text-[#787878] font-display block">
-                  Conformidade Inclusiva
-                </span>
-                <span className="text-2xl font-black text-[#16A34A] font-display">
-                  100% Segura
-                </span>
-              </div>
-            </div>
           </div>
         )}
 

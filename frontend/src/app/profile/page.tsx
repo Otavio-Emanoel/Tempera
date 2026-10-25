@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import Image from 'next/image';
 import {
   User,
   Shield,
@@ -12,9 +11,6 @@ import {
   Save,
   LogOut,
   Sparkles,
-  Check,
-  AlertTriangle,
-  HeartPulse,
   Camera,
   Trash2,
   Loader2,
@@ -24,6 +20,7 @@ import {
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import AlertModal from '../../components/common/AlertModal';
+import { ModalPortal } from '../../components/common/ModalPortal';
 import { NANO_AVATAR_PRESETS } from '../../constants/nanoAvatars';
 import { api } from '../../services/api';
 import { tokenStorage } from '../../services/tokenStorage';
@@ -39,13 +36,6 @@ const ALLERGEN_OPTIONS = [
   'Frutos do Mar e Crustáceos',
   'Peixes',
   'Gergelim',
-];
-
-const HEALTH_CONDITIONS = [
-  'Diabetes (Sem Açúcar)',
-  'Hipertensão (Baixo Sódio)',
-  'Refluxo / Gastrite',
-  'Síndrome do Intestino Irritável (FODMAP)',
 ];
 
 const TEXTURE_AVERSIONS = [
@@ -491,7 +481,7 @@ export default function ProfilePage() {
                     type="button"
                     disabled={isUploadingAvatar}
                     onClick={() => handleSelectPreset(preset.url)}
-                    className="flex-shrink-0 w-28 bg-white hover:bg-[#FFF9F2] p-2.5 rounded-2xl neo-border-sm text-center flex flex-col items-center gap-1.5 transition-all hover:-translate-y-1 active:translate-y-0 cursor-pointer disabled:opacity-50 group"
+                    className="shrink-0 w-28 bg-white hover:bg-[#FFF9F2] p-2.5 rounded-2xl neo-border-sm text-center flex flex-col items-center gap-1.5 transition-all hover:-translate-y-1 active:translate-y-0 cursor-pointer disabled:opacity-50 group"
                   >
                     <div className="w-14 h-14 rounded-full overflow-hidden neo-border-sm bg-[#FFF9F2] flex items-center justify-center group-hover:scale-105 transition-transform">
                       <img
@@ -701,10 +691,19 @@ export default function ProfilePage() {
 
       {/* MODAL DE VISUALIZAÇÃO EXPANDIDA DA FOTO DE PERFIL */}
       {showViewModal && profile?.photoURL && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 animate-fade-in backdrop-blur-sm"
-          onClick={() => setShowViewModal(false)}
-        >
+        <ModalPortal>
+          <div
+            style={{
+              position: 'fixed', top: 0, left: 0,
+              width: '100vw', height: '100vh', zIndex: 9999,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              padding: '1rem',
+              backgroundColor: 'rgba(0,0,0,0.75)',
+              backdropFilter: 'blur(4px)',
+            }}
+            className="animate-fade-in"
+            onClick={() => setShowViewModal(false)}
+          >
           <div
             className="bg-[#FFF9F2] neo-border neo-shadow-lg rounded-3xl p-6 max-w-sm w-full space-y-4"
             onClick={(e) => e.stopPropagation()}
@@ -762,6 +761,7 @@ export default function ProfilePage() {
             </div>
           </div>
         </div>
+        </ModalPortal>
       )}
     </div>
   );

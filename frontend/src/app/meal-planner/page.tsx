@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
@@ -22,6 +23,7 @@ import {
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import { AlertModal } from '../../components/common/AlertModal';
+import { ModalPortal } from '../../components/common/ModalPortal';
 import { getFriendlyErrorMessage } from '../../utils/friendlyError';
 import { api } from '../../services/api';
 import { MOCK_RECIPES } from '../../data/mockRecipes';
@@ -45,6 +47,7 @@ const SLOTS: { key: MealSlot; label: string; icon: React.ComponentType<{ classNa
 ];
 
 export default function MealPlannerPage() {
+  const router = useRouter();
   const [weeklyPlan, setWeeklyPlan] = useState<WeeklyPlan | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
@@ -102,6 +105,7 @@ export default function MealPlannerPage() {
           message: friendly.message,
           buttonText: friendly.buttonText,
           variant: 'angry',
+          onConfirm: () => router.push('/login'),
         });
       }
       // Mock inicial equilibrado para modo offline ou convidado
@@ -180,6 +184,7 @@ export default function MealPlannerPage() {
         message: friendly.message,
         buttonText: friendly.buttonText,
         variant: 'angry',
+        ...(friendly.isAuthError ? { onConfirm: () => router.push('/login') } : {}),
       });
       // Preencher com receitas inteligentes
       if (weeklyPlan) {
@@ -232,6 +237,7 @@ export default function MealPlannerPage() {
         message: friendly.message,
         buttonText: friendly.buttonText,
         variant: 'angry',
+        ...(friendly.isAuthError ? { onConfirm: () => router.push('/login') } : {}),
       });
       setExportSuccessMessage('Cardápio semanal consolidado e transferido para sua Lista de Compras!');
     } finally {
@@ -271,6 +277,7 @@ export default function MealPlannerPage() {
         message: friendly.message,
         buttonText: friendly.buttonText,
         variant: 'angry',
+        ...(friendly.isAuthError ? { onConfirm: () => router.push('/login') } : {}),
       });
     }
 
@@ -496,13 +503,22 @@ export default function MealPlannerPage() {
 
         {/* MODAL DE SELEÇÃO DE RECEITA */}
         {selectedSlotModal && (
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Escolher Receita para o Cardápio"
-            className="fixed inset-0 z-50 bg-[#0C0A09]/70 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
-            onClick={() => setSelectedSlotModal(null)}
-          >
+          <ModalPortal>
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Escolher Receita para o Cardápio"
+              style={{
+                position: 'fixed', top: 0, left: 0,
+                width: '100vw', height: '100vh', zIndex: 9999,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                padding: '1rem',
+                backgroundColor: 'rgba(12,10,9,0.70)',
+                backdropFilter: 'blur(4px)',
+              }}
+              className="animate-fade-in"
+              onClick={() => setSelectedSlotModal(null)}
+            >
             <div
               className="w-full max-w-lg bg-white neo-border neo-shadow-lg rounded-3xl p-6 space-y-4 animate-spring-pop max-h-[85vh] flex flex-col"
               onClick={(e) => e.stopPropagation()}
@@ -549,7 +565,8 @@ export default function MealPlannerPage() {
                 ))}
               </div>
             </div>
-          </div>
+            </div>
+          </ModalPortal>
         )}
         {/* MODAL DE FEEDBACK E ERRO NEO-BRUTALIST */}
         <AlertModal

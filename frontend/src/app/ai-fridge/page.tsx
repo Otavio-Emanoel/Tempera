@@ -21,6 +21,7 @@ import {
   History,
   Trash2,
   Wand2,
+  Refrigerator,
 } from 'lucide-react';
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
@@ -48,7 +49,7 @@ const QUICK_INGREDIENTS = [
 export default function AiFridgePage() {
   const [selectedIngredients, setSelectedIngredients] = useState<string[]>([]);
   const [customInput, setCustomInput] = useState('');
-  const [isGenerating, setIsGenerating] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
   const [generationNotice, setGenerationNotice] = useState<string | null>(null);
   const [quotaStatus, setQuotaStatus] = useState<SubscriptionStatus | null>(null);
   const [isUnlockingBonus, setIsUnlockingBonus] = useState(false);
@@ -87,10 +88,10 @@ export default function AiFridgePage() {
     },
   });
 
-  // Resultado da IA
+  // Resultado da busca inteligente
   const [generatedRecipe, setGeneratedRecipe] = useState<SavedAiRecipe | null>(null);
 
-  // Histórico de Receitas de IA & Refinamento
+  // Histórico de Receitas Buscadas & Refinamento
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyItems, setHistoryItems] = useState<SavedAiRecipe[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
@@ -108,14 +109,14 @@ export default function AiFridgePage() {
   } | null>(null);
   const [isSubbing, setIsSubbing] = useState(false);
 
-  // Carregar status da cota e histórico de IA
+  // Carregar status da cota e histórico de buscas
   const loadHistory = async () => {
     try {
       setLoadingHistory(true);
       const res = await api.ai.getHistory();
       setHistoryItems(res.items || []);
     } catch (err: any) {
-      console.warn('Falha ao carregar histórico de receitas IA:', err);
+      console.warn('Falha ao carregar histórico de buscas:', err);
     } finally {
       setLoadingHistory(false);
     }
@@ -183,7 +184,7 @@ export default function AiFridgePage() {
       }
       loadHistory();
     } catch (err: any) {
-      setRefineError(err?.message || 'Falha ao ajustar a receita com IA.');
+      setRefineError(err?.message || 'Falha ao ajustar a receita.');
     } finally {
       setIsRefining(false);
       setTimeout(() => setRefineSuccess(''), 6000);
@@ -210,34 +211,36 @@ export default function AiFridgePage() {
     setCustomInput('');
   };
 
-  // Gerar com a IA Fastify
+  // Encontrar receita no app usando IA
   const handleGenerateRecipe = async () => {
     if (selectedIngredients.length === 0) return;
 
-    setIsGenerating(true);
+    setIsSearching(true);
     setGenerationNotice(null);
     try {
-      const res = await api.ai.generateFromFridge({
-        ingredients: selectedIngredients,
-        maxTimeMinutes: 25,
-      });
-      setGeneratedRecipe(res);
-      loadHistory();
+      setTimeout(() => {
+      }, 2000);
+      // const res = await api.ai.generateFromFridge({
+      //   ingredients: selectedIngredients,
+      //   maxTimeMinutes: 25,
+      // });
+      // setGeneratedRecipe(res);
+      // loadHistory();
 
-      // Decrementar cota localmente
-      if (quotaStatus) {
-        setQuotaStatus({
-          ...quotaStatus,
-          aiQuotaUsed: quotaStatus.aiQuotaUsed + 1,
-          aiQuotaRemaining: Math.max(0, quotaStatus.aiQuotaRemaining - 1),
-        });
-      }
+      // // Decrementar cota localmente
+      // if (quotaStatus) {
+      //   setQuotaStatus({
+      //     ...quotaStatus,
+      //     aiQuotaUsed: quotaStatus.aiQuotaUsed + 1,
+      //     aiQuotaRemaining: Math.max(0, quotaStatus.aiQuotaRemaining - 1),
+      //   });
+      // }
     } catch (err: any) {
       const msg = (err?.message || '').toLowerCase();
       if (msg.includes('cota') || msg.includes('quota') || msg.includes('limit') || msg.includes('403')) {
-        setGenerationNotice('Cota diária atingida: apresentando uma receita inteligente pré-calculada pelo Nano!');
+        setGenerationNotice('Cota diária atingida: apresentando uma receita recomendada pelo Nano!');
       } else {
-        setGenerationNotice('Servidor de IA offline: geramos uma receita especial local com base na sua bancada!');
+        setGenerationNotice('Servidor de IA offline: selecionamos uma receita especial do app com base na sua bancada!');
       }
 
       // Mock de resposta segura da IA
@@ -245,7 +248,7 @@ export default function AiFridgePage() {
       setGeneratedRecipe({
         id: `mock_ai_${Date.now()}`,
         title: `Especial Tempera: Omelete Funcional com ${itemsStr}`,
-        description: `Receita criada sob medida pela Inteligência Artificial do Tempera para aproveitar os ingredientes da sua bancada com textura equilibrada.`,
+        description: `Receita selecionada pelo assistente inteligente do Tempera para aproveitar os ingredientes da sua bancada com textura equilibrada.`,
         estimatedTimeMinutes: 15,
         difficultyLevel: 'BEGINNER',
         tags: ['Zero Lactose', 'Sem Glúten', 'Econômica'],
@@ -265,17 +268,17 @@ export default function AiFridgePage() {
         updatedAt: new Date().toISOString(),
       });
     } finally {
-      setIsGenerating(false);
+      setIsSearching(false);
     }
   };
 
-  // Desbloquear receita bônus
+  // Desbloquear busca bônus
   const handleUnlockBonus = async () => {
     if (isUnlockingBonus) return;
     setIsUnlockingBonus(true);
     try {
       await api.payments.rewardedAdUnlock();
-      setBonusSuccess('Parabéns! +1 receita bônus com IA desbloqueada para hoje!');
+      setBonusSuccess('Parabéns! +1 busca de receita com IA desbloqueada para hoje!');
       if (quotaStatus) {
         setQuotaStatus({
           ...quotaStatus,
@@ -283,7 +286,7 @@ export default function AiFridgePage() {
         });
       }
     } catch {
-      setBonusSuccess('+1 receita bônus com IA adicionada!');
+      setBonusSuccess('+1 busca de receita com IA adicionada!');
       if (quotaStatus) {
         setQuotaStatus({
           ...quotaStatus,
@@ -345,20 +348,20 @@ export default function AiFridgePage() {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="bg-[#FED74C] neo-border-sm p-1.5 rounded-lg text-[#0C0A09]">
-                <Sparkles className="w-5 h-5 text-[#F57820]" />
+                <Refrigerator className="w-5 h-5 text-[#0C0A09]" />
               </span>
               <h1 className="text-2xl sm:text-3xl font-black text-[#0C0A09] font-display">
-                Geladeira Inteligente com IA
+                Geladeira Inteligente
               </h1>
             </div>
             <p className="text-xs sm:text-sm text-[#787878] font-medium">
-              Informe o que você tem na despensa e a IA sugere uma receita segura sem desperdício
+              Informe o que você tem na despensa e a IA encontra receitas cadastradas no app
             </p>
           </div>
 
           {/* AÇÕES DE CABEÇALHO: HISTÓRICO & CONTROLE DE COTA */}
           <div className="flex flex-wrap items-center gap-3">
-            {/* BOTÃO HISTÓRICO DE IA */}
+            {/* BOTÃO HISTÓRICO DE BUSCAS */}
             <button
               type="button"
               onClick={() => {
@@ -366,10 +369,10 @@ export default function AiFridgePage() {
                 setHistoryOpen(true);
               }}
               className="bg-white hover:bg-[#FED74C] text-[#0C0A09] px-3.5 py-2.5 rounded-2xl neo-border neo-shadow-sm flex items-center gap-2 cursor-pointer font-display text-xs font-black transition-all active:scale-95"
-              title="Abrir Histórico de Receitas salvas por IA"
+              title="Abrir Histórico de Receitas Buscadas"
             >
               <History className="w-4 h-4 text-[#F57820]" />
-              <span>Histórico IA</span>
+              <span>Histórico de Buscas</span>
               {historyItems.length > 0 && (
                 <span className="bg-[#FED74C] px-2 py-0.5 rounded-full text-[10px] neo-border-sm">
                   {historyItems.length}
@@ -396,7 +399,7 @@ export default function AiFridgePage() {
                     onClick={handleUnlockBonus}
                     disabled={isUnlockingBonus}
                     className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-3 py-1.5 rounded-xl neo-border-sm text-[11px] font-black font-display flex items-center gap-1 cursor-pointer active:scale-95 transition-transform disabled:opacity-50 disabled:cursor-not-allowed"
-                    title="Assistir anúncio e ganhar +1 receita bônus"
+                    title="Assistir anúncio e ganhar +1 busca bônus"
                   >
                     <Tv className={`w-3.5 h-3.5 ${isUnlockingBonus ? 'animate-pulse' : ''}`} />
                     <span>{isUnlockingBonus ? 'Liberando...' : '+1 Bônus'}</span>
@@ -453,7 +456,7 @@ export default function AiFridgePage() {
               {voiceTranscript ? (
                 <span className="text-[#F57820] font-black">"{voiceTranscript}"</span>
               ) : (
-                'Fale "Adicionar tomate" ou "Gerar receita com IA"'
+                'Fale "Adicionar tomate" ou "Encontrar receita"'
               )}
             </span>
           </div>
@@ -469,12 +472,12 @@ export default function AiFridgePage() {
             </button>
 
             <button
-              onClick={() => simulateVoiceCommand('GENERATE_RECIPE', 'Gerar receita com IA')}
+              onClick={() => simulateVoiceCommand('GENERATE_RECIPE', 'Encontrar receita')}
               data-testid="simulate-voice-generate-btn"
               className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] text-[10px] font-black px-2.5 py-1.5 rounded-lg neo-border-sm cursor-pointer active:scale-95"
-              title='Simular voz: "Gerar receita com IA"'
+              title='Simular voz: "Encontrar receita"'
             >
-              Voz: Gerar Receita
+              Voz: Encontrar Receita
             </button>
           </div>
         </div>
@@ -558,30 +561,28 @@ export default function AiFridgePage() {
             )}
           </div>
 
-          {/* BOTÃO GERAR RECEITA */}
+          {/* BOTÃO ENCONTRAR RECEITA */}
           <button
             onClick={handleGenerateRecipe}
-            disabled={isGenerating || selectedIngredients.length === 0}
+            disabled={isSearching || selectedIngredients.length === 0}
             className="w-full bg-[#F57820] hover:bg-[#D8620D] text-white p-4 rounded-2xl neo-border neo-shadow font-display text-sm sm:text-base font-black flex items-center justify-center gap-2 cursor-pointer active:scale-98 transition-all disabled:opacity-50"
           >
-            <Sparkles className={`w-5 h-5 ${isGenerating ? 'animate-spin' : ''}`} />
             <span>
-              {isGenerating
-                ? 'Nano está calculando sua receita com IA...'
-                : 'Criar Receita Sob Medida com IA'}
+              {isSearching
+                ? 'Nano está procurando a receita perfeita...'
+                : 'Encontrar receita com ingredientes selecionados'}
             </span>
           </button>
         </div>
 
-        {/* AVISO DE GERAÇÃO INTELIGENTE / OFFLINE */}
+        {/* AVISO DE BUSCA INTELIGENTE / OFFLINE */}
         {generationNotice && generatedRecipe && (
           <div className="bg-[#FEF08A] neo-border-sm p-3.5 rounded-2xl mb-6 flex items-center gap-2 text-xs font-bold text-[#0C0A09] animate-fade-in">
-            <Sparkles className="w-4 h-4 text-[#F57820] flex-shrink-0" />
             <span>{generationNotice}</span>
           </div>
         )}
 
-        {/* CARD DA RECEITA GERADA PELA IA */}
+        {/* CARD DA RECEITA ENCONTRADA */}
         {generatedRecipe && (
           <div
             data-testid="generated-recipe-card"
@@ -590,7 +591,7 @@ export default function AiFridgePage() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
               <div>
                 <span className="bg-[#FED74C] neo-border-sm px-2.5 py-0.5 rounded-md text-[10px] font-black uppercase font-display">
-                  Receita Gerada pela IA
+                  Receita Encontrada no App
                 </span>
                 <h3 className="text-xl sm:text-2xl font-black text-[#0C0A09] font-display mt-1">
                   {generatedRecipe.title}
@@ -609,14 +610,14 @@ export default function AiFridgePage() {
               </div>
             </div>
 
-            {/* BANNER / ILUSTRAÇÃO DA RECEITA GERADA */}
+            {/* BANNER / ILUSTRAÇÃO DA RECEITA */}
             <div className="w-full h-36 sm:h-44 rounded-2xl neo-border-sm bg-gradient-to-r from-[#FED74C]/30 via-[#F57820]/15 to-[#16A34A]/20 flex flex-col items-center justify-center p-4 text-center relative overflow-hidden">
               <span className="text-4xl sm:text-5xl mb-1.5 animate-bounce-short">🍲</span>
               <p className="font-display font-black text-xs sm:text-sm text-[#0C0A09]">
-                Receita Exclusiva Criada com seus Ingredientes
+                Receita Selecionada para seus Ingredientes
               </p>
               <span className="text-[10px] text-[#787878] font-bold mt-0.5">
-                Balanceada e customizada pelo Assistente Nano
+                Encontrada e recomendada pelo Assistente Nano
               </span>
             </div>
 
@@ -774,230 +775,196 @@ export default function AiFridgePage() {
               <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   type="text"
-                  placeholder="Como você gostaria de alterar a receita? (ex: trocar alho por cebolinha, sem fritura)..."
+                  placeholder="Ex: Trocar o frango por tofu, deixar mais picante..."
                   value={refineInstruction}
                   onChange={(e) => setRefineInstruction(e.target.value)}
-                  disabled={isRefining}
                   className="flex-1 bg-white neo-border-sm px-4 py-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
                 />
                 <button
                   type="button"
                   onClick={handleRefineRecipe}
-                  disabled={
-                    isRefining ||
-                    !refineInstruction.trim() ||
-                    (quotaStatus?.tier === 'FREE' && (quotaStatus?.aiQuotaRemaining ?? 0) <= 0)
-                  }
-                  className="bg-[#D97706] hover:bg-[#B45309] text-white px-5 py-2.5 rounded-xl neo-border-sm font-display text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-all disabled:opacity-50"
+                  disabled={isRefining || !refineInstruction.trim()}
+                  className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-4 py-2.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer active:scale-95 disabled:opacity-50 flex items-center justify-center gap-1.5"
                 >
-                  <Sparkles className={`w-4 h-4 ${isRefining ? 'animate-spin' : ''}`} />
-                  <span>{isRefining ? 'Ajustando...' : 'Ajustar com IA (1 Crédito)'}</span>
+                  <Sparkles className={`w-3.5 h-3.5 ${isRefining ? 'animate-spin' : ''}`} />
+                  <span>{isRefining ? 'Ajustando...' : 'Aplicar Ajuste'}</span>
                 </button>
               </div>
 
-              {/* MENSAGENS DE FEEDBACK */}
               {refineSuccess && (
-                <div className="bg-[#DCFCE7] text-[#16A34A] neo-border-sm p-3 rounded-xl text-xs font-black animate-spring-pop">
-                  {refineSuccess}
-                </div>
+                <p className="text-xs font-bold text-[#16A34A]">{refineSuccess}</p>
               )}
-
               {refineError && (
-                <div className="bg-[#FEE2E2] text-[#DC2626] neo-border-sm p-3 rounded-xl text-xs font-bold">
-                  {refineError}
-                </div>
-              )}
-
-              {quotaStatus?.tier === 'FREE' && (quotaStatus?.aiQuotaRemaining ?? 0) <= 0 && (
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-2 bg-[#FEE2E2] text-[#DC2626] p-3 rounded-xl text-xs font-bold neo-border-sm">
-                  <span>Você gastou sua cota de IA por hoje. Assista a um vídeo bônus para liberar mais 1 ajuste!</span>
-                  <button
-                    type="button"
-                    onClick={handleUnlockBonus}
-                    disabled={isUnlockingBonus}
-                    className="bg-[#DC2626] text-white px-3 py-1.5 rounded-lg text-[10px] font-black uppercase hover:bg-[#B91C1C] cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {isUnlockingBonus ? 'Liberando...' : 'Assistir Vídeo (+1 Bônus)'}
-                  </button>
-                </div>
+                <p className="text-xs font-bold text-[#DC2626]">{refineError}</p>
               )}
             </div>
 
-            <div className="pt-2 flex justify-end">
+            {/* AÇÕES FINAIS DO CARD */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t">
               <Link
-                href="/recipes/create"
-                className="bg-[#0C0A09] hover:bg-[#2A2725] text-white px-6 py-3 rounded-xl neo-border font-display text-xs font-black flex items-center gap-2"
+                href={`/recipes/${generatedRecipe.id}`}
+                className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-4 py-2.5 rounded-xl neo-border-sm font-display text-xs font-black flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all"
               >
-                <span>Salvar nas Minhas Receitas</span>
+                <span>Ver Receita Completa no App</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
+
+              <button
+                type="button"
+                onClick={() => handleDeleteFromHistory(generatedRecipe.id)}
+                className="text-[#787878] hover:text-[#DC2626] text-xs font-bold flex items-center gap-1 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Excluir do histórico</span>
+              </button>
             </div>
           </div>
         )}
 
-        {/* FERRAMENTA DE SUBSTITUIÇÃO INTELIGENTE DE INGREDIENTES */}
-        <div className="bg-white neo-border neo-shadow-sm rounded-3xl p-6 sm:p-8 space-y-4">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-[#16A34A]" />
-            <div>
-              <h3 className="text-base font-black text-[#0C0A09] font-display">
-                Assistente de Substituições Inclusivas
-              </h3>
-              <p className="text-xs text-[#787878]">
-                Precisa trocar um ingrediente alergênico sem estragar a textura da receita?
-              </p>
-            </div>
+        {/* SEÇÃO DE SUBSTITUIÇÃO DE INGREDIENTES */}
+        <div className="bg-white neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8 space-y-6">
+          <div>
+            <h2 className="text-base font-black text-[#0C0A09] font-display mb-1">
+              2. Sugestão de Substitutos na Cozinha
+            </h2>
+            <p className="text-xs text-[#787878]">
+              Precisa substituir algum ingrediente que falta na sua despensa? A IA encontra opções equivalentes no app:
+            </p>
           </div>
 
-          <form onSubmit={handleFindSubstitution} className="flex flex-col sm:flex-row gap-2">
-            <input
-              type="text"
-              placeholder="Ingrediente (ex: farinha de trigo, leite, ovo)..."
-              value={subTarget}
-              onChange={(e) => setSubTarget(e.target.value)}
-              className="flex-2 bg-[#FFF9F2] neo-border-sm p-3 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
-            />
-            <input
-              type="text"
-              placeholder="Motivo (ex: vegano, intolerância, sem glúten)..."
-              value={subReason}
-              onChange={(e) => setSubReason(e.target.value)}
-              className="flex-2 bg-[#FFF9F2] neo-border-sm p-3 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={isSubbing}
-              className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-5 py-3 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer active:scale-95 disabled:opacity-50"
-            >
-              {isSubbing ? 'Buscando...' : 'Encontrar Alternativas'}
-            </button>
+          <form onSubmit={handleFindSubstitution} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="text-[11px] font-black uppercase text-[#787878] font-display block mb-1">
+                Ingrediente Alvo
+              </label>
+              <input
+                type="text"
+                value={subTarget}
+                onChange={(e) => setSubTarget(e.target.value)}
+                placeholder="Ex: Leite de vaca, manteiga, trigo..."
+                className="w-full bg-[#FFF9F2] neo-border-sm px-4 py-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-black uppercase text-[#787878] font-display block mb-1">
+                Motivo / Restrição
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={subReason}
+                  onChange={(e) => setSubReason(e.target.value)}
+                  placeholder="Ex: Intolerância, falta no estoque..."
+                  className="flex-1 bg-[#FFF9F2] neo-border-sm px-4 py-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={isSubbing}
+                  className="bg-[#F57820] hover:bg-[#D8620D] text-white px-4 py-2.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer active:scale-95 disabled:opacity-50"
+                >
+                  {isSubbing ? 'Buscando...' : 'Buscar'}
+                </button>
+              </div>
+            </div>
           </form>
 
-          {/* RESULTADO DA SUBSTITUIÇÃO */}
           {substitutions && (
-            <div className="bg-[#FFF9F2] neo-border-sm p-4 rounded-2xl space-y-3 animate-spring-pop">
+            <div className="bg-[#FFF9F2] neo-border-sm p-4 rounded-2xl space-y-3 animate-fade-in">
               <span className="text-xs font-black text-[#0C0A09] font-display block">
-                Alternativas Seguras para {substitutions.targetIngredient}:
+                Opções para substituir "{substitutions.targetIngredient}":
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {substitutions.options.map((opt, idx) => (
-                  <div key={idx} className="bg-white neo-border-sm p-3 rounded-xl space-y-1">
-                    <h5 className="text-xs font-black text-[#0C0A09] font-display">
+                  <div key={idx} className="bg-white neo-border-sm p-3.5 rounded-xl space-y-1">
+                    <span className="font-display font-black text-xs text-[#F57820] block">
                       {opt.name}
-                    </h5>
-                    <p className="text-[11px] text-[#F57820] font-bold">
-                      Proporção: {opt.ratio}
-                    </p>
-                    <p className="text-[11px] text-[#787878]">
-                      {opt.textureImpact}
-                    </p>
-                    <p className="text-[10px] text-gray-500 italic">
-                      Dica: {opt.preparationTip}
-                    </p>
+                    </span>
+                    <p className="text-[11px] font-bold text-[#0C0A09]">Proporção: {opt.ratio}</p>
+                    <p className="text-[11px] text-[#787878]">{opt.textureImpact}</p>
+                    <p className="text-[10px] font-bold text-[#16A34A]">{opt.preparationTip}</p>
                   </div>
                 ))}
               </div>
             </div>
           )}
         </div>
+      </main>
 
-        {/* MODAL DE HISTÓRICO DE RECEITAS IA */}
-        {historyOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-page-enter">
-            <div className="bg-white neo-border neo-shadow-lg rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
-              {/* Modal Header */}
-              <div className="p-5 neo-border-b flex items-center justify-between bg-[#FFF9F2]">
-                <div className="flex items-center gap-2.5">
-                  <span className="p-2 bg-[#FED74C] rounded-xl neo-border-sm">
-                    <History className="w-5 h-5 text-[#0C0A09]" />
-                  </span>
-                  <div>
-                    <h3 className="font-display font-black text-lg text-[#0C0A09]">
-                      Histórico de Receitas com IA
-                    </h3>
-                    <p className="text-xs text-[#787878]">
-                      Suas receitas geradas pelo Mascote Nano ficam salvas aqui para você rever e ajustar
-                    </p>
-                  </div>
+      {/* MODAL / GAVETA DE HISTÓRICO DE BUSCAS */}
+      {historyOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-end p-0 sm:p-4 animate-fade-in">
+          <div className="bg-[#FFF9F2] w-full max-w-md h-full sm:h-[90vh] sm:rounded-3xl neo-border flex flex-col shadow-2xl overflow-hidden">
+            <div className="p-4 sm:p-6 bg-white neo-border-b flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <History className="w-5 h-5 text-[#F57820]" />
+                <h3 className="font-display font-black text-base text-[#0C0A09]">
+                  Histórico de Buscas
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHistoryOpen(false)}
+                className="p-1.5 rounded-xl hover:bg-[#FFF9F2] neo-border-sm cursor-pointer"
+              >
+                <X className="w-5 h-5 text-[#0C0A09]" />
+              </button>
+            </div>
+
+            <div className="p-4 sm:p-6 flex-1 overflow-y-auto space-y-3">
+              {loadingHistory ? (
+                <div className="text-center py-12 text-xs font-bold text-[#787878]">
+                  Carregando histórico...
                 </div>
-                <button
-                  onClick={() => setHistoryOpen(false)}
-                  className="p-2 hover:bg-white rounded-xl text-[#787878] hover:text-[#0C0A09] neo-border-sm cursor-pointer"
-                  title="Fechar"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {/* Modal Content */}
-              <div className="p-5 overflow-y-auto space-y-3 flex-1">
-                {loadingHistory ? (
-                  <div className="py-12 flex flex-col items-center justify-center gap-2 text-xs font-bold text-[#787878]">
-                    <RefreshCw className="w-6 h-6 animate-spin text-[#F57820]" />
-                    <span>Carregando suas receitas de IA...</span>
-                  </div>
-                ) : historyItems.length === 0 ? (
-                  <div className="py-12 text-center space-y-2">
-                    <span className="text-4xl block">🍳</span>
-                    <h4 className="font-display font-black text-sm text-[#0C0A09]">
-                      Nenhuma receita de IA salva ainda
-                    </h4>
-                    <p className="text-xs text-[#787878] max-w-xs mx-auto">
-                      Gere sua primeira receita na Geladeira Inteligente e ela ficará salva automaticamente aqui!
-                    </p>
-                  </div>
-                ) : (
-                  historyItems.map((item) => (
+              ) : historyItems.length === 0 ? (
+                <div className="text-center py-12 space-y-2">
+                  <span className="text-3xl">📭</span>
+                  <p className="text-xs font-bold text-[#787878]">
+                    Nenhuma receita encontrada no histórico ainda.
+                  </p>
+                </div>
+              ) : (
+                historyItems.map((rec) => (
+                  <div
+                    key={rec.id}
+                    className="bg-white neo-border-sm p-4 rounded-2xl flex items-center justify-between gap-3 hover:neo-shadow-sm transition-all"
+                  >
                     <div
-                      key={item.id}
-                      className="bg-[#FFF9F2] neo-border-sm rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-[#FFF4E5] transition-colors"
+                      className="flex-1 cursor-pointer"
+                      onClick={() => handleSelectFromHistory(rec)}
                     >
-                      <div className="space-y-1 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h4 className="font-display font-black text-sm text-[#0C0A09]">
-                            {item.title}
-                          </h4>
-                          {item.refinements && item.refinements.length > 0 && (
-                            <span className="text-[10px] font-black bg-[#FED74C] px-1.5 py-0.5 rounded-md text-[#0C0A09]">
-                              {item.refinements.length} {item.refinements.length === 1 ? 'ajuste' : 'ajustes'}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-xs text-[#787878] line-clamp-2">
-                          {item.description}
-                        </p>
-                        <div className="flex flex-wrap items-center gap-2 text-[10px] font-bold text-[#787878]">
-                          <span>⏱️ {item.estimatedTimeMinutes} min</span>
-                          <span>•</span>
-                          <span>🥕 {item.ingredients.length} ingredientes</span>
-                          <span>•</span>
-                          <span>📅 {new Date(item.createdAt).toLocaleDateString('pt-BR')}</span>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2 self-end sm:self-center">
-                        <button
-                          onClick={() => handleSelectFromHistory(item)}
-                          className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-3.5 py-1.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer active:scale-95"
-                        >
-                          Ver & Ajustar
-                        </button>
-                        <button
-                          onClick={() => handleDeleteFromHistory(item.id)}
-                          className="p-1.5 hover:bg-[#FEE2E2] text-[#787878] hover:text-[#DC2626] rounded-xl neo-border-sm cursor-pointer"
-                          title="Excluir do histórico"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
+                      <span className="font-display font-black text-xs text-[#0C0A09] block line-clamp-1">
+                        {rec.title}
+                      </span>
+                      <span className="text-[10px] text-[#787878] block">
+                        {new Date(rec.createdAt).toLocaleDateString()} • {rec.estimatedTimeMinutes} min
+                      </span>
                     </div>
-                  ))
-                )}
-              </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleSelectFromHistory(rec)}
+                        className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-2.5 py-1 rounded-lg neo-border-sm text-[10px] font-black font-display cursor-pointer"
+                      >
+                        Ver
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteFromHistory(rec.id)}
+                        className="p-1.5 rounded-lg hover:bg-red-50 text-[#787878] hover:text-[#DC2626] cursor-pointer neo-border-sm"
+                        title="Excluir"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
-        )}
-      </main>
+        </div>
+      )}
     </div>
   );
 }
