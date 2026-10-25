@@ -175,7 +175,7 @@ export default function SubscriptionPage() {
             A Culinária do Futuro sem Limites
           </h1>
           <p className="text-xs sm:text-sm font-medium text-[#787878] leading-relaxed">
-            Desbloqueie receitas com IA ilimitadas, modo cozinha avançado e cardápios semanais automatizados para você e sua família.
+            Desbloqueie créditos de IA ilimitados, modo cozinha avançado e cardápios semanais automatizados para você e sua família.
           </p>
 
           {/* SELETOR DE PERÍODO (MENSAL / ANUAL) */}
