@@ -436,7 +436,15 @@ export const api = {
         const found = adaptedMockRecipes.find((r) => r.id === id) || adaptedMockRecipes[0];
         return found;
       }
-      return httpApiRequest<Recipe>(`/recipes/${id}`);
+      try {
+        return await httpApiRequest<Recipe>(`/recipes/${id}`);
+      } catch (err) {
+        const foundLocal = adaptedMockRecipes.find((r) => String(r.id) === String(id));
+        if (foundLocal) {
+          return foundLocal;
+        }
+        throw err;
+      }
     },
 
     create: async (data: Partial<Recipe>): Promise<Recipe> => {
