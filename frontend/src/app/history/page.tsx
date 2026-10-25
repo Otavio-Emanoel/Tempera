@@ -222,7 +222,7 @@ export default function HistoryPage() {
                   className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-5 py-2.5 rounded-xl neo-border font-display text-xs font-black shadow-sm flex items-center gap-1.5"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-[#0C0A09]" />
-                  <span>Cozinhar com Geladeira IA</span>
+                  <span>Geladeira Inteligente</span>
                 </Link>
               </div>
             </div>

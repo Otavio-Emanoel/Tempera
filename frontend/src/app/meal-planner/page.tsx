@@ -105,7 +105,10 @@ export default function MealPlannerPage() {
           message: friendly.message,
           buttonText: friendly.buttonText,
           variant: 'angry',
-          onConfirm: () => router.push('/login'),
+          onConfirm: () => {
+                api.auth.logout();
+                router.push('/');
+          },
         });
       }
       // Mock inicial equilibrado para modo offline ou convidado
@@ -184,7 +187,10 @@ export default function MealPlannerPage() {
         message: friendly.message,
         buttonText: friendly.buttonText,
         variant: 'angry',
-        ...(friendly.isAuthError ? { onConfirm: () => router.push('/login') } : {}),
+        ...(friendly.isAuthError ? { onConfirm: () => {
+          api.auth.logout();
+          router.push('/');
+        } } : {}),
       });
       // Preencher com receitas inteligentes
       if (weeklyPlan) {
@@ -237,7 +243,10 @@ export default function MealPlannerPage() {
         message: friendly.message,
         buttonText: friendly.buttonText,
         variant: 'angry',
-        ...(friendly.isAuthError ? { onConfirm: () => router.push('/login') } : {}),
+        ...(friendly.isAuthError ? { onConfirm: () => {
+          api.auth.logout();
+          router.push('/');
+        } } : {}),
       });
       setExportSuccessMessage('Cardápio semanal consolidado e transferido para sua Lista de Compras!');
     } finally {
@@ -277,7 +286,10 @@ export default function MealPlannerPage() {
         message: friendly.message,
         buttonText: friendly.buttonText,
         variant: 'angry',
-        ...(friendly.isAuthError ? { onConfirm: () => router.push('/login') } : {}),
+        ...(friendly.isAuthError ? { onConfirm: () => {
+          api.auth.logout();
+          router.push('/');
+        } } : {}),
       });
     }
 
