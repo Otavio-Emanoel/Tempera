@@ -337,16 +337,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
             setAlertConfig((prev) => ({ ...prev, visible: false }));
             if (onLogout) onLogout();
             logout();
-            if (navigation && typeof navigation.reset === 'function') {
-              try {
-                navigation.reset({
-                  index: 0,
-                  routes: [{ name: 'Auth' }],
-                });
-              } catch {
-                // Safe fallback if navigation stack differs
-              }
-            }
           },
         },
         {
@@ -488,6 +478,17 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
             <Text style={styles.logoutBtnText}>Sair do Modo Visitante</Text>
           </TouchableOpacity>
         </ScrollView>
+
+        {/* Modal de Alerta / Confirmação do Mascote Nano para Visitantes */}
+        <AlertModal
+          visible={alertConfig.visible}
+          title={alertConfig.title}
+          message={alertConfig.message}
+          variant={alertConfig.variant}
+          buttonText={alertConfig.buttonText}
+          actions={alertConfig.actions}
+          onClose={() => setAlertConfig((prev) => ({ ...prev, visible: false }))}
+        />
       </SafeAreaView>
     );
   }
