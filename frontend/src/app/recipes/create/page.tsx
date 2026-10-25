@@ -5,14 +5,16 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
+  ArrowRight,
+  Check,
   Plus,
   Trash2,
   ChefHat,
-  Sparkles,
   Clock,
   Users,
   Image as ImageIcon,
-  Check,
+  Carrot,
+  CookingPot,
 } from 'lucide-react';
 import AppHeader from '../../../components/layout/AppHeader';
 import ApiStatusBanner from '../../../components/layout/ApiStatusBanner';
@@ -21,6 +23,7 @@ import type { DifficultyLevel } from '../../../types/api';
 
 export default function CreateRecipePage() {
   const router = useRouter();
+  const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -50,45 +53,53 @@ export default function CreateRecipePage() {
   ]);
 
   const handleAddIngredient = () => {
-    setIngredients([...ingredients, { name: '', quantity: '' }]);
+    setIngredients((current) => [...current, { name: '', quantity: '' }]);
   };
 
   const handleRemoveIngredient = (index: number) => {
-    setIngredients(ingredients.filter((_, i) => i !== index));
+    setIngredients((current) => current.filter((_, i) => i !== index));
   };
 
   const handleAddStep = () => {
-    setSteps([
-      ...steps,
-      { order: steps.length + 1, instruction: '', estimatedTimeMinutes: 5 },
+    setSteps((current) => [
+      ...current,
+      { order: current.length + 1, instruction: '', estimatedTimeMinutes: 5 },
     ]);
   };
 
   const handleRemoveStep = (index: number) => {
-    const updated = steps
+    setSteps((current) => current
       .filter((_, i) => i !== index)
-      .map((step, idx) => ({ ...step, order: idx + 1 }));
-    setSteps(updated);
+      .map((step, idx) => ({ ...step, order: idx + 1 })));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
 
-    if (!title.trim() || !description.trim()) {
-      setErrorMessage('Por favor, informe o título e uma breve descrição da receita.');
-      return;
-    }
-
     const validIngredients = ingredients.filter((i) => i.name.trim() && i.quantity.trim());
-    if (validIngredients.length === 0) {
-      setErrorMessage('Adicione pelo menos um ingrediente com quantidade.');
+    const validSteps = steps.filter((s) => s.instruction.trim());
+
+    if (currentStep === 1) {
+      if (!title.trim() || !description.trim()) {
+        setErrorMessage('Preencha o nome e a descrição para continuar.');
+        return;
+      }
+      setCurrentStep(2);
       return;
     }
 
-    const validSteps = steps.filter((s) => s.instruction.trim());
+    if (currentStep === 2) {
+      if (validIngredients.length === 0) {
+        setErrorMessage('Adicione ao menos um ingrediente com quantidade.');
+        return;
+      }
+      setCurrentStep(3);
+      return;
+    }
+
     if (validSteps.length === 0) {
-      setErrorMessage('Adicione pelo menos uma etapa de preparo.');
+      setErrorMessage('Adicione ao menos uma etapa de preparo.');
       return;
     }
 
@@ -112,13 +123,21 @@ export default function CreateRecipePage() {
       });
 
       router.push(`/recipes/${created.id || ''}`);
-    } catch {
-      // Se a API estiver offline, simula criação e volta para o feed
-      router.push('/feed');
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Não foi possível publicar a receita. Tente novamente.');
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  const creationSteps = [
+    { title: 'Receita', detail: 'O essencial', icon: ChefHat },
+    { title: 'Ingredientes', detail: 'Sua lista', icon: Carrot },
+    { title: 'Preparo', detail: 'Passo a passo', icon: CookingPot },
+  ];
+
+  const inputClassName = 'w-full rounded-xl border-2 border-[#0C0A09]/15 bg-[#FFF9F2] px-3.5 py-3 text-sm font-semibold text-[#0C0A09] outline-none transition focus:border-[#F57820] focus:ring-2 focus:ring-[#F57820]/15';
+  const previewImage = imageUrl.trim() || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80';
 
   const handleBack = () => {
     if (typeof window !== 'undefined' && window.history.length > 1) {
@@ -133,278 +152,242 @@ export default function CreateRecipePage() {
       <AppHeader />
       <ApiStatusBanner />
 
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-6 flex-1 w-full">
-        {/* BOTÃO VOLTAR */}
-        <button
-          onClick={handleBack}
-          className="inline-flex items-center gap-2 bg-white hover:bg-[#FED74C] text-[#0C0A09] px-4 py-2 rounded-xl neo-border-sm neo-shadow-sm font-display text-xs font-black transition-colors cursor-pointer mb-5"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Voltar</span>
-        </button>
-
-        <div className="bg-white neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-12 h-12 rounded-2xl bg-[#FED74C] neo-border-sm flex items-center justify-center">
-              <ChefHat className="w-6 h-6 text-[#0C0A09]" />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
+        <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <button
+              onClick={handleBack}
+              className="mb-5 inline-flex items-center gap-2 text-xs font-black text-[#55514C] transition hover:text-[#F57820]"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Voltar
+            </button>
+            <div className="flex items-center gap-3">
+              <span className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-[#0C0A09] bg-[#FED74C] shadow-[3px_3px_0_#0C0A09]">
+                <ChefHat className="h-5 w-5 text-[#0C0A09]" />
+              </span>
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[0.12em] text-[#D8620D]">Caderno da comunidade</p>
+                <h1 className="font-display text-2xl font-black text-[#0C0A09] sm:text-3xl">Nova receita</h1>
+              </div>
             </div>
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-[#0C0A09] font-display">
-                Estúdio de Criação de Receitas
-              </h1>
-              <p className="text-xs text-[#787878] font-medium mt-0.5">
-                Compartilhe sua receita com a comunidade inclusiva do Tempera
-              </p>
-            </div>
+            <p className="mt-3 max-w-xl text-sm font-medium text-[#68645E]">
+              Da sua cozinha para a comunidade Tempera.
+            </p>
           </div>
+          <div className="flex items-center gap-3 self-start rounded-xl border border-[#0C0A09]/10 bg-white px-4 py-3 sm:self-auto">
+            <span className="text-xs font-bold text-[#4A4640]">Etapa {currentStep} <span className="text-[#99938A]">/ 3</span></span>
+          </div>
+        </div>
 
-          {errorMessage && (
-            <div className="bg-[#FEE2E2] text-[#DC2626] neo-border-sm p-3 rounded-xl text-xs font-bold mb-6">
-              {errorMessage}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {/* INFORMAÇÕES BÁSICAS */}
-            <div className="space-y-4">
-              <h2 className="text-base font-black text-[#0C0A09] font-display border-b pb-2">
-                1. Informações Básicas
-              </h2>
-
-              <div>
-                <label className="block text-xs font-black text-[#0C0A09] font-display mb-1">
-                  Título da Receita *
-                </label>
-                <input
-                  type="text"
-                  placeholder="Ex: Frango ao Molho de Laranja e Gengibre"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="w-full bg-[#FFF9F2] neo-border-sm p-3 rounded-xl text-sm font-bold text-[#0C0A09] focus:outline-none focus:ring-2 focus:ring-[#0C0A09]"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-black text-[#0C0A09] font-display mb-1">
-                  Descrição Curta ou Dica Inclusiva *
-                </label>
-                <textarea
-                  placeholder="Conte um pouco sobre o sabor, facilidade digestiva e para quem este prato é ideal..."
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  rows={3}
-                  className="w-full bg-[#FFF9F2] neo-border-sm p-3 rounded-xl text-xs font-medium text-[#0C0A09] focus:outline-none focus:ring-2 focus:ring-[#0C0A09]"
-                  required
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs font-black text-[#0C0A09] font-display mb-1">
-                    Nível de Dificuldade
-                  </label>
-                  <select
-                    value={difficultyLevel}
-                    onChange={(e) => setDifficultyLevel(e.target.value as DifficultyLevel)}
-                    className="w-full bg-[#FFF9F2] neo-border-sm p-3 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
-                  >
-                    <option value="BEGINNER">Iniciante / Fácil</option>
-                    <option value="INTERMEDIATE">Intermediário</option>
-                    <option value="ADVANCED">Avançado / Chef</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-black text-[#0C0A09] font-display mb-1">
-                    Tempo Estimado (minutos)
-                  </label>
-                  <input
-                    type="number"
-                    min={5}
-                    max={240}
-                    value={estimatedTimeMinutes}
-                    onChange={(e) => setEstimatedTimeMinutes(Number(e.target.value))}
-                    className="w-full bg-[#FFF9F2] neo-border-sm p-3 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-black text-[#0C0A09] font-display mb-1">
-                    Porções Padrão
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={20}
-                    value={servings}
-                    onChange={(e) => setServings(Number(e.target.value))}
-                    className="w-full bg-[#FFF9F2] neo-border-sm p-3 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-black text-[#0C0A09] font-display mb-1">
-                  Tags & Restrições (separadas por vírgula)
-                </label>
-                <input
-                  type="text"
-                  placeholder="Ex: Sem Glúten, Zero Lactose, Vegano, Proteico"
-                  value={tagsInput}
-                  onChange={(e) => setTagsInput(e.target.value)}
-                  className="w-full bg-[#FFF9F2] neo-border-sm p-3 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-black text-[#0C0A09] font-display mb-1">
-                  URL da Foto de Capa (Opcional)
-                </label>
-                <div className="flex gap-3 items-center">
-                  <input
-                    type="url"
-                    placeholder="https://images.unsplash.com/..."
-                    value={imageUrl}
-                    onChange={(e) => setImageUrl(e.target.value)}
-                    className="flex-1 bg-[#FFF9F2] neo-border-sm p-3 rounded-xl text-xs font-medium text-[#0C0A09] focus:outline-none"
-                  />
-                  {imageUrl && (
-                    <div className="w-12 h-12 rounded-xl neo-border-sm overflow-hidden relative flex-shrink-0 bg-white">
-                      <Image src={imageUrl} alt="Prévia" fill className="object-cover" />
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* INGREDIENTES */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between border-b pb-2">
-                <h2 className="text-base font-black text-[#0C0A09] font-display">
-                  2. Ingredientes ({ingredients.length})
-                </h2>
-                <button
-                  type="button"
-                  onClick={handleAddIngredient}
-                  className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-3 py-1 rounded-xl neo-border-sm font-display text-xs font-black flex items-center gap-1 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Adicionar</span>
-                </button>
-              </div>
-
-              <div className="space-y-2">
-                {ingredients.map((ing, idx) => (
-                  <div key={idx} className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                    <input
-                      type="text"
-                      placeholder="Nome do ingrediente"
-                      value={ing.name}
-                      onChange={(e) => {
-                        const copy = [...ingredients];
-                        copy[idx].name = e.target.value;
-                        setIngredients(copy);
-                      }}
-                      className="flex-1 sm:flex-[2] min-w-0 bg-[#FFF9F2] neo-border-sm p-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
-                    />
-                    <div className="flex items-center gap-2 flex-1 min-w-0">
-                      <input
-                        type="text"
-                        placeholder="Qtd (ex: 2 xícaras)"
-                        value={ing.quantity}
-                        onChange={(e) => {
-                          const copy = [...ingredients];
-                          copy[idx].quantity = e.target.value;
-                          setIngredients(copy);
-                        }}
-                        className="flex-1 min-w-0 bg-[#FFF9F2] neo-border-sm p-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
-                      />
-                      {ingredients.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveIngredient(idx)}
-                          aria-label={`Remover ingrediente ${idx + 1}`}
-                          className="p-2.5 bg-[#FEE2E2] text-[#DC2626] neo-border-sm rounded-xl cursor-pointer hover:scale-105 shrink-0"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* ETAPAS DE PREPARO */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between border-b pb-2">
-                <h2 className="text-base font-black text-[#0C0A09] font-display">
-                  3. Etapas de Preparo ({steps.length})
-                </h2>
-                <button
-                  type="button"
-                  onClick={handleAddStep}
-                  className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-3 py-1 rounded-xl neo-border-sm font-display text-xs font-black flex items-center gap-1 cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Adicionar Passo</span>
-                </button>
-              </div>
-
-              <div className="space-y-3">
-                {steps.map((step, idx) => (
-                  <div key={idx} className="bg-[#FFF9F2] neo-border-sm p-4 rounded-2xl space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="font-display font-black text-xs text-[#0C0A09]">
-                        Passo {step.order}
-                      </span>
-                      {steps.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveStep(idx)}
-                          className="text-[#DC2626] hover:scale-110 cursor-pointer p-1"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
-                    <textarea
-                      placeholder={`Descreva a instrução do passo ${step.order}...`}
-                      value={step.instruction}
-                      onChange={(e) => {
-                        const copy = [...steps];
-                        copy[idx].instruction = e.target.value;
-                        setSteps(copy);
-                      }}
-                      rows={2}
-                      className="w-full bg-white neo-border-sm p-2.5 rounded-xl text-xs font-medium text-[#0C0A09] focus:outline-none"
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* BOTÃO FINAL DE SUBMISSÃO */}
-            <div className="pt-4 flex justify-end gap-3">
+        <nav aria-label="Progresso da criação" className="relative mb-7 grid grid-cols-3">
+          <div className="absolute left-[16.66%] right-[16.66%] top-5 h-1 rounded-full bg-[#E7E1D7]">
+            <div
+              className="h-full rounded-full bg-[#F57820] transition-[width] duration-500 ease-out"
+              style={{ width: `${((currentStep - 1) / 2) * 100}%` }}
+            />
+          </div>
+          {creationSteps.map((item, index) => {
+            const stepNumber = index + 1;
+            const StepIcon = item.icon;
+            const isComplete = stepNumber < currentStep;
+            const isCurrent = stepNumber === currentStep;
+            return (
               <button
+                key={item.title}
                 type="button"
-                onClick={handleBack}
-                className="bg-white hover:bg-[#FFF9F2] text-[#0C0A09] px-6 py-3 rounded-2xl neo-border-sm font-display text-xs font-black cursor-pointer"
+                disabled={stepNumber >= currentStep}
+                onClick={() => setCurrentStep(stepNumber)}
+                aria-current={isCurrent ? 'step' : undefined}
+                className="group relative z-10 flex flex-col items-center gap-2 disabled:cursor-default"
               >
-                Cancelar
+                <span className={`flex h-10 w-10 items-center justify-center rounded-full border-2 transition-all duration-300 ${
+                  isComplete
+                    ? 'border-[#0C0A09] bg-[#0C0A09] text-white'
+                    : isCurrent
+                      ? 'border-[#0C0A09] bg-[#FED74C] text-[#0C0A09] shadow-[0_0_0_5px_#FFF9F2]'
+                      : 'border-[#D8D1C7] bg-[#FFF9F2] text-[#9A9389]'
+                }`}>
+                  {isComplete ? <Check className="h-4 w-4" /> : <StepIcon className="h-4 w-4" />}
+                </span>
+                <span className={`text-center text-[11px] font-black sm:text-xs ${isCurrent ? 'text-[#0C0A09]' : isComplete ? 'text-[#4A4640]' : 'text-[#9A9389]'}`}>
+                  {item.title}
+                  <span className="hidden font-medium sm:block">{item.detail}</span>
+                </span>
               </button>
+            );
+          })}
+        </nav>
 
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="bg-[#F57820] hover:bg-[#D8620D] text-white px-8 py-3 rounded-2xl neo-border neo-shadow-sm font-display text-xs sm:text-sm font-black flex items-center gap-2 cursor-pointer active:scale-95 transition-transform disabled:opacity-50"
-              >
-                <Sparkles className="w-4 h-4" />
-                <span>{isSubmitting ? 'Publicando...' : 'Publicar Receita no Tempera'}</span>
-              </button>
-            </div>
+        {errorMessage && (
+          <div role="alert" className="mb-5 rounded-xl border-2 border-[#DC2626]/20 bg-[#FEE2E2] p-3.5 text-sm font-bold text-[#B91C1C] animate-spring-pop">
+            {errorMessage}
+          </div>
+        )}
+
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <form onSubmit={handleSubmit} className="min-w-0">
+            <section key={currentStep} className="rounded-2xl border-2 border-[#0C0A09] bg-white p-5 shadow-[5px_5px_0_#0C0A09] animate-tab-slide motion-reduce:animate-none sm:p-7">
+              <div className="mb-6 flex items-start justify-between gap-4 border-b border-[#0C0A09]/10 pb-5">
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-[0.12em] text-[#D8620D]">Etapa 0{currentStep}</p>
+                  <h2 className="mt-1 font-display text-xl font-black text-[#0C0A09] sm:text-2xl">
+                    {creationSteps[currentStep - 1].title}
+                  </h2>
+                  <p className="mt-1 text-xs font-medium text-[#787878]">
+                    {currentStep === 1 && 'Conte o que torna esse prato especial.'}
+                    {currentStep === 2 && 'Liste os ingredientes e as quantidades.'}
+                    {currentStep === 3 && 'Organize o preparo em passos simples.'}
+                  </p>
+                </div>
+                <span className="hidden rounded-lg bg-[#FFF1E0] px-2.5 py-1.5 text-[10px] font-black text-[#A84B12] sm:block">{currentStep} de 3</span>
+              </div>
+
+              {currentStep === 1 && (
+                <div className="space-y-5">
+                  <div>
+                    <label htmlFor="recipe-title" className="mb-1.5 block text-xs font-black text-[#0C0A09]">Nome da receita <span className="text-[#D8620D]">*</span></label>
+                    <input id="recipe-title" type="text" placeholder="Ex.: Frango com laranja e gengibre" value={title} onChange={(e) => setTitle(e.target.value)} className={inputClassName} />
+                  </div>
+
+                  <div>
+                    <label htmlFor="recipe-description" className="mb-1.5 block text-xs font-black text-[#0C0A09]">Descrição <span className="text-[#D8620D]">*</span></label>
+                    <textarea id="recipe-description" placeholder="Sabor, textura ou uma dica que ajude outras pessoas a preparar." value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className={`${inputClassName} resize-y`} />
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <label className="block text-xs font-black text-[#0C0A09">
+                      Dificuldade
+                      <select value={difficultyLevel} onChange={(e) => setDifficultyLevel(e.target.value as DifficultyLevel)} className={`${inputClassName} mt-1.5`}>
+                        <option value="BEGINNER">Iniciante</option>
+                        <option value="INTERMEDIATE">Intermediária</option>
+                        <option value="ADVANCED">Avançada</option>
+                      </select>
+                    </label>
+                    <label className="block text-xs font-black text-[#0C0A09">
+                      Tempo (min)
+                      <span className="relative mt-1.5 block">
+                        <Clock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8D877E]" />
+                        <input type="number" min={5} max={240} value={estimatedTimeMinutes} onChange={(e) => setEstimatedTimeMinutes(Number(e.target.value))} className={`${inputClassName} pl-9`} />
+                      </span>
+                    </label>
+                    <label className="block text-xs font-black text-[#0C0A09">
+                      Porções
+                      <span className="relative mt-1.5 block">
+                        <Users className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8D877E]" />
+                        <input type="number" min={1} max={20} value={servings} onChange={(e) => setServings(Number(e.target.value))} className={`${inputClassName} pl-9`} />
+                      </span>
+                    </label>
+                  </div>
+
+                  <div>
+                    <label htmlFor="recipe-tags" className="mb-1.5 block text-xs font-black text-[#0C0A09]">Tags e restrições</label>
+                    <input id="recipe-tags" type="text" placeholder="Sem glúten, vegetariana, rápida" value={tagsInput} onChange={(e) => setTagsInput(e.target.value)} className={inputClassName} />
+                  </div>
+
+                  <div>
+                    <label htmlFor="recipe-image" className="mb-1.5 flex items-center gap-1.5 text-xs font-black text-[#0C0A09]">
+                      <ImageIcon className="h-3.5 w-3.5 text-[#D8620D]" /> Foto de capa <span className="font-medium text-[#8D877E]">(opcional)</span>
+                    </label>
+                    <input id="recipe-image" type="url" placeholder="https://..." value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} className={inputClassName} />
+                  </div>
+                </div>
+              )}
+
+              {currentStep === 2 && (
+                <div className="space-y-3">
+                  {ingredients.map((ingredient, index) => (
+                    <div key={index} className="grid grid-cols-[38px_minmax(0,1fr)_36px] gap-2.5 sm:grid-cols-[42px_minmax(0,1fr)_minmax(150px,0.65fr)_40px] sm:items-center">
+                      <span className="row-span-2 flex h-9 w-9 items-center justify-center rounded-lg bg-[#E7F0E8] text-xs font-black text-[#416B4D] sm:row-span-1">{String(index + 1).padStart(2, '0')}</span>
+                      <input aria-label={`Ingrediente ${index + 1}`} type="text" placeholder="Ingrediente" value={ingredient.name} onChange={(e) => setIngredients((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, name: e.target.value } : item))} className={inputClassName} />
+                      <input aria-label={`Quantidade do ingrediente ${index + 1}`} type="text" placeholder="Quantidade" value={ingredient.quantity} onChange={(e) => setIngredients((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, quantity: e.target.value } : item))} className={`${inputClassName} col-start-2 sm:col-start-auto`} />
+                      {ingredients.length > 1 && (
+                        <button type="button" onClick={() => handleRemoveIngredient(index)} aria-label={`Remover ingrediente ${index + 1}`} className="col-start-3 row-start-1 flex h-9 w-9 items-center justify-center justify-self-end rounded-lg text-[#9A5147] transition hover:bg-[#FEE2E2] sm:col-start-auto sm:row-auto">
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  <button type="button" onClick={handleAddIngredient} className="mt-2 inline-flex items-center gap-2 rounded-lg border-2 border-dashed border-[#8DAD91] px-3.5 py-2.5 text-xs font-black text-[#416B4D] transition hover:bg-[#E7F0E8]">
+                    <Plus className="h-4 w-4" /> Adicionar ingrediente
+                  </button>
+                </div>
+              )}
+
+              {currentStep === 3 && (
+                <div className="space-y-3">
+                  {steps.map((step, index) => (
+                    <article key={index} className="rounded-xl border border-[#0C0A09]/10 bg-[#FFF9F2] p-3.5 sm:p-4">
+                      <div className="mb-2.5 flex items-center justify-between gap-3">
+                        <span className="flex items-center gap-2 text-xs font-black text-[#0C0A09]"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FED74C]">{step.order}</span>Passo {step.order}</span>
+                        <div className="flex items-center gap-2">
+                          <label className="relative flex items-center">
+                            <Clock className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#8D877E]" />
+                            <input aria-label={`Tempo do passo ${step.order}`} type="number" min={1} max={240} value={step.estimatedTimeMinutes || 5} onChange={(e) => setSteps((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, estimatedTimeMinutes: Number(e.target.value) } : item))} className="w-22 rounded-lg border border-[#0C0A09]/15 bg-white py-2 pl-8 pr-2 text-xs font-bold text-[#0C0A09] outline-none focus:border-[#F57820]" />
+                          </label>
+                          {steps.length > 1 && (
+                            <button type="button" onClick={() => handleRemoveStep(index)} aria-label={`Remover passo ${step.order}`} className="flex h-8 w-8 items-center justify-center rounded-lg text-[#9A5147] transition hover:bg-[#FEE2E2]">
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <textarea aria-label={`Instrução do passo ${step.order}`} placeholder="Descreva o que fazer nesta etapa..." value={step.instruction} onChange={(e) => setSteps((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, instruction: e.target.value } : item))} rows={2} className={`${inputClassName} resize-y bg-white`} />
+                    </article>
+                  ))}
+                  <button type="button" onClick={handleAddStep} className="mt-2 inline-flex items-center gap-2 rounded-lg border-2 border-dashed border-[#E1A16E] px-3.5 py-2.5 text-xs font-black text-[#A84B12] transition hover:bg-[#FFF1E0]">
+                    <Plus className="h-4 w-4" /> Adicionar passo
+                  </button>
+                </div>
+              )}
+
+              <div className="mt-7 flex items-center justify-between gap-3 border-t border-[#0C0A09]/10 pt-5">
+                <button
+                  type="button"
+                  onClick={() => currentStep === 1 ? handleBack() : setCurrentStep((step) => step - 1)}
+                  className="inline-flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-black text-[#55514C] transition hover:bg-[#F5F1EA]"
+                >
+                  <ArrowLeft className="h-4 w-4" /> {currentStep === 1 ? 'Cancelar' : 'Anterior'}
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-[#0C0A09] bg-[#F57820] px-5 py-2.5 text-xs font-black text-white shadow-[3px_3px_0_#0C0A09] transition duration-150 hover:-translate-y-0.5 hover:bg-[#D8620D] hover:shadow-[4px_5px_0_#0C0A09] disabled:cursor-wait disabled:opacity-60 sm:px-6"
+                >
+                  {isSubmitting ? 'Publicando...' : currentStep === 3 ? <><Check className="h-4 w-4" /> Publicar receita</> : <>Continuar <ArrowRight className="h-4 w-4" /></>}
+                </button>
+              </div>
+            </section>
           </form>
+
+          <aside className="space-y-4 lg:sticky lg:top-24">
+            <section className="overflow-hidden rounded-2xl border-2 border-[#0C0A09] bg-white shadow-[4px_4px_0_#0C0A09]">
+              <div className="relative aspect-4/3 bg-[#E7F0E8]">
+                <Image src={previewImage} alt={title ? `Prévia de ${title}` : 'Prévia da receita'} fill sizes="(max-width: 1024px) 100vw, 300px" className="object-cover" unoptimized />
+                <span className="absolute left-3 top-3 rounded-md border border-white/70 bg-white/90 px-2 py-1 text-[9px] font-black uppercase tracking-widest text-[#0C0A09]">Prévia</span>
+              </div>
+              <div className="p-4">
+                <p className="text-[10px] font-black uppercase tracking-widest text-[#D8620D]">Sua receita</p>
+                <h3 className="mt-1 line-clamp-2 font-display text-lg font-black text-[#0C0A09]">{title || 'O nome aparece aqui'}</h3>
+                <p className="mt-1 line-clamp-2 text-xs font-medium text-[#787878]">{description || 'Uma breve descrição dá o tom do prato.'}</p>
+                <div className="mt-4 flex flex-wrap gap-2 border-t border-[#0C0A09]/10 pt-3">
+                  <span className="inline-flex items-center gap-1 rounded-md bg-[#FFF1E0] px-2 py-1 text-[10px] font-bold text-[#7A411B]"><Clock className="h-3 w-3" />{estimatedTimeMinutes} min</span>
+                  <span className="inline-flex items-center gap-1 rounded-md bg-[#E7F0E8] px-2 py-1 text-[10px] font-bold text-[#416B4D]"><Users className="h-3 w-3" />{servings} porções</span>
+                </div>
+              </div>
+            </section>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-xl border border-[#0C0A09]/10 bg-white p-3.5">
+                <p className="text-[10px] font-bold text-[#787878]">Ingredientes</p>
+                <p className="mt-1 font-display text-xl font-black text-[#0C0A09]">{ingredients.length}</p>
+              </div>
+              <div className="rounded-xl border border-[#0C0A09]/10 bg-white p-3.5">
+                <p className="text-[10px] font-bold text-[#787878]">Passos</p>
+                <p className="mt-1 font-display text-xl font-black text-[#0C0A09]">{steps.length}</p>
+              </div>
+            </div>
+          </aside>
         </div>
       </main>
     </div>

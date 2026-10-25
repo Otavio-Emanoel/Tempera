@@ -130,11 +130,17 @@ describe('Auth Schemas Validation', () => {
       const withValidUrl = updateProfileSchema.safeParse({ photoURL: 'https://images.tempera.com/avatar.png' });
       expect(withValidUrl.success).toBe(true);
 
+      const withNanoPreset = updateProfileSchema.safeParse({ photoURL: '/avatars/nano/nano-classic.png' });
+      expect(withNanoPreset.success).toBe(true);
+
       const withNullUrl = updateProfileSchema.safeParse({ photoURL: null });
       expect(withNullUrl.success).toBe(true);
 
       const withInvalidUrl = updateProfileSchema.safeParse({ photoURL: 'not-a-url' });
       expect(withInvalidUrl.success).toBe(false);
+
+      const withInvalidPresetPath = updateProfileSchema.safeParse({ photoURL: '/avatars/nano/../secret.png' });
+      expect(withInvalidPresetPath.success).toBe(false);
     });
   });
 

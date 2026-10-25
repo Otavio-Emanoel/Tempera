@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
@@ -28,6 +28,13 @@ export const AppHeader: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [user, setUser] = useState<UserProfile | null>(() => tokenStorage.getUser<UserProfile>());
   const [notificationCount, setNotificationCount] = useState<number>(0);
+  
+  // Estado para garantir que a renderização condicional do avatar ocorra apenas no client
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   React.useEffect(() => {
     try {
@@ -159,15 +166,15 @@ export const AppHeader: React.FC = () => {
             }`}
           >
             <div className="w-7 h-7 rounded-lg bg-[#FED74C] neo-border-sm flex items-center justify-center overflow-hidden">
-              {user?.photoURL ? (
-                <Image src={resolveAvatarUrl(user.photoURL)} alt="Avatar" width={28} height={28} className="object-cover" unoptimized />
-              ) : (
-                <User className="w-4 h-4 text-[#0C0A09]" />
-              )}
-            </div>
+  {isMounted && user?.photoURL ? (
+    <Image src={resolveAvatarUrl(user.photoURL)} alt="Avatar" width={28} height={28} className="object-cover" unoptimized />
+  ) : (
+    <User className="w-4 h-4 text-[#0C0A09]" />
+  )}
+</div>
             <span className="hidden md:inline max-w-[100px] truncate">
-              {user?.displayName || 'Cozinheiro'}
-            </span>
+  {isMounted ? (user?.displayName || 'Cozinheiro') : 'Cozinheiro'}
+</span>
           </Link>
 
           {/* MOBILE HAMBURGER BUTTON */}

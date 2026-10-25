@@ -84,6 +84,7 @@ export async function getMediaHandler(request: FastifyRequest, reply: FastifyRep
   reply.header('Content-Type', contentType);
   if (size) reply.header('Content-Length', size);
   reply.header('Cache-Control', 'public, max-age=31536000, immutable');
+  reply.header('Cross-Origin-Resource-Policy', 'cross-origin');
   reply.header('Access-Control-Allow-Origin', '*');
 
   return reply.send(stream);

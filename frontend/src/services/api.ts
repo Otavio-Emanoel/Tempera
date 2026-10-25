@@ -23,6 +23,38 @@ import type {
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api';
 
+let refreshRequest: Promise<string | null> | null = null;
+
+async function refreshAccessToken(): Promise<string | null> {
+  const refreshToken = tokenStorage.getRefreshToken();
+  if (!refreshToken) return null;
+  if (refreshRequest) return refreshRequest;
+
+  refreshRequest = (async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      });
+      if (!response.ok) return null;
+
+      const data = (await response.json()) as { idToken?: string; refreshToken?: string };
+      if (!data.idToken) return null;
+
+      tokenStorage.setToken(data.idToken);
+      if (data.refreshToken) tokenStorage.setRefreshToken(data.refreshToken);
+      return data.idToken;
+    } catch {
+      return null;
+    } finally {
+      refreshRequest = null;
+    }
+  })();
+
+  return refreshRequest;
+}
+
 export class ApiError extends Error {
   statusCode: number;
   errorCode?: string;
@@ -47,22 +79,28 @@ async function request<T>(
     ...(options.headers as Record<string, string>),
   };
 
-  if (options.body && !headers['Content-Type']) {
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+  if (options.body && !isFormData && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
-  }
-
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
   }
 
   const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
   const url = `${API_BASE_URL}${normalizedEndpoint}`;
 
   try {
-    const response = await fetch(url, {
+    const sendRequest = (accessToken: string | null) => fetch(url, {
       ...options,
-      headers,
+      headers: {
+        ...headers,
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      },
     });
+
+    let response = await sendRequest(token);
+    if (response.status === 401 && normalizedEndpoint !== '/auth/refresh') {
+      const refreshedToken = await refreshAccessToken();
+      if (refreshedToken) response = await sendRequest(refreshedToken);
+    }
 
     if (response.status === 204) {
       return null as T;
@@ -71,6 +109,9 @@ async function request<T>(
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
+      if (response.status === 401) {
+        tokenStorage.removeToken();
+      }
       throw new ApiError(
         data.message || `Erro na requisição (${response.status})`,
         response.status,
@@ -189,30 +230,12 @@ export const api = {
     },
 
     uploadAvatar: async (file: File): Promise<{ user: UserProfile; photoURL: string }> => {
-      const token = tokenStorage.getToken();
       const formData = new FormData();
       formData.append('file', file);
-
-      const headers: Record<string, string> = {};
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const res = await fetch(`${API_BASE_URL}/auth/avatar`, {
+      const data = await request<{ user: UserProfile; photoURL: string }>('/auth/avatar', {
         method: 'POST',
-        headers,
         body: formData,
       });
-
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new ApiError(
-          errorData.message || 'Falha ao atualizar foto de perfil.',
-          res.status,
-          errorData.code,
-          errorData.details
-        );
-      }
-
-      const data = await res.json();
       if (data.user) tokenStorage.setUser(data.user);
       return data;
     },

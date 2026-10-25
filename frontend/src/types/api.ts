@@ -35,6 +35,8 @@ export interface Recipe {
   title: string;
   titleLower?: string;
   description: string;
+  country?: string;
+  sourceUrl?: string;
   ingredients: Ingredient[];
   steps: CookingStep[];
   tags: string[];

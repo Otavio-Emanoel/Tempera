@@ -26,12 +26,23 @@ test.describe('Módulo de Feed de Receitas e Busca Inteligente', () => {
   });
 
   test('CT-05C: Deve filtrar receitas por tags nutricionais (ex: Sem Glúten)', async ({ page }) => {
-    // Clica no botão de tag "Sem Glúten"
+    await page.getByRole('button', { name: 'Filtros' }).click();
+
     const glutenTag = page.getByRole('button', { name: 'Sem Glúten' });
-    if (await glutenTag.isVisible()) {
-      await glutenTag.click();
-      // Verifica se a tag está selecionada
-      await expect(glutenTag).toHaveClass(/bg-\[#F57820\]|text-white/);
-    }
+    await expect(glutenTag).toBeVisible();
+    await glutenTag.click();
+    await expect(glutenTag).toHaveClass(/bg-\[#F57820\]|text-white/);
+  });
+
+  test('CT-05D: Deve filtrar receitas por país de origem', async ({ page }) => {
+    await page.getByRole('button', { name: 'Filtros' }).click();
+
+    const franceFilter = page.getByRole('button', { name: /França/ });
+    await expect(franceFilter).toBeVisible({ timeout: 10000 });
+    await expect(franceFilter).toContainText('🇫🇷');
+    await franceFilter.click();
+
+    await expect(page.getByRole('heading', { name: 'Ratatouille Provençal' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Chana Masala de Grão-de-Bico' })).toHaveCount(0);
   });
 });

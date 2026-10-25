@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useTransition } from 'react';
+import React, { useState, useEffect, useRef, useTransition } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -14,11 +14,13 @@ import {
   Filter,
   RefreshCw,
   ChefHat,
+  Globe2,
+  ChevronDown,
 } from 'lucide-react';
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import { api } from '../../services/api';
-import { MOCK_RECIPES } from '../../data/mockRecipes';
+import { MOCK_RECIPES, type RecipeItem } from '../../data/mockRecipes';
 import type { Recipe } from '../../types/api';
 
 interface CategoryItem {
@@ -50,11 +52,47 @@ const FILTER_TAGS = [
   'Anti-inflamatório',
 ];
 
+const toRecipe = (recipe: RecipeItem): Recipe => ({
+  id: recipe.id,
+  title: recipe.title,
+  description: recipe.description,
+  country: recipe.country,
+  sourceUrl: recipe.sourceUrl,
+  difficultyLevel: recipe.difficulty === 'Fácil' ? 'BEGINNER' : recipe.difficulty === 'Intermediário' ? 'INTERMEDIATE' : 'ADVANCED',
+  estimatedTimeMinutes: parseInt(recipe.time) || 20,
+  servings: recipe.servings,
+  imageUrl: recipe.imageUrl,
+  tags: recipe.tags,
+  isOfficial: true,
+  authorName: recipe.author.name,
+  averageRating: recipe.rating > 0 ? recipe.rating : undefined,
+  totalReviews: recipe.reviewsCount,
+  nutrition: {
+    calories: recipe.calories,
+    carbs: recipe.nutrition.carbs,
+    protein: recipe.nutrition.protein,
+    fat: recipe.nutrition.fat,
+    fiber: recipe.nutrition.fiber,
+  },
+  ingredients: recipe.ingredients.map((ingredient) => ({ name: ingredient.item, quantity: ingredient.amount })),
+  steps: recipe.steps.map((step) => ({ order: step.stepNumber, instruction: step.description, estimatedTimeMinutes: 5 })),
+});
+
 const formatCalories = (val?: string | number | null, fallback = 320): string => {
   if (val === undefined || val === null || val === '') return `${fallback} kcal`;
   const str = String(val).trim();
   if (str.toLowerCase().includes('kcal')) return str;
   return `${str} kcal`;
+};
+
+const getCountryFlag = (country: string): string => {
+  if (country === 'Brasil') return '🇧🇷';
+  if (country === 'Itália') return '🇮🇹';
+  if (country.startsWith('Estados Unidos') || country === 'EUA') return '🇺🇸';
+  if (country === 'França') return '🇫🇷';
+  if (country === 'Índia') return '🇮🇳';
+  if (country === 'Grécia') return '🇬🇷';
+  return '🌍';
 };
 
 export default function FeedPage() {
@@ -63,10 +101,44 @@ export default function FeedPage() {
   const [forYouLabel, setForYouLabel] = useState<string>('Receitas para o seu momento');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedCountry, setSelectedCountry] = useState<string | null>(null);
   const [selectedTag, setSelectedTag] = useState<string>('Todas');
+  const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [favorites, setFavorites] = useState<Record<string, boolean>>({});
   const [, startTransition] = useTransition();
+  const filtersPopoverRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isFiltersOpen) return;
+
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousBodyPaddingRight = document.body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+    document.body.style.overflow = 'hidden';
+    if (scrollbarWidth > 0) {
+      const bodyPaddingRight = Number.parseFloat(getComputedStyle(document.body).paddingRight) || 0;
+      document.body.style.paddingRight = `${bodyPaddingRight + scrollbarWidth}px`;
+    }
+
+    const handlePointerDown = (event: PointerEvent) => {
+      if (!filtersPopoverRef.current?.contains(event.target as Node)) {
+        setIsFiltersOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsFiltersOpen(false);
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousBodyOverflow;
+      document.body.style.paddingRight = previousBodyPaddingRight;
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isFiltersOpen]);
 
   // Carregar receitas da API Fastify (ou fallback em caso de backend offline)
   const fetchRecipes = async () => {
@@ -81,30 +153,16 @@ export default function FeedPage() {
       let loadedItems: Recipe[] = [];
 
       if (listData.status === 'fulfilled' && listData.value.items?.length > 0) {
-        loadedItems = listData.value.items;
+        const apiItems = listData.value.items;
+        const countryRecipes = MOCK_RECIPES.filter((recipe) => recipe.country).map(toRecipe);
+        const apiTitles = new Set(apiItems.map((recipe) => recipe.title.trim().toLocaleLowerCase('pt-BR')));
+        loadedItems = [
+          ...apiItems,
+          ...countryRecipes.filter((recipe) => !apiTitles.has(recipe.title.trim().toLocaleLowerCase('pt-BR'))),
+        ];
       } else {
         // Adaptar mock para o formato Recipe
-        loadedItems = MOCK_RECIPES.map((m) => ({
-          id: m.id,
-          title: m.title,
-          description: m.description,
-          difficultyLevel: m.difficulty === 'Fácil' ? 'BEGINNER' : m.difficulty === 'Intermediário' ? 'INTERMEDIATE' : 'ADVANCED',
-          estimatedTimeMinutes: parseInt(m.time) || 20,
-          servings: m.servings,
-          imageUrl: m.imageUrl,
-          tags: m.tags,
-          isOfficial: true,
-          authorName: m.author.name,
-          nutrition: {
-            calories: m.calories,
-            carbs: m.nutrition.carbs,
-            protein: m.nutrition.protein,
-            fat: m.nutrition.fat,
-            fiber: m.nutrition.fiber,
-          },
-          ingredients: m.ingredients.map((i) => ({ name: i.item, quantity: i.amount })),
-          steps: m.steps.map((s) => ({ order: s.stepNumber, instruction: s.description, estimatedTimeMinutes: 5 })),
-        }));
+        loadedItems = MOCK_RECIPES.map(toRecipe);
       }
 
       setRecipes(loadedItems);
@@ -117,27 +175,7 @@ export default function FeedPage() {
       }
     } catch {
       // Fallback gracioso com os dados locais
-      const mockAsRecipe: Recipe[] = MOCK_RECIPES.map((m) => ({
-        id: m.id,
-        title: m.title,
-        description: m.description,
-        difficultyLevel: m.difficulty === 'Fácil' ? 'BEGINNER' : 'INTERMEDIATE',
-        estimatedTimeMinutes: parseInt(m.time) || 20,
-        servings: m.servings,
-        imageUrl: m.imageUrl,
-        tags: m.tags,
-        isOfficial: true,
-        authorName: m.author.name,
-        nutrition: {
-          calories: m.calories,
-          carbs: m.nutrition.carbs,
-          protein: m.nutrition.protein,
-          fat: m.nutrition.fat,
-          fiber: m.nutrition.fiber,
-        },
-        ingredients: m.ingredients.map((i) => ({ name: i.item, quantity: i.amount })),
-        steps: m.steps.map((s) => ({ order: s.stepNumber, instruction: s.description })),
-      }));
+      const mockAsRecipe = MOCK_RECIPES.map(toRecipe);
       setRecipes(mockAsRecipe);
       setFeaturedRecipe(mockAsRecipe[0]);
     } finally {
@@ -176,6 +214,7 @@ export default function FeedPage() {
       !selectedCategory ||
       recipe.tags.some((t) => t.toLowerCase().includes(selectedCategory.toLowerCase())) ||
       recipe.title.toLowerCase().includes(selectedCategory.toLowerCase());
+    const matchCountry = !selectedCountry || recipe.country === selectedCountry;
 
     let matchTag = true;
     if (selectedTag === 'Rápidas') {
@@ -184,8 +223,12 @@ export default function FeedPage() {
       matchTag = recipe.tags.some((t) => t.toLowerCase().includes(selectedTag.toLowerCase()));
     }
 
-    return matchSearch && matchCategory && matchTag;
+    return matchSearch && matchCategory && matchCountry && matchTag;
   });
+
+  const availableCountries = Array.from(
+    new Set(recipes.map((recipe) => recipe.country).filter((country): country is string => Boolean(country)))
+  ).sort((first, second) => first.localeCompare(second, 'pt-BR'));
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FFF9F2] pb-24 lg:pb-12 animate-page-enter">
@@ -194,7 +237,7 @@ export default function FeedPage() {
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
         {/* HERO / RECEITA DO MOMENTO */}
-        {featuredRecipe && !searchQuery && selectedTag === 'Todas' && !selectedCategory && (
+        {featuredRecipe && !searchQuery && selectedTag === 'Todas' && !selectedCategory && !selectedCountry && (
           <section className="mb-8">
             <div className="bg-[#FED74C] neo-border neo-shadow-lg rounded-3xl p-5 sm:p-7 relative overflow-hidden flex flex-col lg:flex-row items-center justify-between gap-6">
               
@@ -227,7 +270,7 @@ export default function FeedPage() {
                   </span>
                   <span className="flex items-center gap-1 bg-white/80 neo-border-sm px-2.5 py-1 rounded-lg">
                     <Star className="w-3.5 h-3.5 text-[#EAB308] fill-[#EAB308]" />
-                    <span>4.9 (142 avaliações)</span>
+                    <span>{featuredRecipe.averageRating ? `${featuredRecipe.averageRating.toFixed(1)} (${featuredRecipe.totalReviews ?? 0} avaliações)` : 'Sem avaliações'}</span>
                   </span>
                 </div>
 
@@ -289,35 +332,119 @@ export default function FeedPage() {
               )}
             </div>
 
-            <button
-              onClick={fetchRecipes}
-              className="bg-white hover:bg-[#FFF9F2] neo-border neo-shadow-sm px-4 py-3.5 rounded-2xl font-display text-xs font-black flex items-center justify-center gap-2 cursor-pointer active:scale-95"
-              title="Recarregar receitas"
-            >
-              <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">Atualizar</span>
-            </button>
-          </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={fetchRecipes}
+                className="bg-white hover:bg-[#FFF9F2] neo-border neo-shadow-sm px-4 py-3.5 rounded-2xl font-display text-xs font-black flex items-center justify-center gap-2 cursor-pointer active:scale-95 whitespace-nowrap"
+                title="Recarregar receitas"
+              >
+                <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline">Atualizar</span>
+              </button>
 
-          {/* TAGS INCLUSIVAS DE DIETA */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-            <Filter className="w-4 h-4 text-[#0C0A09] shrink-0 ml-1" />
-            {FILTER_TAGS.map((tag) => {
-              const isSelected = selectedTag === tag;
-              return (
+            <div className="relative shrink-0" ref={filtersPopoverRef}>
                 <button
-                  key={tag}
-                  onClick={() => setSelectedTag(tag)}
-                    className={`px-3.5 py-1.5 rounded-xl neo-border-sm font-display text-xs font-black shrink-0 cursor-pointer transition-all active:scale-95 ${
-                    isSelected
-                      ? 'bg-[#F57820] text-white neo-shadow-sm'
-                      : 'bg-white text-[#0C0A09] hover:bg-[#FFF9F2]'
-                  }`}
+                  type="button"
+                  aria-expanded={isFiltersOpen}
+                  aria-controls="recipe-filters-popover"
+                  onClick={() => setIsFiltersOpen((isOpen) => !isOpen)}
+                  className="bg-white hover:bg-[#FFF9F2] neo-border neo-shadow-sm px-4 py-3.5 rounded-2xl font-display text-xs font-black flex items-center gap-2 cursor-pointer active:scale-95 transition-transform whitespace-nowrap"
                 >
-                  {tag}
+                  <Filter className="w-4 h-4 text-[#F57820]" />
+                  <span>Filtros</span>
+                  {(selectedTag !== 'Todas' || selectedCountry) && (
+                    <span className="min-w-5 h-5 px-1 rounded-full bg-[#FED74C] flex items-center justify-center text-[10px]">
+                      {Number(selectedTag !== 'Todas') + Number(Boolean(selectedCountry))}
+                    </span>
+                  )}
+                  <ChevronDown className={`w-4 h-4 transition-transform ${isFiltersOpen ? 'rotate-180' : ''}`} />
                 </button>
-              );
-            })}
+
+                {isFiltersOpen && (
+                  <div
+                    id="recipe-filters-popover"
+                    role="region"
+                    aria-label="Filtros de receitas"
+                    className="absolute right-0 top-full z-30 mt-2 w-[min(24rem,calc(100vw-2rem))] max-h-[min(70vh,34rem)] overflow-y-auto overscroll-contain bg-white neo-border neo-shadow-lg rounded-2xl p-4 sm:p-5"
+                  >
+                    <div className="flex items-start justify-between gap-3 mb-4">
+                      <div>
+                        <h2 className="font-display text-sm font-black text-[#0C0A09]">Refinar receitas</h2>
+                        <p className="mt-1 text-xs font-medium text-[#787878]">Combine preferências e culinárias.</p>
+                      </div>
+                      {(selectedTag !== 'Todas' || selectedCountry) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedTag('Todas');
+                            setSelectedCountry(null);
+                          }}
+                          className="text-xs font-black text-[#F57820] hover:underline cursor-pointer"
+                        >
+                          Limpar
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="mb-5">
+                      <h3 className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase text-[#787878]">
+                        <Filter className="w-3.5 h-3.5 text-[#F57820]" /> Dieta e tempo
+                      </h3>
+                      <div className="flex flex-wrap gap-2">
+                        {FILTER_TAGS.map((tag) => {
+                          const isSelected = selectedTag === tag;
+                          return (
+                            <button
+                              key={tag}
+                              type="button"
+                              aria-pressed={isSelected}
+                              onClick={() => setSelectedTag(tag)}
+                              className={`px-3 py-2 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer transition-colors active:scale-95 ${
+                                isSelected ? 'bg-[#F57820] text-white neo-shadow-sm' : 'bg-[#FFF9F2] text-[#0C0A09] hover:bg-[#FED74C]'
+                              }`}
+                            >
+                              {tag}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div>
+                      <h3 className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase text-[#787878]">
+                        <Globe2 className="w-3.5 h-3.5 text-[#F57820]" /> Culinárias do mundo
+                      </h3>
+                      <div className="grid grid-cols-2 gap-2">
+                        {['Todos os países', ...availableCountries].map((country) => {
+                          const isAllCountries = country === 'Todos os países';
+                          const isSelected = isAllCountries ? !selectedCountry : selectedCountry === country;
+                          const recipeCount = isAllCountries
+                            ? recipes.length
+                            : recipes.filter((recipe) => recipe.country === country).length;
+                          return (
+                            <button
+                              key={country}
+                              type="button"
+                              aria-pressed={isSelected}
+                              onClick={() => setSelectedCountry(isAllCountries ? null : country)}
+                              className={`min-w-0 px-2.5 py-2 rounded-xl neo-border-sm flex items-center gap-2 text-left cursor-pointer transition-colors active:scale-95 ${
+                                isSelected ? 'bg-[#FED74C] text-[#0C0A09] neo-shadow-sm' : 'bg-[#FFF9F2] text-[#0C0A09] hover:bg-[#FDE9D8]'
+                              }`}
+                            >
+                              <span className="text-base leading-none" aria-hidden="true">
+                                {isAllCountries ? '🌍' : getCountryFlag(country)}
+                              </span>
+                              <span className="min-w-0 flex-1 break-words text-xs font-black leading-tight">{country}</span>
+                              <span className="text-[10px] font-bold text-[#787878]">{recipeCount}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </section>
 
@@ -395,6 +522,7 @@ export default function FeedPage() {
                 onClick={() => {
                   setSearchQuery('');
                   setSelectedCategory(null);
+                  setSelectedCountry(null);
                   setSelectedTag('Todas');
                 }}
                 className="bg-[#FED74C] text-[#0C0A09] font-black text-xs px-4 py-2.5 rounded-xl neo-border neo-shadow-sm font-display cursor-pointer"
@@ -415,7 +543,8 @@ export default function FeedPage() {
                       src={recipe.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80'}
                       alt={recipe.title}
                       fill
-                      className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                      className="object-cover"
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     />
 
                     {/* BOTÃO DE FAVORITO */}
@@ -452,6 +581,11 @@ export default function FeedPage() {
                             {tag}
                           </span>
                         ))}
+                        {recipe.country && (
+                          <span className="bg-[#E0F2FE] neo-border-sm px-2 py-0.5 rounded-md text-[10px] font-black text-[#0C0A09]">
+                            {recipe.country}
+                          </span>
+                        )}
                       </div>
 
                       <h3 className="text-base font-black text-[#0C0A09] font-display line-clamp-2 leading-snug mb-2">
@@ -461,6 +595,16 @@ export default function FeedPage() {
                       <p className="text-xs text-[#787878] font-medium line-clamp-2 mb-4 leading-relaxed">
                         {recipe.description}
                       </p>
+                      {recipe.sourceUrl && (
+                        <a
+                          href={recipe.sourceUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-[10px] font-bold text-[#0C0A09] underline underline-offset-2 mb-3 inline-block"
+                        >
+                          Fonte da receita
+                        </a>
+                      )}
                     </div>
 
                     <div>
@@ -476,7 +620,7 @@ export default function FeedPage() {
                         </span>
                         <span className="flex items-center gap-1">
                           <Star className="w-3.5 h-3.5 text-[#EAB308] fill-[#EAB308]" />
-                          <span>4.9</span>
+                          <span>{recipe.averageRating ? recipe.averageRating.toFixed(1) : 'Sem nota'}</span>
                         </span>
                       </div>
 
