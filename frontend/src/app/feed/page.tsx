@@ -483,15 +483,9 @@ export default function FeedPage() {
                       </div>
 
                       {/* BOTÕES DE AÇÃO */}
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid gap-2">
                         <Link
-                          href={`/recipes/${recipe.id}`}
-                          className="bg-[#FFF9F2] hover:bg-[#FED74C] text-[#0C0A09] py-2.5 rounded-xl neo-border-sm font-display text-xs font-black text-center transition-colors"
-                        >
-                          Ver Detalhes
-                        </Link>
-                        <Link
-                          href={`/recipes/${recipe.id}/cook`}
+                          href={`/recipes/${recipe.id}/`}
                           className="bg-[#F57820] hover:bg-[#D8620D] text-white py-2.5 rounded-xl neo-border-sm font-display text-xs font-black text-center flex items-center justify-center gap-1 transition-colors"
                         >
                           <ChefHat className="w-3.5 h-3.5" />
