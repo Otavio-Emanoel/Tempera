@@ -22,6 +22,7 @@ import VoiceCommandCheatSheetModal from './VoiceCommandCheatSheetModal';
 
 interface VoiceControlWidgetProps {
   active: boolean;
+  bridgeActive?: boolean;
   isListening: boolean;
   isSpeaking: boolean;
   isReady: boolean;
@@ -41,6 +42,7 @@ const PILL_WIDTH = 138;
 
 export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
   active,
+  bridgeActive = false,
   isListening,
   isSpeaking,
   isReady,
@@ -97,11 +99,13 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
         [null, { dx: pan.x, dy: pan.y }],
         { useNativeDriver: false }
       ),
+      // Impede que o iOS confunda o arraste com o gesto de voltar de tela
+      onPanResponderTerminationRequest: () => false,
       onPanResponderRelease: () => {
         isDragging.current = false;
         pan.flattenOffset();
         const curW = minimized ? PILL_WIDTH : PANEL_WIDTH;
-        const curH = minimized ? 40 : 185;
+        const curH = minimized ? 40 : 150;
 
         const curX = (pan.x as any)._value;
         const curY = (pan.y as any)._value;
@@ -146,13 +150,14 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
     }
   }, [isListening, waveScale]);
 
-  if (!active) {
+  if (!active && !bridgeActive) {
     return null;
   }
 
   return (
     <>
-      <Animated.View
+      {active && (
+        <Animated.View
         style={[
           styles.floatingContainer,
           {
@@ -274,33 +279,17 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
               )}
             </View>
 
-            {/* Ações Rápidas de Simulação e Acessibilidade */}
-            <View style={styles.quickActionsRow}>
+            {/* Ação de Acessibilidade: Repetir Instrução do Passo */}
+            {onRepeatInstruction && (
               <TouchableOpacity
-                style={styles.quickActionBtn}
-                onPress={() => onSimulateCommand?.('PREV_STEP', 'Voltar')}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.quickActionBtnText}>Volta</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.quickActionBtn, { backgroundColor: '#BFDBFE' }]}
+                style={styles.repeatInstructionBtn}
                 onPress={onRepeatInstruction}
                 activeOpacity={0.7}
               >
-                <RotateCcwIcon size={10} color="#0C0A09" />
-                <Text style={styles.quickActionBtnText}>Ouvir</Text>
+                <RotateCcwIcon size={11} color="#0C0A09" />
+                <Text style={styles.repeatInstructionBtnText}>Ouvir Passo</Text>
               </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.quickActionBtn}
-                onPress={() => onSimulateCommand?.('NEXT_STEP', 'Próximo')}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.quickActionBtnText}>Avança</Text>
-              </TouchableOpacity>
-            </View>
+            )}
 
             {onToggleAutoSpeech && (
               <TouchableOpacity
@@ -329,20 +318,23 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
           </View>
         )}
       </Animated.View>
+      )}
 
-      {/* Ponte Nativa e Web do Microfone */}
+      {/* Ponte Nativa e Web do Microfone / Áudio TTS */}
       <VoiceRecognitionBridge
         ref={bridgeRef}
         onMessage={onBridgeMessage}
-        active={active}
+        active={active || bridgeActive}
       />
 
       {/* Modal de Lista de Comandos */}
-      <VoiceCommandCheatSheetModal
-        visible={showCheatSheet}
-        onClose={() => setShowCheatSheet(false)}
-        onSimulateCommand={onSimulateCommand}
-      />
+      {active && (
+        <VoiceCommandCheatSheetModal
+          visible={showCheatSheet}
+          onClose={() => setShowCheatSheet(false)}
+          onSimulateCommand={onSimulateCommand}
+        />
+      )}
     </>
   );
 };
@@ -516,30 +508,18 @@ const styles = StyleSheet.create({
     marginTop: 4,
     textAlign: 'center',
   },
-  quickActionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 4,
-    backgroundColor: '#F5F5F4',
-    borderTopWidth: 1,
-    borderColor: '#0C0A09',
-    gap: 2,
-  },
-  quickActionBtn: {
-    flex: 1,
+  repeatInstructionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#FED74C',
-    paddingVertical: 3,
-    borderRadius: 4,
-    borderWidth: 1,
+    paddingVertical: 5,
+    borderTopWidth: 1,
     borderColor: '#0C0A09',
-    gap: 2,
+    gap: 4,
   },
-  quickActionBtnText: {
-    fontSize: 7.5,
+  repeatInstructionBtnText: {
+    fontSize: 8.5,
     fontWeight: '900',
     color: '#0C0A09',
   },
