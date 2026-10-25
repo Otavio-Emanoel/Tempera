@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,8 @@ import {
   Image,
   ActivityIndicator,
   Linking,
+  Animated,
+  Easing,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../../constants/theme';
@@ -18,7 +20,7 @@ import {
   FlameIcon,
   ChefHatIcon,
   StarIcon,
-  HandGestureIcon,
+  CookingSpoonIcon,
   ArrowRightIcon,
   CloseIcon,
   CheckIcon,
@@ -61,6 +63,80 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
   }>({
     visible: false,
     message: '',
+  });
+
+  // Animação interativa da colher mexendo a panela ao iniciar o preparo
+  const spoonRotateAnim = useRef(new Animated.Value(0)).current;
+  const spoonScaleAnim = useRef(new Animated.Value(1)).current;
+  const [isStartingCooking, setIsStartingCooking] = useState(false);
+
+  const handleStartCooking = () => {
+    if (isStartingCooking || !recipe) return;
+    setIsStartingCooking(true);
+
+    // Efeito de mexer a colher vigorosamente na panela antes de redirecionar
+    Animated.parallel([
+      Animated.sequence([
+        Animated.timing(spoonScaleAnim, {
+          toValue: 0.88,
+          duration: 90,
+          useNativeDriver: true,
+        }),
+        Animated.spring(spoonScaleAnim, {
+          toValue: 1.18,
+          friction: 3,
+          tension: 40,
+          useNativeDriver: true,
+        }),
+        Animated.timing(spoonScaleAnim, {
+          toValue: 1,
+          duration: 100,
+          useNativeDriver: true,
+        }),
+      ]),
+      Animated.sequence([
+        Animated.timing(spoonRotateAnim, {
+          toValue: -30,
+          duration: 90,
+          easing: Easing.out(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(spoonRotateAnim, {
+          toValue: 34,
+          duration: 110,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(spoonRotateAnim, {
+          toValue: -24,
+          duration: 90,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(spoonRotateAnim, {
+          toValue: 18,
+          duration: 90,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(spoonRotateAnim, {
+          toValue: 0,
+          duration: 90,
+          easing: Easing.out(Easing.ease),
+          useNativeDriver: true,
+        }),
+      ]),
+    ]).start(() => {
+      navigation.navigate('CookingMode', { recipeId: recipe.id, recipe });
+      setTimeout(() => {
+        setIsStartingCooking(false);
+      }, 500);
+    });
+  };
+
+  const spoonRotation = spoonRotateAnim.interpolate({
+    inputRange: [-45, 45],
+    outputRange: ['-45deg', '45deg'],
   });
 
   const allImages: string[] = useMemo(() => {
@@ -364,20 +440,32 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
             ))}
           </View>
 
-          {/* Botão de Ação CTA: Modo Cozinha Hands-Free */}
+          {/* Botão de Ação CTA: Modo Cozinha com Colher Animada */}
           <TouchableOpacity
-            style={styles.ctaHandsFreeBtn}
-            onPress={() => navigation.navigate('CookingMode', { recipeId: recipe.id, recipe })}
-            activeOpacity={0.8}
+            style={[styles.ctaCookingBtn, isStartingCooking && styles.ctaCookingBtnActive]}
+            onPress={handleStartCooking}
+            activeOpacity={0.88}
+            disabled={isStartingCooking}
           >
             <View style={styles.ctaIconBox}>
-              <HandGestureIcon size={24} color="#0C0A09" />
+              <Animated.View
+                style={{
+                  transform: [
+                    { scale: spoonScaleAnim },
+                    { rotate: spoonRotation },
+                  ],
+                }}
+              >
+                <CookingSpoonIcon size={28} color="#0C0A09" />
+              </Animated.View>
             </View>
             <View style={styles.ctaTextBox}>
               <Text style={styles.ctaTitle}>Iniciar Modo Cozinha</Text>
-              <Text style={styles.ctaSub}>Comandos por Voz e Gestos Hands-Free</Text>
+              <Text style={styles.ctaSub}>Bora pôr a mão na massa!</Text>
             </View>
-            <ArrowRightIcon size={20} color="#0C0A09" />
+            <View style={styles.ctaArrowCircle}>
+              <ArrowRightIcon size={16} color="#FFFFFF" />
+            </View>
           </TouchableOpacity>
         </View>
 
@@ -701,42 +789,64 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#0C0A09',
   },
-  ctaHandsFreeBtn: {
+  ctaCookingBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FED74C',
     borderWidth: 2.5,
     borderColor: '#0C0A09',
-    borderRadius: 14,
-    padding: 12,
+    borderRadius: 18,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
     shadowColor: '#0C0A09',
     shadowOffset: { width: 3, height: 3 },
     shadowOpacity: 1,
     shadowRadius: 0,
+    elevation: 3,
+  },
+  ctaCookingBtnActive: {
+    backgroundColor: '#F59E0B',
+    transform: [{ scale: 0.98 }],
   },
   ctaIconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
+    width: 48,
+    height: 48,
+    borderRadius: 14,
     backgroundColor: '#FFFFFF',
     borderWidth: 2,
     borderColor: '#0C0A09',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 1.5, height: 1.5 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
   },
   ctaTextBox: {
     flex: 1,
+    justifyContent: 'center',
   },
   ctaTitle: {
-    fontSize: 15,
-    fontWeight: '800',
+    fontSize: 16,
+    fontWeight: '900',
     color: '#0C0A09',
+    letterSpacing: -0.2,
   },
   ctaSub: {
-    fontSize: 11,
-    color: '#4B5563',
-    fontWeight: '600',
+    fontSize: 12,
+    color: '#854D0E',
+    fontWeight: '800',
+    marginTop: 2,
+  },
+  ctaArrowCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 8,
   },
   tabsCard: {
     backgroundColor: '#FFFFFF',

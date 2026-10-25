@@ -627,6 +627,60 @@ export const PlayIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) 
   </View>
 );
 
+// 29. Ícone de Colher de Cozinha / Receita (Cooking Spoon)
+export const CookingSpoonIcon: React.FC<IconProps> = ({ size = 24, color = '#0C0A09' }) => (
+  <View
+    style={{
+      width: size,
+      height: size,
+      alignItems: 'center',
+      justifyContent: 'center',
+    }}
+  >
+    {/* Concha da Colher (Oval de topo) */}
+    <View
+      style={{
+        width: size * 0.44,
+        height: size * 0.48,
+        borderWidth: 2,
+        borderColor: color,
+        borderRadius: size * 0.22,
+        backgroundColor: '#F59E0B',
+        marginBottom: -size * 0.08,
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 2,
+      }}
+    >
+      <View
+        style={{
+          width: size * 0.18,
+          height: size * 0.24,
+          borderRightWidth: 1.8,
+          borderColor: color,
+          borderRadius: size * 0.09,
+          opacity: 0.5,
+        }}
+      />
+    </View>
+
+    {/* Cabo da Colher de Madeira */}
+    <View
+      style={{
+        width: size * 0.15,
+        height: size * 0.52,
+        backgroundColor: '#D97706',
+        borderWidth: 2,
+        borderColor: color,
+        borderTopWidth: 0,
+        borderBottomLeftRadius: 3,
+        borderBottomRightRadius: 3,
+        zIndex: 1,
+      }}
+    />
+  </View>
+);
+
 export const DiabetesStickerIcon: React.FC<IconProps> = ({ size = 36, color = '#0C0A09' }) => (
   <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
     <View
