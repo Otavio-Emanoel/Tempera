@@ -202,11 +202,7 @@ export default function FeedPage() {
               <div className="flex-1 z-10">
                 <div className="flex items-center gap-2 mb-3">
                   <span className="inline-flex items-center gap-1.5 bg-white neo-border-sm px-3 py-1 rounded-full text-xs font-black text-[#0C0A09] font-display">
-                    <Sparkles className="w-3.5 h-3.5 text-[#F57820]" />
                     <span>{forYouLabel}</span>
-                  </span>
-                  <span className="bg-[#F57820] text-white neo-border-sm px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide font-display">
-                    Selo Oficial
                   </span>
                 </div>
 
