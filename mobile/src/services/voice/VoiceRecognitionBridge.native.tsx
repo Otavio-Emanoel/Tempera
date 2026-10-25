@@ -19,7 +19,7 @@ export interface VoiceRecognitionBridgeProps {
 
 export const VoiceRecognitionBridge = forwardRef<VoiceRecognitionBridgeRef, VoiceRecognitionBridgeProps>(
   ({ onMessage, active = true }, ref) => {
-    const webViewRef = useRef<WebView>(null);
+    const webViewRef = useRef<any>(null);
     const html = useMemo(() => getVoiceHtml(), []);
 
     useImperativeHandle(ref, () => ({
@@ -83,7 +83,7 @@ export const VoiceRecognitionBridge = forwardRef<VoiceRecognitionBridgeRef, Voic
     return (
       <View style={styles.hiddenContainer}>
         <WebView
-          ref={webViewRef}
+          ref={webViewRef as any}
           originWhitelist={['*']}
           source={{
             html,
