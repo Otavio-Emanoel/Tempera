@@ -13,7 +13,6 @@ import {
   HandGestureIcon,
   ArrowRightIcon,
   CameraIcon,
-  SparklesIcon,
 } from '../common/VectorIcons';
 import { MediaPipeGestureBridge } from '../../services/mediapipe/MediaPipeGestureBridge';
 import { useMediaPipeGestures } from '../../services/mediapipe/useMediaPipeGestures';
@@ -240,7 +239,7 @@ export const GestureCalibrationModal: React.FC<GestureCalibrationModalProps> = (
             {/* Banner de Conclusão */}
             {allCompleted && (
               <View style={styles.successBanner}>
-                <SparklesIcon size={20} color="#0C0A09" />
+                <CheckIcon size={20} color="#0C0A09" />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.successBannerTitle}>Gestos Calibrados com Sucesso!</Text>
                   <Text style={styles.successBannerSub}>

@@ -14,7 +14,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../../constants/theme';
 import {
   SearchIcon,
-  SparklesIcon,
   ClockIcon,
   FlameIcon,
   ChefHatIcon,
@@ -146,7 +145,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
             activeOpacity={0.85}
           >
             <View style={styles.forYouBadge}>
-              <SparklesIcon size={14} color="#0C0A09" />
+              <ChefHatIcon size={14} color="#0C0A09" />
               <Text style={styles.forYouBadgeText}>RECOMENDAÇÃO DO DIA</Text>
             </View>
 

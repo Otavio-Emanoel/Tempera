@@ -13,7 +13,6 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../../constants/theme';
 import {
-  SparklesIcon,
   PlusIcon,
   CloseIcon,
   ClockIcon,
@@ -217,7 +216,7 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
       setAlertConfig({
         visible: true,
         title: 'Geladeira Vazia?',
-        message: 'Escolha pelo menos 1 ingrediente que você tem em mãos para o Chef Nano criar uma receita sob medida!',
+        message: 'Escolha pelo menos 1 ingrediente que você tem em mãos para o Chef Nano sugerir uma receita sob medida!',
         variant: 'confused',
       });
       return;
@@ -229,13 +228,13 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
       setGeneratedRecipe(recipe);
       loadHistory();
     } catch (err: any) {
-      if (err?.errorCode === 'AI_QUOTA_EXCEEDED' || err?.message?.includes('receitas gratuitas') || err?.message?.includes('cota')) {
+      if (err?.errorCode === 'AI_QUOTA_EXCEEDED' || err?.message?.includes('receitas gratuitas') || err?.message?.includes('cota') || err?.message?.includes('créditos')) {
         setAlertConfig({
           visible: true,
           title: 'Limite Diário Atingido 🍳',
           message:
             err?.message ||
-            'Você utilizou todas as suas receitas gratuitas de hoje com a IA. Desbloqueie mais 1 receita assistindo a um vídeo curto de demonstração ou assine o plano ilimitado!',
+            'Você utilizou todos os seus créditos gratuitos de hoje. Desbloqueie mais 1 crédito assistindo a um vídeo curto de demonstração ou assine o plano ilimitado!',
           variant: 'info',
           buttonText: 'Desbloquear +1 com Anúncio',
           secondaryButtonText: 'Fechar',
@@ -245,7 +244,7 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
               setAlertConfig({
                 visible: true,
                 title: 'Receita Liberada! 🎉',
-                message: 'Você ganhou +1 crédito de IA! Pode clicar em "Criar Receita Mágica" agora.',
+                message: 'Você ganhou +1 crédito de IA! Pode clicar em "Buscar Receita" agora.',
                 variant: 'success',
                 buttonText: 'Maravilha!',
               });
@@ -328,11 +327,11 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
       <View style={styles.header}>
         <View style={styles.headerLeft}>
           <View style={styles.headerIconContainer}>
-            <SparklesIcon size={24} color="#0C0A09" />
+            <FridgeIcon size={24} color="#0C0A09" />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.headerTitle} numberOfLines={1}>Geladeira IA</Text>
-            <Text style={styles.headerSubtitle} numberOfLines={1}>Crie pratos incríveis sem desperdício</Text>
+            <Text style={styles.headerTitle} numberOfLines={1}>Geladeira Inteligente</Text>
+            <Text style={styles.headerSubtitle} numberOfLines={1}>Encontre receitas com o que você tem na bancada</Text>
           </View>
         </View>
 
@@ -340,7 +339,7 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
           style={styles.historyHeaderBtn}
           onPress={handleOpenHistory}
           activeOpacity={0.8}
-          accessibilityLabel="Histórico de receitas com IA"
+          accessibilityLabel="Histórico de buscas"
           accessibilityRole="button"
         >
           <HistoryIcon size={20} color="#0C0A09" />
@@ -443,7 +442,7 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
             </View>
           ) : (
             <>
-              <SparklesIcon size={20} color="#0C0A09" />
+              <FridgeIcon size={20} color="#0C0A09" />
               <Text style={styles.generateBtnText}>Buscar Receita</Text>
             </>
           )}
@@ -453,7 +452,7 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
         {generatedRecipe && (
           <View style={styles.recipeResultCard}>
             <View style={styles.resultBadge}>
-              <SparklesIcon size={14} color="#0C0A09" />
+              <ChefHatIcon size={14} color="#0C0A09" />
               <Text style={styles.resultBadgeText}>RECEITA SUGERIDA</Text>
             </View>
 
@@ -544,8 +543,8 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
             {/* SEÇÃO AJUSTAR RECEITA COM IA */}
             <View style={styles.refineSection}>
               <View style={styles.refineHeaderRow}>
-                <SparklesIcon size={16} color="#B45309" />
-                <Text style={styles.refineSectionTitle}>Mudar algo? Ajuste com IA:</Text>
+                <ChefHatIcon size={16} color="#B45309" />
+                <Text style={styles.refineSectionTitle}>Mudar algo? Ajuste com o Nano:</Text>
               </View>
               <Text style={styles.refineSubtitle}>
                 Diga como prefere (trocar item, deixar vegetariana, rápida, sem lactose):
@@ -592,7 +591,7 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
                   {isRefining ? (
                     <ActivityIndicator size="small" color="#0C0A09" />
                   ) : (
-                    <Text style={styles.refineBtnText}>Ajustar</Text>
+                    <Text style={styles.refineBtnText}>Aplicar Ajuste</Text>
                   )}
                 </TouchableOpacity>
               </View>
@@ -613,10 +612,10 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
             <View style={styles.modalHeader}>
               <View style={styles.modalHeaderLeft}>
                 <View style={styles.modalHeaderIcon}>
-                  <SparklesIcon size={18} color="#0C0A09" />
+                  <HistoryIcon size={18} color="#0C0A09" />
                 </View>
                 <View>
-                  <Text style={styles.modalTitle}>Histórico de Receitas IA</Text>
+                  <Text style={styles.modalTitle}>Histórico de Buscas</Text>
                   <Text style={styles.modalSubtitle}>Pratos salvos automaticamente</Text>
                 </View>
               </View>
@@ -696,8 +695,8 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
                         onPress={() => handleSelectHistoryItem(item)}
                         activeOpacity={0.8}
                       >
-                        <SparklesIcon size={12} color="#B45309" />
-                        <Text style={styles.historySelectBtnText}>Ajustar com IA</Text>
+                        <ChefHatIcon size={12} color="#B45309" />
+                        <Text style={styles.historySelectBtnText}>Ver & Ajustar</Text>
                       </TouchableOpacity>
 
                       <TouchableOpacity

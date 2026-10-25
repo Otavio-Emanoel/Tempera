@@ -16,7 +16,6 @@ import {
   RotateCcwIcon,
   CheckIcon,
   CloseIcon,
-  SparklesIcon,
   PlusIcon,
 } from '../common/VectorIcons';
 

@@ -1375,5 +1375,67 @@ export const HistoryIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' 
   </View>
 );
 
+// 52. Ícone de QR Code (PIX / Pagamentos)
+export const QrCodeIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => {
+  const stroke = Math.max(1.5, Math.round(size * 0.08));
+  return (
+    <View style={{ width: size, height: size, padding: stroke, justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', height: '42%' }}>
+        <View style={{ width: '42%', height: '100%', borderWidth: stroke, borderColor: color, borderRadius: 2 }} />
+        <View style={{ width: '42%', height: '100%', borderWidth: stroke, borderColor: color, borderRadius: 2 }} />
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', height: '42%' }}>
+        <View style={{ width: '42%', height: '100%', borderWidth: stroke, borderColor: color, borderRadius: 2 }} />
+        <View style={{ width: '42%', height: '100%', backgroundColor: color, borderRadius: 1 }} />
+      </View>
+    </View>
+  );
+};
+
+// 53. Ícone de Imagem / Galeria (Photo / Image Frame)
+export const ImageIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => {
+  const stroke = Math.max(1.5, Math.round(size * 0.08));
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderWidth: stroke,
+        borderColor: color,
+        borderRadius: 4,
+        overflow: 'hidden',
+        position: 'relative',
+        justifyContent: 'flex-end',
+      }}
+    >
+      <View
+        style={{
+          position: 'absolute',
+          top: size * 0.18,
+          right: size * 0.18,
+          width: size * 0.22,
+          height: size * 0.22,
+          borderRadius: size * 0.11,
+          backgroundColor: color,
+        }}
+      />
+      <View
+        style={{
+          width: 0,
+          height: 0,
+          borderLeftWidth: size * 0.38,
+          borderRightWidth: size * 0.38,
+          borderBottomWidth: size * 0.42,
+          borderLeftColor: 'transparent',
+          borderRightColor: 'transparent',
+          borderBottomColor: color,
+          marginLeft: -size * 0.05,
+          marginBottom: -stroke,
+        }}
+      />
+    </View>
+  );
+};
+
 
 
