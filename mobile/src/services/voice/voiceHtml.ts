@@ -102,9 +102,10 @@ export const getVoiceHtml = (): string => `
       var isListening = false;
       var shouldKeepListening = false;
       var hasRequestedMic = false;
+      var activeMicStream = null;
 
       function ensureMicPermission(callback) {
-        if (hasRequestedMic) {
+        if (hasRequestedMic && activeMicStream) {
           if (callback) callback();
           return;
         }
@@ -112,9 +113,7 @@ export const getVoiceHtml = (): string => `
           navigator.mediaDevices.getUserMedia({ audio: true })
             .then(function(stream) {
               hasRequestedMic = true;
-              try {
-                stream.getTracks().forEach(function(t) { t.stop(); });
-              } catch(e) {}
+              activeMicStream = stream;
               if (callback) callback();
             })
             .catch(function(err) {
@@ -130,6 +129,10 @@ export const getVoiceHtml = (): string => `
       function initRecognition() {
         var SpeechRecognitionClass = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognitionClass) {
+          sendToApp({
+            type: 'VOICE_ERROR',
+            error: 'Reconhecimento por voz não suportado neste aparelho. Toque no (?) para ver comandos.'
+          });
           sendToApp({ type: 'VOICE_READY', supported: false });
           return;
         }
@@ -151,7 +154,6 @@ export const getVoiceHtml = (): string => `
 
           recognition.onend = function() {
             isListening = false;
-            sendToApp({ type: 'VOICE_LISTENING_STATE', isListening: false });
             if (shouldKeepListening) {
               setTimeout(function() {
                 if (shouldKeepListening && !isListening && recognition) {
@@ -160,17 +162,19 @@ export const getVoiceHtml = (): string => `
                   } catch(e) {
                     try {
                       initRecognition();
-                      recognition.start();
+                      if (recognition) recognition.start();
                     } catch(err) {}
                   }
                 }
-              }, 250);
+              }, 200);
+            } else {
+              sendToApp({ type: 'VOICE_LISTENING_STATE', isListening: false });
             }
           };
 
           recognition.onerror = function(event) {
             if (event.error !== 'no-speech') {
-              sendToApp({ type: 'VOICE_ERROR', error: event.error });
+              sendToApp({ type: 'VOICE_ERROR', error: 'Voz: ' + event.error });
             }
             if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
               shouldKeepListening = false;
@@ -220,6 +224,7 @@ export const getVoiceHtml = (): string => `
 
       window.startListening = function() {
         shouldKeepListening = true;
+        sendToApp({ type: 'VOICE_LISTENING_STATE', isListening: true });
         ensureMicPermission(function() {
           if (!recognition) {
             initRecognition();
@@ -240,7 +245,9 @@ export const getVoiceHtml = (): string => `
 
       window.stopListening = function() {
         shouldKeepListening = false;
-        if (recognition && isListening) {
+        isListening = false;
+        sendToApp({ type: 'VOICE_LISTENING_STATE', isListening: false });
+        if (recognition) {
           try {
             recognition.stop();
           } catch(e) {}

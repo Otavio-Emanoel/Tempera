@@ -477,6 +477,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
         isSpeaking={voiceCtrl.isSpeaking}
         isReady={voiceCtrl.isReady}
         transcript={voiceCtrl.transcript}
+        error={voiceCtrl.error}
         autoSpeechEnabled={false}
         onBridgeMessage={voiceCtrl.handleBridgeMessage}
         onToggleListening={voiceCtrl.toggleListening}

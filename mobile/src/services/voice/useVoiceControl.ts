@@ -112,7 +112,7 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
         case 'VOICE_READY':
           setIsReady(true);
           setError(null);
-          if (enabled) {
+          if (enabled && msg.supported !== false) {
             bridgeRef.current?.startListening();
             setIsListening(true);
           }
@@ -136,6 +136,7 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
         case 'VOICE_ERROR':
           setError(msg.error);
           onError?.(msg.error);
+          setTimeout(() => setError(null), 4500);
           break;
       }
     },

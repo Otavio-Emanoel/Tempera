@@ -96,6 +96,14 @@ export const VoiceRecognitionBridge = forwardRef<VoiceRecognitionBridgeRef, Voic
           javaScriptEnabled
           domStorageEnabled
           mediaCapturePermissionGrantType="grant"
+          onPermissionRequest={(event: any) => {
+            try {
+              if (event && typeof event.grant === 'function') {
+                event.grant(event.resources || []);
+              }
+            } catch (_) {}
+          }}
+          mixedContentMode="compatibility"
           androidLayerType="hardware"
         />
       </View>

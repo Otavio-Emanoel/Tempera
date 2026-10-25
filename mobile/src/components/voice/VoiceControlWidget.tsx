@@ -24,6 +24,7 @@ interface VoiceControlWidgetProps {
   isSpeaking: boolean;
   isReady: boolean;
   transcript: string;
+  error?: string | null;
   autoSpeechEnabled?: boolean;
   onBridgeMessage: (msg: VoiceBridgeMessage) => void;
   onToggleListening: () => void;
@@ -44,6 +45,7 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
   isSpeaking,
   isReady,
   transcript,
+  error,
   autoSpeechEnabled = true,
   onBridgeMessage,
   onToggleListening,
@@ -244,23 +246,28 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
               </View>
             </View>
 
-            {/* Corpo do Microfone & Áudio */}
-            <View style={styles.micBody}>
+            {/* Corpo do Microfone & Áudio - Toda a área e o texto são clicáveis */}
+            <TouchableOpacity
+              style={styles.micBody}
+              onPress={onToggleListening}
+              activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel={isListening ? 'Microfone ativado, toque para mutar' : 'Toque no microfone para ativar'}
+            >
               <Animated.View style={{ transform: [{ scale: waveScale }] }}>
-                <TouchableOpacity
+                <View
                   style={[
                     styles.micCircleBtn,
                     isListening ? styles.micCircleBtnActive : styles.micCircleBtnInactive,
                   ]}
-                  onPress={onToggleListening}
-                  activeOpacity={0.8}
                 >
                   {isListening ? (
                     <MicrophoneIcon size={20} color="#0C0A09" />
                   ) : (
                     <MicrophoneOffIcon size={20} color="#FFFFFF" />
                   )}
-                </TouchableOpacity>
+                </View>
               </Animated.View>
 
               {transcript ? (
@@ -269,12 +276,16 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
                     "{transcript}"
                   </Text>
                 </View>
+              ) : error ? (
+                <Text style={styles.micErrorText} numberOfLines={2}>
+                  {error}
+                </Text>
               ) : (
-                <Text style={styles.micHintText} numberOfLines={1}>
-                  {isListening ? 'Fale "Próximo" ou "Voltar"' : 'Toque no microfone'}
+                <Text style={[styles.micHintText, isListening && styles.micHintTextListening]} numberOfLines={1}>
+                  {isListening ? 'Ouvindo... fale agora' : 'Toque no microfone'}
                 </Text>
               )}
-            </View>
+            </TouchableOpacity>
           </View>
         )}
       </Animated.View>
@@ -465,6 +476,16 @@ const styles = StyleSheet.create({
     fontSize: 7.5,
     fontWeight: '700',
     color: '#A8A29E',
+    marginTop: 4,
+    textAlign: 'center',
+  },
+  micHintTextListening: {
+    color: '#FED74C',
+  },
+  micErrorText: {
+    fontSize: 7.5,
+    fontWeight: '700',
+    color: '#EF4444',
     marginTop: 4,
     textAlign: 'center',
   },
