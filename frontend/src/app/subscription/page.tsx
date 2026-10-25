@@ -1,17 +1,15 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import Image from 'next/image';
+import { useState, useEffect } from 'react';
 import {
   Crown,
   Check,
   QrCode,
   Copy,
-  Clock,
   Sparkles,
   Zap,
   ShieldCheck,
-  HelpCircle,
+  ChefHat,
   X,
 } from 'lucide-react';
 import AppHeader from '../../components/layout/AppHeader';
@@ -23,7 +21,6 @@ export default function SubscriptionPage() {
   const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'annual'>('monthly');
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [subscriptionStatus, setSubscriptionStatus] = useState<SubscriptionStatus | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
 
   // Modal do PIX
   const [pixModalData, setPixModalData] = useState<PixChargeResponse | null>(null);
@@ -35,7 +32,6 @@ export default function SubscriptionPage() {
 
   useEffect(() => {
     const loadData = async () => {
-      setIsLoading(true);
       try {
         const [plansRes, statusRes] = await Promise.all([
           api.payments.getPlans(),
@@ -85,7 +81,6 @@ export default function SubscriptionPage() {
           aiQuotaRemaining: 2,
         });
       } finally {
-        setIsLoading(false);
       }
     };
 
@@ -156,10 +151,6 @@ export default function SubscriptionPage() {
     }
   };
 
-  const currentPlan = plans.find((p) =>
-    billingPeriod === 'monthly' ? p.id.includes('monthly') : p.id.includes('annual')
-  );
-
   return (
     <div className="min-h-screen flex flex-col bg-[#FFF9F2] pb-24 lg:pb-12 animate-page-enter">
       <AppHeader />
@@ -168,8 +159,10 @@ export default function SubscriptionPage() {
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 flex-1 w-full">
         {/* HEADER */}
         <div className="text-center max-w-2xl mx-auto mb-8 sm:mb-12 space-y-3">
-          <span className="bg-[#FED74C] neo-border-sm px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider font-display inline-block">
+          <span className="bg-[#FED74C] inline-flex flex-row items-center justify-center gap-1.5 neo-border-sm px-3.5 py-1 rounded-full text-xs font-black uppercase tracking-wider font-display">
+            <ChefHat className="w-4 h-4" />
             Seja um Tempera Chef
+            <ChefHat className="w-4 h-4" />
           </span>
           <h1 className="text-3xl sm:text-4xl font-black text-[#0C0A09] font-display">
             A Culinária do Futuro sem Limites
@@ -179,7 +172,7 @@ export default function SubscriptionPage() {
           </p>
 
           {/* SELETOR DE PERÍODO (MENSAL / ANUAL) */}
-          <div className="pt-4 inline-flex items-center bg-white neo-border-sm p-1.5 rounded-2xl neo-shadow-sm">
+          <div className="inline-flex items-center bg-white neo-border-sm p-1.5 rounded-2xl neo-shadow-sm">
             <button
               onClick={() => setBillingPeriod('monthly')}
               className={`px-4 py-2 rounded-xl font-display text-xs font-black cursor-pointer transition-all ${
@@ -228,19 +221,19 @@ export default function SubscriptionPage() {
 
               <ul className="space-y-3 mb-6 text-xs font-bold text-[#0C0A09]">
                 <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-[#16A34A] flex-shrink-0" />
+                  <Check className="w-4 h-4 text-[#16A34A] shrink-0" />
                   <span>3 receitas com IA por dia</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-[#16A34A] flex-shrink-0" />
+                  <Check className="w-4 h-4 text-[#16A34A] shrink-0" />
                   <span>Acesso a todo o feed da comunidade</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-[#16A34A] flex-shrink-0" />
+                  <Check className="w-4 h-4 text-[#16A34A] shrink-0" />
                   <span>Planejador semanal manual</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-[#16A34A] flex-shrink-0" />
+                  <Check className="w-4 h-4 text-[#16A34A] shrink-0" />
                   <span>Modo Cozinha com timer e voz</span>
                 </li>
               </ul>
@@ -283,19 +276,19 @@ export default function SubscriptionPage() {
 
               <ul className="space-y-3 mb-6 text-xs font-black text-[#0C0A09]">
                 <li className="flex items-center gap-2.5 bg-white/60 neo-border-sm p-2 rounded-xl">
-                  <Sparkles className="w-4 h-4 text-[#F57820] flex-shrink-0" />
+                  <Sparkles className="w-4 h-4 text-[#F57820] shrink-0" />
                   <span>Geração Ilimitada na Geladeira com IA</span>
                 </li>
                 <li className="flex items-center gap-2.5 bg-white/60 neo-border-sm p-2 rounded-xl">
-                  <Zap className="w-4 h-4 text-[#F57820] flex-shrink-0" />
+                  <Zap className="w-4 h-4 text-[#F57820] shrink-0" />
                   <span>Cardápio Semanal com IA com 1-Clique</span>
                 </li>
                 <li className="flex items-center gap-2.5 bg-white/60 neo-border-sm p-2 rounded-xl">
-                  <ShieldCheck className="w-4 h-4 text-[#F57820] flex-shrink-0" />
+                  <ShieldCheck className="w-4 h-4 text-[#F57820] shrink-0" />
                   <span>Consultoria de Substituições de Textura</span>
                 </li>
                 <li className="flex items-center gap-2.5 bg-white/60 neo-border-sm p-2 rounded-xl">
-                  <Check className="w-4 h-4 text-[#16A34A] flex-shrink-0" />
+                  <Check className="w-4 h-4 text-[#16A34A] shrink-0" />
                   <span>Sem anúncios ou interrupções</span>
                 </li>
               </ul>
