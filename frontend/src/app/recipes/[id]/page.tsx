@@ -87,6 +87,8 @@ export default function RecipeDetailPage({ params }: PageProps) {
           id: mockItem.id,
           title: mockItem.title,
           description: mockItem.description,
+          country: mockItem.country,
+          sourceUrl: mockItem.sourceUrl,
           difficultyLevel: mockItem.difficulty === 'Fácil' ? 'BEGINNER' : 'INTERMEDIATE',
           estimatedTimeMinutes: parseInt(mockItem.time) || 25,
           servings: mockItem.servings || 2,
@@ -118,28 +120,14 @@ export default function RecipeDetailPage({ params }: PageProps) {
         const reviews = await api.reviews.getSummary(resolvedParams.id);
         setReviewsSummary(reviews);
       } catch {
-        // Mock de reviews
+        const mockItem = MOCK_RECIPES.find((item) => item.id === resolvedParams.id) || MOCK_RECIPES[0];
         setReviewsSummary({
           recipeId: resolvedParams.id,
-          averageRating: 4.9,
-          totalReviews: 2,
-          starsBreakdown: { 5: 2 },
-          topInclusiveTags: [
-            { tag: 'LACTOSE_FREE_FRIENDLY', label: 'Apta sem Lactose', count: 2 },
-            { tag: 'CLEAR_FOR_BEGINNERS', label: 'Fácil para Iniciantes', count: 2 },
-          ],
-          reviews: [
-            {
-              id: '1',
-              recipeId: resolvedParams.id,
-              userId: 'u1',
-              userDisplayName: 'Clara Silveira',
-              rating: 5,
-              comment: 'Receita incrível! O purê ficou aveludado e o frango muito suculento.',
-              inclusiveTags: ['LACTOSE_FREE_FRIENDLY', 'CLEAR_FOR_BEGINNERS'],
-              createdAt: '2025-08-20T10:00:00Z',
-            },
-          ],
+          averageRating: mockItem.rating,
+          totalReviews: mockItem.reviewsCount,
+          starsBreakdown: mockItem.rating > 0 ? { [Math.round(mockItem.rating)]: mockItem.reviewsCount } : {},
+          topInclusiveTags: [],
+          reviews: [],
         });
       } finally {
         setIsLoading(false);
@@ -327,6 +315,11 @@ export default function RecipeDetailPage({ params }: PageProps) {
                     {tag}
                   </span>
                 ))}
+                {recipe.country && (
+                  <span className="bg-white text-[#0C0A09] neo-border-sm px-2.5 py-0.5 rounded-md text-[11px] font-black font-display">
+                    {recipe.country}
+                  </span>
+                )}
               </div>
 
               <h1 className="text-2xl sm:text-4xl font-black font-display leading-tight mb-2">
@@ -336,6 +329,11 @@ export default function RecipeDetailPage({ params }: PageProps) {
               <p className="text-white/80 text-xs sm:text-sm font-medium line-clamp-2 max-w-3xl">
                 {recipe.description}
               </p>
+              {recipe.sourceUrl && (
+                <a href={recipe.sourceUrl} target="_blank" rel="noreferrer" className="text-white text-xs font-bold underline underline-offset-2 mt-2 w-fit">
+                  Consultar receita de referência
+                </a>
+              )}
             </div>
           </div>
 
