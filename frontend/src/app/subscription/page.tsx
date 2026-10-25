@@ -1,7 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import Image from 'next/image';
+import { useState, useEffect } from 'react';
 import {
   Crown,
   Check,
@@ -22,7 +21,6 @@ export default function SubscriptionPage() {
   const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'annual'>('monthly');
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [subscriptionStatus, setSubscriptionStatus] = useState<SubscriptionStatus | null>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
 
   // Modal do PIX
   const [pixModalData, setPixModalData] = useState<PixChargeResponse | null>(null);
@@ -34,7 +32,6 @@ export default function SubscriptionPage() {
 
   useEffect(() => {
     const loadData = async () => {
-      setIsLoading(true);
       try {
         const [plansRes, statusRes] = await Promise.all([
           api.payments.getPlans(),
@@ -84,7 +81,6 @@ export default function SubscriptionPage() {
           aiQuotaRemaining: 2,
         });
       } finally {
-        setIsLoading(false);
       }
     };
 
@@ -154,10 +150,6 @@ export default function SubscriptionPage() {
       }, 2500);
     }
   };
-
-  const currentPlan = plans.find((p) =>
-    billingPeriod === 'monthly' ? p.id.includes('monthly') : p.id.includes('annual')
-  );
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FFF9F2] pb-24 lg:pb-12 animate-page-enter">
@@ -229,19 +221,19 @@ export default function SubscriptionPage() {
 
               <ul className="space-y-3 mb-6 text-xs font-bold text-[#0C0A09]">
                 <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-[#16A34A] flex-shrink-0" />
+                  <Check className="w-4 h-4 text-[#16A34A] shrink-0" />
                   <span>3 receitas com IA por dia</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-[#16A34A] flex-shrink-0" />
+                  <Check className="w-4 h-4 text-[#16A34A] shrink-0" />
                   <span>Acesso a todo o feed da comunidade</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-[#16A34A] flex-shrink-0" />
+                  <Check className="w-4 h-4 text-[#16A34A] shrink-0" />
                   <span>Planejador semanal manual</span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-[#16A34A] flex-shrink-0" />
+                  <Check className="w-4 h-4 text-[#16A34A] shrink-0" />
                   <span>Modo Cozinha com timer e voz</span>
                 </li>
               </ul>
@@ -284,19 +276,19 @@ export default function SubscriptionPage() {
 
               <ul className="space-y-3 mb-6 text-xs font-black text-[#0C0A09]">
                 <li className="flex items-center gap-2.5 bg-white/60 neo-border-sm p-2 rounded-xl">
-                  <Sparkles className="w-4 h-4 text-[#F57820] flex-shrink-0" />
+                  <Sparkles className="w-4 h-4 text-[#F57820] shrink-0" />
                   <span>Geração Ilimitada na Geladeira com IA</span>
                 </li>
                 <li className="flex items-center gap-2.5 bg-white/60 neo-border-sm p-2 rounded-xl">
-                  <Zap className="w-4 h-4 text-[#F57820] flex-shrink-0" />
+                  <Zap className="w-4 h-4 text-[#F57820] shrink-0" />
                   <span>Cardápio Semanal com IA com 1-Clique</span>
                 </li>
                 <li className="flex items-center gap-2.5 bg-white/60 neo-border-sm p-2 rounded-xl">
-                  <ShieldCheck className="w-4 h-4 text-[#F57820] flex-shrink-0" />
+                  <ShieldCheck className="w-4 h-4 text-[#F57820] shrink-0" />
                   <span>Consultoria de Substituições de Textura</span>
                 </li>
                 <li className="flex items-center gap-2.5 bg-white/60 neo-border-sm p-2 rounded-xl">
-                  <Check className="w-4 h-4 text-[#16A34A] flex-shrink-0" />
+                  <Check className="w-4 h-4 text-[#16A34A] shrink-0" />
                   <span>Sem anúncios ou interrupções</span>
                 </li>
               </ul>

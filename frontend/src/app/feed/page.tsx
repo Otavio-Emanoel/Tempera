@@ -9,7 +9,6 @@ import {
   Star,
   Flame,
   Utensils,
-  Sparkles,
   Heart,
   ArrowRight,
   Filter,
@@ -201,7 +200,10 @@ export default function FeedPage() {
               
               <div className="flex-1 z-10">
                 <div className="flex items-center gap-2 mb-3">
-                  <span className="inline-flex items-center gap-1.5 bg-white neo-border-sm px-3 py-1 rounded-full text-xs font-black text-[#0C0A09] font-display">
+                  <span className="inline-flex items-center gap-1.5 bg-white/95 neo-border-sm neo-shadow-sm px-3.5 py-1.5 rounded-full text-xs font-black text-[#0C0A09] font-display tracking-wide transition-all duration-300 ease-out hover:bg-[#FFF3D6] hover:shadow-md cursor-pointer hover:scale-101">
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#F57820] text-[11px] text-white shadow-sm">
+                      ★
+                    </span>
                     <span>{forYouLabel}</span>
                   </span>
                 </div>
@@ -249,7 +251,7 @@ export default function FeedPage() {
               </div>
 
               {/* IMAGEM HERO */}
-              <div className="w-full lg:w-96 h-60 sm:h-72 rounded-2xl overflow-hidden neo-border neo-shadow flex-shrink-0 relative bg-white">
+              <div className="w-full lg:w-96 h-60 sm:h-72 rounded-2xl overflow-hidden neo-border neo-shadow shrink-0 relative bg-white">
                 <Image
                   src={featuredRecipe.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80'}
                   alt={featuredRecipe.title}
@@ -299,14 +301,14 @@ export default function FeedPage() {
 
           {/* TAGS INCLUSIVAS DE DIETA */}
           <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-            <Filter className="w-4 h-4 text-[#0C0A09] flex-shrink-0 ml-1" />
+            <Filter className="w-4 h-4 text-[#0C0A09] shrink-0 ml-1" />
             {FILTER_TAGS.map((tag) => {
               const isSelected = selectedTag === tag;
               return (
                 <button
                   key={tag}
                   onClick={() => setSelectedTag(tag)}
-                  className={`px-3.5 py-1.5 rounded-xl neo-border-sm font-display text-xs font-black flex-shrink-0 cursor-pointer transition-all active:scale-95 ${
+                    className={`px-3.5 py-1.5 rounded-xl neo-border-sm font-display text-xs font-black shrink-0 cursor-pointer transition-all active:scale-95 ${
                     isSelected
                       ? 'bg-[#F57820] text-white neo-shadow-sm'
                       : 'bg-white text-[#0C0A09] hover:bg-[#FFF9F2]'
@@ -357,7 +359,7 @@ export default function FeedPage() {
                     isSelected ? 'ring-3 ring-[#0C0A09] scale-105 neo-shadow' : ''
                   } neo-border neo-shadow-sm rounded-2xl p-2.5 flex flex-col items-center text-center cursor-pointer transition-all hover:scale-105 active:scale-95`}
                 >
-                  <div className="w-12 h-12 rounded-xl overflow-hidden neo-border-sm mb-2 relative bg-white flex-shrink-0">
+                  <div className="w-12 h-12 rounded-xl overflow-hidden neo-border-sm mb-2 relative bg-white shrink-0">
                     <Image src={cat.img} alt={cat.name} fill className="object-cover" />
                   </div>
                   <span className="font-black text-[11px] text-[#0C0A09] font-display leading-tight line-clamp-1">
@@ -405,34 +407,34 @@ export default function FeedPage() {
               {filteredRecipes.map((recipe) => (
                 <div
                   key={recipe.id}
-                  className="bg-white neo-border neo-shadow-sm rounded-3xl overflow-hidden flex flex-col hover:translate-y-[-3px] transition-all duration-200"
+                  className="group bg-white neo-border neo-shadow-sm rounded-3xl overflow-hidden flex flex-col hover:scale-101 hover:shadow-xl transition-all duration-300 ease-out animate-in fade-in slide-in-from-bottom-2"
                 >
                   {/* IMAGEM DO CARD COM BADGES */}
-                  <div className="relative w-full h-48 bg-[#FFF9F2]">
+                  <div className="relative w-full h-48 bg-[#FFF9F2] overflow-hidden">
                     <Image
                       src={recipe.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80'}
                       alt={recipe.title}
                       fill
-                      className="object-cover"
+                      className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                     />
 
                     {/* BOTÃO DE FAVORITO */}
                     <button
                       onClick={(e) => handleToggleFavorite(e, recipe.id)}
-                      className="absolute top-3 right-3 w-9 h-9 rounded-xl bg-white/90 backdrop-blur-xs neo-border-sm flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+                      className="absolute top-3 right-3 w-9 h-9 rounded-xl bg-white/90 backdrop-blur-xs neo-border-sm flex items-center justify-center cursor-pointer hover:bg-white hover:scale-110 active:scale-90 transition-all duration-200"
                       aria-label="Favoritar"
                     >
                       <Heart
-                        className={`w-4 h-4 ${
+                        className={`w-4 h-4 transition-all duration-300 ${
                           favorites[recipe.id]
-                            ? 'text-[#DC2626] fill-[#DC2626]'
-                            : 'text-[#0C0A09]'
+                            ? 'text-[#DC2626] fill-[#DC2626] animate-[heart-pop_0.35s_ease-out]'
+                            : 'text-[#0C0A09] group-hover:text-[#DC2626]'
                         }`}
                       />
                     </button>
 
                     {/* BADGE DE DIFICULDADE */}
-                    <div className="absolute bottom-3 left-3 bg-[#0C0A09]/80 backdrop-blur-xs text-white px-2.5 py-1 rounded-lg text-[10px] font-black font-display uppercase tracking-wider">
+                    <div className="absolute bottom-3 left-3 bg-[#0C0A09]/80 backdrop-blur-xs text-white px-2.5 py-1 rounded-lg text-[10px] font-black font-display uppercase tracking-wider transition-transform duration-300 group-hover:translate-x-1">
                       {recipe.difficultyLevel === 'BEGINNER' ? 'Fácil' : recipe.difficultyLevel === 'INTERMEDIATE' ? 'Médio' : 'Chef'}
                     </div>
                   </div>
@@ -445,7 +447,7 @@ export default function FeedPage() {
                         {recipe.tags.slice(0, 3).map((tag, idx) => (
                           <span
                             key={idx}
-                            className="bg-[#FFF9F2] neo-border-sm px-2 py-0.5 rounded-md text-[10px] font-black text-[#F57820]"
+                            className="bg-[#FFF9F2] neo-border-sm px-2 py-0.5 rounded-md text-[10px] font-black text-[#F57820] transition-colors duration-200 hover:bg-[#FED74C]"
                           >
                             {tag}
                           </span>
@@ -482,7 +484,7 @@ export default function FeedPage() {
                       <div className="grid gap-2">
                         <Link
                           href={`/recipes/${recipe.id}/`}
-                          className="bg-[#F57820] hover:bg-[#D8620D] text-white py-2.5 rounded-xl neo-border-sm font-display text-xs font-black text-center flex items-center justify-center gap-1 transition-colors"
+                          className="bg-[#F57820] hover:bg-[#D8620D] hover:-translate-y-0.5 hover:shadow-md text-white py-2.5 rounded-xl neo-border-sm font-display text-xs font-black text-center flex items-center justify-center gap-1 transition-all duration-200 active:translate-y-0"
                         >
                           <ChefHat className="w-3.5 h-3.5" />
                           <span>Cozinhar</span>
