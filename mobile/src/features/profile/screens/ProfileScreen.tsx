@@ -21,7 +21,6 @@ import {
   ArrowRightIcon,
   CameraIcon,
   TrashIcon,
-  SparklesIcon,
   HandGestureIcon,
   EyeIcon,
 } from '../../../components/common/VectorIcons';
@@ -431,7 +430,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
           {/* Preferências Locais Permitidas */}
           <View style={styles.sectionCard}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <SparklesIcon size={18} color="#EA580C" />
+              <EyeIcon size={18} color="#EA580C" />
               <Text style={styles.sectionTitle}>Aparência do Aplicativo</Text>
             </View>
             <Text style={styles.sectionDesc}>
@@ -443,7 +442,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
               activeOpacity={0.7}
             >
               <View style={[styles.menuIconCircle, { backgroundColor: navBarMode === 'native' ? '#DBEAFE' : '#FED74C' }]}>
-                <SparklesIcon size={18} color="#0C0A09" />
+                <EyeIcon size={18} color="#0C0A09" />
               </View>
               <View style={styles.menuTextContainer}>
                 <Text style={styles.menuItemTitle}>
@@ -619,7 +618,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
             activeOpacity={0.7}
           >
             <View style={[styles.menuIconCircle, { backgroundColor: navBarMode === 'native' ? '#DBEAFE' : '#FED74C' }]}>
-              <SparklesIcon size={18} color="#0C0A09" />
+              <EyeIcon size={18} color="#0C0A09" />
             </View>
             <View style={styles.menuTextContainer}>
               <Text style={styles.menuItemTitle}>

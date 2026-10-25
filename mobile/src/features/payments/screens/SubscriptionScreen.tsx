@@ -15,7 +15,7 @@ import {
   CrownIcon,
   CloseIcon,
   CheckIcon,
-  SparklesIcon,
+  QrCodeIcon,
   PlayIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
@@ -89,8 +89,8 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
     try {
       const res = await api.payments.rewardedAdUnlock();
       Alert.alert(
-        'Receita Extra Desbloqueada!',
-        'Você assistiu ao vídeo de demonstração e ganhou +1 geração de IA gratuita para hoje!'
+        'Crédito Extra Desbloqueado!',
+        'Você assistiu ao vídeo de demonstração e ganhou +1 crédito de IA gratuito para hoje!'
       );
       const updatedStatus = await api.payments.getSubscriptionStatus();
       setStatus(updatedStatus);
@@ -126,7 +126,7 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
           </View>
           <Text style={styles.heroTitle}>Seja um Tempera Chef</Text>
           <Text style={styles.heroSubtitle}>
-            Potencialize sua rotina culinária com inteligência artificial ilimitada e navegação hands-free sem fronteiras.
+            Potencialize sua rotina culinária com créditos de IA ilimitados e navegação hands-free sem fronteiras.
           </Text>
         </View>
 
@@ -138,7 +138,7 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.adBonusTitle}>Quer testar mais hoje?</Text>
-              <Text style={styles.adBonusSub}>Assista a um vídeo rápido de 15s e ganhe +1 receita de IA grátis.</Text>
+              <Text style={styles.adBonusSub}>Assista a um vídeo rápido de 15s e ganhe +1 crédito de IA grátis.</Text>
             </View>
           </View>
           <TouchableOpacity style={styles.adBonusBtn} onPress={handleRewardedAd} activeOpacity={0.8}>
@@ -242,7 +242,7 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
               </Text>
 
               <View style={styles.qrCodePlaceholder}>
-                <SparklesIcon size={40} color="#0C0A09" />
+                <QrCodeIcon size={40} color="#0C0A09" />
                 <Text style={styles.qrCodeLabel}>QR Code Dinâmico Gerado</Text>
               </View>
 
