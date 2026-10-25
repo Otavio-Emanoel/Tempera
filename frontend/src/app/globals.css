@@ -34,12 +34,12 @@ h1, h2, h3, .font-display {
 
 .neo-shadow {
   box-shadow: 4px 4px 0px var(--color-black-contour);
-  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .neo-shadow-sm {
   box-shadow: 3px 3px 0px var(--color-black-contour);
-  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 .neo-shadow-lg {
@@ -51,11 +51,11 @@ h1, h2, h3, .font-display {
   box-shadow: 8px 8px 0px var(--color-black-contour);
   transform: translateY(-3px) scale(1.01);
 }
-
-.neo-shadow:active, .neo-shadow-lg:active {
+/* Efeito de clique (Interfere na posição dos botões e deixa difícil de clicar) */
+/* .neo-shadow:active, .neo-shadow-lg:active {
   box-shadow: 2px 2px 0px var(--color-black-contour);
   transform: translateY(2px) scale(0.98);
-}
+} */
 
 /* KEYFRAME ANIMATIONS DE ALTA QUALIDADE */
 

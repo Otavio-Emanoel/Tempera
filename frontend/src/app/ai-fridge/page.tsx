@@ -101,8 +101,8 @@ export default function AiFridgePage() {
   const [refineError, setRefineError] = useState('');
 
   // Substituições de Ingredientes
-  const [subTarget, setSubTarget] = useState('leite de vaca');
-  const [subReason, setSubReason] = useState('intolerância à lactose');
+  const [subTarget, setSubTarget] = useState('');
+  const [subReason, setSubReason] = useState('');
   const [substitutions, setSubstitutions] = useState<{
     targetIngredient: string;
     options: { name: string; ratio: string; textureImpact: string; preparationTip: string }[];
@@ -368,7 +368,7 @@ export default function AiFridgePage() {
                 loadHistory();
                 setHistoryOpen(true);
               }}
-              className="bg-white hover:bg-[#FED74C] text-[#0C0A09] px-3.5 py-2.5 rounded-2xl neo-border neo-shadow-sm flex items-center gap-2 cursor-pointer font-display text-xs font-black transition-all active:scale-95"
+              className="bg-white hover:bg-[#FED74C] text-[#0C0A09] px-3.5 py-2.5 rounded-2xl neo-border neo-shadow-sm flex items-center gap-2 cursor-pointer font-display text-xs font-black transition-transform active:scale-95"
               title="Abrir Histórico de Receitas Buscadas"
             >
               <History className="w-4 h-4 text-[#F57820]" />
@@ -433,7 +433,7 @@ export default function AiFridgePage() {
                 }
               }}
               data-testid="fridge-voice-toggle"
-              className={`p-2.5 rounded-xl neo-border-sm flex items-center gap-2 font-display text-xs font-black cursor-pointer active:scale-95 transition-all ${voiceEnabled && isVoiceListening
+              className={`p-2.5 rounded-xl neo-border-sm flex items-center gap-2 font-display text-xs font-black cursor-pointer transition-transform active:scale-95 ${voiceEnabled && isVoiceListening
                 ? 'bg-[#86EFAC] text-[#0C0A09]'
                 : 'bg-white text-[#787878] hover:bg-[#F5F5F4]'
                 }`}
@@ -465,7 +465,7 @@ export default function AiFridgePage() {
             <button
               onClick={() => simulateVoiceCommand('ADD_INGREDIENT', 'Adicionar Manjericão')}
               data-testid="simulate-add-ingredient-btn"
-              className="bg-white hover:bg-[#FED74C] text-[#0C0A09] text-[10px] font-black px-2.5 py-1.5 rounded-lg neo-border-sm cursor-pointer active:scale-95"
+              className="bg-white hover:bg-[#FED74C] text-[#0C0A09] text-[10px] font-black px-2.5 py-1.5 rounded-lg neo-border-sm cursor-pointer transition-transform active:scale-95"
               title='Simular voz: "Adicionar Manjericão"'
             >
               + Voz: Manjericão
@@ -474,7 +474,7 @@ export default function AiFridgePage() {
             <button
               onClick={() => simulateVoiceCommand('GENERATE_RECIPE', 'Encontrar receita')}
               data-testid="simulate-voice-generate-btn"
-              className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] text-[10px] font-black px-2.5 py-1.5 rounded-lg neo-border-sm cursor-pointer active:scale-95"
+              className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] text-[10px] font-black px-2.5 py-1.5 rounded-lg neo-border-sm cursor-pointer transition-transform active:scale-95"
               title='Simular voz: "Encontrar receita"'
             >
               Voz: Encontrar Receita
@@ -502,7 +502,7 @@ export default function AiFridgePage() {
                   key={item}
                   type="button"
                   onClick={() => handleToggleQuickIngredient(item)}
-                  className={`px-3 py-1.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer transition-all active:scale-95 ${isSelected
+                  className={`px-3 py-1.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer transition-transform active:scale-95 ${isSelected
                     ? 'bg-[#FED74C] text-[#0C0A09] neo-shadow-sm scale-105'
                     : 'bg-[#FFF9F2] text-[#4A4A4A] hover:bg-white'
                     }`}
@@ -524,7 +524,7 @@ export default function AiFridgePage() {
             />
             <button
               type="submit"
-              className="bg-white hover:bg-[#FED74C] text-[#0C0A09] px-4 py-2.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer active:scale-95"
+              className="bg-white hover:bg-[#FED74C] text-[#0C0A09] px-4 py-2.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer transition-transform active:scale-95"
             >
               Adicionar
             </button>
@@ -551,7 +551,7 @@ export default function AiFridgePage() {
                     <button
                       type="button"
                       onClick={() => handleToggleQuickIngredient(item)}
-                      className="hover:text-[#DC2626] cursor-pointer"
+                      className="hover:text-[#DC2626] cursor-pointer transition-transform active:scale-90"
                     >
                       <X className="w-3.5 h-3.5" />
                     </button>
@@ -565,7 +565,7 @@ export default function AiFridgePage() {
           <button
             onClick={handleGenerateRecipe}
             disabled={isSearching || selectedIngredients.length === 0}
-            className="w-full bg-[#F57820] hover:bg-[#D8620D] text-white p-4 rounded-2xl neo-border neo-shadow font-display text-sm sm:text-base font-black flex items-center justify-center gap-2 cursor-pointer active:scale-98 transition-all disabled:opacity-50"
+            className="w-full bg-[#F57820] hover:bg-[#D8620D] text-white p-4 rounded-2xl neo-border neo-shadow font-display text-sm sm:text-base font-black flex items-center justify-center gap-2 cursor-pointer transition-transform active:scale-98 disabled:opacity-50"
           >
             <span>
               {isSearching
@@ -764,7 +764,7 @@ export default function AiFridgePage() {
                     key={chip}
                     type="button"
                     onClick={() => setRefineInstruction(chip)}
-                    className="bg-white hover:bg-[#FED74C] text-[#0C0A09] text-[11px] font-bold px-2.5 py-1 rounded-lg neo-border-sm cursor-pointer transition-all active:scale-95"
+                    className="bg-white hover:bg-[#FED74C] text-[#0C0A09] text-[11px] font-bold px-2.5 py-1 rounded-lg neo-border-sm cursor-pointer transition-transform active:scale-95"
                   >
                     + {chip}
                   </button>
@@ -784,7 +784,7 @@ export default function AiFridgePage() {
                   type="button"
                   onClick={handleRefineRecipe}
                   disabled={isRefining || !refineInstruction.trim()}
-                  className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-4 py-2.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer active:scale-95 disabled:opacity-50 flex items-center justify-center gap-1.5"
+                  className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-4 py-2.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer transition-transform active:scale-95 disabled:opacity-50 flex items-center justify-center gap-1.5"
                 >
                   <Sparkles className={`w-3.5 h-3.5 ${isRefining ? 'animate-spin' : ''}`} />
                   <span>{isRefining ? 'Ajustando...' : 'Aplicar Ajuste'}</span>
@@ -803,7 +803,7 @@ export default function AiFridgePage() {
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t">
               <Link
                 href={`/recipes/${generatedRecipe.id}`}
-                className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-4 py-2.5 rounded-xl neo-border-sm font-display text-xs font-black flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all"
+                className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-4 py-2.5 rounded-xl neo-border-sm font-display text-xs font-black flex items-center gap-1.5 cursor-pointer transition-transform active:scale-95"
               >
                 <span>Ver Receita Completa no App</span>
                 <ArrowRight className="w-4 h-4" />
@@ -812,7 +812,7 @@ export default function AiFridgePage() {
               <button
                 type="button"
                 onClick={() => handleDeleteFromHistory(generatedRecipe.id)}
-                className="text-[#787878] hover:text-[#DC2626] text-xs font-bold flex items-center gap-1 cursor-pointer"
+                className="text-[#787878] hover:text-[#DC2626] text-xs font-bold flex items-center gap-1 cursor-pointer transition-transform active:scale-95"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Excluir do histórico</span>
@@ -861,7 +861,7 @@ export default function AiFridgePage() {
                 <button
                   type="submit"
                   disabled={isSubbing}
-                  className="bg-[#F57820] hover:bg-[#D8620D] text-white px-4 py-2.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer active:scale-95 disabled:opacity-50"
+                  className="bg-[#F57820] hover:bg-[#D8620D] text-white px-4 py-2.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer transition-transform active:scale-95 disabled:opacity-50"
                 >
                   {isSubbing ? 'Buscando...' : 'Buscar'}
                 </button>
@@ -905,7 +905,7 @@ export default function AiFridgePage() {
               <button
                 type="button"
                 onClick={() => setHistoryOpen(false)}
-                className="p-1.5 rounded-xl hover:bg-[#FFF9F2] neo-border-sm cursor-pointer"
+                className="p-1.5 rounded-xl hover:bg-[#FFF9F2] neo-border-sm cursor-pointer transition-transform active:scale-95"
               >
                 <X className="w-5 h-5 text-[#0C0A09]" />
               </button>
@@ -945,14 +945,14 @@ export default function AiFridgePage() {
                       <button
                         type="button"
                         onClick={() => handleSelectFromHistory(rec)}
-                        className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-2.5 py-1 rounded-lg neo-border-sm text-[10px] font-black font-display cursor-pointer"
+                        className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-2.5 py-1 rounded-lg neo-border-sm text-[10px] font-black font-display cursor-pointer transition-transform active:scale-95"
                       >
                         Ver
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDeleteFromHistory(rec.id)}
-                        className="p-1.5 rounded-lg hover:bg-red-50 text-[#787878] hover:text-[#DC2626] cursor-pointer neo-border-sm"
+                        className="p-1.5 rounded-lg hover:bg-red-50 text-[#787878] hover:text-[#DC2626] cursor-pointer neo-border-sm transition-transform active:scale-95"
                         title="Excluir"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
