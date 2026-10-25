@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   User,
@@ -10,7 +11,7 @@ import {
   Mic,
   Save,
   LogOut,
-  Sparkles,
+  Cookie,
   Camera,
   Trash2,
   Loader2,
@@ -68,6 +69,7 @@ export default function ProfilePage() {
   // Estados e ref para Avatar
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [canUpdateAvatar, setCanUpdateAvatar] = useState(false);
   const [showViewModal, setShowViewModal] = useState(false);
   const [avatarError, setAvatarError] = useState('');
 
@@ -98,6 +100,7 @@ export default function ProfilePage() {
       file.type === 'image/heif' ||
       fileName.endsWith('.heic') ||
       fileName.endsWith('.heif');
+    const hasSupportedExtension = /\.(jpe?g|png|webp|heic|heif)$/.test(fileName);
     const allowedTypes = [
       'image/jpeg',
       'image/png',
@@ -107,7 +110,8 @@ export default function ProfilePage() {
       'image/heif',
     ];
 
-    if (!allowedTypes.includes(file.type) && !isHeic) {
+    const hasUnknownMimeType = !file.type || file.type === 'application/octet-stream';
+    if (!allowedTypes.includes(file.type) && !isHeic && !(hasUnknownMimeType && hasSupportedExtension)) {
       setAvatarError('Formato inválido. Envie uma imagem em JPG, PNG, WebP ou HEIC (iPhone).');
       return;
     }
@@ -185,7 +189,7 @@ export default function ProfilePage() {
       setIsUploadingAvatar(true);
       setAvatarError('');
       const res = await api.auth.updateMe({ photoURL });
-      setProfile((prev) => (prev ? { ...prev, photoURL: res.photoURL } : null));
+      setProfile((prev) => (prev ? { ...prev, photoURL: res.photoURL || photoURL } : null));
       setSaveFeedback('✓ Avatar do Mascote Nano atualizado!');
       if (typeof window !== 'undefined') {
         window.dispatchEvent(
@@ -216,6 +220,7 @@ export default function ProfilePage() {
       try {
         const user = await api.auth.getMe();
         setProfile(user);
+        setCanUpdateAvatar(true);
         setDisplayName(user.displayName || 'Cozinheiro Tempera');
         setCulinaryLevel(user.culinaryLiteracyLevel || 'BEGINNER');
         setSelectedRestrictions(user.dietaryRestrictions || ['Glúten (Doença Celíaca)', 'Lactose / Proteína do Leite']);
@@ -226,6 +231,7 @@ export default function ProfilePage() {
         setHighContrast(user.accessibilitySettings?.highContrastMode ?? false);
         setLargeFont(user.accessibilitySettings?.largeFont ?? false);
       } catch {
+        setCanUpdateAvatar(false);
         // Fallback local
         const cached = tokenStorage.getUser<UserProfile>();
         const defaultUser: UserProfile = cached || {
@@ -392,7 +398,7 @@ export default function ProfilePage() {
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  disabled={isUploadingAvatar}
+                  disabled={isUploadingAvatar || !canUpdateAvatar}
                   className="absolute bottom-0 right-0 bg-[#FF6B00] text-white p-2 rounded-full neo-border-sm hover:scale-110 active:scale-95 transition-transform cursor-pointer disabled:opacity-50"
                   title="Alterar foto de perfil"
                 >
@@ -417,7 +423,7 @@ export default function ProfilePage() {
                     aria-label="Upload de foto de perfil"
                     onChange={handleAvatarChange}
                     accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
-                    className="hidden"
+                    className="sr-only"
                   />
                   {profile?.photoURL && (
                     <button
@@ -433,7 +439,7 @@ export default function ProfilePage() {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    disabled={isUploadingAvatar}
+                    disabled={isUploadingAvatar || !canUpdateAvatar}
                     className="bg-white hover:bg-[#FFF3D6] text-[#0C0A09] px-3.5 py-1.5 rounded-xl neo-border-sm text-xs font-black flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all disabled:opacity-50"
                   >
                     <Upload className="w-3.5 h-3.5 text-[#FF6B00]" />
@@ -444,7 +450,7 @@ export default function ProfilePage() {
                     <button
                       type="button"
                       onClick={handleRemoveAvatar}
-                      disabled={isUploadingAvatar}
+                      disabled={isUploadingAvatar || !canUpdateAvatar}
                       className="bg-[#FEE2E2] hover:bg-[#FCA5A5] text-[#DC2626] px-3 py-1.5 rounded-xl neo-border-sm text-xs font-black flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all disabled:opacity-50"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -456,6 +462,12 @@ export default function ProfilePage() {
                 {avatarError && (
                   <p className="text-xs text-[#DC2626] font-black bg-[#FEE2E2] p-2 rounded-lg inline-block">
                     {avatarError}
+                  </p>
+                )}
+                {!canUpdateAvatar && (
+                  <p className="text-xs text-[#787878] font-semibold">
+                    Entre na sua conta para alterar a foto ou escolher um avatar.{' '}
+                    <Link href="/login" className="font-black text-[#D8620D] underline">Entrar</Link>
                   </p>
                 )}
               </div>
@@ -479,7 +491,7 @@ export default function ProfilePage() {
                   <button
                     key={preset.id}
                     type="button"
-                    disabled={isUploadingAvatar}
+                    disabled={isUploadingAvatar || !canUpdateAvatar}
                     onClick={() => handleSelectPreset(preset.url)}
                     className="shrink-0 w-28 bg-white hover:bg-[#FFF9F2] p-2.5 rounded-2xl neo-border-sm text-center flex flex-col items-center gap-1.5 transition-all hover:-translate-y-1 active:translate-y-0 cursor-pointer disabled:opacity-50 group"
                   >
@@ -488,6 +500,10 @@ export default function ProfilePage() {
                         src={preset.url}
                         alt={preset.name}
                         className="w-full h-full object-cover"
+                        onError={(event) => {
+                          event.currentTarget.onerror = null;
+                          event.currentTarget.src = preset.base64Uri;
+                        }}
                       />
                     </div>
                     <span className="text-xs font-black text-[#0C0A09] line-clamp-1 font-display">
@@ -569,7 +585,7 @@ export default function ProfilePage() {
           {/* 3. MATRIZ DE AVERSÕES A TEXTURAS SENSORIAIS */}
           <div className="bg-white neo-border neo-shadow-sm rounded-3xl p-6 sm:p-7 space-y-4">
             <div className="flex items-center gap-2 border-b pb-2">
-              <Sparkles className="w-5 h-5 text-[#F57820]" />
+              <Cookie className="w-5 h-5 text-[#F57820]" />
               <h2 className="text-base font-black text-[#0C0A09] font-display">
                 3. Matriz Sensorial de Texturas Alimentares
               </h2>

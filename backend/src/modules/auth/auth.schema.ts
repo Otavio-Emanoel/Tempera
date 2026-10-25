@@ -62,7 +62,10 @@ const dateStringRegex = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}(\.\d{3})?Z?)?$/;
 // Schema de atualização de perfil do usuário via API
 export const updateProfileSchema = z.object({
   displayName: z.string().min(2, 'Nome deve ter no mínimo 2 caracteres').max(60, 'Nome muito longo').transform(sanitizeText).optional(),
-  photoURL: z.string().url('URL da foto inválida').nullable().optional(),
+  photoURL: z.union([
+    z.string().url('URL da foto inválida'),
+    z.string().regex(/^\/avatars\/nano\/[a-z0-9-]+\.png$/i, 'URL da foto inválida'),
+  ]).nullable().optional(),
   birthDate: z.string().regex(dateStringRegex, 'Data de nascimento inválida (use o formato YYYY-MM-DD)').nullable().optional(),
   culinaryLiteracyLevel: z.nativeEnum(CulinaryLiteracyLevel).optional(),
   diseases: z.array(z.string().max(50).transform(sanitizeText)).max(20).optional(),
