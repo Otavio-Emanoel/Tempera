@@ -104,8 +104,20 @@ export const getVoiceHtml = (): string => `
       var hasRequestedMic = false;
       var activeMicStream = null;
 
+      function releaseMic() {
+        if (activeMicStream) {
+          try {
+            var tracks = activeMicStream.getTracks ? activeMicStream.getTracks() : [];
+            for (var i = 0; i < tracks.length; i++) {
+              tracks[i].stop();
+            }
+          } catch(e) {}
+          activeMicStream = null;
+        }
+      }
+
       function ensureMicPermission(callback) {
-        if (hasRequestedMic && activeMicStream) {
+        if (hasRequestedMic) {
           if (callback) callback();
           return;
         }
@@ -113,11 +125,22 @@ export const getVoiceHtml = (): string => `
           navigator.mediaDevices.getUserMedia({ audio: true })
             .then(function(stream) {
               hasRequestedMic = true;
-              activeMicStream = stream;
+              // Stop stream immediately to release the microphone hardware.
+              // We only needed getUserMedia to trigger the device/system permission dialog.
+              try {
+                var tracks = stream.getTracks ? stream.getTracks() : [];
+                for (var i = 0; i < tracks.length; i++) {
+                  tracks[i].stop();
+                }
+              } catch(e) {}
               if (callback) callback();
             })
             .catch(function(err) {
-              sendToApp({ type: 'VOICE_ERROR', error: 'Permissão de microfone: ' + (err.message || err.name) });
+              hasRequestedMic = true;
+              sendToApp({
+                type: 'VOICE_ERROR',
+                error: 'Permissão de microfone negada pelo sistema.'
+              });
               if (callback) callback();
             });
         } else {
@@ -131,7 +154,7 @@ export const getVoiceHtml = (): string => `
         if (!SpeechRecognitionClass) {
           sendToApp({
             type: 'VOICE_ERROR',
-            error: 'Reconhecimento por voz não suportado neste aparelho. Toque no (?) para ver comandos.'
+            error: 'Reconhecimento por voz não suportado neste aparelho. Use a audiodescrição ou gestos.'
           });
           sendToApp({ type: 'VOICE_READY', supported: false });
           return;
@@ -168,18 +191,35 @@ export const getVoiceHtml = (): string => `
                 }
               }, 200);
             } else {
+              releaseMic();
               sendToApp({ type: 'VOICE_LISTENING_STATE', isListening: false });
             }
           };
 
           recognition.onerror = function(event) {
-            if (event.error !== 'no-speech') {
-              sendToApp({ type: 'VOICE_ERROR', error: 'Voz: ' + event.error });
-            }
-            if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+            releaseMic();
+            if (event.error === 'service-not-allowed' || event.error === 'network') {
               shouldKeepListening = false;
               isListening = false;
               sendToApp({ type: 'VOICE_LISTENING_STATE', isListening: false });
+              sendToApp({
+                type: 'VOICE_ERROR',
+                error: 'Reconhecimento por voz indisponível no WebView deste aparelho. Use a audiodescrição ou gestos pela câmera.'
+              });
+              return;
+            }
+            if (event.error === 'not-allowed') {
+              shouldKeepListening = false;
+              isListening = false;
+              sendToApp({ type: 'VOICE_LISTENING_STATE', isListening: false });
+              sendToApp({
+                type: 'VOICE_ERROR',
+                error: 'Permissão de microfone negada nas configurações do aparelho.'
+              });
+              return;
+            }
+            if (event.error !== 'no-speech') {
+              sendToApp({ type: 'VOICE_ERROR', error: 'Microfone: ' + event.error });
             }
           };
 
@@ -246,6 +286,7 @@ export const getVoiceHtml = (): string => `
       window.stopListening = function() {
         shouldKeepListening = false;
         isListening = false;
+        releaseMic();
         sendToApp({ type: 'VOICE_LISTENING_STATE', isListening: false });
         if (recognition) {
           try {
