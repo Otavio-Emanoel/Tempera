@@ -29,6 +29,7 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
   const [isReady, setIsReady] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [lastCommand, setLastCommand] = useState<VoiceCommandMatch | null>(null);
   const [lastCommandTimestamp, setLastCommandTimestamp] = useState<number>(0);
@@ -112,12 +113,19 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
         case 'VOICE_READY':
           setIsReady(true);
           setError(null);
+          if (enabled && msg.supported !== false) {
+            bridgeRef.current?.startListening();
+            setIsListening(true);
+          }
           break;
         case 'VOICE_LISTENING_STATE':
           setIsListening(msg.isListening);
           break;
         case 'VOICE_SPEAKING_STATE':
           setIsSpeaking(msg.isSpeaking);
+          break;
+        case 'VOICE_PROCESSING':
+          setIsProcessing(msg.isProcessing);
           break;
         case 'VOICE_TRANSCRIPT':
           setTranscript(msg.text);
@@ -132,10 +140,11 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
         case 'VOICE_ERROR':
           setError(msg.error);
           onError?.(msg.error);
+          setTimeout(() => setError(null), 4500);
           break;
       }
     },
-    [executeCommand, onTranscriptChange, onError]
+    [enabled, executeCommand, onTranscriptChange, onError]
   );
 
   const startListening = useCallback(() => {
@@ -191,11 +200,17 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
     [executeCommand]
   );
 
+  // Sincroniza a escuta automaticamente quando enabled mudar
   useEffect(() => {
-    if (!enabled && isListening) {
+    if (enabled) {
+      const timer = setTimeout(() => {
+        startListening();
+      }, 300);
+      return () => clearTimeout(timer);
+    } else {
       stopListening();
     }
-  }, [enabled, isListening, stopListening]);
+  }, [enabled, startListening, stopListening]);
 
   // Limpeza de ciclo de vida ao desmontar (desliga microfone e áudio)
   useEffect(() => {
@@ -209,6 +224,7 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
     isReady,
     isListening,
     isSpeaking,
+    isProcessing,
     transcript,
     lastCommand,
     lastCommandTimestamp,

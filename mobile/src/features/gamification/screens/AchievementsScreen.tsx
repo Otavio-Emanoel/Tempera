@@ -15,7 +15,7 @@ import {
   CloseIcon,
   CheckIcon,
   LockIcon,
-  SparklesIcon,
+  LeafIcon,
   ChefHatIcon,
   HandGestureIcon,
   ShoppingCartIcon,
@@ -35,7 +35,7 @@ const renderAchievementIcon = (icon: string) => {
       return <HandGestureIcon size={22} color="#0C0A09" />;
     case 'leaf':
     case '3':
-      return <SparklesIcon size={22} color="#0C0A09" />;
+      return <LeafIcon size={22} color="#0C0A09" />;
     case 'cart':
     case '4':
       return <ShoppingCartIcon size={22} color="#0C0A09" />;
@@ -107,8 +107,8 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
         {/* Banner do Mascote Nano */}
         <View style={styles.nanoBanner}>
           <View style={styles.nanoBadge}>
-            <SparklesIcon size={14} color="#0C0A09" />
-            <Text style={styles.nanoBadgeText}>GAMIFICAÇÃO INCLUSIVA</Text>
+            <TrophyIcon size={14} color="#0C0A09" />
+            <Text style={styles.nanoBadgeText}>CONQUISTAS E METAS</Text>
           </View>
           <Text style={styles.nanoBannerTitle}>Celebre cada vitória culinária!</Text>
           <Text style={styles.nanoBannerSub}>

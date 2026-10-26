@@ -136,7 +136,7 @@ export class PaymentService {
 
     if (sub.aiQuota.usedToday >= effectiveLimit) {
       throw AppError.badRequest(
-        `Você utilizou todas as suas ${effectiveLimit} receitas gratuitas de hoje com a IA. Desbloqueie mais 1 receita assistindo a um vídeo curto de 15s ou assine o plano Tempera Chef Ilimitado!`,
+        `Você utilizou todos os seus ${effectiveLimit} créditos gratuitos de hoje. Desbloqueie mais 1 crédito assistindo a um vídeo curto de 15s ou assine o plano Tempera Chef Ilimitado!`,
         ErrorCode.AI_QUOTA_EXCEEDED,
         {
           usedToday: sub.aiQuota.usedToday,

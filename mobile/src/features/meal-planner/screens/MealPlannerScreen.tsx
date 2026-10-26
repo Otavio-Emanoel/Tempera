@@ -12,7 +12,6 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { theme } from '../../../constants/theme';
 import {
   CalendarIcon,
-  SparklesIcon,
   ShoppingCartIcon,
   ClockIcon,
   TrashIcon,
@@ -149,7 +148,7 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
       setPlan(newPlan);
       showModal(
         'Cardápio Semanal Criado!',
-        'A IA do Chef Nano organizou refeições equilibradas respeitando suas preferências e restrições.',
+        'O Chef Nano organizou refeições equilibradas respeitando suas preferências e restrições.',
         {
           buttonText: 'Maravilha!',
           variant: 'success',
@@ -293,12 +292,12 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
         <View style={styles.aiBanner}>
           <View style={styles.aiBannerContent}>
             <View style={styles.aiBadge}>
-              <SparklesIcon size={16} color="#0C0A09" />
-              <Text style={styles.aiBadgeText}>IA ASSISTIVA NANO</Text>
+              <ChefHatIcon size={16} color="#0C0A09" />
+              <Text style={styles.aiBadgeText}>ASSISTENTE NANO</Text>
             </View>
             <Text style={styles.aiBannerTitle}>Organize a semana em 1 toque</Text>
             <Text style={styles.aiBannerDesc}>
-              A IA seleciona receitas que combinam com suas restrições e reaproveitam ingredientes.
+              O Nano sugere receitas que combinam com suas restrições e reaproveitam ingredientes.
             </Text>
           </View>
 
@@ -313,9 +312,9 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
                 <ActivityIndicator size="small" color="#0C0A09" />
               ) : (
                 <>
-                  <SparklesIcon size={16} color="#0C0A09" />
+                  <CalendarIcon size={16} color="#0C0A09" />
                   <Text style={styles.aiButtonText} numberOfLines={1} adjustsFontSizeToFit>
-                    Preencher com IA
+                    Sugerir Cardápio
                   </Text>
                 </>
               )}

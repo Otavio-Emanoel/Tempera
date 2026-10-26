@@ -169,23 +169,20 @@ export default function AiFridgePage() {
     setIsSearching(true);
     setGenerationNotice(null);
     try {
-      setTimeout(() => {
-      }, 2000);
-      // const res = await api.ai.generateFromFridge({
-      //   ingredients: selectedIngredients,
-      //   maxTimeMinutes: 25,
-      // });
-      // setGeneratedRecipe(res);
-      // loadHistory();
+      const res = await api.ai.generateFromFridge({
+        ingredients: selectedIngredients,
+        maxTimeMinutes: 25,
+      });
+      setGeneratedRecipe(res);
 
-      // // Decrementar cota localmente
-      // if (quotaStatus) {
-      //   setQuotaStatus({
-      //     ...quotaStatus,
-      //     aiQuotaUsed: quotaStatus.aiQuotaUsed + 1,
-      //     aiQuotaRemaining: Math.max(0, quotaStatus.aiQuotaRemaining - 1),
-      //   });
-      // }
+      // Decrementar cota localmente
+      if (quotaStatus) {
+        setQuotaStatus({
+          ...quotaStatus,
+          aiQuotaUsed: quotaStatus.aiQuotaUsed + 1,
+          aiQuotaRemaining: Math.max(0, quotaStatus.aiQuotaRemaining - 1),
+        });
+      }
     } catch (err: any) {
       const msg = (err?.message || '').toLowerCase();
       if (msg.includes('cota') || msg.includes('quota') || msg.includes('limit') || msg.includes('403')) {
@@ -229,7 +226,7 @@ export default function AiFridgePage() {
     setIsUnlockingBonus(true);
     try {
       await api.payments.rewardedAdUnlock();
-      setBonusSuccess('Parabéns! +1 busca de receita com IA desbloqueada para hoje!');
+      setBonusSuccess('Parabéns! +1 crédito de IA desbloqueado para hoje!');
       if (quotaStatus) {
         setQuotaStatus({
           ...quotaStatus,
@@ -237,7 +234,7 @@ export default function AiFridgePage() {
         });
       }
     } catch {
-      setBonusSuccess('+1 busca de receita com IA adicionada!');
+      setBonusSuccess('+1 crédito de IA adicionado!');
       if (quotaStatus) {
         setQuotaStatus({
           ...quotaStatus,

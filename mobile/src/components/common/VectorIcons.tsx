@@ -627,6 +627,60 @@ export const PlayIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) 
   </View>
 );
 
+// 29. Ícone de Colher de Cozinha / Receita (Cooking Spoon)
+export const CookingSpoonIcon: React.FC<IconProps> = ({ size = 24, color = '#0C0A09' }) => (
+  <View
+    style={{
+      width: size,
+      height: size,
+      alignItems: 'center',
+      justifyContent: 'center',
+    }}
+  >
+    {/* Concha da Colher (Oval de topo) */}
+    <View
+      style={{
+        width: size * 0.44,
+        height: size * 0.48,
+        borderWidth: 2,
+        borderColor: color,
+        borderRadius: size * 0.22,
+        backgroundColor: '#F59E0B',
+        marginBottom: -size * 0.08,
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 2,
+      }}
+    >
+      <View
+        style={{
+          width: size * 0.18,
+          height: size * 0.24,
+          borderRightWidth: 1.8,
+          borderColor: color,
+          borderRadius: size * 0.09,
+          opacity: 0.5,
+        }}
+      />
+    </View>
+
+    {/* Cabo da Colher de Madeira */}
+    <View
+      style={{
+        width: size * 0.15,
+        height: size * 0.52,
+        backgroundColor: '#D97706',
+        borderWidth: 2,
+        borderColor: color,
+        borderTopWidth: 0,
+        borderBottomLeftRadius: 3,
+        borderBottomRightRadius: 3,
+        zIndex: 1,
+      }}
+    />
+  </View>
+);
+
 export const DiabetesStickerIcon: React.FC<IconProps> = ({ size = 36, color = '#0C0A09' }) => (
   <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
     <View
@@ -1127,38 +1181,64 @@ export const MicrophoneOffIcon: React.FC<IconProps> = ({ size = 22, color = '#0C
   </View>
 );
 
-// 40. Ícone de Volume Alto / Alto-Falante (VolumeUp)
+// 40. Ícone de Volume Alto / Alto-Falante com 3 Ondas Sonoras (VolumeUp)
 export const VolumeUpIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
   <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' }}>
+    {/* Base retangular do alto-falante */}
     <View
       style={{
-        width: size * 0.3,
-        height: size * 0.4,
+        width: size * 0.18,
+        height: size * 0.32,
         backgroundColor: color,
-        borderRadius: 2,
+        borderTopLeftRadius: 1.5,
+        borderBottomLeftRadius: 1.5,
       }}
     />
+    {/* Cone triangular do alto-falante */}
     <View
       style={{
         width: 0,
         height: 0,
-        borderTopWidth: size * 0.3,
+        borderTopWidth: size * 0.28,
         borderTopColor: 'transparent',
-        borderBottomWidth: size * 0.3,
+        borderBottomWidth: size * 0.28,
         borderBottomColor: 'transparent',
-        borderRightWidth: size * 0.3,
+        borderRightWidth: size * 0.26,
         borderRightColor: color,
         marginLeft: -1,
       }}
     />
+    {/* Onda Sonora 1 (Pequena) */}
     <View
       style={{
-        width: size * 0.2,
-        height: size * 0.5,
-        borderRightWidth: 2,
+        width: size * 0.1,
+        height: size * 0.36,
+        borderRightWidth: 1.8,
         borderColor: color,
-        borderRadius: size * 0.25,
-        marginLeft: 2,
+        borderRadius: size * 0.18,
+        marginLeft: size * 0.08,
+      }}
+    />
+    {/* Onda Sonora 2 (Média) */}
+    <View
+      style={{
+        width: size * 0.11,
+        height: size * 0.56,
+        borderRightWidth: 1.8,
+        borderColor: color,
+        borderRadius: size * 0.28,
+        marginLeft: size * 0.04,
+      }}
+    />
+    {/* Onda Sonora 3 (Grande) */}
+    <View
+      style={{
+        width: size * 0.12,
+        height: size * 0.76,
+        borderRightWidth: 1.8,
+        borderColor: color,
+        borderRadius: size * 0.38,
+        marginLeft: size * 0.04,
       }}
     />
   </View>
@@ -1374,6 +1454,68 @@ export const HistoryIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' 
     />
   </View>
 );
+
+// 52. Ícone de QR Code (PIX / Pagamentos)
+export const QrCodeIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => {
+  const stroke = Math.max(1.5, Math.round(size * 0.08));
+  return (
+    <View style={{ width: size, height: size, padding: stroke, justifyContent: 'space-between' }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', height: '42%' }}>
+        <View style={{ width: '42%', height: '100%', borderWidth: stroke, borderColor: color, borderRadius: 2 }} />
+        <View style={{ width: '42%', height: '100%', borderWidth: stroke, borderColor: color, borderRadius: 2 }} />
+      </View>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', height: '42%' }}>
+        <View style={{ width: '42%', height: '100%', borderWidth: stroke, borderColor: color, borderRadius: 2 }} />
+        <View style={{ width: '42%', height: '100%', backgroundColor: color, borderRadius: 1 }} />
+      </View>
+    </View>
+  );
+};
+
+// 53. Ícone de Imagem / Galeria (Photo / Image Frame)
+export const ImageIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => {
+  const stroke = Math.max(1.5, Math.round(size * 0.08));
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderWidth: stroke,
+        borderColor: color,
+        borderRadius: 4,
+        overflow: 'hidden',
+        position: 'relative',
+        justifyContent: 'flex-end',
+      }}
+    >
+      <View
+        style={{
+          position: 'absolute',
+          top: size * 0.18,
+          right: size * 0.18,
+          width: size * 0.22,
+          height: size * 0.22,
+          borderRadius: size * 0.11,
+          backgroundColor: color,
+        }}
+      />
+      <View
+        style={{
+          width: 0,
+          height: 0,
+          borderLeftWidth: size * 0.38,
+          borderRightWidth: size * 0.38,
+          borderBottomWidth: size * 0.42,
+          borderLeftColor: 'transparent',
+          borderRightColor: 'transparent',
+          borderBottomColor: color,
+          marginLeft: -size * 0.05,
+          marginBottom: -stroke,
+        }}
+      />
+    </View>
+  );
+};
 
 
 

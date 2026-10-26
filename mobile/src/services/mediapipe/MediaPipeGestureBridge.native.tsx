@@ -15,7 +15,7 @@ export interface MediaPipeGestureBridgeProps {
 
 export const MediaPipeGestureBridge = forwardRef<MediaPipeGestureBridgeRef, MediaPipeGestureBridgeProps>(
   ({ onMessage, active = true }, ref) => {
-    const webViewRef = useRef<WebView>(null);
+    const webViewRef = useRef<any>(null);
     const html = useMemo(() => getMediaPipeHtml(), []);
 
     useImperativeHandle(ref, () => ({
@@ -47,7 +47,7 @@ export const MediaPipeGestureBridge = forwardRef<MediaPipeGestureBridgeRef, Medi
     return (
       <View style={styles.container}>
         <WebView
-          ref={webViewRef}
+          ref={webViewRef as any}
           originWhitelist={['*']}
           source={{
             html,

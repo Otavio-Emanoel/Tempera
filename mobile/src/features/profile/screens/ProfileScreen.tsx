@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../../constants/theme';
@@ -21,7 +22,6 @@ import {
   ArrowRightIcon,
   CameraIcon,
   TrashIcon,
-  SparklesIcon,
   HandGestureIcon,
   EyeIcon,
 } from '../../../components/common/VectorIcons';
@@ -179,20 +179,45 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
     }
   };
 
-  const handleSaveCroppedImage = async (croppedUri: string) => {
+  const handleSaveCroppedImage = async (croppedUri: string, base64?: string) => {
     try {
       setIsUpdatingAvatar(true);
-      const resBlob = await fetch(croppedUri);
-      const rawBlob = await resBlob.blob();
-
-      // No React Native / iOS, fetch(file://) pode vir com type vazio ou text/plain.
-      // Forçamos o tipo MIME image/jpeg para o FormData
-      const imageBlob = rawBlob.type && rawBlob.type.startsWith('image/')
-        ? rawBlob
-        : rawBlob.slice(0, rawBlob.size, 'image/jpeg');
-
       const formData = new FormData();
-      formData.append('file', imageBlob, 'avatar.jpg');
+
+      if (base64) {
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+        const clean = base64.replace(/[^A-Za-z0-9+/]/g, '');
+        const len = clean.length;
+        const bytesLen = (len * 3) >> 2;
+        const bytes = new Uint8Array(bytesLen);
+        let p = 0;
+        for (let i = 0; i < len; i += 4) {
+          const enc1 = chars.indexOf(clean[i]);
+          const enc2 = chars.indexOf(clean[i + 1]);
+          const enc3 = chars.indexOf(clean[i + 2]);
+          const enc4 = chars.indexOf(clean[i + 3]);
+          bytes[p++] = (enc1 << 2) | (enc2 >> 4);
+          if (enc3 >= 0) bytes[p++] = ((enc2 & 15) << 4) | (enc3 >> 2);
+          if (enc4 >= 0) bytes[p++] = ((enc3 & 3) << 6) | enc4;
+        }
+
+        if (Platform.OS === 'web') {
+          const blob = new Blob([bytes], { type: 'image/jpeg' });
+          formData.append('file', blob, 'avatar.jpg');
+        } else {
+          // Objeto compatível com o conversor FormData do runtime Expo Winter
+          const filePart = {
+            name: 'avatar.jpg',
+            type: 'image/jpeg',
+            bytes: async () => bytes,
+          };
+          formData.append('file', filePart as any);
+        }
+      } else {
+        const resBlob = await fetch(croppedUri);
+        const rawBlob = await resBlob.blob();
+        formData.append('file', rawBlob, 'avatar.jpg');
+      }
 
       const res = await api.auth.uploadAvatar(formData);
       const updatedUser = res.user || (profile ? { ...profile, photoURL: res.photoURL } : null);
@@ -312,16 +337,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
             setAlertConfig((prev) => ({ ...prev, visible: false }));
             if (onLogout) onLogout();
             logout();
-            if (navigation && typeof navigation.reset === 'function') {
-              try {
-                navigation.reset({
-                  index: 0,
-                  routes: [{ name: 'Auth' }],
-                });
-              } catch {
-                // Safe fallback if navigation stack differs
-              }
-            }
           },
         },
         {
@@ -431,7 +446,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
           {/* Preferências Locais Permitidas */}
           <View style={styles.sectionCard}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <SparklesIcon size={18} color="#EA580C" />
+              <EyeIcon size={18} color="#EA580C" />
               <Text style={styles.sectionTitle}>Aparência do Aplicativo</Text>
             </View>
             <Text style={styles.sectionDesc}>
@@ -443,7 +458,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
               activeOpacity={0.7}
             >
               <View style={[styles.menuIconCircle, { backgroundColor: navBarMode === 'native' ? '#DBEAFE' : '#FED74C' }]}>
-                <SparklesIcon size={18} color="#0C0A09" />
+                <EyeIcon size={18} color="#0C0A09" />
               </View>
               <View style={styles.menuTextContainer}>
                 <Text style={styles.menuItemTitle}>
@@ -463,6 +478,17 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
             <Text style={styles.logoutBtnText}>Sair do Modo Visitante</Text>
           </TouchableOpacity>
         </ScrollView>
+
+        {/* Modal de Alerta / Confirmação do Mascote Nano para Visitantes */}
+        <AlertModal
+          visible={alertConfig.visible}
+          title={alertConfig.title}
+          message={alertConfig.message}
+          variant={alertConfig.variant}
+          buttonText={alertConfig.buttonText}
+          actions={alertConfig.actions}
+          onClose={() => setAlertConfig((prev) => ({ ...prev, visible: false }))}
+        />
       </SafeAreaView>
     );
   }
@@ -619,7 +645,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
             activeOpacity={0.7}
           >
             <View style={[styles.menuIconCircle, { backgroundColor: navBarMode === 'native' ? '#DBEAFE' : '#FED74C' }]}>
-              <SparklesIcon size={18} color="#0C0A09" />
+              <EyeIcon size={18} color="#0C0A09" />
             </View>
             <View style={styles.menuTextContainer}>
               <Text style={styles.menuItemTitle}>

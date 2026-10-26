@@ -11,7 +11,7 @@ import { theme } from '../../constants/theme';
 import {
   LockIcon,
   ArrowRightIcon,
-  SparklesIcon,
+  ChefHatIcon,
   CheckIcon,
 } from './VectorIcons';
 import { useAuth } from '../../contexts/AuthContext';
@@ -86,7 +86,7 @@ export const GuestLockView: React.FC<GuestLockViewProps> = ({
 
       {/* Pill Badge */}
       <View style={styles.badgeContainer}>
-        <SparklesIcon size={12} color="#EA580C" />
+        <ChefHatIcon size={12} color="#EA580C" />
         <Text style={styles.badgeText}>{badgeText}</Text>
       </View>
 

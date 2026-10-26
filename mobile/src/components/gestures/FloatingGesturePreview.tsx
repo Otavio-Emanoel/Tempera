@@ -36,7 +36,6 @@ export const FloatingGesturePreview: React.FC<FloatingGesturePreviewProps> = ({
 }) => {
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const [minimized, setMinimized] = useState(false);
-  const [showSimControls, setShowSimControls] = useState(false);
 
   // Posição inicial: canto inferior direito seguro
   const defaultX = Math.max(10, screenWidth - WINDOW_WIDTH - 16);
@@ -76,11 +75,13 @@ export const FloatingGesturePreview: React.FC<FloatingGesturePreviewProps> = ({
         [null, { dx: pan.x, dy: pan.y }],
         { useNativeDriver: false }
       ),
+      // Impede que o iOS confunda o arraste com o gesto de voltar de tela
+      onPanResponderTerminationRequest: () => false,
       onPanResponderRelease: () => {
         isDragging.current = false;
         pan.flattenOffset();
         const curW = minimized ? PILL_WIDTH : WINDOW_WIDTH;
-        const curH = minimized ? 40 : (showSimControls ? 200 : 160);
+        const curH = minimized ? 40 : 165;
 
         const curX = (pan.x as any)._value;
         const curY = (pan.y as any)._value;
@@ -120,8 +121,8 @@ export const FloatingGesturePreview: React.FC<FloatingGesturePreviewProps> = ({
       {...panResponder.panHandlers}
       pointerEvents="box-none"
     >
-      {minimized ? (
-        // Estado Minimizado: Pílula Compacta e Arrastável
+      {minimized && (
+        // Estado Minimizado: Pílula Compacta com detecção contínua
         <TouchableOpacity
           style={styles.minimizedPill}
           onPress={() => {
@@ -140,115 +141,82 @@ export const FloatingGesturePreview: React.FC<FloatingGesturePreviewProps> = ({
           />
           <HandGestureIcon size={14} color="#0C0A09" />
           <Text style={styles.minimizedText} numberOfLines={1}>
-            {handStatus.detected ? 'Mão Detectada' : 'Câmera Ativa'}
+            {handStatus.detected ? 'Mão Detectada' : 'Gestos Ativos'}
           </Text>
           <View style={styles.expandTag}>
             <Text style={styles.expandHint}>▲</Text>
           </View>
         </TouchableOpacity>
-      ) : (
-        // Estado Expandido: Janela Flutuante com Câmera e Detecção
-        <View style={styles.expandedWindow}>
-          {/* Alça visual de Arraste (Drag Handle) */}
-          <View style={styles.dragBarContainer}>
-            <View style={styles.dragBarPill} />
-          </View>
+      )}
 
-          {/* Barra Superior da Janelinha */}
-          <View style={styles.windowHeader}>
-            <View style={styles.headerTitleGroup}>
-              <View
-                style={[
-                  styles.statusDot,
-                  { backgroundColor: handStatus.detected ? '#22C55E' : '#FED74C' },
-                ]}
-              />
-              <Text style={styles.windowTitle} numberOfLines={1}>
-                {handStatus.pose === 'THUMBS_UP'
-                  ? '👍 JOINHA'
-                  : handStatus.pose === 'THUMBS_DOWN'
-                  ? '👎 DESLIKE'
-                  : handStatus.pose === 'OPEN_PALM'
-                  ? '✋ PALMA'
-                  : handStatus.pose === 'FIST'
-                  ? '✊ FECHADA'
-                  : handStatus.detected
-                  ? 'MÃO ATIVA'
-                  : isReady
-                  ? 'BUSCANDO MÃO'
-                  : 'CARREGANDO'}
-              </Text>
-            </View>
+      {/* Janela com Câmera e Status: NUNCA é desmontada para manter o stream do MediaPipe ativo */}
+      <View
+        style={[
+          styles.expandedWindow,
+          minimized && styles.offscreenWindow,
+        ]}
+        pointerEvents={minimized ? 'none' : 'auto'}
+      >
+        {/* Alça visual de Arraste (Drag Handle) */}
+        <View style={styles.dragBarContainer}>
+          <View style={styles.dragBarPill} />
+        </View>
 
-            <View style={styles.headerActionGroup}>
-              {/* Botão para mostrar/ocultar simulação rápida */}
-              <TouchableOpacity
-                style={[styles.headerBtn, showSimControls && styles.headerBtnActive]}
-                onPress={() => setShowSimControls((prev) => !prev)}
-                activeOpacity={0.7}
-                hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
-              >
-                <Text style={styles.headerBtnText}>{showSimControls ? 'Auto' : 'Testar'}</Text>
-              </TouchableOpacity>
-
-              {/* Botão Minimizar */}
-              <TouchableOpacity
-                style={styles.headerBtn}
-                onPress={() => setMinimized(true)}
-                activeOpacity={0.7}
-                hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
-              >
-                <Text style={styles.headerBtnText}>▼</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* Área do Stream do MediaPipe com aspect-ratio proporcional */}
-          <View style={styles.videoArea}>
-            <MediaPipeGestureBridge
-              ref={bridgeRef as any}
-              onMessage={onBridgeMessage}
-              active={active}
+        {/* Barra Superior da Janelinha */}
+        <View style={styles.windowHeader}>
+          <View style={styles.headerTitleGroup}>
+            <View
+              style={[
+                styles.statusDot,
+                { backgroundColor: handStatus.detected ? '#22C55E' : '#FED74C' },
+              ]}
             />
-          </View>
-
-          {/* Controles Opcionais de Simulação (Testes / Demonstração) */}
-          {showSimControls && (
-            <View style={styles.simControlsRow}>
-              <TouchableOpacity
-                style={styles.simBtn}
-                onPress={() => onSimulateGesture?.('THUMBS_DOWN')}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.simBtnText}>👎 Voltar</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.simBtn, styles.simBtnPalm]}
-                onPress={() => onSimulateGesture?.('OPEN_PALM')}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.simBtnText}>✋ Timer</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.simBtn}
-                onPress={() => onSimulateGesture?.('THUMBS_UP')}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.simBtnText}>👍 Avançar</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          {/* Dica Compacta de Instrução */}
-          <View style={styles.tipBar}>
-            <Text style={styles.tipBarText}>
-              Arraste para mover • 👍 Avança • 👎 Volta
+            <Text style={styles.windowTitle} numberOfLines={1}>
+              {handStatus.pose === 'THUMBS_UP'
+                ? '👍 JOINHA'
+                : handStatus.pose === 'THUMBS_DOWN'
+                ? '👎 DESLIKE'
+                : handStatus.pose === 'OPEN_PALM'
+                ? '✋ PALMA'
+                : handStatus.pose === 'FIST'
+                ? '✊ FECHADA'
+                : handStatus.detected
+                ? 'MÃO ATIVA'
+                : isReady
+                ? 'BUSCANDO MÃO'
+                : 'CARREGANDO'}
             </Text>
           </View>
+
+          <View style={styles.headerActionGroup}>
+            {/* Botão Minimizar */}
+            <TouchableOpacity
+              style={styles.headerBtn}
+              onPress={() => setMinimized(true)}
+              activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
+            >
+              <Text style={styles.headerBtnText}>▼</Text>
+            </TouchableOpacity>
+          </View>
         </View>
-      )}
+
+        {/* Área do Stream do MediaPipe com aspect-ratio proporcional */}
+        <View style={styles.videoArea}>
+          <MediaPipeGestureBridge
+            ref={bridgeRef as any}
+            onMessage={onBridgeMessage}
+            active={active}
+          />
+        </View>
+
+        {/* Dica Compacta de Instrução */}
+        <View style={styles.tipBar}>
+          <Text style={styles.tipBarText}>
+            👍 Avança • 👎 Volta • ✋ Timer
+          </Text>
+        </View>
+      </View>
     </Animated.View>
   );
 };
@@ -377,31 +345,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#0C0A09',
     alignSelf: 'center',
   },
-  simControlsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    padding: 3,
-    backgroundColor: '#F5F5F4',
-    borderTopWidth: 1,
-    borderTopColor: '#0C0A09',
-    gap: 2,
-  },
-  simBtn: {
-    flex: 1,
-    backgroundColor: '#FED74C',
-    paddingVertical: 3,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#0C0A09',
-    alignItems: 'center',
-  },
-  simBtnPalm: {
-    backgroundColor: '#FDBA74',
-  },
-  simBtnText: {
-    fontSize: 8,
-    fontWeight: '800',
-    color: '#0C0A09',
+  offscreenWindow: {
+    position: 'absolute',
+    top: -9999,
+    left: -9999,
+    width: 1,
+    height: 1,
+    opacity: 0,
   },
   tipBar: {
     backgroundColor: '#FFF9F2',

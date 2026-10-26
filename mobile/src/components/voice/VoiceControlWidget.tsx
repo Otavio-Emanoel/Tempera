@@ -12,9 +12,6 @@ import {
   MicrophoneIcon,
   MicrophoneOffIcon,
   HelpCircleIcon,
-  RotateCcwIcon,
-  VolumeUpIcon,
-  VolumeMuteIcon,
 } from '../common/VectorIcons';
 import { VoiceRecognitionBridge, VoiceRecognitionBridgeRef } from '../../services/voice/VoiceRecognitionBridge';
 import type { VoiceBridgeMessage, VoiceCommandType } from '../../services/voice/types';
@@ -22,10 +19,13 @@ import VoiceCommandCheatSheetModal from './VoiceCommandCheatSheetModal';
 
 interface VoiceControlWidgetProps {
   active: boolean;
+  bridgeActive?: boolean;
   isListening: boolean;
   isSpeaking: boolean;
+  isProcessing?: boolean;
   isReady: boolean;
   transcript: string;
+  error?: string | null;
   autoSpeechEnabled?: boolean;
   onBridgeMessage: (msg: VoiceBridgeMessage) => void;
   onToggleListening: () => void;
@@ -41,10 +41,13 @@ const PILL_WIDTH = 138;
 
 export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
   active,
+  bridgeActive = false,
   isListening,
   isSpeaking,
+  isProcessing = false,
   isReady,
   transcript,
+  error,
   autoSpeechEnabled = true,
   onBridgeMessage,
   onToggleListening,
@@ -97,11 +100,13 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
         [null, { dx: pan.x, dy: pan.y }],
         { useNativeDriver: false }
       ),
+      // Impede que o iOS confunda o arraste com o gesto de voltar de tela
+      onPanResponderTerminationRequest: () => false,
       onPanResponderRelease: () => {
         isDragging.current = false;
         pan.flattenOffset();
         const curW = minimized ? PILL_WIDTH : PANEL_WIDTH;
-        const curH = minimized ? 40 : 185;
+        const curH = minimized ? 40 : 150;
 
         const curX = (pan.x as any)._value;
         const curY = (pan.y as any)._value;
@@ -146,13 +151,14 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
     }
   }, [isListening, waveScale]);
 
-  if (!active) {
+  if (!active && !bridgeActive) {
     return null;
   }
 
   return (
     <>
-      <Animated.View
+      {active && (
+        <Animated.View
         style={[
           styles.floatingContainer,
           {
@@ -242,23 +248,28 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
               </View>
             </View>
 
-            {/* Corpo do Microfone & Áudio */}
-            <View style={styles.micBody}>
+            {/* Corpo do Microfone & Áudio - Toda a área e o texto são clicáveis */}
+            <TouchableOpacity
+              style={styles.micBody}
+              onPress={onToggleListening}
+              activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel={isListening ? 'Microfone ativado, toque para mutar' : 'Toque no microfone para ativar'}
+            >
               <Animated.View style={{ transform: [{ scale: waveScale }] }}>
-                <TouchableOpacity
+                <View
                   style={[
                     styles.micCircleBtn,
                     isListening ? styles.micCircleBtnActive : styles.micCircleBtnInactive,
                   ]}
-                  onPress={onToggleListening}
-                  activeOpacity={0.8}
                 >
                   {isListening ? (
                     <MicrophoneIcon size={20} color="#0C0A09" />
                   ) : (
                     <MicrophoneOffIcon size={20} color="#FFFFFF" />
                   )}
-                </TouchableOpacity>
+                </View>
               </Animated.View>
 
               {transcript ? (
@@ -267,82 +278,36 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
                     "{transcript}"
                   </Text>
                 </View>
+              ) : error ? (
+                <Text style={styles.micErrorText} numberOfLines={2}>
+                  {error}
+                </Text>
               ) : (
-                <Text style={styles.micHintText} numberOfLines={1}>
-                  {isListening ? 'Fale "Próximo" ou "Voltar"' : 'Toque no microfone'}
+                <Text style={[styles.micHintText, isListening && styles.micHintTextListening]} numberOfLines={1}>
+                  {isListening ? 'Ouvindo... fale agora' : 'Toque no microfone'}
                 </Text>
               )}
-            </View>
-
-            {/* Ações Rápidas de Simulação e Acessibilidade */}
-            <View style={styles.quickActionsRow}>
-              <TouchableOpacity
-                style={styles.quickActionBtn}
-                onPress={() => onSimulateCommand?.('PREV_STEP', 'Voltar')}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.quickActionBtnText}>Volta</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.quickActionBtn, { backgroundColor: '#BFDBFE' }]}
-                onPress={onRepeatInstruction}
-                activeOpacity={0.7}
-              >
-                <RotateCcwIcon size={10} color="#0C0A09" />
-                <Text style={styles.quickActionBtnText}>Ouvir</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.quickActionBtn}
-                onPress={() => onSimulateCommand?.('NEXT_STEP', 'Próximo')}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.quickActionBtnText}>Avança</Text>
-              </TouchableOpacity>
-            </View>
-
-            {onToggleAutoSpeech && (
-              <TouchableOpacity
-                style={[
-                  styles.autoSpeechBtn,
-                  autoSpeechEnabled ? styles.autoSpeechBtnActive : styles.autoSpeechBtnInactive,
-                ]}
-                onPress={onToggleAutoSpeech}
-                activeOpacity={0.8}
-              >
-                {autoSpeechEnabled ? (
-                  <VolumeUpIcon size={11} color="#15803D" />
-                ) : (
-                  <VolumeMuteIcon size={11} color="#78716C" />
-                )}
-                <Text
-                  style={[
-                    styles.autoSpeechBtnText,
-                    { color: autoSpeechEnabled ? '#15803D' : '#78716C' },
-                  ]}
-                >
-                  Voz Auto: {autoSpeechEnabled ? 'ON' : 'OFF'}
-                </Text>
-              </TouchableOpacity>
-            )}
+            </TouchableOpacity>
           </View>
         )}
       </Animated.View>
+      )}
 
-      {/* Ponte Nativa e Web do Microfone */}
+      {/* Ponte Nativa e Web do Microfone / Áudio TTS */}
       <VoiceRecognitionBridge
         ref={bridgeRef}
         onMessage={onBridgeMessage}
-        active={active}
+        active={active || bridgeActive}
       />
 
       {/* Modal de Lista de Comandos */}
-      <VoiceCommandCheatSheetModal
-        visible={showCheatSheet}
-        onClose={() => setShowCheatSheet(false)}
-        onSimulateCommand={onSimulateCommand}
-      />
+      {active && (
+        <VoiceCommandCheatSheetModal
+          visible={showCheatSheet}
+          onClose={() => setShowCheatSheet(false)}
+          onSimulateCommand={onSimulateCommand}
+        />
+      )}
     </>
   );
 };
@@ -516,51 +481,15 @@ const styles = StyleSheet.create({
     marginTop: 4,
     textAlign: 'center',
   },
-  quickActionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 4,
-    backgroundColor: '#F5F5F4',
-    borderTopWidth: 1,
-    borderColor: '#0C0A09',
-    gap: 2,
+  micHintTextListening: {
+    color: '#FED74C',
   },
-  quickActionBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#FED74C',
-    paddingVertical: 3,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: '#0C0A09',
-    gap: 2,
-  },
-  quickActionBtnText: {
+  micErrorText: {
     fontSize: 7.5,
-    fontWeight: '900',
-    color: '#0C0A09',
-  },
-  autoSpeechBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 3,
-    paddingVertical: 3,
-    borderTopWidth: 1,
-    borderColor: '#E7E5E4',
-  },
-  autoSpeechBtnActive: {
-    backgroundColor: '#DCFCE7',
-  },
-  autoSpeechBtnInactive: {
-    backgroundColor: '#FFFFFF',
-  },
-  autoSpeechBtnText: {
-    fontSize: 7.5,
-    fontWeight: '900',
+    fontWeight: '700',
+    color: '#EF4444',
+    marginTop: 4,
+    textAlign: 'center',
   },
 });
 

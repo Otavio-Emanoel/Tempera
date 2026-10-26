@@ -16,7 +16,6 @@ import {
   RotateCcwIcon,
   CheckIcon,
   CloseIcon,
-  SparklesIcon,
   PlusIcon,
 } from '../common/VectorIcons';
 
@@ -24,7 +23,7 @@ interface AvatarCropModalProps {
   visible: boolean;
   imageUri: string | null;
   onClose: () => void;
-  onSaveCroppedImage: (croppedUri: string) => Promise<void> | void;
+  onSaveCroppedImage: (croppedUri: string, base64?: string) => Promise<void> | void;
 }
 
 const CROP_BOX_SIZE = 280;
@@ -210,10 +209,14 @@ export const AvatarCropModal: React.FC<AvatarCropModalProps> = ({
       const manipResult = await manipulateAsync(imageUri, actions, {
         compress: 0.88,
         format: SaveFormat.JPEG,
+        base64: true,
       });
 
-      await onSaveCroppedImage(manipResult.uri);
-      onClose();
+      try {
+        await onSaveCroppedImage(manipResult.uri, manipResult.base64);
+      } finally {
+        onClose();
+      }
     } catch (err) {
       console.error('Falha ao recortar imagem:', err);
     } finally {

@@ -18,11 +18,12 @@ export interface VoiceCommandMatch {
 }
 
 export type VoiceBridgeMessage =
-  | { type: 'VOICE_READY' }
+  | { type: 'VOICE_READY'; supported?: boolean }
   | { type: 'VOICE_COMMAND'; command: VoiceCommandType; transcript: string; confidence: number }
   | { type: 'VOICE_TRANSCRIPT'; text: string; isFinal: boolean }
   | { type: 'VOICE_LISTENING_STATE'; isListening: boolean }
   | { type: 'VOICE_SPEAKING_STATE'; isSpeaking: boolean }
+  | { type: 'VOICE_PROCESSING'; isProcessing: boolean }
   | { type: 'VOICE_ERROR'; error: string };
 
 export interface VoiceControlOptions {

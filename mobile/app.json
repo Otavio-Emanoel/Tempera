@@ -15,7 +15,9 @@
     "ios": {
       "supportsTablet": true,
       "infoPlist": {
-        "NSCameraUsageDescription": "O Tempera utiliza a câmera para o controle por gestos Hands-Free enquanto você cozinha."
+        "NSCameraUsageDescription": "O Tempera utiliza a câmera para o controle por gestos Hands-Free enquanto você cozinha.",
+        "NSMicrophoneUsageDescription": "O Tempera utiliza o microfone para o controle por comandos de voz enquanto você cozinha.",
+        "NSSpeechRecognitionUsageDescription": "O Tempera utiliza o reconhecimento de voz para permitir que você avance passos e controle timers por voz."
       }
     },
     "android": {
@@ -26,14 +28,17 @@
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "permissions": [
-        "android.permission.CAMERA"
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
       ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-speech-recognition"
     ]
   }
 }

@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import {
   CameraIcon,
-  SparklesIcon,
+  ImageIcon,
   TrashIcon,
   ChefHatIcon,
   CloseIcon,
@@ -140,7 +140,7 @@ export const AvatarActionModal: React.FC<AvatarActionModalProps> = ({
                   activeOpacity={0.7}
                 >
                   <View style={[styles.iconCircle, { backgroundColor: '#BFDBFE' }]}>
-                    <SparklesIcon size={20} color="#0C0A09" />
+                    <ImageIcon size={20} color="#0C0A09" />
                   </View>
                   <View style={styles.actionTexts}>
                     <Text style={styles.actionTitle}>Escolher da Galeria</Text>

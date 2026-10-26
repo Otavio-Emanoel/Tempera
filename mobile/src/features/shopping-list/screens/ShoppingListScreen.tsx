@@ -17,7 +17,6 @@ import {
   CheckIcon,
   TrashIcon,
   RefreshIcon,
-  SparklesIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import type { ShoppingListSummary, ShoppingItem, ShoppingCategory } from '../../../types/api';

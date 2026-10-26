@@ -64,7 +64,7 @@ export const RootNavigator: React.FC = () => {
             <RootStack.Screen
               name="CookingMode"
               component={CookingModeScreen}
-              options={{ animation: 'fade' }}
+              options={{ animation: 'fade', gestureEnabled: false }}
             />
             <RootStack.Screen
               name="CookingHistory"

@@ -12,7 +12,6 @@ import {
 import { theme } from '../../constants/theme';
 import {
   CloseIcon,
-  SparklesIcon,
   ArrowRightIcon,
   ChefHatIcon,
   CheckIcon,

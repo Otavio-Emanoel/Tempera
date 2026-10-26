@@ -7,7 +7,7 @@ import {
   Animated,
 } from 'react-native';
 import { theme } from '../../../constants/theme';
-import { HandGestureIcon, MicrophoneIcon, CameraIcon, SparklesIcon } from '../../../components/common/VectorIcons';
+import { HandGestureIcon, MicrophoneIcon, CameraIcon } from '../../../components/common/VectorIcons';
 import { GestureCalibrationModal } from '../../../components/gestures/GestureCalibrationModal';
 
 export const GestureDemoInteractive: React.FC = () => {
@@ -142,8 +142,8 @@ export const GestureDemoInteractive: React.FC = () => {
           style={styles.calibrateCameraBtn}
         >
           <View style={styles.calibrateCameraContent}>
-            <SparklesIcon size={16} color="#0C0A09" />
-            <Text style={styles.calibrateCameraText}>Calibrar Câmera com IA (MediaPipe)</Text>
+            <CameraIcon size={16} color="#0C0A09" />
+            <Text style={styles.calibrateCameraText}>Calibrar Câmera (MediaPipe)</Text>
           </View>
         </TouchableOpacity>
       </View>
