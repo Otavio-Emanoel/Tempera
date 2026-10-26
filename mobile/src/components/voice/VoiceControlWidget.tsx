@@ -22,6 +22,7 @@ interface VoiceControlWidgetProps {
   bridgeActive?: boolean;
   isListening: boolean;
   isSpeaking: boolean;
+  isProcessing?: boolean;
   isReady: boolean;
   transcript: string;
   error?: string | null;
@@ -43,6 +44,7 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
   bridgeActive = false,
   isListening,
   isSpeaking,
+  isProcessing = false,
   isReady,
   transcript,
   error,

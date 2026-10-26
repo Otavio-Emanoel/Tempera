@@ -1,6 +1,6 @@
 /**
- * HTML + JavaScript autônomo contendo a engine de Reconhecimento e Síntese de Voz (Web Speech API).
- * Executa de forma isolada e segura dentro do WebView nativo ou iframe Web.
+ * HTML + JavaScript autônomo contendo a engine Web Speech API para navegadores Web.
+ * Executa de forma isolada dentro do iframe no ambiente Web.
  */
 export const getVoiceHtml = (): string => `
 <!DOCTYPE html>
@@ -39,8 +39,8 @@ export const getVoiceHtml = (): string => `
         return text
           .toLowerCase()
           .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .replace(/[.,/#!$%^&*;:{}=\-_~()]/g, '')
+          .replace(/[\\u0300-\\u036f]/g, '')
+          .replace(/[.,/#!$%^&*;:{}=\\-_~()]/g, '')
           .trim();
       }
 
@@ -101,69 +101,15 @@ export const getVoiceHtml = (): string => `
       var recognition = null;
       var isListening = false;
       var shouldKeepListening = false;
-      var hasRequestedMic = false;
-      var activeMicStream = null;
 
-      function releaseMic() {
-        if (activeMicStream) {
-          try {
-            var tracks = activeMicStream.getTracks ? activeMicStream.getTracks() : [];
-            for (var i = 0; i < tracks.length; i++) {
-              tracks[i].stop();
-            }
-          } catch(e) {}
-          activeMicStream = null;
-        }
-      }
-
-      function ensureMicPermission(callback) {
-        if (hasRequestedMic) {
-          if (callback) callback();
-          return;
-        }
-        if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function') {
-          navigator.mediaDevices.getUserMedia({ audio: true })
-            .then(function(stream) {
-              hasRequestedMic = true;
-              // Stop stream immediately to release the microphone hardware.
-              // We only needed getUserMedia to trigger the device/system permission dialog.
-              try {
-                var tracks = stream.getTracks ? stream.getTracks() : [];
-                for (var i = 0; i < tracks.length; i++) {
-                  tracks[i].stop();
-                }
-              } catch(e) {}
-              if (callback) callback();
-            })
-            .catch(function(err) {
-              hasRequestedMic = true;
-              sendToApp({
-                type: 'VOICE_ERROR',
-                error: 'Permissão de microfone negada pelo sistema.'
-              });
-              if (callback) callback();
-            });
-        } else {
-          hasRequestedMic = true;
-          if (callback) callback();
-        }
-      }
-
-      function initRecognition() {
+      function initWebSpeech() {
         var SpeechRecognitionClass = window.SpeechRecognition || window.webkitSpeechRecognition;
         if (!SpeechRecognitionClass) {
-          sendToApp({
-            type: 'VOICE_ERROR',
-            error: 'Reconhecimento por voz não suportado neste aparelho. Use a audiodescrição ou gestos.'
-          });
           sendToApp({ type: 'VOICE_READY', supported: false });
           return;
         }
 
         try {
-          if (recognition) {
-            try { recognition.abort(); } catch(e) {}
-          }
           recognition = new SpeechRecognitionClass();
           recognition.continuous = true;
           recognition.interimResults = true;
@@ -180,46 +126,23 @@ export const getVoiceHtml = (): string => `
             if (shouldKeepListening) {
               setTimeout(function() {
                 if (shouldKeepListening && !isListening && recognition) {
-                  try {
-                    recognition.start();
-                  } catch(e) {
-                    try {
-                      initRecognition();
-                      if (recognition) recognition.start();
-                    } catch(err) {}
-                  }
+                  try { recognition.start(); } catch(e) {}
                 }
-              }, 200);
+              }, 250);
             } else {
-              releaseMic();
               sendToApp({ type: 'VOICE_LISTENING_STATE', isListening: false });
             }
           };
 
           recognition.onerror = function(event) {
-            releaseMic();
-            if (event.error === 'service-not-allowed' || event.error === 'network') {
+            if (event.error === 'service-not-allowed' || event.error === 'network' || event.error === 'not-allowed') {
               shouldKeepListening = false;
               isListening = false;
               sendToApp({ type: 'VOICE_LISTENING_STATE', isListening: false });
-              sendToApp({
-                type: 'VOICE_ERROR',
-                error: 'Reconhecimento por voz indisponível no WebView deste aparelho. Use a audiodescrição ou gestos pela câmera.'
-              });
-              return;
-            }
-            if (event.error === 'not-allowed') {
-              shouldKeepListening = false;
-              isListening = false;
-              sendToApp({ type: 'VOICE_LISTENING_STATE', isListening: false });
-              sendToApp({
-                type: 'VOICE_ERROR',
-                error: 'Permissão de microfone negada nas configurações do aparelho.'
-              });
               return;
             }
             if (event.error !== 'no-speech') {
-              sendToApp({ type: 'VOICE_ERROR', error: 'Microfone: ' + event.error });
+              sendToApp({ type: 'VOICE_ERROR', error: 'Voz: ' + event.error });
             }
           };
 
@@ -228,31 +151,31 @@ export const getVoiceHtml = (): string => `
             var interimTranscript = '';
 
             for (var i = event.resultIndex; i < event.results.length; ++i) {
-              var item = event.results[i];
-              if (item.isFinal) {
-                finalTranscript += item[0].transcript;
+              var piece = event.results[i][0].transcript;
+              if (event.results[i].isFinal) {
+                finalTranscript += piece;
               } else {
-                interimTranscript += item[0].transcript;
+                interimTranscript += piece;
               }
             }
 
-            var text = (finalTranscript || interimTranscript).trim();
-            if (text) {
+            var currentTranscript = finalTranscript || interimTranscript;
+            if (currentTranscript.trim()) {
               sendToApp({
                 type: 'VOICE_TRANSCRIPT',
-                text: text,
+                text: currentTranscript,
                 isFinal: !!finalTranscript
               });
-            }
 
-            if (finalTranscript) {
-              var cmd = parseVoiceCommand(finalTranscript);
-              sendToApp({
-                type: 'VOICE_COMMAND',
-                command: cmd,
-                transcript: finalTranscript,
-                confidence: 0.95
-              });
+              var cmd = parseVoiceCommand(currentTranscript);
+              if (cmd !== 'UNKNOWN') {
+                sendToApp({
+                  type: 'VOICE_COMMAND',
+                  command: cmd,
+                  transcript: currentTranscript,
+                  confidence: 0.95
+                });
+              }
             }
           };
 
@@ -264,106 +187,71 @@ export const getVoiceHtml = (): string => `
 
       window.startListening = function() {
         shouldKeepListening = true;
-        sendToApp({ type: 'VOICE_LISTENING_STATE', isListening: true });
-        ensureMicPermission(function() {
-          if (!recognition) {
-            initRecognition();
-          }
-          if (recognition && !isListening) {
-            try {
-              recognition.start();
-            } catch(e) {
-              setTimeout(function() {
-                if (shouldKeepListening && !isListening && recognition) {
-                  try { recognition.start(); } catch(err) {}
-                }
-              }, 300);
-            }
-          }
-        });
+        if (!recognition) {
+          initWebSpeech();
+        }
+        if (recognition && !isListening) {
+          try {
+            recognition.start();
+          } catch(e) {}
+        }
       };
 
       window.stopListening = function() {
         shouldKeepListening = false;
         isListening = false;
-        releaseMic();
         sendToApp({ type: 'VOICE_LISTENING_STATE', isListening: false });
         if (recognition) {
-          try {
-            recognition.stop();
-          } catch(e) {}
+          try { recognition.stop(); } catch(e) {}
         }
       };
 
       window.speakText = function(text, rate, pitch) {
-        if (!window.speechSynthesis) return;
+        if (!('speechSynthesis' in window)) return;
         try {
           window.speechSynthesis.cancel();
           var utterance = new SpeechSynthesisUtterance(text);
           utterance.lang = 'pt-BR';
           utterance.rate = rate || 1.0;
           utterance.pitch = pitch || 1.0;
-
-          utterance.onstart = function() {
-            sendToApp({ type: 'VOICE_SPEAKING_STATE', isSpeaking: true });
-          };
-          utterance.onend = function() {
-            sendToApp({ type: 'VOICE_SPEAKING_STATE', isSpeaking: false });
-          };
-          utterance.onerror = function() {
-            sendToApp({ type: 'VOICE_SPEAKING_STATE', isSpeaking: false });
-          };
-
+          utterance.onstart = function() { sendToApp({ type: 'VOICE_SPEAKING_STATE', isSpeaking: true }); };
+          utterance.onend = function() { sendToApp({ type: 'VOICE_SPEAKING_STATE', isSpeaking: false }); };
+          utterance.onerror = function() { sendToApp({ type: 'VOICE_SPEAKING_STATE', isSpeaking: false }); };
           window.speechSynthesis.speak(utterance);
         } catch(e) {}
       };
 
       window.stopSpeaking = function() {
         if (window.speechSynthesis) {
-          try {
-            window.speechSynthesis.cancel();
-          } catch(e) {}
+          try { window.speechSynthesis.cancel(); } catch(e) {}
         }
       };
 
-      window.simulateVoiceCommand = function(commandType, customText) {
-        var text = customText || commandType;
-        sendToApp({
-          type: 'VOICE_TRANSCRIPT',
-          text: text,
-          isFinal: true
-        });
+      window.simulateVoiceCommand = function(command, customText) {
         sendToApp({
           type: 'VOICE_COMMAND',
-          command: commandType,
-          transcript: text,
-          confidence: 0.99
+          command: command,
+          transcript: customText || command,
+          confidence: 1.0
         });
       };
 
-      // Recebe mensagens enviadas via postMessage ou injectJavaScript
       window.addEventListener('message', function(event) {
         try {
           var data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
-          if (!data) return;
-          if (data.action === 'START_LISTENING') {
-            window.startListening();
-          } else if (data.action === 'STOP_LISTENING') {
-            window.stopListening();
-          } else if (data.action === 'SPEAK' && data.text) {
-            window.speakText(data.text, data.rate, data.pitch);
-          } else if (data.action === 'STOP_SPEAKING') {
-            window.stopSpeaking();
-          } else if (data.action === 'SIMULATE' && data.command) {
-            window.simulateVoiceCommand(data.command, data.text);
-          }
+          if (!data || !data.action) return;
+          if (data.action === 'START_LISTENING') window.startListening();
+          if (data.action === 'STOP_LISTENING') window.stopListening();
+          if (data.action === 'SPEAK') window.speakText(data.text, data.rate, data.pitch);
+          if (data.action === 'STOP_SPEAKING') window.stopSpeaking();
+          if (data.action === 'SIMULATE_COMMAND') window.simulateVoiceCommand(data.command, data.customText);
         } catch(e) {}
       });
 
       if (document.readyState === 'complete' || document.readyState === 'interactive') {
-        initRecognition();
+        initWebSpeech();
       } else {
-        window.addEventListener('DOMContentLoaded', initRecognition);
+        window.addEventListener('DOMContentLoaded', initWebSpeech);
       }
     })();
   </script>

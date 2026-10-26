@@ -529,6 +529,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
         bridgeActive={voiceControlEnabled || audioDescriptionEnabled}
         isListening={voiceCtrl.isListening}
         isSpeaking={voiceCtrl.isSpeaking}
+        isProcessing={voiceCtrl.isProcessing}
         isReady={voiceCtrl.isReady}
         transcript={voiceCtrl.transcript}
         error={voiceCtrl.error}

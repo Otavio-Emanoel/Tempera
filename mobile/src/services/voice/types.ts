@@ -23,6 +23,7 @@ export type VoiceBridgeMessage =
   | { type: 'VOICE_TRANSCRIPT'; text: string; isFinal: boolean }
   | { type: 'VOICE_LISTENING_STATE'; isListening: boolean }
   | { type: 'VOICE_SPEAKING_STATE'; isSpeaking: boolean }
+  | { type: 'VOICE_PROCESSING'; isProcessing: boolean }
   | { type: 'VOICE_ERROR'; error: string };
 
 export interface VoiceControlOptions {

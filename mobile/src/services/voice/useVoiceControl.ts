@@ -29,6 +29,7 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
   const [isReady, setIsReady] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [lastCommand, setLastCommand] = useState<VoiceCommandMatch | null>(null);
   const [lastCommandTimestamp, setLastCommandTimestamp] = useState<number>(0);
@@ -122,6 +123,9 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
           break;
         case 'VOICE_SPEAKING_STATE':
           setIsSpeaking(msg.isSpeaking);
+          break;
+        case 'VOICE_PROCESSING':
+          setIsProcessing(msg.isProcessing);
           break;
         case 'VOICE_TRANSCRIPT':
           setTranscript(msg.text);
@@ -220,6 +224,7 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
     isReady,
     isListening,
     isSpeaking,
+    isProcessing,
     transcript,
     lastCommand,
     lastCommandTimestamp,
