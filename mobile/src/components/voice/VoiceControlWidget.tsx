@@ -221,6 +221,8 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
                 <Text style={styles.headerStatusText} numberOfLines={1}>
                   {isSpeaking
                     ? 'FALANDO'
+                    : isProcessing
+                    ? 'PREPARANDO...'
                     : isListening
                     ? 'OUVINDO'
                     : 'MIC MUTADO'}
@@ -284,7 +286,11 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
                 </Text>
               ) : (
                 <Text style={[styles.micHintText, isListening && styles.micHintTextListening]} numberOfLines={1}>
-                  {isListening ? 'Ouvindo... fale agora' : 'Toque no microfone'}
+                  {isProcessing
+                    ? 'Preparando voz offline...'
+                    : isListening
+                    ? 'Ouvindo... fale agora'
+                    : 'Toque no microfone'}
                 </Text>
               )}
             </TouchableOpacity>
