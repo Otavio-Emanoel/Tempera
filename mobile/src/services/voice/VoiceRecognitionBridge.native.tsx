@@ -1,10 +1,43 @@
-import React, { useRef, useImperativeHandle, forwardRef, useEffect } from 'react';
-import { View } from 'react-native';
+import React, {
+  useRef,
+  useImperativeHandle,
+  forwardRef,
+  useMemo,
+  useEffect,
+  useCallback,
+  useState,
+} from 'react';
+import { View, StyleSheet } from 'react-native';
+import { WebView, WebViewMessageEvent } from 'react-native-webview';
+import Constants from 'expo-constants';
+import { Camera } from 'expo-camera';
 import * as Speech from 'expo-speech';
+import { getVoiceHtml } from './voiceHtml';
 import type { VoiceBridgeMessage, VoiceCommandType } from './types';
 import { parseVoiceCommand } from './voiceService';
 
-// Carregamento resiliente do módulo nativo expo-speech-recognition
+// 1. Módulo nativo expo-audio (pré-compilado dentro do Expo Go SDK 58 no iOS e Android)
+let ExpoAudioModule: any = null;
+let expoRequestRecordingPermissionsAsync: (() => Promise<any>) | null = null;
+let expoSetAudioModeAsync: ((mode: any) => Promise<void>) | null = null;
+
+try {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const audioPkg = require('expo-audio');
+  ExpoAudioModule = audioPkg?.AudioModule || audioPkg?.default || null;
+  expoRequestRecordingPermissionsAsync =
+    typeof audioPkg?.requestRecordingPermissionsAsync === 'function'
+      ? audioPkg.requestRecordingPermissionsAsync
+      : null;
+  expoSetAudioModeAsync =
+    typeof audioPkg?.setAudioModeAsync === 'function'
+      ? audioPkg.setAudioModeAsync
+      : null;
+} catch (_) {
+  ExpoAudioModule = null;
+}
+
+// 2. Módulo nativo opcional expo-speech-recognition (para Dev Builds / Standalone)
 let NativeSpeechRecognizer: any = null;
 try {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -12,6 +45,91 @@ try {
   NativeSpeechRecognizer = mod?.ExpoSpeechRecognitionModule || null;
 } catch (_) {
   NativeSpeechRecognizer = null;
+}
+
+function checkNativeRecognizerAvailable(): boolean {
+  try {
+    if (
+      NativeSpeechRecognizer &&
+      typeof NativeSpeechRecognizer.start === 'function' &&
+      typeof NativeSpeechRecognizer.addListener === 'function'
+    ) {
+      if (typeof NativeSpeechRecognizer.isRecognitionAvailable === 'function') {
+        return Boolean(NativeSpeechRecognizer.isRecognitionAvailable());
+      }
+      return true;
+    }
+  } catch (_) {
+    return false;
+  }
+  return false;
+}
+
+function checkExpoAudioStreamAvailable(): boolean {
+  return Boolean(ExpoAudioModule && typeof ExpoAudioModule.AudioStream === 'function');
+}
+
+// Codificador Base64 rápido em puro JS (compatível com Hermes sem depender de btoa)
+const B64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+function uint8ArrayToBase64(bytes: Uint8Array): string {
+  let result = '';
+  const len = bytes.length;
+  let i = 0;
+  for (; i + 2 < len; i += 3) {
+    const n = (bytes[i] << 16) | (bytes[i + 1] << 8) | bytes[i + 2];
+    result +=
+      B64_CHARS[(n >> 18) & 63] +
+      B64_CHARS[(n >> 12) & 63] +
+      B64_CHARS[(n >> 6) & 63] +
+      B64_CHARS[n & 63];
+  }
+  const rem = len - i;
+  if (rem === 1) {
+    const n = bytes[i];
+    result += B64_CHARS[(n >> 2) & 63] + B64_CHARS[(n << 4) & 63] + '==';
+  } else if (rem === 2) {
+    const n = (bytes[i] << 8) | bytes[i + 1];
+    result +=
+      B64_CHARS[(n >> 10) & 63] +
+      B64_CHARS[(n >> 4) & 63] +
+      B64_CHARS[(n << 2) & 63] +
+      '=';
+  }
+  return result;
+}
+
+function extractUint8Array(rawData: any): Uint8Array | null {
+  if (!rawData) return null;
+  if (rawData instanceof Uint8Array) {
+    return rawData;
+  }
+  if (rawData instanceof ArrayBuffer) {
+    return new Uint8Array(rawData);
+  }
+  if (rawData.buffer instanceof ArrayBuffer) {
+    return new Uint8Array(
+      rawData.buffer,
+      rawData.byteOffset || 0,
+      rawData.byteLength || rawData.buffer.byteLength
+    );
+  }
+  return null;
+}
+
+function resolveMetroLocalBaseUrl(): string {
+  try {
+    const hostUri =
+      Constants.expoConfig?.hostUri ||
+      (Constants as any).manifest2?.extra?.expoClient?.hostUri ||
+      (Constants as any).manifest?.debuggerHost;
+    if (hostUri && typeof hostUri === 'string') {
+      const cleanHost = hostUri.replace(/^https?:\/\//, '').split('/')[0];
+      if (cleanHost) {
+        return `http://${cleanHost}`;
+      }
+    }
+  } catch (_) {}
+  return '';
 }
 
 export interface VoiceRecognitionBridgeRef {
@@ -27,204 +145,497 @@ export interface VoiceRecognitionBridgeProps {
   active?: boolean;
 }
 
-export const VoiceRecognitionBridge = forwardRef<VoiceRecognitionBridgeRef, VoiceRecognitionBridgeProps>(
-  ({ onMessage, active = true }, ref) => {
-    const isListeningRef = useRef(false);
-    const shouldKeepListeningRef = useRef(false);
-    const restartTimerRef = useRef<any>(null);
+export const VoiceRecognitionBridge = forwardRef<
+  VoiceRecognitionBridgeRef,
+  VoiceRecognitionBridgeProps
+>(({ onMessage, active = true }, ref) => {
+  const webViewRef = useRef<any>(null);
+  const metroBaseUrl = useMemo(() => resolveMetroLocalBaseUrl(), []);
+  const hasNativeAudioStream = useMemo(() => checkExpoAudioStreamAvailable(), []);
+  const [forceHttpsFallback, setForceHttpsFallback] = useState(false);
 
-    // Inicialização e registro de eventos nativos de voz (iOS SFSpeechRecognizer & Android SpeechRecognizer)
-    useEffect(() => {
-      const isAvailable = Boolean(
-        NativeSpeechRecognizer &&
-        typeof NativeSpeechRecognizer.start === 'function' &&
-        typeof NativeSpeechRecognizer.addListener === 'function'
-      );
+  const effectiveLocalBaseUrl =
+    hasNativeAudioStream && !forceHttpsFallback ? metroBaseUrl : '';
+  const webViewBaseUrl = effectiveLocalBaseUrl || 'https://localhost';
 
-      // Notifica o app que a engine de voz nativa está pronta
-      onMessage({ type: 'VOICE_READY', supported: isAvailable });
+  const html = useMemo(
+    () => getVoiceHtml({ localBaseUrl: effectiveLocalBaseUrl }),
+    [effectiveLocalBaseUrl]
+  );
 
-      if (!isAvailable) {
-        return;
+  const isListeningRef = useRef(false);
+  const shouldKeepListeningRef = useRef(false);
+  const isSpeakingTtsRef = useRef(false);
+  const usingWebViewEngineRef = useRef(false);
+  const restartTimerRef = useRef<any>(null);
+
+  // Referências para o AudioStream nativo do expo-audio
+  const audioStreamRef = useRef<any>(null);
+  const audioBufferSubRef = useRef<any>(null);
+  const audioWatchdogRef = useRef<any>(null);
+  const receivedNativeBufferRef = useRef(false);
+
+  const stopNativeAudioStream = useCallback(() => {
+    if (audioWatchdogRef.current) {
+      clearTimeout(audioWatchdogRef.current);
+      audioWatchdogRef.current = null;
+    }
+    if (audioBufferSubRef.current) {
+      try {
+        audioBufferSubRef.current.remove?.();
+      } catch (_) {}
+      audioBufferSubRef.current = null;
+    }
+    if (audioStreamRef.current) {
+      try {
+        audioStreamRef.current.stop?.();
+      } catch (_) {}
+      audioStreamRef.current = null;
+    }
+  }, []);
+
+  const startWebViewFallbackListening = useCallback(() => {
+    usingWebViewEngineRef.current = true;
+    stopNativeAudioStream();
+
+    if (effectiveLocalBaseUrl) {
+      // Precisa de contexto seguro https://localhost para getUserMedia dentro do WebView
+      setForceHttpsFallback(true);
+      return;
+    }
+
+    if (webViewRef.current) {
+      webViewRef.current.injectJavaScript(`
+        if (window.startListening) { window.startListening({ useNativeStream: false }); }
+        true;
+      `);
+    }
+  }, [effectiveLocalBaseUrl, stopNativeAudioStream]);
+
+  const startNativeAudioStreamPipeline = useCallback(async (): Promise<boolean> => {
+    if (!checkExpoAudioStreamAvailable()) {
+      return false;
+    }
+
+    try {
+      stopNativeAudioStream();
+
+      if (expoSetAudioModeAsync) {
+        try {
+          await expoSetAudioModeAsync({
+            allowsRecording: true,
+            playsInSilentMode: true,
+            interruptionMode: 'mixWithOthers',
+          });
+        } catch (_) {}
       }
 
-      let subStart: any;
-      let subResult: any;
-      let subError: any;
-      let subEnd: any;
+      const stream = new ExpoAudioModule.AudioStream({
+        sampleRate: 16000,
+        channels: 1,
+        encoding: 'int16',
+      });
 
-      try {
-        subStart = NativeSpeechRecognizer.addListener('start', () => {
-          isListeningRef.current = true;
-          onMessage({ type: 'VOICE_LISTENING_STATE', isListening: true });
-        });
+      receivedNativeBufferRef.current = false;
 
-        subResult = NativeSpeechRecognizer.addListener('result', (event: any) => {
-          const rawText = event.results?.[0]?.transcript || '';
-          if (rawText.trim()) {
-            const isFinal = Boolean(event.isFinal);
-            onMessage({ type: 'VOICE_TRANSCRIPT', text: rawText, isFinal });
+      const sub = stream.addListener('audioStreamBuffer', (bufferEvent: any) => {
+        if (!shouldKeepListeningRef.current || isSpeakingTtsRef.current) return;
+        const bytes = extractUint8Array(bufferEvent?.data);
+        if (!bytes || bytes.length < 2) return;
 
-            // Identificação e parsing de comando 100% no cliente (on-device)
-            const match = parseVoiceCommand(rawText);
-            if (match.type !== 'UNKNOWN') {
-              onMessage({
-                type: 'VOICE_COMMAND',
-                command: match.type as VoiceCommandType,
-                transcript: rawText,
-                confidence: match.confidence,
-              });
-            }
-          }
-        });
+        receivedNativeBufferRef.current = true;
+        const b64 = uint8ArrayToBase64(bytes);
+        const sr = bufferEvent?.sampleRate || stream.sampleRate || 16000;
+        const ch = bufferEvent?.channels || stream.channels || 1;
 
-        subError = NativeSpeechRecognizer.addListener('error', (event: any) => {
-          // Ignora timeouts de silêncio naturais
-          if (event?.error !== 'no-speech') {
+        if (webViewRef.current) {
+          webViewRef.current.injectJavaScript(
+            `if(window.feedPcm16Base64){window.feedPcm16Base64("${b64}",${sr},${ch});}true;`
+          );
+        }
+      });
+
+      audioStreamRef.current = stream;
+      audioBufferSubRef.current = sub;
+
+      await stream.start();
+
+      usingWebViewEngineRef.current = true;
+      if (webViewRef.current) {
+        webViewRef.current.injectJavaScript(`
+          if (window.startListening) { window.startListening({ useNativeStream: true }); }
+          true;
+        `);
+      }
+
+      // Watchdog: caso o hardware não entregue nenhum buffer em 2s, faz fallback para getUserMedia
+      audioWatchdogRef.current = setTimeout(() => {
+        if (
+          shouldKeepListeningRef.current &&
+          !isSpeakingTtsRef.current &&
+          !receivedNativeBufferRef.current
+        ) {
+          startWebViewFallbackListening();
+        }
+      }, 2000);
+
+      return true;
+    } catch (_) {
+      stopNativeAudioStream();
+      return false;
+    }
+  }, [stopNativeAudioStream, startWebViewFallbackListening]);
+
+  const stopWebViewListening = useCallback(() => {
+    stopNativeAudioStream();
+    if (webViewRef.current) {
+      webViewRef.current.injectJavaScript(`
+        if (window.stopListening) { window.stopListening(); }
+        true;
+      `);
+    }
+  }, [stopNativeAudioStream]);
+
+  const setWebViewTtsSpeaking = useCallback((speaking: boolean) => {
+    isSpeakingTtsRef.current = speaking;
+    if (webViewRef.current) {
+      webViewRef.current.injectJavaScript(`
+        if (window.setTtsSpeaking) { window.setTtsSpeaking(${speaking ? 'true' : 'false'}); }
+        true;
+      `);
+    }
+  }, []);
+
+  // Quando o fallback para https://localhost recarregar o WebView, retoma a escuta automaticamente
+  useEffect(() => {
+    if (forceHttpsFallback && shouldKeepListeningRef.current) {
+      const timer = setTimeout(() => {
+        if (webViewRef.current && shouldKeepListeningRef.current) {
+          webViewRef.current.injectJavaScript(`
+            if (window.startListening) { window.startListening({ useNativeStream: false }); }
+            true;
+          `);
+        }
+      }, 600);
+      return () => clearTimeout(timer);
+    }
+  }, [forceHttpsFallback]);
+
+  // Limpeza ao desmontar
+  useEffect(() => {
+    return () => {
+      stopNativeAudioStream();
+    };
+  }, [stopNativeAudioStream]);
+
+  // Registro de eventos nativos (quando rodando em Dev Build com expo-speech-recognition)
+  useEffect(() => {
+    if (!checkNativeRecognizerAvailable()) {
+      return;
+    }
+
+    let subStart: any;
+    let subResult: any;
+    let subError: any;
+    let subEnd: any;
+
+    try {
+      subStart = NativeSpeechRecognizer.addListener('start', () => {
+        isListeningRef.current = true;
+        onMessage({ type: 'VOICE_LISTENING_STATE', isListening: true });
+      });
+
+      subResult = NativeSpeechRecognizer.addListener('result', (event: any) => {
+        const rawText = event.results?.[0]?.transcript || '';
+        if (rawText.trim()) {
+          const isFinal = Boolean(event.isFinal);
+          onMessage({ type: 'VOICE_TRANSCRIPT', text: rawText, isFinal });
+
+          const match = parseVoiceCommand(rawText, 0.95, isFinal);
+          if (match.type !== 'UNKNOWN') {
             onMessage({
-              type: 'VOICE_ERROR',
-              error: event?.message || 'Erro no reconhecimento nativo de voz',
+              type: 'VOICE_COMMAND',
+              command: match.type as VoiceCommandType,
+              transcript: rawText,
+              confidence: match.confidence,
             });
           }
-        });
+        }
+      });
 
-        subEnd = NativeSpeechRecognizer.addListener('end', () => {
-          isListeningRef.current = false;
-
-          // Se estiver em modo contínuo hands-free (Modo Cozinha), reinicia automaticamente
-          if (shouldKeepListeningRef.current) {
-            if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
-            restartTimerRef.current = setTimeout(() => {
-              if (shouldKeepListeningRef.current && !isListeningRef.current) {
-                try {
-                  NativeSpeechRecognizer.start({
-                    lang: 'pt-BR',
-                    interimResults: true,
-                    continuous: true,
-                  });
-                } catch (_) {}
-              }
-            }, 300);
-          } else {
-            onMessage({ type: 'VOICE_LISTENING_STATE', isListening: false });
+      subError = NativeSpeechRecognizer.addListener('error', (event: any) => {
+        if (
+          event?.error === 'service-not-allowed' ||
+          event?.error === 'not-allowed' ||
+          event?.error === 'client' ||
+          event?.error === 'unknown'
+        ) {
+          if (shouldKeepListeningRef.current && !usingWebViewEngineRef.current) {
+            startNativeAudioStreamPipeline().then((ok) => {
+              if (!ok) startWebViewFallbackListening();
+            });
           }
-        });
-      } catch (err) {
-        // Falha no binding de eventos nativos
-      }
+          return;
+        }
+        if (event?.error !== 'no-speech') {
+          onMessage({
+            type: 'VOICE_ERROR',
+            error: event?.message || 'Erro no reconhecimento de voz',
+          });
+        }
+      });
 
-      return () => {
-        if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
-        subStart?.remove?.();
-        subResult?.remove?.();
-        subError?.remove?.();
-        subEnd?.remove?.();
-      };
-    }, [onMessage]);
+      subEnd = NativeSpeechRecognizer.addListener('end', () => {
+        isListeningRef.current = false;
+        if (usingWebViewEngineRef.current) return;
 
-    useImperativeHandle(ref, () => ({
-      startListening: async () => {
-        shouldKeepListeningRef.current = true;
-
-        if (NativeSpeechRecognizer && typeof NativeSpeechRecognizer.start === 'function') {
-          try {
-            // Solicita permissões nativas de microfone e reconhecimento de voz da Apple/Google
-            if (typeof NativeSpeechRecognizer.requestPermissionsAsync === 'function') {
-              const perm = await NativeSpeechRecognizer.requestPermissionsAsync();
-              if (!perm.granted) {
-                onMessage({
-                  type: 'VOICE_ERROR',
-                  error: 'Permissão de microfone/voz não autorizada nas configurações do aparelho.',
+        if (shouldKeepListeningRef.current) {
+          if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
+          restartTimerRef.current = setTimeout(() => {
+            if (
+              shouldKeepListeningRef.current &&
+              !isListeningRef.current &&
+              !usingWebViewEngineRef.current
+            ) {
+              try {
+                NativeSpeechRecognizer.start({
+                  lang: 'pt-BR',
+                  interimResults: true,
+                  continuous: true,
                 });
-                onMessage({ type: 'VOICE_LISTENING_STATE', isListening: false });
-                return;
+              } catch (_) {
+                startNativeAudioStreamPipeline().then((ok) => {
+                  if (!ok) startWebViewFallbackListening();
+                });
               }
             }
+          }, 300);
+        } else {
+          onMessage({ type: 'VOICE_LISTENING_STATE', isListening: false });
+        }
+      });
+    } catch (_) {}
 
-            // Inicia o reconhecimento 100% no dispositivo (on-device)
+    return () => {
+      if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
+      subStart?.remove?.();
+      subResult?.remove?.();
+      subError?.remove?.();
+      subEnd?.remove?.();
+    };
+  }, [onMessage, startNativeAudioStreamPipeline, startWebViewFallbackListening]);
+
+  useImperativeHandle(ref, () => ({
+    startListening: async () => {
+      shouldKeepListeningRef.current = true;
+
+      // 1. Solicita permissão nativa de microfone (expo-audio ou expo-camera)
+      try {
+        if (expoRequestRecordingPermissionsAsync) {
+          const perm = await expoRequestRecordingPermissionsAsync();
+          if (perm && perm.granted === false) {
+            onMessage({
+              type: 'VOICE_ERROR',
+              error: 'Permissão de microfone negada. Autorize nas configurações do celular.',
+            });
+            onMessage({ type: 'VOICE_LISTENING_STATE', isListening: false });
+            return;
+          }
+        } else if (Camera && typeof Camera.requestMicrophonePermissionsAsync === 'function') {
+          const micPerm = await Camera.requestMicrophonePermissionsAsync();
+          if (!micPerm.granted) {
+            onMessage({
+              type: 'VOICE_ERROR',
+              error: 'Permissão de microfone negada. Autorize nas configurações do celular.',
+            });
+            onMessage({ type: 'VOICE_LISTENING_STATE', isListening: false });
+            return;
+          }
+        }
+      } catch (_) {}
+
+      // 2. Se expo-speech-recognition nativo estiver disponível (Dev Build / Standalone)
+      if (checkNativeRecognizerAvailable() && !usingWebViewEngineRef.current) {
+        try {
+          if (typeof NativeSpeechRecognizer.requestPermissionsAsync === 'function') {
+            const perm = await NativeSpeechRecognizer.requestPermissionsAsync();
+            if (perm?.granted) {
+              NativeSpeechRecognizer.start({
+                lang: 'pt-BR',
+                interimResults: true,
+                continuous: true,
+              });
+              return;
+            }
+          } else {
             NativeSpeechRecognizer.start({
               lang: 'pt-BR',
               interimResults: true,
               continuous: true,
             });
             return;
-          } catch (e: any) {
-            onMessage({
-              type: 'VOICE_ERROR',
-              error: e?.message || 'Falha ao iniciar microfone nativo.',
-            });
-            onMessage({ type: 'VOICE_LISTENING_STATE', isListening: false });
-            return;
           }
-        }
+        } catch (_) {}
+      }
 
-        // Se o módulo nativo não estiver compilado no binário (ex: Expo Go sem Dev Build)
-        onMessage({
-          type: 'VOICE_ERROR',
-          error: 'Reconhecimento nativo (Apple Speech) ativo no código. Em modo de teste, use os botões de simulação abaixo.',
-        });
-        onMessage({ type: 'VOICE_LISTENING_STATE', isListening: false });
-      },
+      // 3. Captura nativa em tempo real via expo-audio AudioStream -> Vosk WASM 100% On-Device
+      const nativeStreamStarted = await startNativeAudioStreamPipeline();
+      if (!nativeStreamStarted) {
+        startWebViewFallbackListening();
+      }
+    },
 
-      stopListening: () => {
-        shouldKeepListeningRef.current = false;
-        if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
+    stopListening: () => {
+      shouldKeepListeningRef.current = false;
+      if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
 
-        if (NativeSpeechRecognizer && typeof NativeSpeechRecognizer.stop === 'function') {
+      if (NativeSpeechRecognizer && typeof NativeSpeechRecognizer.stop === 'function') {
+        try {
+          NativeSpeechRecognizer.stop();
+        } catch (_) {}
+      }
+
+      stopWebViewListening();
+      isListeningRef.current = false;
+      onMessage({ type: 'VOICE_PROCESSING', isProcessing: false });
+      onMessage({ type: 'VOICE_LISTENING_STATE', isListening: false });
+    },
+
+    speakText: async (text: string, rate = 1.0, pitch = 1.0) => {
+      try {
+        Speech.stop();
+        setWebViewTtsSpeaking(true);
+        // Pausa o AudioStream durante o TTS para liberar o alto-falante principal no iOS/Android
+        stopNativeAudioStream();
+        if (expoSetAudioModeAsync) {
           try {
-            NativeSpeechRecognizer.stop();
+            await expoSetAudioModeAsync({
+              allowsRecording: false,
+              playsInSilentMode: true,
+            });
           } catch (_) {}
         }
+        onMessage({ type: 'VOICE_SPEAKING_STATE', isSpeaking: true });
 
-        isListeningRef.current = false;
-        onMessage({ type: 'VOICE_LISTENING_STATE', isListening: false });
-      },
-
-      speakText: (text: string, rate = 1.0, pitch = 1.0) => {
-        try {
-          Speech.stop();
-          onMessage({ type: 'VOICE_SPEAKING_STATE', isSpeaking: true });
-
-          Speech.speak(text, {
-            language: 'pt-BR',
-            rate,
-            pitch,
-            onStart: () => onMessage({ type: 'VOICE_SPEAKING_STATE', isSpeaking: true }),
-            onDone: () => onMessage({ type: 'VOICE_SPEAKING_STATE', isSpeaking: false }),
-            onStopped: () => onMessage({ type: 'VOICE_SPEAKING_STATE', isSpeaking: false }),
-            onError: () => onMessage({ type: 'VOICE_SPEAKING_STATE', isSpeaking: false }),
-          });
-        } catch (_) {
+        const resumeMicAfterTts = () => {
+          setWebViewTtsSpeaking(false);
           onMessage({ type: 'VOICE_SPEAKING_STATE', isSpeaking: false });
-        }
-      },
+          if (shouldKeepListeningRef.current) {
+            startNativeAudioStreamPipeline().then((ok) => {
+              if (!ok) startWebViewFallbackListening();
+            });
+          }
+        };
 
-      stopSpeaking: () => {
-        try {
-          Speech.stop();
-        } catch (_) {}
-        onMessage({ type: 'VOICE_SPEAKING_STATE', isSpeaking: false });
-      },
-
-      simulateVoiceCommand: (command: string, customText?: string) => {
-        onMessage({
-          type: 'VOICE_COMMAND',
-          command: command as VoiceCommandType,
-          transcript: customText || command,
-          confidence: 1.0,
+        Speech.speak(text, {
+          language: 'pt-BR',
+          rate,
+          pitch,
+          onStart: () => {
+            setWebViewTtsSpeaking(true);
+            onMessage({ type: 'VOICE_SPEAKING_STATE', isSpeaking: true });
+          },
+          onDone: resumeMicAfterTts,
+          onStopped: resumeMicAfterTts,
+          onError: resumeMicAfterTts,
         });
-      },
-    }));
+      } catch (_) {
+        setWebViewTtsSpeaking(false);
+        onMessage({ type: 'VOICE_SPEAKING_STATE', isSpeaking: false });
+      }
+    },
 
-    if (!active) {
-      return null;
-    }
+    stopSpeaking: () => {
+      try {
+        Speech.stop();
+      } catch (_) {}
+      setWebViewTtsSpeaking(false);
+      onMessage({ type: 'VOICE_SPEAKING_STATE', isSpeaking: false });
+    },
 
-    // No React Native nativo, não precisamos de nenhum WebView invisível para áudio!
-    return <View pointerEvents="none" />;
+    simulateVoiceCommand: (command: string, customText?: string) => {
+      onMessage({
+        type: 'VOICE_COMMAND',
+        command: command as VoiceCommandType,
+        transcript: customText || command,
+        confidence: 1.0,
+      });
+    },
+  }));
+
+  const handleWebViewMessage = (event: WebViewMessageEvent) => {
+    try {
+      const data = JSON.parse(event.nativeEvent.data) as VoiceBridgeMessage;
+      if (data.type === 'VOICE_READY' && shouldKeepListeningRef.current) {
+        if (audioStreamRef.current) {
+          webViewRef.current?.injectJavaScript(`
+            if (window.startListening) { window.startListening({ useNativeStream: true }); }
+            true;
+          `);
+        } else {
+          startNativeAudioStreamPipeline().then((ok) => {
+            if (!ok) startWebViewFallbackListening();
+          });
+        }
+      }
+      onMessage(data);
+    } catch (_) {}
+  };
+
+  if (!active) {
+    return null;
   }
-);
+
+  return (
+    <View style={styles.hiddenContainer} pointerEvents="none">
+      <WebView
+        key={webViewBaseUrl}
+        ref={webViewRef as any}
+        originWhitelist={['*']}
+        source={{
+          html,
+          baseUrl: webViewBaseUrl,
+        }}
+        onMessage={handleWebViewMessage}
+        style={styles.webView}
+        allowsInlineMediaPlayback
+        mediaPlaybackRequiresUserAction={false}
+        javaScriptEnabled
+        domStorageEnabled
+        allowFileAccess
+        allowUniversalAccessFromFileURLs
+        mediaCapturePermissionGrantType="grant"
+        onPermissionRequest={(event: any) => {
+          try {
+            if (event && typeof event.grant === 'function') {
+              event.grant(event.resources || []);
+            }
+          } catch (_) {}
+        }}
+        mixedContentMode="always"
+        androidLayerType="hardware"
+      />
+    </View>
+  );
+});
 
 VoiceRecognitionBridge.displayName = 'VoiceRecognitionBridge';
+
+const styles = StyleSheet.create({
+  hiddenContainer: {
+    width: 4,
+    height: 4,
+    opacity: 0.02,
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    overflow: 'hidden',
+  },
+  webView: {
+    width: 4,
+    height: 4,
+    backgroundColor: 'transparent',
+  },
+});
 
 export default VoiceRecognitionBridge;

@@ -97,6 +97,7 @@ export const VoiceRecognitionBridge = forwardRef<VoiceRecognitionBridgeRef, Voic
               'VOICE_TRANSCRIPT',
               'VOICE_LISTENING_STATE',
               'VOICE_SPEAKING_STATE',
+              'VOICE_PROCESSING',
               'VOICE_ERROR',
             ].includes(data.type)
           ) {

@@ -526,7 +526,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
       {/* Widget Flutuante de Voz (Canto Esquerdo) */}
       <VoiceControlWidget
         active={voiceControlEnabled}
-        bridgeActive={voiceControlEnabled || audioDescriptionEnabled}
+        bridgeActive={true}
         isListening={voiceCtrl.isListening}
         isSpeaking={voiceCtrl.isSpeaking}
         isProcessing={voiceCtrl.isProcessing}
