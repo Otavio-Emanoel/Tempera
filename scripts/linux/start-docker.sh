@@ -6,7 +6,8 @@
 
 set -e
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "=========================================================="
 echo " 🐳 Tempera - Subindo Containers Docker"
@@ -15,7 +16,7 @@ echo "=========================================================="
 cd "$ROOT_DIR"
 
 if ! command -v docker &> /dev/null; then
-  echo "❌ Docker não encontrado! Instale o Docker com: ./scripts/install-docker-linux.sh"
+  echo "❌ Docker não encontrado! Instale o Docker com: ./scripts/linux/install-docker-linux.sh"
   exit 1
 fi
 
@@ -37,5 +38,5 @@ echo " 🔐 Auth Port:             localhost:9099"
 echo " 🪣 Storage Port:          localhost:9199"
 echo "=========================================================="
 echo ""
-echo "💡 Dica: Se o banco estiver vazio, execute: ./scripts/seed-db.sh"
+echo "💡 Dica: Se o banco estiver vazio, execute: ./scripts/linux/seed-db.sh"
 

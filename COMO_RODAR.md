@@ -27,20 +27,20 @@ Antes de começar, certifique-se de ter instalado:
 
 ## ⚡ 3. Modo Rápido (Com Scripts Automáticos)
 
-Criamos uma pasta [`scripts/`](./scripts/) pronta com executáveis para Windows (`.bat`) e Linux/macOS (`.sh`).
+Os scripts estão organizados dentro de [`scripts/windows/`](./scripts/windows/) (`.bat`) e [`scripts/linux/`](./scripts/linux/) (`.sh`).
 
 ### 🪟 No Windows:
 1. **(Apenas na 1ª vez)** Se ainda não tiver o Docker/WSL, execute como Administrador:
    ```cmd
-   scripts\install-docker-wsl.bat
+   scripts\windows\install-docker-wsl.bat
    ```
 2. **Execute o Setup Inicial** (configura arquivos `.env`, instala pacotes npm e baixa a IA de voz):
    ```cmd
-   scripts\setup.bat
+   scripts\windows\setup.bat
    ```
 3. **Inicie Tudo com 1 Clique**:
    ```cmd
-   scripts\start.bat
+   scripts\windows\start.bat
    ```
    *O script subirá os containers Docker, populará as 20 receitas no banco e abrirá duas novas janelas com o Mobile e o Frontend rodando automaticamente!*
 
@@ -49,15 +49,15 @@ Criamos uma pasta [`scripts/`](./scripts/) pronta com executáveis para Windows 
 ### 🐧 No Linux / macOS / WSL:
 1. **(Apenas na 1ª vez)** Se não tiver o Docker instalado:
    ```bash
-   ./scripts/install-docker-linux.sh
+   ./scripts/linux/install-docker-linux.sh
    ```
 2. **Execute o Setup Inicial**:
    ```bash
-   ./scripts/setup.sh
+   ./scripts/linux/setup.sh
    ```
 3. **Inicie os Serviços**:
    ```bash
-   ./scripts/start.sh
+   ./scripts/linux/start.sh
    ```
 
 ---
@@ -71,20 +71,20 @@ Se você contratou uma VPS (Hostinger, Hetzner, DigitalOcean, Oracle Cloud, AWS,
    ```
 2. **Configure e otimize o servidor** (instala Docker, configura 4GB de Swap contra estouro de memória, ativa Fail2ban contra invasões, libera portas 80/443/3333 e agenda reboot preventivo):
    ```bash
-   sudo bash ./scripts/vps-setup-ubuntu.sh
+   sudo bash ./scripts/linux/vps-setup-ubuntu.sh
    ```
 3. **Faça o Deploy e suba os containers**:
    ```bash
-   bash ./scripts/vps-deploy.sh
+   bash ./scripts/linux/vps-deploy.sh
    ```
 4. **Verifique a saúde da VPS a qualquer momento**:
    ```bash
-   bash ./scripts/vps-status.sh
+   bash ./scripts/linux/vps-status.sh
    ```
 5. **Atualize o sistema com backup preventivo e restart automático**:
    ```bash
-   bash ./scripts/update.sh
-   # (ou scripts\update.bat no Windows)
+   bash ./scripts/linux/update.sh
+   # (ou scripts\windows\update.bat no Windows)
    ```
 
 ---
@@ -114,8 +114,8 @@ Se preferir rodar cada parte manualmente no terminal:
 ### Passo 2: Baixar Modelos de Voz Offline
 Para que o reconhecimento de voz do Mascote Nano funcione de forma instantânea sem gastar dados móveis:
 ```bash
-./scripts/download-voice-model.sh
-# No Windows: scripts\download-voice-model.bat
+./scripts/linux/download-voice-model.sh
+# No Windows: scripts\windows\download-voice-model.bat
 ```
 
 ---
@@ -182,7 +182,7 @@ Acesse no navegador: [http://localhost:3000](http://localhost:3000).
 * **Encerrar containers do banco e API:**
   ```bash
   docker compose down
-  # Ou use o script: ./scripts/stop.sh (scripts\stop.bat no Windows)
+  # Ou use o script: ./scripts/linux/stop.sh (scripts\windows\stop.bat no Windows)
   ```
 
 ---
@@ -193,7 +193,7 @@ Acesse no navegador: [http://localhost:3000](http://localhost:3000).
 * **Causa:** O celular e o computador estão em redes Wi-Fi diferentes ou o IP no arquivo `mobile/.env` mudou.
 * **Solução:**
   1. Certifique-se de que o computador e o celular estão conectados no **mesmo roteador Wi-Fi**.
-  2. Rode o script `./scripts/start-mobile.sh` (ou `scripts\start-mobile.bat`), pois ele redetecta seu IP e atualiza o `mobile/.env` automaticamente!
+  2. Rode o script `./scripts/linux/start-mobile.sh` (ou `scripts\windows\start-mobile.bat`), pois ele redetecta seu IP e atualiza o `mobile/.env` automaticamente!
   3. No Windows, verifique se o Firewall não está bloqueando a porta `3333`.
 
 ### 2. "O Docker não inicia no Windows"

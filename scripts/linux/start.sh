@@ -5,7 +5,8 @@
 
 set -e
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "=========================================================="
 echo " 🍲 TEMPERA - Inicialização Completa do Sistema"
@@ -15,17 +16,17 @@ echo ""
 # 1. Checa se o setup já foi executado
 if [ ! -f "$ROOT_DIR/backend/.env" ] || [ ! -f "$ROOT_DIR/mobile/.env" ]; then
   echo "⚠️ Configurações não encontradas. Executando setup inicial..."
-  bash "$ROOT_DIR/scripts/setup.sh"
+  bash "$SCRIPT_DIR/setup.sh"
 fi
 
 # 2. Sobe o Docker
 echo "🐳 [1/3] Subindo banco Firestore e API Fastify..."
-bash "$ROOT_DIR/scripts/start-docker.sh"
+bash "$SCRIPT_DIR/start-docker.sh"
 
 # 3. Popula o banco
 echo ""
 echo "🌱 [2/3] Populando banco de dados com 20 receitas..."
-bash "$ROOT_DIR/scripts/seed-db.sh"
+bash "$SCRIPT_DIR/seed-db.sh"
 
 echo ""
 echo "=========================================================="
@@ -42,16 +43,16 @@ read -p "Digite a opção (1-4): " OPCAO
 
 case "$OPCAO" in
   1)
-    bash "$ROOT_DIR/scripts/start-mobile.sh"
+    bash "$SCRIPT_DIR/start-mobile.sh"
     ;;
   2)
-    bash "$ROOT_DIR/scripts/start-frontend.sh"
+    bash "$SCRIPT_DIR/start-frontend.sh"
     ;;
   3)
     echo "🚀 Iniciando Frontend Web na porta 3000..."
     (cd "$ROOT_DIR/frontend" && npm run dev) &
     echo "🚀 Iniciando Mobile Expo..."
-    bash "$ROOT_DIR/scripts/start-mobile.sh"
+    bash "$SCRIPT_DIR/start-mobile.sh"
     ;;
   *)
     echo "👋 Pronto! Use os scripts individuais quando quiser iniciar o mobile ou web."

@@ -7,7 +7,7 @@
 set -e
 
 # Diretório raiz do projeto
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 VOICE_DIR="$ROOT_DIR/mobile/public/voice"
 
 VOSK_JS_URL="https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js"

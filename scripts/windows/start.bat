@@ -4,7 +4,7 @@ chcp 65001 >nul
 :: 🚀 Script Master: Subir Tudo no Windows (Abre as janelas automaticamente)
 :: ==============================================================================
 
-set "ROOT_DIR=%~dp0.."
+set "ROOT_DIR=%~dp0..\.."
 cd /d "%ROOT_DIR%"
 
 echo ==========================================================
@@ -15,7 +15,7 @@ echo.
 :: 1. Executa setup se faltar .env
 if not exist "%ROOT_DIR%\backend\.env" (
     echo ⚠️ Configurações não encontradas. Executando setup inicial...
-    call "%ROOT_DIR%\scripts\setup.bat"
+    call "%~dp0setup.bat"
 )
 
 :: 2. Sobe o Docker

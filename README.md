@@ -13,11 +13,11 @@ Criamos scripts automáticos para Windows, Linux e macOS para facilitar a execu�
 
 ### Início Rápido:
 * **No Windows:**
-  1. Execute `scripts\setup.bat` para configurar o ambiente.
-  2. Execute `scripts\start.bat` para subir o banco, a API, o app mobile e o frontend.
+  1. Execute `scripts\windows\setup.bat` para configurar o ambiente.
+  2. Execute `scripts\windows\start.bat` para subir o banco, a API, o app mobile e o frontend.
 * **No Linux / macOS / WSL:**
-  1. Execute `./scripts/setup.sh` para configurar o ambiente.
-  2. Execute `./scripts/start.sh` para subir tudo.
+  1. Execute `./scripts/linux/setup.sh` para configurar o ambiente.
+  2. Execute `./scripts/linux/start.sh` para subir tudo.
 
 ---
 

@@ -4,7 +4,7 @@ chcp 65001 >nul
 :: 🔄 Tempera - Script de Atualização Segura no Windows
 :: ==============================================================================
 
-set "ROOT_DIR=%~dp0.."
+set "ROOT_DIR=%~dp0..\.."
 cd /d "%ROOT_DIR%"
 
 set "BACKUP_DIR=%ROOT_DIR%\backups"
@@ -65,3 +65,4 @@ echo  🔥 Firebase Emulator UI:  http://localhost:4000
 echo ==========================================================
 echo.
 pause
+

@@ -5,7 +5,7 @@ chcp 65001 >nul
 :: Tempera - Assistente Culinário Acessível
 :: ==============================================================================
 
-set "ROOT_DIR=%~dp0.."
+set "ROOT_DIR=%~dp0..\.."
 cd /d "%ROOT_DIR%"
 
 echo ==========================================================
@@ -30,7 +30,7 @@ echo  📦 Firestore Port:        localhost:8080
 echo  🔐 Auth Port:             localhost:9099
 echo ==========================================================
 echo.
-echo 💡 Dica: Se o banco estiver vazio, execute: scripts\seed-db.bat
+echo 💡 Dica: Se o banco estiver vazio, execute: scripts\windows\seed-db.bat
 echo.
 pause
 

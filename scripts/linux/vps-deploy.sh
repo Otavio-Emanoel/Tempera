@@ -12,7 +12,8 @@
 
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
 echo "=============================================================================="
@@ -23,7 +24,7 @@ echo ""
 # 1. Verifica se o Docker está ativo
 if ! command -v docker &> /dev/null; then
   echo "❌ Docker não encontrado! Execute primeiro o setup da VPS:"
-  echo "   sudo bash ./scripts/vps-setup-ubuntu.sh"
+  echo "   sudo bash ./scripts/linux/vps-setup-ubuntu.sh"
   exit 1
 fi
 
@@ -110,7 +111,7 @@ echo " • Documentação Swagger:  http://${PUBLIC_IP}:3333/docs"
 echo " • Firebase Emulator UI:  http://${PUBLIC_IP}:4000"
 echo ""
 echo "Comandos úteis:"
-echo " • Diagnóstico da VPS:    bash ./scripts/vps-status.sh"
+echo " • Diagnóstico da VPS:    bash ./scripts/linux/vps-status.sh"
 echo " • Ver logs em tempo real: docker compose logs -f"
 echo " • Reiniciar serviços:     docker compose restart"
 echo "=============================================================================="

@@ -1,18 +1,20 @@
 @echo off
 chcp 65001 >nul
 :: ==============================================================================
-:: 💻 Script: Iniciar Frontend Web (Next.js no Windows)
-:: Tempera - Assistente Culinário Acessível
+:: 🛑 Script: Parar Todos os Serviços Docker do Tempera (Windows)
 :: ==============================================================================
 
-set "ROOT_DIR=%~dp0.."
-cd /d "%ROOT_DIR%\frontend"
+set "ROOT_DIR=%~dp0..\.."
+cd /d "%ROOT_DIR%"
 
 echo ==========================================================
-echo  💻 Tempera - Iniciando Frontend Web (Next.js)
+echo  🛑 Tempera - Parando Serviços Docker
 echo ==========================================================
 
-echo 🚀 Servidor Next.js iniciando em http://localhost:3000...
-call npm run dev
+docker compose down
+
+echo.
+echo ✅ Containers encerrados com sucesso!
+echo.
 pause
 

@@ -5,7 +5,7 @@ chcp 65001 >nul
 :: Tempera - Assistente Culinário Acessível
 :: ==============================================================================
 
-set "ROOT_DIR=%~dp0.."
+set "ROOT_DIR=%~dp0..\.."
 cd /d "%ROOT_DIR%\backend"
 
 echo ==========================================================

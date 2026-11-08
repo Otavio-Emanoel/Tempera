@@ -5,7 +5,7 @@ chcp 65001 >nul
 :: Configura arquivos .env com detecção de IP, instala dependências e baixa IA.
 :: ==============================================================================
 
-set "ROOT_DIR=%~dp0.."
+set "ROOT_DIR=%~dp0..\.."
 
 echo ==========================================================
 echo  🍲 TEMPERA - Setup Completo do Ambiente (Windows)
@@ -86,17 +86,18 @@ echo.
 
 :: 5. Baixa modelo de voz
 echo [5/5] Baixando modelos neurais de voz offline...
-call "%ROOT_DIR%\scripts\download-voice-model.bat"
+call "%~dp0download-voice-model.bat"
 
 echo.
 echo ==========================================================
 echo 🎉 Setup concluído com sucesso!
 echo ==========================================================
 echo Agora você pode rodar o sistema facilmente:
-echo  - Para subir o banco e API:      scripts\start-docker.bat
-echo  - Para popular o banco:          scripts\seed-db.bat
-echo  - Para abrir o app no celular:   scripts\start-mobile.bat
-echo  - Para abrir o frontend Web:     scripts\start-frontend.bat
+echo  - Para subir o banco e API:      scripts\windows\start-docker.bat
+echo  - Para popular o banco:          scripts\windows\seed-db.bat
+echo  - Para abrir o app no celular:   scripts\windows\start-mobile.bat
+echo  - Para abrir o frontend Web:     scripts\windows\start-frontend.bat
+echo  - Para subir tudo junto:         scripts\windows\start.bat
 echo ==========================================================
 echo.
 pause

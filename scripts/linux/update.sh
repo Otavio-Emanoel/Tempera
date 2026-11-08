@@ -13,7 +13,7 @@
 
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT_DIR"
 
 BACKUP_DIR="$ROOT_DIR/backups"
@@ -157,3 +157,4 @@ else
   echo "   git checkout $CURRENT_COMMIT && docker compose up -d --build"
 fi
 echo "=============================================================================="
+

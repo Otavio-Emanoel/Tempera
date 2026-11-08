@@ -210,6 +210,6 @@ echo " • Segurança: Fail2ban + UFW Firewall ativos"
 echo " • Manutenção: Reboot preventivo diário às 03:33"
 echo ""
 echo "👉 Próximo passo para subir o Tempera:"
-echo "   sudo bash ./scripts/vps-deploy.sh"
+echo "   sudo bash ./scripts/linux/vps-deploy.sh"
 echo "=============================================================================="
 

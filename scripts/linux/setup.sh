@@ -6,7 +6,8 @@
 
 set -e
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "=========================================================="
 echo " 🍲 TEMPERA - Setup Completo do Ambiente"
@@ -90,7 +91,7 @@ echo "   ✅ Todas as dependências instaladas!"
 # 5. Baixar modelos de voz offline
 echo ""
 echo "🎙️ [5/6] Baixando modelos de voz offline do Mascote..."
-bash "$ROOT_DIR/scripts/download-voice-model.sh"
+bash "$SCRIPT_DIR/download-voice-model.sh"
 
 # 6. Finalização
 echo ""
@@ -98,11 +99,11 @@ echo "=========================================================="
 echo "🎉 Setup do Tempera concluído com sucesso!"
 echo "=========================================================="
 echo "Próximos passos para rodar o sistema:"
-echo " 1. Subir o banco e a API:   ./scripts/start-docker.sh"
-echo " 2. Popular o banco:         ./scripts/seed-db.sh"
-echo " 3. Iniciar o app mobile:    ./scripts/start-mobile.sh"
-echo " 4. Iniciar o frontend web:  ./scripts/start-frontend.sh"
+echo " 1. Subir o banco e a API:   ./scripts/linux/start-docker.sh"
+echo " 2. Popular o banco:         ./scripts/linux/seed-db.sh"
+echo " 3. Iniciar o app mobile:    ./scripts/linux/start-mobile.sh"
+echo " 4. Iniciar o frontend web:  ./scripts/linux/start-frontend.sh"
 echo ""
-echo "Ou simplesmente execute:     ./scripts/start.sh (sobe tudo!)"
+echo "Ou simplesmente execute:     ./scripts/linux/start.sh (sobe tudo!)"
 echo "=========================================================="
 

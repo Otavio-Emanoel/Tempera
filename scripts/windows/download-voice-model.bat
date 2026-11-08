@@ -5,7 +5,7 @@ chcp 65001 >nul
 :: Tempera - Assistente Culinário Acessível
 :: ==============================================================================
 
-set "ROOT_DIR=%~dp0.."
+set "ROOT_DIR=%~dp0..\.."
 set "VOICE_DIR=%ROOT_DIR%\mobile\public\voice"
 
 set "VOSK_JS_URL=https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js"
