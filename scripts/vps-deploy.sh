@@ -114,3 +114,4 @@ echo " • Diagnóstico da VPS:    bash ./scripts/vps-status.sh"
 echo " • Ver logs em tempo real: docker compose logs -f"
 echo " • Reiniciar serviços:     docker compose restart"
 echo "=============================================================================="
+

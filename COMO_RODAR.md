@@ -81,6 +81,11 @@ Se você contratou uma VPS (Hostinger, Hetzner, DigitalOcean, Oracle Cloud, AWS,
    ```bash
    bash ./scripts/vps-status.sh
    ```
+5. **Atualize o sistema com backup preventivo e restart automático**:
+   ```bash
+   bash ./scripts/update.sh
+   # (ou scripts\update.bat no Windows)
+   ```
 
 ---
 

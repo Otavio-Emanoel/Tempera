@@ -1,2 +1,5 @@
 # Ignorar relatórios em Word (não versionar binários .docx conforme solicitado)
 *.docx
+
+# Diretório de backups automáticos gerados antes de updates
+backups/

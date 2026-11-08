@@ -212,3 +212,4 @@ echo ""
 echo "👉 Próximo passo para subir o Tempera:"
 echo "   sudo bash ./scripts/vps-deploy.sh"
 echo "=============================================================================="
+
