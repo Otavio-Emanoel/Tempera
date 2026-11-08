@@ -1,7 +1,27 @@
-# Tempera
-Repositório do TCC cujo nome é Tempera. Etec de Peruíbe
+# 🍲 Tempera
 
-# Membros do Grupo
+> **Plataforma inclusiva e adaptativa de assistência culinária desenvolvida para o TCC da Etec de Peruíbe.**  
+> Foco em neurodiversidade (TDAH/TEA), seletividade alimentar, alergias severas e cozinha sem as mãos (*Hands-Free* via voz e gestos).
+
+---
+
+## 🚀 Como Rodar o Projeto
+
+Criamos scripts automáticos para Windows, Linux e macOS para facilitar a execução com apenas 1 clique:
+
+👉 **[Consulte o Guia Completo de Execução (COMO_RODAR.md)](./COMO_RODAR.md)**
+
+### Início Rápido:
+* **No Windows:**
+  1. Execute `scripts\setup.bat` para configurar o ambiente.
+  2. Execute `scripts\start.bat` para subir o banco, a API, o app mobile e o frontend.
+* **No Linux / macOS / WSL:**
+  1. Execute `./scripts/setup.sh` para configurar o ambiente.
+  2. Execute `./scripts/start.sh` para subir tudo.
+
+---
+
+## 👥 Membros do Grupo
 - Otavio Emanoel de Lima Porto
 - Everton Nascimento Mancio
 - Giovanna Momesso Cerri do Prado
@@ -9,14 +29,16 @@ Repositório do TCC cujo nome é Tempera. Etec de Peruíbe
 - Hillary Isabelle Mota de Lima
 - Matheus Serra Nascimento
 
-# Tech Stack
-- Frontend: Next.js + Tailwind.css
-- Backend: Fastify (Typescript)
-- Banco de dados: Firebase Firestore + Firebase Auth
-- Mobile: React Native (Typescript)
-- Controle de voz: Web Speech API
-- Navegação por gestos: MediaPipe Hands
-- IA: LangChain.js + Gemini API
-- UI/UX: Figma
-- Documentação: Swagger API (Swagger UI)
+---
 
+## 🛠️ Tech Stack & Arquitetura
+
+* **📱 Mobile:** React Native (Expo SDK 58), TypeScript, React Navigation, Expo Audio & Speech.
+* **💻 Frontend Web:** Next.js 16 (App Router), React 19, Tailwind CSS v4, Lucide Icons.
+* **⚡ Backend:** Fastify, TypeScript, Zod, Firebase Admin SDK, Brotli & Gzip compression.
+* **🔥 Banco de Dados & Auth:** Google Cloud Firestore (NoSQL Hierárquico) + Firebase Auth + Local Emulator Suite.
+* **🎙️ Reconhecimento de Voz:** Vosk WASM + Kaldi PT-BR neural 100% on-device (client-side).
+* **👋 Controle Gestual:** MediaPipe Hands (Hands-Free).
+* **🤖 Inteligência Artificial:** Google Gemini API + Ollama Local.
+* **🧪 Testes & Qualidade:** Vitest (229 testes unitários/integração) + Playwright E2E.
+* **📖 Documentação:** Swagger OpenAPI + Diagrama ER Acadêmico.
