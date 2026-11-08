@@ -15,3 +15,4 @@ cd "$ROOT_DIR"
 docker compose down
 
 echo "✅ Containers encerrados com sucesso!"
+

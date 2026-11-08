@@ -28,3 +28,4 @@ echo.
 
 call npx expo start -c
 pause
+

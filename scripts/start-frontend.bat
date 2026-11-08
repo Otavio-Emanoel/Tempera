@@ -15,3 +15,4 @@ echo ==========================================================
 echo 🚀 Servidor Next.js iniciando em http://localhost:3000...
 call npm run dev
 pause
+

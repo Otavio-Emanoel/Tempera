@@ -16,3 +16,4 @@ cd "$ROOT_DIR/frontend"
 
 echo "🚀 Servidor Next.js iniciando em http://localhost:3000..."
 npm run dev
+

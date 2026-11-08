@@ -38,3 +38,4 @@ echo " 🪣 Storage Port:          localhost:9199"
 echo "=========================================================="
 echo ""
 echo "💡 Dica: Se o banco estiver vazio, execute: ./scripts/seed-db.sh"
+

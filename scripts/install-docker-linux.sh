@@ -76,3 +76,4 @@ echo "✅ Docker instalado com sucesso!"
 echo "⚠️  IMPORTANTE: Faça logoff e login novamente (ou rode 'newgrp docker')"
 echo "    para usar o Docker sem 'sudo'."
 echo "=========================================================="
+

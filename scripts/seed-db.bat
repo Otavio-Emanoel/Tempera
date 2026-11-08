@@ -20,3 +20,4 @@ echo ✅ Banco populado com sucesso!
 echo ==========================================================
 echo.
 pause
+

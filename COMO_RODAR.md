@@ -62,6 +62,28 @@ Criamos uma pasta [`scripts/`](./scripts/) pronta com executáveis para Windows 
 
 ---
 
+### ☁️ Em uma VPS de Hospedagem (Ubuntu 22.04 / 24.04 LTS):
+Se você contratou uma VPS (Hostinger, Hetzner, DigitalOcean, Oracle Cloud, AWS, etc.):
+1. **Clone o repositório na VPS**:
+   ```bash
+   git clone https://github.com/TemperaEtec/Tempera.git
+   cd Tempera
+   ```
+2. **Configure e otimize o servidor** (instala Docker, configura 4GB de Swap contra estouro de memória, ativa Fail2ban contra invasões, libera portas 80/443/3333 e agenda reboot preventivo):
+   ```bash
+   sudo bash ./scripts/vps-setup-ubuntu.sh
+   ```
+3. **Faça o Deploy e suba os containers**:
+   ```bash
+   bash ./scripts/vps-deploy.sh
+   ```
+4. **Verifique a saúde da VPS a qualquer momento**:
+   ```bash
+   bash ./scripts/vps-status.sh
+   ```
+
+---
+
 ## 🛠️ 4. Modo Manual Passo a Passo (Comando por Comando)
 
 Se preferir rodar cada parte manualmente no terminal:
@@ -177,3 +199,4 @@ Acesse no navegador: [http://localhost:3000](http://localhost:3000).
 
 ### 3. "Como ver os dados salvos no banco?"
 * Abra seu navegador em [http://localhost:4000](http://localhost:4000) e clique na aba **Firestore**. Lá você poderá visualizar e editar todos os documentos das coleções `recipes`, `users`, etc.
+

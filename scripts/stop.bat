@@ -17,3 +17,4 @@ echo.
 echo ✅ Containers encerrados com sucesso!
 echo.
 pause
+

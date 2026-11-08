@@ -19,3 +19,4 @@ npm run seed:recipes
 
 echo ""
 echo "✅ Banco de dados populado com 20 receitas oficiais com sucesso!"
+

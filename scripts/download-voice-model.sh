@@ -42,3 +42,4 @@ fi
 echo ""
 echo "🎉 Modelos de voz prontos em mobile/public/voice/!"
 echo "   O app mobile carregará o reconhecimento de voz localmente sem gastar internet."
+

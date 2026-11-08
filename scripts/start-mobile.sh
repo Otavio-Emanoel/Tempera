@@ -32,3 +32,4 @@ echo "👉 Abra o aplicativo 'Expo Go' no seu celular e escaneie o QR Code que v
 echo ""
 
 npx expo start -c
+

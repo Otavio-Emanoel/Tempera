@@ -33,3 +33,4 @@ echo.
 echo 💡 Dica: Se o banco estiver vazio, execute: scripts\seed-db.bat
 echo.
 pause
+

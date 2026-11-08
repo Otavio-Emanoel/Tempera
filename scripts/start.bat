@@ -51,3 +51,4 @@ echo  🔥 Emulador UI: Disponível em http://localhost:4000
 echo ==========================================================
 echo.
 pause
+

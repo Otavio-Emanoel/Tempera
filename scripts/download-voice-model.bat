@@ -56,3 +56,4 @@ echo    O app mobile carregara a voz localmente sem gastar internet.
 echo ==========================================================
 echo.
 pause
+

@@ -100,3 +100,4 @@ echo  - Para abrir o frontend Web:     scripts\start-frontend.bat
 echo ==========================================================
 echo.
 pause
+

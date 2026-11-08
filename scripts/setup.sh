@@ -105,3 +105,4 @@ echo " 4. Iniciar o frontend web:  ./scripts/start-frontend.sh"
 echo ""
 echo "Ou simplesmente execute:     ./scripts/start.sh (sobe tudo!)"
 echo "=========================================================="
+

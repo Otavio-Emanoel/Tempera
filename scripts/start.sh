@@ -57,3 +57,4 @@ case "$OPCAO" in
     echo "👋 Pronto! Use os scripts individuais quando quiser iniciar o mobile ou web."
     ;;
 esac
+
