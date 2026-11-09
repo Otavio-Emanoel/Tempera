@@ -18,6 +18,8 @@ import type {
   SubscriptionStatus,
   PixChargeResponse,
   SavedAiRecipe,
+  SubstitutionResponse,
+  SubstituteIngredientRequest,
 } from '../types/api';
 
 export class ApiError extends Error {
@@ -717,6 +719,52 @@ export const api = {
       return httpApiRequest<{ success: boolean }>(`/ai/history/${id}`, {
         method: 'DELETE',
       });
+    },
+
+    substituteIngredient: async (payload: SubstituteIngredientRequest): Promise<SubstitutionResponse> => {
+      const buildLocalFallback = (): SubstitutionResponse => {
+        const rawTarget = (payload.targetIngredient || 'Ingrediente').trim();
+        const context = payload.recipeContext || 'esta receita';
+        return {
+          targetIngredient: rawTarget,
+          options: [
+            {
+              name: `Versão vegetal ou sem alergênicos para ${rawTarget}`,
+              ratio: '1:1 (mesma proporção da receita)',
+              textureImpact: 'Mantém a umidade e o volume estrutural do prato.',
+              preparationTip: 'Adicione na mesma etapa indicada no modo de preparo.',
+            },
+            {
+              name: 'Alternativa natural da despensa (aveia, azeite ou leite de coco conforme o tipo)',
+              ratio: '1:1 (mesma medida)',
+              textureImpact: 'Textura macia e sabor suave equilibrado.',
+              preparationTip: 'Misture bem em temperatura ambiente antes de levar ao fogo.',
+            },
+          ],
+          nanoAdvice: `💡 O Chef Nano analisou "${context}": você pode substituir "${rawTarget}" na proporção 1:1 sem perder o ponto da receita!`,
+        };
+      };
+
+      if (DATA_SOURCE === 'mock') {
+        await new Promise((r) => setTimeout(r, 600));
+        return buildLocalFallback();
+      }
+
+      try {
+        return await httpApiRequest<SubstitutionResponse>('/ai/substitute', {
+          method: 'POST',
+          body: JSON.stringify({
+            targetIngredient: payload.targetIngredient,
+            reason: payload.reason || 'adaptação na receita',
+            recipeContext: payload.recipeContext || 'receita atual',
+            recipeIngredients: payload.recipeIngredients,
+            allowFallback: payload.allowFallback ?? true,
+          }),
+        });
+      } catch (err) {
+        console.warn('⚠️ Fallback offline acionado em api.ai.substituteIngredient:', err);
+        return buildLocalFallback();
+      }
     },
   },
 

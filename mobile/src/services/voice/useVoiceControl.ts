@@ -21,6 +21,7 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
     onPauseTimer,
     onReadIngredients,
     onFinishRecipe,
+    onAskChefNano,
     onHelp,
     onTranscriptChange,
     onError,
@@ -85,6 +86,9 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
         case 'FINISH_RECIPE':
           onFinishRecipe?.();
           break;
+        case 'ASK_CHEF_NANO':
+          onAskChefNano?.(rawText);
+          break;
         case 'HELP':
           onHelp?.();
           break;
@@ -103,6 +107,7 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
       onPauseTimer,
       onReadIngredients,
       onFinishRecipe,
+      onAskChefNano,
       onHelp,
     ]
   );
@@ -129,7 +134,7 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
           break;
         case 'VOICE_TRANSCRIPT':
           setTranscript(msg.text);
-          onTranscriptChange?.(msg.text);
+          onTranscriptChange?.(msg.text, msg.isFinal);
           if (msg.isFinal) {
             setTimeout(() => setTranscript(''), 3000);
           }
@@ -186,6 +191,7 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
         PAUSE_TIMER: 'Pausar timer',
         READ_INGREDIENTS: 'Quais os ingredientes',
         FINISH_RECIPE: 'Concluir receita',
+        ASK_CHEF_NANO: 'Ei Chef Nano',
         HELP: 'Quais os comandos',
         UNKNOWN: 'Comando não reconhecido',
       };

@@ -245,3 +245,24 @@ export interface SavedAiRecipe {
     isUnlimited: boolean;
   };
 }
+
+export interface SubstitutionOption {
+  name: string;
+  ratio: string;
+  textureImpact: string;
+  preparationTip: string;
+}
+
+export interface SubstitutionResponse {
+  targetIngredient: string;
+  options: SubstitutionOption[];
+  nanoAdvice: string;
+}
+
+export interface SubstituteIngredientRequest {
+  targetIngredient: string;
+  reason?: string;
+  recipeContext?: string;
+  recipeIngredients?: Array<{ name: string; quantity?: string }>;
+  allowFallback?: boolean;
+}

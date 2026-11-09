@@ -122,6 +122,10 @@ export const getVoiceHtml = (options?: VoiceHtmlOptions): string => {
         'pausar cronômetro', 'parar cronômetro', 'pausar tempo', 'parar tempo', 'pausar', 'parar', 'pausa', 'desligar',
         'cronômetro', 'tempo', 'relógio', 'time',
         'quais os ingredientes', 'ler ingredientes', 'ingredientes', 'ingrediente', 'itens', 'lista',
+        'ei chef', 'oi chef', 'olá chef', 'chef', 'trocar ingrediente', 'substituir ingrediente', 'trocar ingredientes', 'substituir ingredientes',
+        'quero trocar', 'posso trocar', 'trocar', 'substituir', 'sem lactose', 'sem glúten', 'vegano',
+        'leite', 'ovo', 'ovos', 'manteiga', 'farinha', 'trigo', 'açúcar', 'creme de leite', 'queijo', 'frango', 'carne',
+        'azeite', 'óleo', 'sal', 'alho', 'cebola', 'tomate', 'cenoura', 'batata', 'chocolate', 'aveia', 'coco', 'arroz', 'feijão',
         'finalizar receita', 'concluir receita', 'finalizar', 'concluir', 'terminei', 'acabei', 'pronto', 'receita',
         'ajuda', 'comandos', 'socorro', 'menu',
         '[unk]'
@@ -175,7 +179,12 @@ export const getVoiceHtml = (options?: VoiceHtmlOptions): string => {
           return 'TOGGLE_TIMER';
         }
 
-        // 4. Ingredientes
+        // 4. Wake-word / Substituição com Chef Nano (avaliado antes de Ingredientes)
+        if (/\\b(ei chef|oi chef|ola chef|chef nano|ei nano|oi nano|chef|trocar ingrediente|substituir ingrediente|trocar ingredientes|substituir ingredientes|quero trocar|posso trocar|trocar|substituir)\\b/i.test(norm)) {
+          return 'ASK_CHEF_NANO';
+        }
+
+        // 5. Ingredientes
         if (/\\b(ingredientes|quais ingredientes|quais os ingredientes|ler ingredientes|ingrediente|o que preciso|itens|lista)\\b/i.test(norm)) {
           return 'READ_INGREDIENTS';
         }

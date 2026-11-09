@@ -7,6 +7,7 @@ export type VoiceCommandType =
   | 'PAUSE_TIMER'
   | 'READ_INGREDIENTS'
   | 'FINISH_RECIPE'
+  | 'ASK_CHEF_NANO'
   | 'HELP'
   | 'UNKNOWN';
 
@@ -39,8 +40,9 @@ export interface VoiceControlOptions {
   onPauseTimer?: () => void;
   onReadIngredients?: () => void;
   onFinishRecipe?: () => void;
+  onAskChefNano?: (transcript?: string) => void;
   onHelp?: () => void;
-  onTranscriptChange?: (text: string) => void;
+  onTranscriptChange?: (text: string, isFinal?: boolean) => void;
   onError?: (error: string) => void;
 }
 

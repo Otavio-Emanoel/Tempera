@@ -61,7 +61,16 @@ export function parseVoiceCommand(
     return { type: 'TOGGLE_TIMER', transcript: rawText, confidence, rawText };
   }
 
-  // 4. Ingredientes
+  // 4. Wake-word / Substituição com Chef Nano (avaliado antes de Ingredientes para capturar "trocar ingrediente")
+  if (
+    /\b(ei chef|oi chef|ola chef|chef nano|ei nano|oi nano|chef|trocar ingrediente|substituir ingrediente|trocar ingredientes|substituir ingredientes|quero trocar|posso trocar|trocar|substituir)\b/i.test(
+      norm
+    )
+  ) {
+    return { type: 'ASK_CHEF_NANO', transcript: rawText, confidence, rawText };
+  }
+
+  // 5. Ingredientes
   if (
     /\b(ingredientes|quais ingredientes|quais os ingredientes|ler ingredientes|ingrediente|o que preciso|itens|lista)\b/i.test(norm)
   ) {
