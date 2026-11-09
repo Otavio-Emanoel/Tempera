@@ -331,7 +331,323 @@ Diretrizes Obrigatórias de Precisão e Segurança Alimentar:
   }
 
   /**
-   * Motor de Substituições Inclusivas: Sugere substitutos saudáveis e práticos para ingredientes alergênicos.
+   * Identifica o ingrediente-alvo real a partir da fala do usuário e da lista de ingredientes da receita.
+   */
+  private resolveTargetIngredient(
+    rawInput: string,
+    recipeIngredients?: Array<{ name: string; quantity?: string }>
+  ): string {
+    const clean = sanitizeIngredientForAi(rawInput || '');
+    if (!clean) return 'Ingrediente';
+
+    const normInput = clean
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+
+    // Se a receita enviou a lista de ingredientes, tenta casar com um ingrediente exato da receita
+    if (recipeIngredients && recipeIngredients.length > 0) {
+      for (const item of recipeIngredients) {
+        const itemNorm = (item.name || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .trim();
+        if (!itemNorm) continue;
+        // Verifica se o nome do ingrediente (ou sua palavra principal >= 3 letras) está contido na fala do usuário
+        if (normInput.includes(itemNorm) || itemNorm.includes(normInput)) {
+          return item.name;
+        }
+        const mainWords = itemNorm.split(/\s+/).filter((w) => w.length >= 3 && !['com', 'sem', 'para', 'tipo', 'em', 'de', 'do', 'da'].includes(w));
+        if (mainWords.some((w) => new RegExp(`\\b${w}`, 'i').test(normInput))) {
+          return item.name;
+        }
+      }
+    }
+
+    // Remove prefixos conversacionais comuns ("ei chef nano quero trocar o...", "substituir a...")
+    const stripped = clean
+      .replace(/^(ei\s+|oi\s+|ola\s+)?(chef\s+nano\s*,?\s*)?(eu\s+)?(quero|gostaria\s+de|posso|como|preciso)?\s*(trocar|substituir|mudar|tirar)\s+(o|a|os|as|um|uma)?\s*/i, '')
+      .replace(/\s+(por\s+outro|por\s+algo|na\s+receita|nessa\s+receita).*$/i, '')
+      .trim();
+
+    return stripped || clean;
+  }
+
+  /**
+   * Dicionário gastronômico determinístico de contingência (Camada 1 + Fallback Resiliente).
+   * Garante resposta imediata e segura mesmo quando o motor LLM estiver offline.
+   */
+  private generateFallbackSubstitution(
+    targetIngredient: string,
+    reason: string,
+    recipeContext: string,
+    profile?: UserProfile | null
+  ): SubstitutionOutput {
+    const norm = targetIngredient
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+
+    const catalog: Array<{
+      keywords: string[];
+      options: SubstitutionOutput['options'];
+      advice: string;
+    }> = [
+      {
+        keywords: ['creme de leite', 'nata', 'sour cream'],
+        options: [
+          {
+            name: 'Leite de coco culinário encorpado',
+            ratio: '1:1 (mesma quantidade)',
+            textureImpact: 'Mantém a cremosidade aveludada e adiciona nota suave tropical.',
+            preparationTip: 'Adicione no final do cozimento em fogo baixo para não talhar.',
+          },
+          {
+            name: 'Creme de castanha-de-caju (ou creme vegetal de aveia)',
+            ratio: '1:1 (mesma quantidade)',
+            textureImpact: 'Textura neutra e super cremosa, ideal para molhos salgados e estrogonofe.',
+            preparationTip: 'Bata castanhas demolhadas em água morna por 2 minutos até virar um creme liso.',
+          },
+          {
+            name: 'Iogurte natural sem lactose ou tofu soft batido',
+            ratio: '1:1 (mesma quantidade)',
+            textureImpact: 'Levemente mais fresco e proteico, ótimo para receitas frias ou finalização.',
+            preparationTip: 'Incorpore fora do fogo para preservar a emulsão.',
+          },
+        ],
+        advice: `💡 O Chef Nano analisou "${recipeContext}": para substituir ${targetIngredient}, o creme de castanha ou leite de coco mantém o molho encorpado sem lactose!`,
+      },
+      {
+        keywords: ['leite condensado'],
+        options: [
+          {
+            name: 'Leite condensado vegetal (coco ou aveia)',
+            ratio: '1:1 (mesma quantidade)',
+            textureImpact: 'Ponto de brigadeiro e doçura idênticos ao tradicional.',
+            preparationTip: 'Cozinhe em fogo médio-baixo mexendo sempre por mais 2 minutinhos.',
+          },
+          {
+            name: 'Leite condensado zero lactose',
+            ratio: '1:1 (mesma quantidade)',
+            textureImpact: 'Mantém a mesma estrutura e caramelização.',
+            preparationTip: 'Atenção: já possui coloração levemente dourada devido à enzima lactase.',
+          },
+        ],
+        advice: `💡 Dica do Chef Nano para "${recipeContext}": o leite condensado de aveia ou coco dá ponto perfeito de colher!`,
+      },
+      {
+        keywords: ['leite'],
+        options: [
+          {
+            name: 'Leite vegetal de aveia ou amêndoas',
+            ratio: '1:1 (mesma medida)',
+            textureImpact: 'Mantém a umidade e maciez da massa sem alterar o sabor.',
+            preparationTip: 'Use em temperatura ambiente para incorporar melhor aos demais ingredientes.',
+          },
+          {
+            name: 'Leite de coco diluído (1/2 leite de coco + 1/2 água)',
+            ratio: '1:1 (mesma medida)',
+            textureImpact: 'Deixa bolos e caldos mais úmidos e aromáticos.',
+            preparationTip: 'Misture bem com água filtrada morna antes de adicionar à receita.',
+          },
+          {
+            name: 'Leite sem lactose',
+            ratio: '1:1 (mesma medida)',
+            textureImpact: 'Resultado idêntico em sabor, cor e estrutura.',
+            preparationTip: 'Pode ser usado diretamente sem nenhuma alteração no tempo de forno.',
+          },
+        ],
+        advice: `💡 O Chef Nano recomenda: em "${recipeContext}", o leite de aveia é o substituto mais versátil para ${targetIngredient} porque tem corpo parecido com o leite integral!`,
+      },
+      {
+        keywords: ['manteiga', 'margarina', 'ghee'],
+        options: [
+          {
+            name: 'Azeite de oliva extravirgem suave',
+            ratio: '3/4 da medida original (ex: 3 colheres para cada 4 de manteiga)',
+            textureImpact: 'Garante maciez e umidade prolongada, excelente para massas e refogados.',
+            preparationTip: 'Adicione aos poucos mexendo bem para emulsionar.',
+          },
+          {
+            name: 'Óleo de coco sem sabor',
+            ratio: '1:1 (mesma quantidade)',
+            textureImpact: 'Estrutura firme em temperatura fria e ótima umidade em bolos e tortas.',
+            preparationTip: 'Utilize em estado líquido (levemente amornado) para misturar na massa.',
+          },
+          {
+            name: 'Purê de maçã ou banana amassada (para doces/bolos)',
+            ratio: '1:1 (mesma quantidade)',
+            textureImpact: 'Reduz calorias e deixa a massa úmida e fofinha.',
+            preparationTip: 'Ideal quando você quer uma versão mais leve e rica em fibras.',
+          },
+        ],
+        advice: `💡 Dica do Chef Nano: ao trocar ${targetIngredient} em "${recipeContext}", o azeite suave ou óleo de coco mantém a suculência sem lactose!`,
+      },
+      {
+        keywords: ['ovo', 'ovos', 'clara', 'gema'],
+        options: [
+          {
+            name: 'Gel de linhaça ou chia ("ovo vegano")',
+            ratio: '1 colher de sopa de semente + 3 colheres de sopa de água por ovo',
+            textureImpact: 'Excelente poder de liga para bolos, panquecas, tortas e hambúrgueres.',
+            preparationTip: 'Misture a linhaça triturada ou chia na água morna e aguarde 5 minutos até formar um gel.',
+          },
+          {
+            name: 'Banana madura amassada ou purê de maçã',
+            ratio: '1/2 banana média amassada (60g) para cada ovo',
+            textureImpact: 'Deixa a massa úmida e macia, com leve toque adocicado.',
+            preparationTip: 'Adicione 1/2 colher de chá extra de fermento se a massa precisar crescer bastante.',
+          },
+          {
+            name: 'Aquafaba (água do cozimento do grão-de-bico)',
+            ratio: '3 colheres de sopa de aquafaba para cada ovo (ou 2 para cada clara)',
+            textureImpact: 'Perfeita para aeração, mousses, suspiros e massas leves.',
+            preparationTip: 'Bata até espumar levemente antes de incorporar à receita.',
+          },
+        ],
+        advice: `💡 O Chef Nano explica: em "${recipeContext}", o ovo atua na estrutura e liga. O gel de chia/linhaça cumpre esse papel com perfeição!`,
+      },
+      {
+        keywords: ['farinha de trigo', 'trigo', 'farinha'],
+        options: [
+          {
+            name: 'Mix de farinha de arroz + polvilho doce',
+            ratio: '3/4 xícara de farinha de arroz + 1/4 xícara de polvilho doce para cada xícara',
+            textureImpact: 'Textura leve e macia, sem glúten e sem deixar a receita seca.',
+            preparationTip: 'Peneire as duas farinhas juntas para aerar bem a massa.',
+          },
+          {
+            name: 'Farinha de aveia sem glúten',
+            ratio: '1:1 (mesma medida em volume)',
+            textureImpact: 'Adiciona fibras, saciedade e textura aconchegante.',
+            preparationTip: 'Deixe a massa descansar por 3 minutos para a aveia absorver os líquidos.',
+          },
+          {
+            name: 'Amido de milho (Maizena) — para engrossar molhos',
+            ratio: '1/2 da medida de trigo (1 colher de sopa para cada 2 de trigo)',
+            textureImpact: 'Molho brilhante, aveludado e 100% livre de glúten.',
+            preparationTip: 'Dissolva sempre em um pouquinho de líquido frio antes de levar ao fogo.',
+          },
+        ],
+        advice: `💡 Dica do Chef Nano para "${recipeContext}": combinando farinha de arroz com um toque de polvilho ou aveia, você substitui ${targetIngredient} mantendo a maciez!`,
+      },
+      {
+        keywords: ['acucar', 'açúcar'],
+        options: [
+          {
+            name: 'Xilitol ou Eritritol (adoçante culinário)',
+            ratio: '1:1 (mesma medida)',
+            textureImpact: 'Mantém o volume e a doçura com baixo índice glicêmico.',
+            preparationTip: 'Bata bem com os ingredientes úmidos para dissolver completamente.',
+          },
+          {
+            name: 'Açúcar de coco ou Mascavo',
+            ratio: '1:1 (mesma medida)',
+            textureImpact: 'Adiciona notas de caramelo e cor mais dourada.',
+            preparationTip: 'Ótimo para bolos, cookies e molhos agridoces.',
+          },
+          {
+            name: 'Melado de cana ou Mel',
+            ratio: '3/4 de xícara para cada xícara de açúcar',
+            textureImpact: 'Aumenta a umidade da receita.',
+            preparationTip: 'Reduza levemente (cerca de 2 colheres de sopa) os outros líquidos da receita.',
+          },
+        ],
+        advice: `💡 O Chef Nano sugere: para adaptar "${recipeContext}" reduzindo o índice glicêmico, o xilitol na proporção 1:1 é super fácil de usar!`,
+      },
+      {
+        keywords: ['queijo', 'mussarela', 'parmesao', 'minas', 'requeijao'],
+        options: [
+          {
+            name: 'Queijo sem lactose (minas ou muçarela zero lactose)',
+            ratio: '1:1 (mesma quantidade)',
+            textureImpact: 'Derretimento e sabor idênticos ao tradicional.',
+            preparationTip: 'Rale na hora para derreter de maneira mais uniforme.',
+          },
+          {
+            name: 'Tofu firme temperado ou ricota de amêndoas',
+            ratio: '1:1 (mesma quantidade)',
+            textureImpact: 'Textura macia e rica em proteínas vegetais.',
+            preparationTip: 'Tempere com azeite, orégano, pitada de sal e levedura nutricional.',
+          },
+          {
+            name: 'Levedura nutricional (Nutritional Yeast) — para finalizar',
+            ratio: '2 colheres de sopa para cada 50g de queijo ralado',
+            textureImpact: 'Sabor umami amanteigado parecido com parmesão.',
+            preparationTip: 'Polvilhe na finalização do prato ou misture ao molho.',
+          },
+        ],
+        advice: `💡 O Chef Nano recomenda para "${recipeContext}": você pode usar tanto uma versão zero lactose quanto tofu temperado com orégano e azeite!`,
+      },
+      {
+        keywords: ['frango', 'carne', 'bife', 'patinho', 'acem', 'porco', 'bacon', 'linguica', 'calabresa'],
+        options: [
+          {
+            name: 'Grão-de-bico cozido ou Lentilha firme',
+            ratio: '1:1 em peso ou volume',
+            textureImpact: 'Excelente fonte de proteína vegetal com textura firme que absorve bem o tempero.',
+            preparationTip: 'Doure no azeite com páprica defumada e alho antes de juntar ao prato.',
+          },
+          {
+            name: 'Cogumelos (Paris, Shimeji ou Portobello) fatiados',
+            ratio: '1:1 (mesma quantidade)',
+            textureImpact: 'Textura suculenta e carnuda com muito sabor umami.',
+            preparationTip: 'Salteie em fogo alto sem mexer nos primeiros 2 minutos para dourar sem soltar água.',
+          },
+          {
+            name: 'Tofu firme em cubos dourados (ou Proteína de Soja Texturizada)',
+            ratio: '1:1 (mesma quantidade)',
+            textureImpact: 'Substitui perfeitamente cubos ou tiras em refogados e estrogonofe.',
+            preparationTip: 'Pressione o tofu com papel-toalha e sele na frigideira com shoyu e páprica.',
+          },
+        ],
+        advice: `💡 Dica do Chef Nano: em "${recipeContext}", cogumelos dourados ou grão-de-bico com páprica defumada entregam muita suculência no lugar de ${targetIngredient}!`,
+      },
+    ];
+
+    const matched = catalog.find((entry) =>
+      entry.keywords.some((kw) => norm.includes(kw))
+    );
+
+    if (matched) {
+      return {
+        targetIngredient,
+        options: matched.options,
+        nanoAdvice: matched.advice,
+      };
+    }
+
+    // Fallback inteligente genérico para qualquer tempero, legume ou ingrediente específico
+    return {
+      targetIngredient,
+      options: [
+        {
+          name: `Versão adaptada ou similar suave a ${targetIngredient}`,
+          ratio: '1:1 (mesma proporção da receita)',
+          textureImpact: 'Mantém o equilíbrio de volume e umidade da receita original.',
+          preparationTip: `Incorpore no mesmo passo indicado para ${targetIngredient}, provando o tempero ao final.`,
+        },
+        {
+          name: 'Legume ou base neutra da estação (ex: abobrinha, batata-doce ou chuchu)',
+          ratio: '1:1 em cubos ou ralado',
+          textureImpact: 'Absorve os aromas do prato sem sobrepor os demais sabores.',
+          preparationTip: 'Cozinhe até ficar macio ao espetar com o garfo.',
+        },
+        {
+          name: 'Omitir o item e reforçar ervas aromáticas (orégano, salsinha e azeite)',
+          ratio: 'A gosto',
+          textureImpact: 'Preserva a estrutura principal do prato com aroma fresco.',
+          preparationTip: 'Finalize com um fio de azeite extravirgem para realçar os sabores.',
+        },
+      ],
+      nanoAdvice: `💡 O Chef Nano analisou a receita "${recipeContext}": você pode substituir "${targetIngredient}" na proporção 1:1 (motivo: ${reason || 'adaptação culinária'}) sem comprometer o preparo!`,
+    };
+  }
+
+  /**
+   * Motor de Substituições Inclusivas: Sugere substitutos saudáveis e práticos para ingredientes alergênicos
+   * ou indisponíveis, considerando a receita atual como contexto.
    */
   async substituteIngredient(
     dto: SubstituteIngredientDTO,
@@ -339,48 +655,83 @@ Diretrizes Obrigatórias de Precisão e Segurança Alimentar:
   ): Promise<SubstitutionOutput> {
     const start = Date.now();
     const userContext = this.buildUserContext(profile);
-    const target = sanitizeIngredientForAi(dto.targetIngredient);
+    const resolvedTarget = this.resolveTargetIngredient(dto.targetIngredient, dto.recipeIngredients);
     const reason = sanitizeIngredientForAi(dto.reason);
     const context = sanitizeIngredientForAi(dto.recipeContext);
+    const ingredientsListText =
+      dto.recipeIngredients && dto.recipeIngredients.length > 0
+        ? dto.recipeIngredients.map((i) => `- ${i.quantity ? `${i.quantity} de ` : ''}${i.name}`).join('\n')
+        : 'Não informada detalhadamente';
 
     const prompt = `
-Você é o Mascote Nano do Tempera, especialista em gastronomia inclusiva, ciência dos alimentos e adaptações culinárias.
-O usuário precisa de sugestões precisas para substituir o ingrediente: "${target}".
-Motivo da substituição: "${reason}"
-Contexto do prato ou receita: "${context}"
+Você é o Chef Nano (Mascote Nano do Tempera), especialista em gastronomia inclusiva, ciência dos alimentos e adaptações culinárias.
+O usuário está visualizando a receita "${context}" e pediu ajuda (por voz ou texto) para trocar um ingrediente!
+
+Pedido / Ingrediente alvo identificado: "${resolvedTarget}" (fala original: "${sanitizeIngredientForAi(dto.targetIngredient)}")
+Motivo ou preferência: "${reason}"
+Receita atual: "${context}"
+Ingredientes da receita atual:
+${ingredientsListText}
 
 Perfil do Usuário:
 ${userContext}
 
 Diretrizes Obrigatórias de Precisão:
-1. Identifique a função culinária do ingrediente (ex: liga, umidade, aeração, cremosidade ou sabor).
+1. Identifique a função culinária do ingrediente "${resolvedTarget}" dentro da receita "${context}" (ex: liga, umidade, aeração, cremosidade, proteína ou sabor).
 2. Forneça até 3 alternativas viáveis e acessíveis no mercado brasileiro, indicando a proporção de substituição exata (ex: 1:1, ou 1 colher de sopa de chia hidratada por ovo).
-3. Detalhe o impacto na textura e tempo de cocção.
-4. NUNCA sugira ingredientes que violem as alergias ou restrições severas do usuário.
+3. Detalhe o impacto na textura e uma dica rápida de preparo.
+4. No campo "nanoAdvice", responda de forma acolhedora e direta conversando com o usuário sobre como a receita "${context}" ficará ótima com a troca.
+5. NUNCA sugira ingredientes que violem as alergias ou restrições severas do usuário.
 `;
 
+    const abortController = new AbortController();
+    let timeoutId: NodeJS.Timeout | null = null;
+
     try {
-      const { object } = await generateObject({
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timeoutId = setTimeout(() => {
+          abortController.abort();
+          reject(new Error('AI substituteIngredient timed out after 25s'));
+        }, 25000);
+      });
+
+      const generatePromise = generateObject({
         model: getAiModel(),
         schema: substitutionOutputSchema,
         prompt,
-        maxOutputTokens: 500,
+        maxOutputTokens: 600,
         temperature: 0.2,
+        abortSignal: abortController.signal,
       });
 
+      const { object } = await Promise.race([generatePromise, timeoutPromise]);
+
       metricsCollector.recordAiOperation(env.AI_PROVIDER, 'substitute', 'success', Date.now() - start);
-      return object;
+      return {
+        ...object,
+        targetIngredient: object.targetIngredient || resolvedTarget,
+      };
     } catch (err: any) {
       if (err instanceof AppError) {
         throw err;
       }
       metricsCollector.recordAiOperation(env.AI_PROVIDER, 'substitute', 'error', Date.now() - start);
-      console.error('❌ Erro no serviço de IA (Substituição):', err);
+      console.error('❌ Erro no serviço de IA (Substituição):', err?.message || err);
+
+      if (dto.allowFallback !== false) {
+        console.warn('⚠️ Ativando dicionário gastronômico resiliente (Fallback de Substituição) para:', resolvedTarget);
+        return this.generateFallbackSubstitution(resolvedTarget, reason, context, profile);
+      }
+
       throw new AppError(
         503,
         ErrorCode.AI_SERVICE_UNAVAILABLE,
         'O serviço de substituição inteligente está temporariamente indisponível.'
       );
+    } finally {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
     }
   }
 

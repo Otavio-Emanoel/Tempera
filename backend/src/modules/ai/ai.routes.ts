@@ -159,9 +159,21 @@ export async function aiRoutes(app: FastifyInstance) {
         type: 'object',
         required: ['targetIngredient'],
         properties: {
-          targetIngredient: { type: 'string', description: 'Ingrediente a ser substituído (ex: leite, ovo, farinha de trigo)' },
-          reason: { type: 'string', description: 'Motivo (ex: intolerância à lactose, vegano)' },
-          recipeContext: { type: 'string', description: 'Prato ou contexto (ex: bolo de chocolate, molho branco)' },
+          targetIngredient: { type: 'string', description: 'Ingrediente a ser substituído ou frase falada pelo usuário (ex: leite, quero trocar o ovo)' },
+          reason: { type: 'string', description: 'Motivo (ex: intolerância à lactose, vegano, não tenho em casa)' },
+          recipeContext: { type: 'string', description: 'Prato ou contexto da receita atual (ex: Bolo de Cenoura)' },
+          recipeIngredients: {
+            type: 'array',
+            description: 'Lista de ingredientes da receita atual para contexto da IA',
+            items: {
+              type: 'object',
+              properties: {
+                name: { type: 'string' },
+                quantity: { type: 'string' },
+              },
+            },
+          },
+          allowFallback: { type: 'boolean', description: 'Permite usar dicionário gastronômico resiliente caso o provedor LLM falhe' },
         },
       },
       response: {

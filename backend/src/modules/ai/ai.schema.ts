@@ -53,9 +53,23 @@ export type GeneratedRecipeOutput = z.infer<typeof generatedRecipeOutputSchema>;
 
 // Schema de requisição de substituição de ingredientes
 export const substituteIngredientSchema = z.object({
-  targetIngredient: z.string().min(1, 'O ingrediente a ser substituído é obrigatório').max(60, 'Nome muito longo').transform(sanitizeText),
-  reason: z.string().max(100).transform(sanitizeText).optional().default('preferência ou alergia'),
-  recipeContext: z.string().max(100).transform(sanitizeText).optional().default('receita geral'),
+  targetIngredient: z
+    .string()
+    .min(1, 'O ingrediente a ser substituído é obrigatório')
+    .max(200, 'Nome ou pedido muito longo')
+    .transform(sanitizeText),
+  reason: z.string().max(250).transform(sanitizeText).optional().default('preferência ou alergia'),
+  recipeContext: z.string().max(800).transform(sanitizeText).optional().default('receita geral'),
+  recipeIngredients: z
+    .array(
+      z.object({
+        name: z.string().max(120).transform(sanitizeText),
+        quantity: z.string().max(80).transform(sanitizeText).optional().default(''),
+      })
+    )
+    .max(30)
+    .optional(),
+  allowFallback: z.boolean().optional().default(true),
 });
 
 export type SubstituteIngredientDTO = z.input<typeof substituteIngredientSchema>;

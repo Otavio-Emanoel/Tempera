@@ -218,6 +218,30 @@ describe('AiService', () => {
       expect(result.options).toHaveLength(1);
       expect(result.options[0].name).toBe('Leite de coco culinário');
     });
+
+    it('deve identificar o ingrediente da receita a partir de frase falada ("Ei Chef Nano") e acionar fallback resiliente quando a IA falhar', async () => {
+      vi.mocked(aiModule.generateObject).mockRejectedValue(new Error('Ollama offline'));
+
+      const result = await aiService.substituteIngredient(
+        {
+          targetIngredient: 'Ei Chef Nano quero trocar o leite integral dessa receita',
+          reason: 'intolerância à lactose',
+          recipeContext: 'Bolo de Cenoura Fofinho',
+          recipeIngredients: [
+            { name: 'Cenoura média picada', quantity: '2 unidades' },
+            { name: 'Leite integral', quantity: '1 xícara' },
+            { name: 'Farinha de trigo', quantity: '2 xícaras' },
+          ],
+          allowFallback: true,
+        },
+        mockUserProfile
+      );
+
+      expect(result.targetIngredient).toBe('Leite integral');
+      expect(result.options.length).toBeGreaterThanOrEqual(2);
+      expect(result.options[0].name).toContain('Leite');
+      expect(result.nanoAdvice).toContain('Bolo de Cenoura Fofinho');
+    });
   });
 
   describe('getNanoTip', () => {
