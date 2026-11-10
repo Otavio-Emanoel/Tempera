@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -21,16 +21,12 @@ import {
 } from '../../../components/common/VectorIcons';
 import { colors } from '../../../constants/theme';
 import { api } from '../../../services/api';
-import type { Recipe, Ingredient, SubstitutionOption, SubstitutionResponse } from '../../../types/api';
-
-export interface ChatDialogMessage {
-  id: string;
-  sender: 'nano' | 'user';
-  text: string;
-  timestamp: string;
-  substitutionResult?: SubstitutionResponse;
-  appliedOptionName?: string;
-}
+import type {
+  Recipe,
+  Ingredient,
+  SubstitutionOption,
+  SubstitutionResponse,
+} from '../../../types/api';
 
 interface ChefNanoSubstitutionModalProps {
   visible: boolean;
@@ -39,20 +35,38 @@ interface ChefNanoSubstitutionModalProps {
   initialVoiceQuery?: string;
   isVoiceListening: boolean;
   voiceTranscript: string;
+  isTranscriptFinal?: boolean;
+  transcriptSeq?: number;
   onToggleVoice: () => void;
-  onSpeakText?: (text: string) => void;
-  onStopSpeaking?: () => void;
-  isSpeaking?: boolean;
   onApplySubstitution: (originalIngredientName: string, option: SubstitutionOption) => void;
+  onUndoSubstitution?: (originalIngredientName: string) => void;
+  swappedSummary?: Array<{ originalName: string; newName: string; ratio: string }>;
 }
 
-const QUICK_REASONS = [
-  { id: 'sem-casa', label: '🏠 Não tenho em casa', value: 'não tenho este ingrediente em casa' },
-  { id: 'sem-lactose', label: '🥛 Sem Lactose', value: 'intolerância à lactose / zero lactose' },
-  { id: 'vegano', label: '🌱 Vegano', value: 'adaptação 100% vegana / vegetal' },
-  { id: 'sem-gluten', label: '🌾 Sem Glúten', value: 'restrição ao glúten / celíaco' },
-  { id: 'leve', label: '🥗 Mais Saudável', value: 'opção mais leve e nutritiva' },
+const REASON_FILTERS = [
+  { id: 'indisponivel', label: 'Sem em casa', value: 'não tenho este ingrediente em casa' },
+  { id: 'lactose', label: 'Zero Lactose', value: 'intolerância à lactose / sem lactose' },
+  { id: 'vegano', label: 'Vegano', value: 'adaptação 100% vegetal / vegana' },
+  { id: 'gluten', label: 'Sem Glúten', value: 'restrição ao glúten' },
 ];
+
+function normalizeSimple(text: string): string {
+  return (text || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[.,/#!$%^&*;:{}=\-_~()?]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function cleanSpokenIngredientQuery(raw: string): string {
+  return (raw || '')
+    .replace(/^(ei|oi|ola|olá)\s+(chef\s*)?(nano\s*)?/i, '')
+    .replace(/^(chef\s*nano|chef)\s*/i, '')
+    .replace(/^(eu\s+)?(quero|gostaria\s+de|posso|preciso|como)?\s*(trocar|substituir|mudar|tirar)\s+(o|a|os|as|um|uma|ingrediente|ingredientes)?\s*/i, '')
+    .trim();
+}
 
 export const ChefNanoSubstitutionModal: React.FC<ChefNanoSubstitutionModalProps> = ({
   visible,
@@ -61,428 +75,507 @@ export const ChefNanoSubstitutionModal: React.FC<ChefNanoSubstitutionModalProps>
   initialVoiceQuery,
   isVoiceListening,
   voiceTranscript,
+  isTranscriptFinal = false,
+  transcriptSeq = 0,
   onToggleVoice,
-  onSpeakText,
-  onStopSpeaking,
-  isSpeaking = false,
   onApplySubstitution,
+  onUndoSubstitution,
+  swappedSummary = [],
 }) => {
-  const [messages, setMessages] = useState<ChatDialogMessage[]>([]);
   const [inputText, setInputText] = useState('');
-  const [selectedReason, setSelectedReason] = useState<string>(QUICK_REASONS[0].value);
+  const [selectedReason, setSelectedReason] = useState<string>(REASON_FILTERS[0].value);
   const [isLoading, setIsLoading] = useState(false);
-  const [ttsEnabled, setTtsEnabled] = useState(true);
-  const scrollViewRef = useRef<any>(null);
-  const lastProcessedVoiceRef = useRef<string>('');
+  const [currentResult, setCurrentResult] = useState<SubstitutionResponse | null>(null);
+  const [activeOptionIndex, setActiveOptionIndex] = useState<number>(0);
+  const [statusMessage, setStatusMessage] = useState<string>(
+    'Diga o nome do ingrediente que deseja substituir ou toque em um item abaixo.'
+  );
+  const [autoSendingText, setAutoSendingText] = useState<string>('');
 
-  // Inicializa o diálogo com o contexto da receita atual
+  const debounceTimerRef = useRef<any>(null);
+  const lastSubmittedVoiceRef = useRef<string>('');
+  const lastSubmittedTimeRef = useRef<number>(0);
+
+  const executeSubstitutionRequest = useCallback(
+    async (rawQuery: string, reasonOverride?: string) => {
+      const cleaned = cleanSpokenIngredientQuery(rawQuery);
+      if (!cleaned || cleaned.length < 2 || isLoading) return;
+
+      setAutoSendingText('');
+      setInputText('');
+      setIsLoading(true);
+      setStatusMessage(`Buscando substituto para "${cleaned}" e aplicando na receita...`);
+
+      try {
+        const reasonToUse = reasonOverride || selectedReason;
+        const response = await api.ai.substituteIngredient({
+          targetIngredient: cleaned,
+          reason: reasonToUse,
+          recipeContext: `${recipe.title} (${recipe.description || 'Receita'})`,
+          recipeIngredients: (recipe.ingredients || []).map((ing) => ({
+            name: ing.name,
+            quantity: ing.quantity,
+          })),
+          allowFallback: true,
+        });
+
+        setCurrentResult(response);
+        setActiveOptionIndex(0);
+
+        // Aplica automaticamente a Opção 1 na receita sem exigir nenhum clique!
+        if (response.options && response.options.length > 0) {
+          const bestOption = response.options[0];
+          onApplySubstitution(response.targetIngredient, bestOption);
+          setStatusMessage(
+            `Substituído automaticamente: "${response.targetIngredient}" por "${bestOption.name}".`
+          );
+        } else {
+          setStatusMessage('Sugestões prontas.');
+        }
+      } catch {
+        setStatusMessage(
+          'Não foi possível consultar a IA agora. Tente falar novamente o nome do ingrediente.'
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [isLoading, selectedReason, recipe, onApplySubstitution]
+  );
+
+  // Processa comandos de voz dentro do modal (opção 1/2/3, desfazer, fechar, ou nome de ingrediente)
+  const processSpokenPhrase = useCallback(
+    (phrase: string) => {
+      const norm = normalizeSimple(phrase);
+      if (!norm) return;
+
+      // Evita disparar exatamente a mesma frase duas vezes seguidas em menos de 2.2s
+      const now = Date.now();
+      if (
+        norm === lastSubmittedVoiceRef.current &&
+        now - lastSubmittedTimeRef.current < 2200
+      ) {
+        return;
+      }
+
+      // Ignora caso seja apenas a wake-word pura sem ingrediente
+      if (
+        /^(ei chef|oi chef|ola chef|chef nano|ei nano|oi nano|chef|trocar ingrediente|substituir ingrediente|trocar|substituir)$/.test(
+          norm
+        )
+      ) {
+        return;
+      }
+
+      // 1. Comando de voz para fechar o modal
+      if (/\b(fechar|pronto|concluir|sair|terminei)\b/.test(norm)) {
+        lastSubmittedVoiceRef.current = norm;
+        lastSubmittedTimeRef.current = now;
+        onClose();
+        return;
+      }
+
+      // 2. Comando de voz para desfazer a substituição atual
+      if (/\b(desfazer|cancelar|voltar|original)\b/.test(norm)) {
+        if (currentResult && onUndoSubstitution) {
+          lastSubmittedVoiceRef.current = norm;
+          lastSubmittedTimeRef.current = now;
+          onUndoSubstitution(currentResult.targetIngredient);
+          setStatusMessage(
+            `Alteração desfeita: "${currentResult.targetIngredient}" voltou para a receita original.`
+          );
+          setCurrentResult(null);
+        }
+        return;
+      }
+
+      // 3. Comando de voz para trocar entre Opção 1, Opção 2 ou Opção 3
+      if (currentResult && currentResult.options && currentResult.options.length > 0) {
+        let targetIdx = -1;
+        if (/\b(opcao um|opcao 1|primeira opcao|primeira|numero um)\b/.test(norm)) {
+          targetIdx = 0;
+        } else if (/\b(opcao dois|opcao 2|segunda opcao|segunda|numero dois)\b/.test(norm)) {
+          targetIdx = 1;
+        } else if (/\b(opcao tres|opcao 3|terceira opcao|terceira|numero tres)\b/.test(norm)) {
+          targetIdx = 2;
+        }
+
+        if (targetIdx !== -1 && currentResult.options[targetIdx]) {
+          lastSubmittedVoiceRef.current = norm;
+          lastSubmittedTimeRef.current = now;
+          const chosen = currentResult.options[targetIdx];
+          setActiveOptionIndex(targetIdx);
+          onApplySubstitution(currentResult.targetIngredient, chosen);
+          setStatusMessage(
+            `Alterado para Opção ${targetIdx + 1}: "${chosen.name}" aplicado na receita.`
+          );
+          return;
+        }
+      }
+
+      // 4. Detecta se o usuário mencionou restrição na frase falada
+      let detectedReason = selectedReason;
+      if (norm.includes('sem lactose') || norm.includes('zero lactose')) {
+        detectedReason = REASON_FILTERS[1].value;
+        setSelectedReason(detectedReason);
+      } else if (norm.includes('vegano') || norm.includes('vegana') || norm.includes('vegetal')) {
+        detectedReason = REASON_FILTERS[2].value;
+        setSelectedReason(detectedReason);
+      } else if (norm.includes('sem gluten')) {
+        detectedReason = REASON_FILTERS[3].value;
+        setSelectedReason(detectedReason);
+      }
+
+      const cleanedQuery = cleanSpokenIngredientQuery(phrase);
+      if (cleanedQuery.length >= 2) {
+        lastSubmittedVoiceRef.current = norm;
+        lastSubmittedTimeRef.current = now;
+        executeSubstitutionRequest(cleanedQuery, detectedReason);
+      }
+    },
+    [currentResult, onClose, onUndoSubstitution, onApplySubstitution, selectedReason, executeSubstitutionRequest]
+  );
+
+  // Quando o modal abre
   useEffect(() => {
     if (visible && recipe) {
-      const ingredientPreview = (recipe.ingredients || [])
-        .slice(0, 4)
-        .map((i) => i.name)
-        .join(', ');
-
-      const welcomeText = `Oi! Eu sou o Chef Nano 🤖✨ Estou com a receita "${recipe.title}" aberta aqui (${recipe.ingredients?.length || 0} ingredientes: ${ingredientPreview}...).\n\nQual ingrediente você quer trocar ou adaptar hoje? Você pode falar comigo pelo microfone, tocar em um ingrediente abaixo ou digitar sua dúvida!`;
-
-      setMessages([
-        {
-          id: 'welcome-msg',
-          sender: 'nano',
-          text: welcomeText,
-          timestamp: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-        },
-      ]);
-
-      // Se o modal foi aberto por comando de voz já contendo um ingrediente específico
-      const cleanedInitial = (initialVoiceQuery || '')
-        .replace(/^(ei|oi|ola|olá)?\s*(chef)?\s*(nano)?\s*/i, '')
-        .replace(/^(trocar|substituir)\s*(ingrediente|ingredientes)?\s*/i, '')
-        .trim();
-
-      if (cleanedInitial.length >= 3) {
-        handleAskSubstitution(cleanedInitial, selectedReason);
-      } else if (ttsEnabled && onSpeakText) {
-        onSpeakText(`Oi! Estou com a receita de ${recipe.title} aberta. Qual ingrediente você quer trocar?`);
+      const cleanedInitial = cleanSpokenIngredientQuery(initialVoiceQuery || '');
+      if (cleanedInitial.length >= 2) {
+        executeSubstitutionRequest(cleanedInitial);
+      } else {
+        setStatusMessage(
+          'Escuta ativa: fale o ingrediente que deseja trocar (ele será enviado e substituído automaticamente).'
+        );
       }
     } else if (!visible) {
-      lastProcessedVoiceRef.current = '';
-      onStopSpeaking?.();
+      if (debounceTimerRef.current) {
+        clearTimeout(debounceTimerRef.current);
+      }
+      setAutoSendingText('');
     }
-  }, [visible, recipe?.id]);
+  }, [visible, recipe?.id, initialVoiceQuery]);
 
-  // Preenche o campo de texto quando o usuário fala com o modal aberto
+  // Auto-envio fluido quando o usuário fala no microfone (sem precisar clicar em Enviar!)
   useEffect(() => {
-    if (!visible || !voiceTranscript) return;
-    const clean = voiceTranscript.trim();
-    if (!clean) return;
-
-    // Ignora apenas a wake-word isolada caso ela tenha acabado de abrir o modal
-    if (/^(ei chef|oi chef|ola chef|chef nano|ei nano)$/i.test(clean)) {
+    if (!visible) {
+      setAutoSendingText('');
       return;
     }
 
-    setInputText(clean);
-  }, [voiceTranscript, visible]);
-
-  const scrollToBottom = () => {
-    setTimeout(() => {
-      scrollViewRef.current?.scrollToEnd({ animated: true });
-    }, 150);
-  };
-
-  const handleAskSubstitution = async (targetQuery: string, reasonOverride?: string) => {
-    const trimmed = targetQuery.trim();
-    if (!trimmed || isLoading) return;
-
-    const reasonToUse = reasonOverride || selectedReason;
-    const userMessage: ChatDialogMessage = {
-      id: `user-${Date.now()}`,
-      sender: 'user',
-      text: `Quero trocar "${trimmed}" (${reasonToUse})`,
-      timestamp: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-    };
-
-    setMessages((prev) => [...prev, userMessage]);
-    setInputText('');
-    setIsLoading(true);
-    scrollToBottom();
-
-    try {
-      const response = await api.ai.substituteIngredient({
-        targetIngredient: trimmed,
-        reason: reasonToUse,
-        recipeContext: `${recipe.title} (${recipe.description || 'Receita culinária'})`,
-        recipeIngredients: (recipe.ingredients || []).map((ing) => ({
-          name: ing.name,
-          quantity: ing.quantity,
-        })),
-        allowFallback: true,
-      });
-
-      const nanoMessage: ChatDialogMessage = {
-        id: `nano-${Date.now()}`,
-        sender: 'nano',
-        text:
-          response.nanoAdvice ||
-          `Separei as melhores opções para substituir ${response.targetIngredient} na receita de ${recipe.title}:`,
-        timestamp: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-        substitutionResult: response,
-      };
-
-      setMessages((prev) => [...prev, nanoMessage]);
-      scrollToBottom();
-
-      if (ttsEnabled && onSpeakText) {
-        const firstOption = response.options?.[0];
-        const spokenSummary = firstOption
-          ? `${response.nanoAdvice} A principal sugestão para substituir ${response.targetIngredient} é usar ${firstOption.name} na proporção ${firstOption.ratio}.`
-          : response.nanoAdvice;
-        onSpeakText(spokenSummary);
-      }
-    } catch (error) {
-      const errMessage: ChatDialogMessage = {
-        id: `nano-err-${Date.now()}`,
-        sender: 'nano',
-        text: 'Ops! Tive um pequeno soluço na cozinha, mas você pode tentar tocar no ingrediente novamente.',
-        timestamp: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-      };
-      setMessages((prev) => [...prev, errMessage]);
-      scrollToBottom();
-    } finally {
-      setIsLoading(false);
+    const clean = (voiceTranscript || '').trim();
+    if (!clean) {
+      return;
     }
-  };
 
-  const handleApplyOption = (msgId: string, targetIngredient: string, option: SubstitutionOption) => {
-    onApplySubstitution(targetIngredient, option);
+    const norm = normalizeSimple(clean);
+    if (!norm) return;
 
-    setMessages((prev) =>
-      prev.map((m) => (m.id === msgId ? { ...m, appliedOptionName: option.name } : m))
+    // Ignora wake-word sozinha
+    if (
+      /^(ei chef|oi chef|ola chef|chef nano|ei nano|oi nano|chef|trocar ingrediente|substituir ingrediente)$/.test(
+        norm
+      )
+    ) {
+      return;
+    }
+
+    setAutoSendingText(clean);
+
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+
+    // Se o motor de voz marcou como final, envia quase instantaneamente (150ms); se parcial, aguarda 700ms de pausa
+    const waitMs = isTranscriptFinal ? 150 : 700;
+    debounceTimerRef.current = setTimeout(() => {
+      processSpokenPhrase(clean);
+    }, waitMs);
+  }, [voiceTranscript, isTranscriptFinal, transcriptSeq, visible, processSpokenPhrase]);
+
+  const handleSelectOptionManual = (idx: number) => {
+    if (!currentResult || !currentResult.options[idx]) return;
+    const chosen = currentResult.options[idx];
+    setActiveOptionIndex(idx);
+    onApplySubstitution(currentResult.targetIngredient, chosen);
+    setStatusMessage(
+      `Opção ${idx + 1} aplicada na receita: "${chosen.name}" (${chosen.ratio}).`
     );
-
-    const confirmMsg: ChatDialogMessage = {
-      id: `nano-confirm-${Date.now()}`,
-      sender: 'nano',
-      text: `✅ Pronto! Troquei "${targetIngredient}" por "${option.name}" (${option.ratio}) direto na sua lista de ingredientes da receita "${recipe.title}"! Precisa adaptar mais algum item?`,
-      timestamp: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-    };
-
-    setMessages((prev) => [...prev, confirmMsg]);
-    scrollToBottom();
-
-    if (ttsEnabled && onSpeakText) {
-      onSpeakText(`Pronto! Substituí ${targetIngredient} por ${option.name} na sua receita.`);
-    }
   };
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <KeyboardAvoidingView
-        style={styles.modalOverlay}
+        style={styles.overlay}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={styles.modalContainer}>
-          {/* Header Neo-Brutalista do Chef Nano */}
+        <View style={styles.sheet}>
+          {/* 1. Cabeçalho Limpo e Direto */}
           <View style={styles.header}>
-            <View style={styles.headerLeft}>
-              <View style={styles.nanoAvatar}>
-                <ChefHatIcon size={22} color="#1A1A1A" />
+            <View style={styles.headerTitleGroup}>
+              <View style={styles.headerIconBox}>
+                <ChefHatIcon size={18} color="#0C0A09" />
               </View>
               <View style={{ flex: 1 }}>
-                <View style={styles.headerTitleRow}>
-                  <Text style={styles.headerTitle}>CHEF NANO • IA</Text>
-                  <View style={styles.liveBadge}>
-                    <SparklesIcon size={11} color="#1A1A1A" />
-                    <Text style={styles.liveBadgeText}>ATIVO</Text>
-                  </View>
-                </View>
-                <Text style={styles.headerSubtitle} numberOfLines={1}>
-                  Receita: {recipe.title}
+                <Text style={styles.headerTitle}>Substituição Inteligente</Text>
+                <Text style={styles.headerRecipeName} numberOfLines={1}>
+                  {recipe.title}
                 </Text>
               </View>
             </View>
 
-            <View style={styles.headerActions}>
-              <TouchableOpacity
-                style={[styles.iconBtn, ttsEnabled && styles.iconBtnActive]}
-                onPress={() => {
-                  const next = !ttsEnabled;
-                  setTtsEnabled(next);
-                  if (!next) onStopSpeaking?.();
-                }}
-                accessibilityLabel="Alternar voz do Chef Nano"
-              >
-                <Text style={{ fontSize: 15 }}>{ttsEnabled ? '🔊' : '🔇'}</Text>
-              </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.closeBtn}
+              onPress={onClose}
+              accessibilityLabel="Fechar modal de substituição"
+            >
+              <CloseIcon size={16} color="#0C0A09" />
+            </TouchableOpacity>
+          </View>
 
-              <TouchableOpacity
-                style={styles.closeBtn}
-                onPress={onClose}
-                accessibilityLabel="Fechar assistente Chef Nano"
+          {/* 2. Barra de Status de Voz e Envio Automático */}
+          <View
+            style={[
+              styles.voiceStatusBar,
+              isVoiceListening ? styles.voiceStatusActive : styles.voiceStatusMuted,
+            ]}
+          >
+            <TouchableOpacity
+              style={[
+                styles.voiceTogglePill,
+                isVoiceListening ? styles.voiceTogglePillOn : styles.voiceTogglePillOff,
+              ]}
+              onPress={onToggleVoice}
+            >
+              <MicrophoneIcon size={14} color={isVoiceListening ? '#FFFFFF' : '#0C0A09'} />
+              <Text
+                style={[
+                  styles.voiceToggleText,
+                  isVoiceListening && { color: '#FFFFFF' },
+                ]}
               >
-                <CloseIcon size={18} color="#1A1A1A" />
-              </TouchableOpacity>
+                {isVoiceListening ? 'Voz Ativa' : 'Voz Pausada'}
+              </Text>
+            </TouchableOpacity>
+
+            <View style={{ flex: 1 }}>
+              {autoSendingText ? (
+                <Text style={styles.voiceLiveTranscript} numberOfLines={1}>
+                  Enviando: "{autoSendingText}"...
+                </Text>
+              ) : (
+                <Text style={styles.voiceStatusHint} numberOfLines={2}>
+                  {statusMessage}
+                </Text>
+              )}
             </View>
           </View>
 
-          {/* Seletor rápido de motivo + Ingredientes da Receita */}
-          <View style={styles.contextPanel}>
-            <Text style={styles.contextSectionTitle}>1. POR QUE VOCÊ QUER TROCAR?</Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.chipsScroll}
-            >
-              {QUICK_REASONS.map((r) => {
-                const active = selectedReason === r.value;
-                return (
-                  <TouchableOpacity
-                    key={r.id}
-                    style={[styles.reasonChip, active && styles.reasonChipActive]}
-                    onPress={() => setSelectedReason(r.value)}
-                  >
-                    <Text style={[styles.reasonChipText, active && styles.reasonChipTextActive]}>
-                      {r.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-
-            <Text style={[styles.contextSectionTitle, { marginTop: 8 }]}>
-              2. TOQUE EM UM INGREDIENTE DA RECEITA OU FALE COMIGO:
-            </Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.chipsScroll}
-            >
-              {(recipe.ingredients || []).map((ing: Ingredient, idx: number) => (
-                <TouchableOpacity
-                  key={`${ing.name}-${idx}`}
-                  style={styles.ingredientChip}
-                  onPress={() => handleAskSubstitution(ing.name)}
-                  disabled={isLoading}
-                >
-                  <SparklesIcon size={12} color={colors.secondary} />
-                  <Text style={styles.ingredientChipText}>{ing.name}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
-
-          {/* Histórico de Diálogo com o Chef Nano */}
           <ScrollView
-            ref={scrollViewRef}
-            style={styles.chatArea}
-            contentContainerStyle={styles.chatContent}
+            style={styles.bodyScroll}
+            contentContainerStyle={styles.bodyContent}
             showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
           >
-            {messages.map((msg) => {
-              const isNano = msg.sender === 'nano';
-              return (
-                <View
-                  key={msg.id}
-                  style={[
-                    styles.messageWrapper,
-                    isNano ? styles.messageWrapperNano : styles.messageWrapperUser,
-                  ]}
-                >
-                  <View
-                    style={[
-                      styles.messageBubble,
-                      isNano ? styles.bubbleNano : styles.bubbleUser,
-                    ]}
-                  >
-                    <View style={styles.messageHeader}>
-                      <Text style={[styles.senderLabel, !isNano && { color: '#FFFFFF' }]}>
-                        {isNano ? '🤖 CHEF NANO' : '🗣️ VOCÊ'}
+            {/* 3. Motivo da Adaptação (Compacto) */}
+            <View style={styles.sectionBlock}>
+              <Text style={styles.sectionLabel}>Preferência da troca:</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.horizontalRow}
+              >
+                {REASON_FILTERS.map((rf) => {
+                  const active = selectedReason === rf.value;
+                  return (
+                    <TouchableOpacity
+                      key={rf.id}
+                      style={[styles.filterPill, active && styles.filterPillActive]}
+                      onPress={() => setSelectedReason(rf.value)}
+                    >
+                      <Text
+                        style={[
+                          styles.filterPillText,
+                          active && styles.filterPillTextActive,
+                        ]}
+                      >
+                        {rf.label}
                       </Text>
-                      <Text style={[styles.timeLabel, !isNano && { color: '#FFE3D6' }]}>
-                        {msg.timestamp}
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
+
+            {/* 4. Ingredientes da Receita (Toque ou Fale o Nome) */}
+            <View style={styles.sectionBlock}>
+              <Text style={styles.sectionLabel}>
+                Ingredientes da receita (fale o nome ou toque para substituir):
+              </Text>
+              <View style={styles.ingredientsWrap}>
+                {(recipe.ingredients || []).map((ing: Ingredient, idx: number) => {
+                  const isCurrentlyTargeted =
+                    currentResult &&
+                    normalizeSimple(ing.name).includes(
+                      normalizeSimple(currentResult.targetIngredient)
+                    );
+                  return (
+                    <TouchableOpacity
+                      key={`${ing.name}-${idx}`}
+                      style={[
+                        styles.ingChip,
+                        isCurrentlyTargeted && styles.ingChipSelected,
+                      ]}
+                      onPress={() => executeSubstitutionRequest(ing.name)}
+                      disabled={isLoading}
+                    >
+                      <Text
+                        style={[
+                          styles.ingChipText,
+                          isCurrentlyTargeted && styles.ingChipTextSelected,
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {ing.name}
                       </Text>
-                    </View>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
 
-                    <Text style={[styles.messageText, !isNano && { color: '#FFFFFF' }]}>
-                      {msg.text}
-                    </Text>
-
-                    {/* Cards estruturados de opções de substituição */}
-                    {msg.substitutionResult &&
-                      msg.substitutionResult.options &&
-                      msg.substitutionResult.options.length > 0 && (
-                        <View style={styles.optionsList}>
-                          <View style={styles.targetBadge}>
-                            <Text style={styles.targetBadgeText}>
-                              SUBSTITUINDO: {msg.substitutionResult.targetIngredient.toUpperCase()}
-                            </Text>
-                          </View>
-
-                          {msg.substitutionResult.options.map((opt, optIdx) => {
-                            const isApplied = msg.appliedOptionName === opt.name;
-                            return (
-                              <View
-                                key={`${opt.name}-${optIdx}`}
-                                style={[
-                                  styles.optionCard,
-                                  isApplied && styles.optionCardApplied,
-                                ]}
-                              >
-                                <View style={styles.optionHeader}>
-                                  <Text style={styles.optionName}>{opt.name}</Text>
-                                  <View style={styles.ratioBadge}>
-                                    <Text style={styles.ratioBadgeText}>{opt.ratio}</Text>
-                                  </View>
-                                </View>
-
-                                <Text style={styles.optionImpact}>
-                                  <Text style={{ fontWeight: '800' }}>Textura: </Text>
-                                  {opt.textureImpact}
-                                </Text>
-                                <Text style={styles.optionTip}>
-                                  <Text style={{ fontWeight: '800' }}>Como usar: </Text>
-                                  {opt.preparationTip}
-                                </Text>
-
-                                <TouchableOpacity
-                                  style={[
-                                    styles.applyOptionBtn,
-                                    isApplied && styles.applyOptionBtnDone,
-                                  ]}
-                                  onPress={() =>
-                                    handleApplyOption(
-                                      msg.id,
-                                      msg.substitutionResult!.targetIngredient,
-                                      opt
-                                    )
-                                  }
-                                >
-                                  {isApplied ? (
-                                    <>
-                                      <CheckIcon size={14} color="#FFFFFF" />
-                                      <Text style={styles.applyOptionBtnTextDone}>
-                                        APLICADO NA RECEITA!
-                                      </Text>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <ArrowRightIcon size={14} color="#1A1A1A" />
-                                      <Text style={styles.applyOptionBtnText}>
-                                        USAR ESTE SUBSTITUTO NA RECEITA
-                                      </Text>
-                                    </>
-                                  )}
-                                </TouchableOpacity>
-                              </View>
-                            );
-                          })}
-                        </View>
-                      )}
-                  </View>
-                </View>
-              );
-            })}
-
+            {/* 5. Estado de Carregamento */}
             {isLoading && (
-              <View style={[styles.messageWrapper, styles.messageWrapperNano]}>
-                <View style={[styles.messageBubble, styles.bubbleNano, styles.loadingBubble]}>
-                  <ActivityIndicator size="small" color={colors.secondary} />
-                  <Text style={styles.loadingText}>
-                    O Chef Nano está analisando a química dos ingredientes de "{recipe.title}"...
+              <View style={styles.loadingCard}>
+                <ActivityIndicator size="small" color={colors.secondary} />
+                <Text style={styles.loadingCardText}>
+                  Consultando IA e aplicando a melhor substituição na receita...
+                </Text>
+              </View>
+            )}
+
+            {/* 6. Resultado Atual Aplicado Automaticamente */}
+            {!isLoading && currentResult && (
+              <View style={styles.resultContainer}>
+                <View style={styles.autoAppliedBanner}>
+                  <View style={styles.autoAppliedHeader}>
+                    <View style={styles.checkBadge}>
+                      <CheckIcon size={12} color="#FFFFFF" />
+                    </View>
+                    <Text style={styles.autoAppliedTitle}>
+                      SUBSTITUIÇÃO APLICADA NA RECEITA
+                    </Text>
+                  </View>
+
+                  <Text style={styles.swapSummaryLine}>
+                    <Text style={styles.swapOriginalText}>
+                      {currentResult.targetIngredient}
+                    </Text>
+                    {'  foi trocado por  '}
+                    <Text style={styles.swapNewText}>
+                      {currentResult.options[activeOptionIndex]?.name}
+                    </Text>
                   </Text>
+
+                  <Text style={styles.nanoAdviceText}>{currentResult.nanoAdvice}</Text>
+
+                  {onUndoSubstitution && (
+                    <TouchableOpacity
+                      style={styles.undoBtn}
+                      onPress={() => {
+                        onUndoSubstitution(currentResult.targetIngredient);
+                        setStatusMessage(
+                          `Substituição desfeita para "${currentResult.targetIngredient}".`
+                        );
+                        setCurrentResult(null);
+                      }}
+                    >
+                      <Text style={styles.undoBtnText}>
+                        Desfazer (ou diga "desfazer")
+                      </Text>
+                    </TouchableOpacity>
+                  )}
                 </View>
+
+                <Text style={styles.alternativesHeader}>
+                  Alternativas disponíveis (diga "opção 1", "opção 2" ou "opção 3"):
+                </Text>
+
+                {currentResult.options.map((opt, idx) => {
+                  const isSelected = idx === activeOptionIndex;
+                  return (
+                    <TouchableOpacity
+                      key={`${opt.name}-${idx}`}
+                      style={[
+                        styles.optionRowCard,
+                        isSelected && styles.optionRowCardActive,
+                      ]}
+                      onPress={() => handleSelectOptionManual(idx)}
+                      activeOpacity={0.8}
+                    >
+                      <View style={styles.optionTopLine}>
+                        <View style={styles.optionIndexBadge}>
+                          <Text style={styles.optionIndexText}>Opção {idx + 1}</Text>
+                        </View>
+                        <Text style={styles.optionTitleText} numberOfLines={1}>
+                          {opt.name}
+                        </Text>
+                        {isSelected && (
+                          <View style={styles.activeTag}>
+                            <Text style={styles.activeTagText}>EM USO</Text>
+                          </View>
+                        )}
+                      </View>
+
+                      <Text style={styles.optionMetaText}>
+                        Proporção: {opt.ratio}
+                      </Text>
+                      <Text style={styles.optionDetailText}>
+                        {opt.textureImpact} {opt.preparationTip}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            )}
+
+            {/* 7. Resumo das trocas já feitas nesta receita */}
+            {swappedSummary.length > 0 && (
+              <View style={styles.historyBox}>
+                <Text style={styles.historyTitle}>
+                  Adaptações ativas nesta receita ({swappedSummary.length}):
+                </Text>
+                {swappedSummary.map((item, i) => (
+                  <View key={`${item.originalName}-${i}`} style={styles.historyRow}>
+                    <Text style={styles.historyRowText}>
+                      {item.originalName} {'->'} {item.newName} ({item.ratio})
+                    </Text>
+                  </View>
+                ))}
               </View>
             )}
           </ScrollView>
 
-          {/* Barra de status de voz em tempo real */}
-          {isVoiceListening && (
-            <View style={styles.voiceBanner}>
-              <View style={styles.voicePulseDot} />
-              <Text style={styles.voiceBannerText} numberOfLines={1}>
-                {voiceTranscript
-                  ? `Ouvindo: "${voiceTranscript}" — toque em Enviar!`
-                  : isSpeaking
-                  ? 'Chef Nano está falando...'
-                  : 'Microfone ativo! Diga qual ingrediente quer trocar...'}
-              </Text>
-            </View>
-          )}
-
-          {/* Barra de Entrada (Voz + Texto) */}
-          <View style={styles.inputBar}>
-            <TouchableOpacity
-              style={[
-                styles.micButton,
-                isVoiceListening && styles.micButtonActive,
-              ]}
-              onPress={onToggleVoice}
-              accessibilityLabel="Ativar ou desativar microfone para falar com o Chef Nano"
-            >
-              <MicrophoneIcon size={20} color={isVoiceListening ? '#FFFFFF' : '#1A1A1A'} />
-            </TouchableOpacity>
-
+          {/* 8. Barra Inferior Simples (Para digitação opcional) */}
+          <View style={styles.footerInputBar}>
             <TextInput
               style={styles.textInput}
-              placeholder="Ex: Quero trocar o leite por opção vegana..."
-              placeholderTextColor="#8C857B"
+              placeholder="Ou digite o ingrediente para trocar..."
+              placeholderTextColor="#787878"
               value={inputText}
               onChangeText={setInputText}
-              onSubmitEditing={() => handleAskSubstitution(inputText)}
+              onSubmitEditing={() => executeSubstitutionRequest(inputText)}
               returnKeyType="send"
             />
-
             <TouchableOpacity
               style={[
-                styles.sendButton,
-                (!inputText.trim() || isLoading) && styles.sendButtonDisabled,
+                styles.sendBtn,
+                (!inputText.trim() || isLoading) && styles.sendBtnDisabled,
               ]}
-              onPress={() => handleAskSubstitution(inputText)}
+              onPress={() => executeSubstitutionRequest(inputText)}
               disabled={!inputText.trim() || isLoading}
-              accessibilityLabel="Enviar pergunta para o Chef Nano"
+              accessibilityLabel="Substituir ingrediente digitado"
             >
-              <ArrowRightIcon size={18} color="#FFFFFF" />
+              <ArrowRightIcon size={16} color="#FFFFFF" />
             </TouchableOpacity>
           </View>
         </View>
@@ -492,396 +585,375 @@ export const ChefNanoSubstitutionModal: React.FC<ChefNanoSubstitutionModalProps>
 };
 
 const styles = StyleSheet.create({
-  modalOverlay: {
+  overlay: {
     flex: 1,
-    backgroundColor: 'rgba(26, 26, 26, 0.72)',
+    backgroundColor: 'rgba(12, 10, 9, 0.65)',
     justifyContent: 'flex-end',
   },
-  modalContainer: {
-    backgroundColor: '#FFFDF9',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderWidth: 3,
-    borderColor: '#1A1A1A',
-    height: '88%',
+  sheet: {
+    backgroundColor: '#FFF9F2',
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    maxHeight: '84%',
     overflow: 'hidden',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#F2C94C',
+    backgroundColor: '#FED74C',
     paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 3,
-    borderBottomColor: '#1A1A1A',
+    paddingVertical: 12,
+    borderBottomWidth: 2.5,
+    borderBottomColor: '#0C0A09',
   },
-  headerLeft: {
+  headerTitleGroup: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     flex: 1,
   },
-  nanoAvatar: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
+  headerIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
     backgroundColor: '#FFFFFF',
-    borderWidth: 2.5,
-    borderColor: '#1A1A1A',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  headerTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
   },
   headerTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '900',
-    color: '#1A1A1A',
-    letterSpacing: 0.4,
+    color: '#0C0A09',
   },
-  liveBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    backgroundColor: '#6FCF97',
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: '#1A1A1A',
-  },
-  liveBadgeText: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: '#1A1A1A',
-  },
-  headerSubtitle: {
+  headerRecipeName: {
     fontSize: 12,
-    fontWeight: '700',
-    color: '#2D2A26',
-    marginTop: 2,
-  },
-  headerActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  iconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 2,
-    borderColor: '#1A1A1A',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  iconBtnActive: {
-    backgroundColor: '#FFE8A3',
+    fontWeight: '600',
+    color: '#3F3B36',
   },
   closeBtn: {
-    width: 36,
-    height: 36,
+    width: 34,
+    height: 34,
     borderRadius: 10,
     backgroundColor: '#FFFFFF',
     borderWidth: 2,
-    borderColor: '#1A1A1A',
+    borderColor: '#0C0A09',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  contextPanel: {
-    backgroundColor: '#F7F3EB',
-    paddingVertical: 10,
+  voiceStatusBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
     paddingHorizontal: 14,
-    borderBottomWidth: 2.5,
-    borderBottomColor: '#1A1A1A',
+    paddingVertical: 10,
+    borderBottomWidth: 2,
+    borderBottomColor: '#0C0A09',
   },
-  contextSectionTitle: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: '#4F4B45',
-    marginBottom: 6,
-    letterSpacing: 0.4,
+  voiceStatusActive: {
+    backgroundColor: '#ECFDF5',
   },
-  chipsScroll: {
-    gap: 8,
-    paddingRight: 12,
+  voiceStatusMuted: {
+    backgroundColor: '#F3F4F6',
   },
-  reasonChip: {
-    paddingHorizontal: 11,
-    paddingVertical: 6,
-    borderRadius: 10,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 2,
-    borderColor: '#1A1A1A',
-  },
-  reasonChipActive: {
-    backgroundColor: '#1A1A1A',
-  },
-  reasonChipText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#1A1A1A',
-  },
-  reasonChipTextActive: {
-    color: '#F2C94C',
-  },
-  ingredientChip: {
+  voiceTogglePill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 10,
-    backgroundColor: '#FFF5EE',
-    borderWidth: 2,
-    borderColor: '#1A1A1A',
-    shadowColor: '#1A1A1A',
-    shadowOffset: { width: 2, height: 2 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 2,
-  },
-  ingredientChipText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#1A1A1A',
-  },
-  chatArea: {
-    flex: 1,
-    backgroundColor: '#FFFDF9',
-  },
-  chatContent: {
-    padding: 14,
-    gap: 12,
-    paddingBottom: 24,
-  },
-  messageWrapper: {
-    width: '100%',
-  },
-  messageWrapperNano: {
-    alignItems: 'flex-start',
-  },
-  messageWrapperUser: {
-    alignItems: 'flex-end',
-  },
-  messageBubble: {
-    maxWidth: '94%',
-    padding: 13,
-    borderRadius: 16,
-    borderWidth: 2.5,
-    borderColor: '#1A1A1A',
-    shadowColor: '#1A1A1A',
-    shadowOffset: { width: 3, height: 3 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 3,
-  },
-  bubbleNano: {
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 4,
-  },
-  bubbleUser: {
-    backgroundColor: colors.secondary,
-    borderTopRightRadius: 4,
-  },
-  messageHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-    gap: 12,
-  },
-  senderLabel: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: '#1A1A1A',
-    letterSpacing: 0.4,
-  },
-  timeLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#6E6A64',
-  },
-  messageText: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: '600',
-    color: '#1A1A1A',
-  },
-  optionsList: {
-    marginTop: 12,
-    gap: 10,
-  },
-  targetBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#F2C94C',
-    paddingHorizontal: 9,
-    paddingVertical: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: 8,
-    borderWidth: 1.5,
-    borderColor: '#1A1A1A',
+    borderWidth: 1.8,
+    borderColor: '#0C0A09',
   },
-  targetBadgeText: {
+  voiceTogglePillOn: {
+    backgroundColor: '#1E7E34',
+  },
+  voiceTogglePillOff: {
+    backgroundColor: '#FFFFFF',
+  },
+  voiceToggleText: {
     fontSize: 11,
-    fontWeight: '900',
-    color: '#1A1A1A',
+    fontWeight: '800',
+    color: '#0C0A09',
   },
-  optionCard: {
-    backgroundColor: '#F9F6F0',
-    borderRadius: 12,
-    padding: 11,
-    borderWidth: 2,
-    borderColor: '#1A1A1A',
-    gap: 5,
+  voiceLiveTranscript: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#1E7E34',
   },
-  optionCardApplied: {
-    backgroundColor: '#E9F9EE',
-    borderColor: '#1E7E34',
+  voiceStatusHint: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#2D2A26',
+    lineHeight: 16,
   },
-  optionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
+  bodyScroll: {
+    flexGrow: 0,
+  },
+  bodyContent: {
+    padding: 14,
+    gap: 14,
+    paddingBottom: 20,
+  },
+  sectionBlock: {
+    gap: 6,
+  },
+  sectionLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#4A4A4A',
+    textTransform: 'uppercase',
+    letterSpacing: 0.3,
+  },
+  horizontalRow: {
     gap: 8,
   },
-  optionName: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '900',
-    color: '#1A1A1A',
-  },
-  ratioBadge: {
+  filterPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
     backgroundColor: '#FFFFFF',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: '#1A1A1A',
+    borderWidth: 1.8,
+    borderColor: '#0C0A09',
   },
-  ratioBadgeText: {
+  filterPillActive: {
+    backgroundColor: '#0C0A09',
+  },
+  filterPillText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#0C0A09',
+  },
+  filterPillTextActive: {
+    color: '#FED74C',
+  },
+  ingredientsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  ingChip: {
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 9,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.8,
+    borderColor: '#0C0A09',
+  },
+  ingChipSelected: {
+    backgroundColor: '#FED74C',
+  },
+  ingChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#0C0A09',
+  },
+  ingChipTextSelected: {
+    fontWeight: '900',
+  },
+  loadingCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#FFFFFF',
+    padding: 14,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+  },
+  loadingCardText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#2D2A26',
+  },
+  resultContainer: {
+    gap: 10,
+  },
+  autoAppliedBanner: {
+    backgroundColor: '#ECFDF5',
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: '#1E7E34',
+    padding: 12,
+    gap: 6,
+  },
+  autoAppliedHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  checkBadge: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#1E7E34',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  autoAppliedTitle: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: '#1E7E34',
+    letterSpacing: 0.3,
+  },
+  swapSummaryLine: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#0C0A09',
+    lineHeight: 20,
+  },
+  swapOriginalText: {
+    textDecorationLine: 'line-through',
+    color: '#6B7280',
+  },
+  swapNewText: {
+    fontWeight: '900',
+    color: '#1E7E34',
+  },
+  nanoAdviceText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#374151',
+    lineHeight: 17,
+  },
+  undoBtn: {
+    alignSelf: 'flex-start',
+    marginTop: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 6,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+  },
+  undoBtnText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  alternativesHeader: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#4A4A4A',
+    marginTop: 2,
+  },
+  optionRowCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 11,
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    padding: 11,
+    gap: 4,
+  },
+  optionRowCardActive: {
+    backgroundColor: '#FEF9C3',
+    borderWidth: 2.5,
+  },
+  optionTopLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  optionIndexBadge: {
+    backgroundColor: '#0C0A09',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 5,
+  },
+  optionIndexText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  optionTitleText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '900',
+    color: '#0C0A09',
+  },
+  activeTag: {
+    backgroundColor: '#1E7E34',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 5,
+  },
+  activeTagText: {
+    fontSize: 9,
+    fontWeight: '900',
+    color: '#FFFFFF',
+  },
+  optionMetaText: {
     fontSize: 11,
     fontWeight: '800',
     color: colors.secondary,
   },
-  optionImpact: {
+  optionDetailText: {
     fontSize: 12,
-    color: '#2D2A26',
-    lineHeight: 17,
+    fontWeight: '500',
+    color: '#4B5563',
+    lineHeight: 16,
   },
-  optionTip: {
-    fontSize: 12,
-    color: '#4F4B45',
-    lineHeight: 17,
+  historyBox: {
+    backgroundColor: '#F3F4F6',
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    padding: 10,
+    gap: 4,
   },
-  applyOptionBtn: {
-    marginTop: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: '#F2C94C',
-    paddingVertical: 9,
-    paddingHorizontal: 12,
-    borderRadius: 9,
-    borderWidth: 2,
-    borderColor: '#1A1A1A',
-  },
-  applyOptionBtnDone: {
-    backgroundColor: '#27AE60',
-  },
-  applyOptionBtnText: {
-    fontSize: 12,
-    fontWeight: '900',
-    color: '#1A1A1A',
-  },
-  applyOptionBtnTextDone: {
-    fontSize: 12,
-    fontWeight: '900',
-    color: '#FFFFFF',
-  },
-  loadingBubble: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  loadingText: {
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#4F4B45',
-  },
-  voiceBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: '#1A1A1A',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  voicePulseDot: {
-    width: 9,
-    height: 9,
-    borderRadius: 5,
-    backgroundColor: '#27AE60',
-  },
-  voiceBannerText: {
-    flex: 1,
-    fontSize: 12,
+  historyTitle: {
+    fontSize: 11,
     fontWeight: '800',
-    color: '#F2C94C',
+    color: '#0C0A09',
   },
-  inputBar: {
+  historyRow: {
+    paddingVertical: 2,
+  },
+  historyRowText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#1E7E34',
+  },
+  footerInputBar: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 10,
-    backgroundColor: '#F7F3EB',
-    borderTopWidth: 2.5,
-    borderTopColor: '#1A1A1A',
-  },
-  micButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
     backgroundColor: '#FFFFFF',
-    borderWidth: 2.5,
-    borderColor: '#1A1A1A',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  micButtonActive: {
-    backgroundColor: '#27AE60',
+    borderTopWidth: 2,
+    borderTopColor: '#0C0A09',
   },
   textInput: {
     flex: 1,
-    height: 44,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    borderWidth: 2.5,
-    borderColor: '#1A1A1A',
+    height: 40,
+    backgroundColor: '#F9FAFB',
+    borderRadius: 10,
+    borderWidth: 1.8,
+    borderColor: '#0C0A09',
     paddingHorizontal: 12,
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
-    color: '#1A1A1A',
+    color: '#0C0A09',
   },
-  sendButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
+  sendBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
     backgroundColor: colors.secondary,
-    borderWidth: 2.5,
-    borderColor: '#1A1A1A',
+    borderWidth: 1.8,
+    borderColor: '#0C0A09',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sendButtonDisabled: {
-    opacity: 0.45,
+  sendBtnDisabled: {
+    opacity: 0.4,
   },
 });
 

@@ -32,12 +32,15 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [transcript, setTranscript] = useState('');
+  const [isTranscriptFinal, setIsTranscriptFinal] = useState(false);
+  const [transcriptSeq, setTranscriptSeq] = useState(0);
   const [lastCommand, setLastCommand] = useState<VoiceCommandMatch | null>(null);
   const [lastCommandTimestamp, setLastCommandTimestamp] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
 
   const bridgeRef = useRef<VoiceRecognitionBridgeRef>(null);
   const lastActionTimeRef = useRef<number>(0);
+  const transcriptClearTimerRef = useRef<any>(null);
   const COOLDOWN_MS = 1000;
 
   const executeCommand = useCallback(
@@ -133,10 +136,19 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
           setIsProcessing(msg.isProcessing);
           break;
         case 'VOICE_TRANSCRIPT':
+          if (transcriptClearTimerRef.current) {
+            clearTimeout(transcriptClearTimerRef.current);
+            transcriptClearTimerRef.current = null;
+          }
           setTranscript(msg.text);
+          setIsTranscriptFinal(Boolean(msg.isFinal));
+          setTranscriptSeq((s) => s + 1);
           onTranscriptChange?.(msg.text, msg.isFinal);
           if (msg.isFinal) {
-            setTimeout(() => setTranscript(''), 3000);
+            transcriptClearTimerRef.current = setTimeout(() => {
+              setTranscript('');
+              setIsTranscriptFinal(false);
+            }, 3500);
           }
           break;
         case 'VOICE_COMMAND':
@@ -232,6 +244,8 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
     isSpeaking,
     isProcessing,
     transcript,
+    isTranscriptFinal,
+    transcriptSeq,
     lastCommand,
     lastCommandTimestamp,
     error,

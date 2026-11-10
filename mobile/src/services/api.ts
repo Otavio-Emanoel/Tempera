@@ -741,7 +741,7 @@ export const api = {
               preparationTip: 'Misture bem em temperatura ambiente antes de levar ao fogo.',
             },
           ],
-          nanoAdvice: `💡 O Chef Nano analisou "${context}": você pode substituir "${rawTarget}" na proporção 1:1 sem perder o ponto da receita!`,
+          nanoAdvice: `Analisei "${context}": você pode substituir "${rawTarget}" na proporção 1:1 sem perder o ponto da receita.`,
         };
       };
 

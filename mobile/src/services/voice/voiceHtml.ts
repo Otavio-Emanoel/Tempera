@@ -112,7 +112,7 @@ export const getVoiceHtml = (options?: VoiceHtmlOptions): string => {
       var LOCAL_VOSK_SCRIPT = LOCAL_BASE_URL ? (LOCAL_BASE_URL + '/voice/vosk.js') : '';
       var LOCAL_MODEL_URL = LOCAL_BASE_URL ? (LOCAL_BASE_URL + '/voice/vosk-model-small-pt-0.3.tar.gz') : '';
 
-      // Gramática restrita de comandos culinários em Português (todas as palavras validadas no dicionário pt-0.3)
+      // Gramática culinária abrangente em Português (comandos + ingredientes de receitas + ações do Chef Nano)
       var GRAMMAR_PHRASES = [
         'próximo passo', 'avançar passo', 'passo seguinte', 'próxima etapa',
         'próximo', 'próxima', 'avançar', 'avança', 'seguir', 'adiante', 'continua', 'continuar', 'frente', 'passo',
@@ -123,9 +123,18 @@ export const getVoiceHtml = (options?: VoiceHtmlOptions): string => {
         'cronômetro', 'tempo', 'relógio', 'time',
         'quais os ingredientes', 'ler ingredientes', 'ingredientes', 'ingrediente', 'itens', 'lista',
         'ei chef', 'oi chef', 'olá chef', 'chef', 'trocar ingrediente', 'substituir ingrediente', 'trocar ingredientes', 'substituir ingredientes',
-        'quero trocar', 'posso trocar', 'trocar', 'substituir', 'sem lactose', 'sem glúten', 'vegano',
-        'leite', 'ovo', 'ovos', 'manteiga', 'farinha', 'trigo', 'açúcar', 'creme de leite', 'queijo', 'frango', 'carne',
-        'azeite', 'óleo', 'sal', 'alho', 'cebola', 'tomate', 'cenoura', 'batata', 'chocolate', 'aveia', 'coco', 'arroz', 'feijão',
+        'quero trocar', 'posso trocar', 'trocar', 'substituir', 'mudar', 'tirar', 'não tenho', 'sem lactose', 'sem glúten', 'vegano',
+        'opção um', 'opção dois', 'opção três', 'primeira opção', 'segunda opção', 'terceira opção', 'um', 'dois', 'três',
+        'desfazer', 'cancelar', 'fechar', 'confirmar', 'sair',
+        'leite', 'leite integral', 'leite de coco', 'creme de leite', 'leite condensado', 'manteiga', 'margarina', 'queijo', 'requeijão', 'iogurte',
+        'ovo', 'ovos', 'clara', 'gema', 'farinha', 'farinha de trigo', 'trigo', 'aveia', 'farinha de aveia', 'polvilho', 'amido', 'milho',
+        'açúcar', 'mel', 'sal', 'pimenta', 'azeite', 'azeite de oliva', 'óleo', 'vinagre', 'molho', 'shoyu', 'caldo', 'água',
+        'frango', 'peito de frango', 'filé', 'carne', 'bife', 'porco', 'bacon', 'linguiça', 'salmão', 'peixe', 'atum', 'camarão',
+        'alho', 'cebola', 'tomate', 'cenoura', 'batata', 'batata doce', 'mandioquinha', 'mandioca', 'inhame', 'abóbora', 'abobrinha', 'berinjela',
+        'pepino', 'pimentão', 'palmito', 'cogumelo', 'brócolis', 'couve', 'espinafre', 'alface', 'gengibre', 'cúrcuma', 'páprica', 'orégano', 'coentro', 'salsinha', 'ervas',
+        'arroz', 'feijão', 'lentilha', 'grão de bico', 'quinoa', 'macarrão', 'massa', 'pão', 'tofu', 'soja',
+        'banana', 'maçã', 'morango', 'frutas', 'limão', 'laranja', 'manga', 'abacate', 'abacaxi', 'uva', 'coco', 'açaí',
+        'chocolate', 'cacau', 'amendoim', 'pasta de amendoim', 'amêndoas', 'castanha', 'nozes', 'chia', 'linhaça', 'granola', 'semente', 'gergelim', 'canela', 'fermento',
         'finalizar receita', 'concluir receita', 'finalizar', 'concluir', 'terminei', 'acabei', 'pronto', 'receita',
         'ajuda', 'comandos', 'socorro', 'menu',
         '[unk]'
@@ -432,9 +441,24 @@ export const getVoiceHtml = (options?: VoiceHtmlOptions): string => {
 
           if (utteranceResetTimer) clearTimeout(utteranceResetTimer);
           utteranceResetTimer = setTimeout(function() {
+            var pendingFinal = lastPartialText;
+            var alreadyTriggered = commandTriggeredInUtterance;
             commandTriggeredInUtterance = false;
             lastPartialText = '';
-          }, 1800);
+            if (pendingFinal && shouldKeepListening && !isSpeakingTts) {
+              sendToApp({
+                type: 'VOICE_TRANSCRIPT',
+                text: pendingFinal,
+                isFinal: true
+              });
+              if (!alreadyTriggered) {
+                var cmdFromSilence = parseVoiceCommand(pendingFinal, true);
+                if (cmdFromSilence !== 'UNKNOWN') {
+                  emitCommandIfValid(cmdFromSilence, pendingFinal);
+                }
+              }
+            }
+          }, 1050);
 
           sendToApp({
             type: 'VOICE_TRANSCRIPT',

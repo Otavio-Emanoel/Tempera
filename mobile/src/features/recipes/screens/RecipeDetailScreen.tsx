@@ -59,7 +59,9 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
   const [showChefNanoModal, setShowChefNanoModal] = useState(false);
   const [initialVoiceQuery, setInitialVoiceQuery] = useState('');
   const [voiceWakeEnabled, setVoiceWakeEnabled] = useState(true);
-  const [swappedMap, setSwappedMap] = useState<Record<number, string>>({});
+  const [swappedDetails, setSwappedDetails] = useState<
+    Record<number, { originalName: string; originalQuantity: string; newName: string; ratio: string }>
+  >({});
 
   const voice = useVoiceControl({
     enabled: voiceWakeEnabled || showChefNanoModal,
@@ -68,7 +70,10 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
       setShowChefNanoModal(true);
     },
     onTranscriptChange: (text) => {
-      if (!showChefNanoModal && /\b(ei chef|oi chef|chef nano|ei nano|trocar ingrediente|substituir ingrediente)\b/i.test(text)) {
+      if (
+        !showChefNanoModal &&
+        /\b(ei chef|oi chef|chef nano|ei nano|trocar|substituir)\b/i.test(text)
+      ) {
         setInitialVoiceQuery(text);
         setShowChefNanoModal(true);
       }
@@ -85,39 +90,116 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
 
     let matchedIdx = -1;
     const updatedIngredients = (recipe.ingredients || []).map((ing, idx) => {
-      const normIng = ing.name
+      const priorOrig = swappedDetails[idx]?.originalName || ing.name;
+      const normOriginal = priorOrig
         .toLowerCase()
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .trim();
+      const normCurrent = ing.name
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+
       if (
         matchedIdx === -1 &&
-        (normIng.includes(normTarget) || normTarget.includes(normIng))
+        (normOriginal.includes(normTarget) ||
+          normTarget.includes(normOriginal) ||
+          normCurrent.includes(normTarget) ||
+          normTarget.includes(normCurrent))
       ) {
         matchedIdx = idx;
+        const baseQuantity = swappedDetails[idx]?.originalQuantity || ing.quantity;
         return {
           ...ing,
           name: option.name,
-          quantity: `${ing.quantity} (${option.ratio})`,
+          quantity: `${baseQuantity} (${option.ratio})`,
         };
       }
       return ing;
     });
 
     if (matchedIdx !== -1) {
-      setSwappedMap((prev) => ({ ...prev, [matchedIdx]: originalIngredientName }));
+      const origName = swappedDetails[matchedIdx]?.originalName || recipe.ingredients[matchedIdx].name;
+      const origQty = swappedDetails[matchedIdx]?.originalQuantity || recipe.ingredients[matchedIdx].quantity;
+      setSwappedDetails((prev) => ({
+        ...prev,
+        [matchedIdx]: {
+          originalName: origName,
+          originalQuantity: origQty,
+          newName: option.name,
+          ratio: option.ratio,
+        },
+      }));
       setRecipe({ ...recipe, ingredients: updatedIngredients });
     } else if (recipe.ingredients && recipe.ingredients.length > 0) {
-      // Caso o ingrediente falado não estivesse com o mesmo nome literal, adiciona/adapta o primeiro ou anexa nota
+      const newIdx = recipe.ingredients.length;
+      setSwappedDetails((prev) => ({
+        ...prev,
+        [newIdx]: {
+          originalName: originalIngredientName,
+          originalQuantity: '1 medida',
+          newName: option.name,
+          ratio: option.ratio,
+        },
+      }));
       setRecipe({
         ...recipe,
         ingredients: [
           ...recipe.ingredients,
-          { name: `${option.name} (no lugar de ${originalIngredientName})`, quantity: option.ratio },
+          { name: option.name, quantity: option.ratio },
         ],
       });
     }
   };
+
+  const handleUndoSubstitution = (originalIngredientName: string) => {
+    if (!recipe) return;
+    const normTarget = originalIngredientName
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim();
+
+    let undoIdx = -1;
+    for (const [idxStr, detail] of Object.entries(swappedDetails)) {
+      const normOrig = detail.originalName
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+      if (normOrig.includes(normTarget) || normTarget.includes(normOrig)) {
+        undoIdx = Number(idxStr);
+        break;
+      }
+    }
+
+    if (undoIdx !== -1 && swappedDetails[undoIdx]) {
+      const restored = swappedDetails[undoIdx];
+      const updatedIngredients = (recipe.ingredients || []).map((ing, idx) =>
+        idx === undoIdx
+          ? { ...ing, name: restored.originalName, quantity: restored.originalQuantity }
+          : ing
+      );
+      setSwappedDetails((prev) => {
+        const next = { ...prev };
+        delete next[undoIdx];
+        return next;
+      });
+      setRecipe({ ...recipe, ingredients: updatedIngredients });
+    }
+  };
+
+  const swappedSummaryList = useMemo(
+    () =>
+      Object.values(swappedDetails).map((d) => ({
+        originalName: d.originalName,
+        newName: d.newName,
+        ratio: d.ratio,
+      })),
+    [swappedDetails]
+  );
   const [alertConfig, setAlertConfig] = useState<{
     visible: boolean;
     title?: string;
@@ -535,7 +617,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
             </View>
           </TouchableOpacity>
 
-          {/* Card / Botão IA: Ei Chef Nano! Trocar Ingredientes por Voz ou Toque */}
+          {/* Card / Botão IA: Trocar Ingredientes por Voz ou Toque */}
           <View style={styles.chefNanoTriggerCard}>
             <TouchableOpacity
               style={styles.chefNanoTriggerMain}
@@ -547,19 +629,19 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
               accessibilityLabel="Abrir assistente Chef Nano para trocar ingredientes desta receita com IA"
             >
               <View style={styles.chefNanoIconBox}>
-                <SparklesIcon size={22} color="#0C0A09" />
+                <SparklesIcon size={20} color="#0C0A09" />
               </View>
               <View style={styles.chefNanoTextBox}>
                 <View style={styles.chefNanoTitleRow}>
-                  <Text style={styles.chefNanoTitle}>Ei Chef Nano! Trocar Ingredientes</Text>
+                  <Text style={styles.chefNanoTitle}>Trocar Ingredientes com IA</Text>
                   <View style={styles.chefNanoAiBadge}>
-                    <Text style={styles.chefNanoAiBadgeText}>IA</Text>
+                    <Text style={styles.chefNanoAiBadgeText}>CHEF NANO</Text>
                   </View>
                 </View>
                 <Text style={styles.chefNanoSub}>
                   {voice.isListening
-                    ? '🎙️ Diga "Ei Chef Nano" ou toque aqui para adaptar a receita!'
-                    : 'Toque aqui para abrir o diálogo com a IA sobre esta receita'}
+                    ? 'Diga "Ei Chef Nano" (ou "Trocar ingrediente") para substituir por voz'
+                    : 'Toque para adaptar ingredientes desta receita'}
                 </Text>
                 {voice.transcript ? (
                   <Text style={styles.chefNanoTranscriptPreview} numberOfLines={1}>
@@ -585,7 +667,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
               }}
               accessibilityLabel="Ativar ou desativar escuta de voz Ei Chef Nano"
             >
-              <MicrophoneIcon size={18} color={voice.isListening ? '#FFFFFF' : '#0C0A09'} />
+              <MicrophoneIcon size={16} color={voice.isListening ? '#FFFFFF' : '#0C0A09'} />
               <Text
                 style={[
                   styles.chefNanoMicToggleText,
@@ -626,19 +708,19 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
             <View style={styles.ingredientsList}>
               <View style={styles.ingredientsHeaderRow}>
                 <Text style={styles.checklistTip}>
-                  Marque o que você tem ou toque em 🔄 para trocar com IA:
+                  Marque os itens disponíveis ou substitua com IA:
                 </Text>
               </View>
               {recipe.ingredients?.map((ing, idx) => {
                 const isChecked = !!checkedIngredients[idx];
-                const replacedOriginal = swappedMap[idx];
+                const replacedDetail = swappedDetails[idx];
                 return (
                   <View
                     key={idx}
                     style={[
                       styles.ingItem,
                       isChecked && styles.ingItemChecked,
-                      replacedOriginal ? styles.ingItemSwapped : null,
+                      replacedDetail ? styles.ingItemSwapped : null,
                     ]}
                   >
                     <TouchableOpacity
@@ -653,9 +735,9 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
                         <Text style={[styles.ingName, isChecked && styles.ingNameChecked]}>
                           {ing.name}
                         </Text>
-                        {replacedOriginal ? (
+                        {replacedDetail ? (
                           <Text style={styles.swappedBadgeText}>
-                            ✨ Adaptado pelo Chef Nano (no lugar de {replacedOriginal})
+                            Substituído (original: {replacedDetail.originalName})
                           </Text>
                         ) : null}
                       </View>
@@ -665,12 +747,14 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
                     <TouchableOpacity
                       style={styles.swapIngQuickBtn}
                       onPress={() => {
-                        setInitialVoiceQuery(ing.name);
+                        setInitialVoiceQuery(
+                          replacedDetail ? replacedDetail.originalName : ing.name
+                        );
                         setShowChefNanoModal(true);
                       }}
-                      accessibilityLabel={`Pedir ao Chef Nano para substituir ${ing.name}`}
+                      accessibilityLabel={`Substituir ${ing.name} com IA`}
                     >
-                      <SparklesIcon size={14} color="#0C0A09" />
+                      <Text style={styles.swapIngQuickBtnText}>Trocar</Text>
                     </TouchableOpacity>
                   </View>
                 );
@@ -780,7 +864,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
         }}
       />
 
-      {/* Modal de Diálogo com IA Chef Nano (Substituição de Ingredientes com Contexto da Receita) */}
+      {/* Modal de Substituição Inteligente Chef Nano (Com Contexto da Receita e Substituição Automática) */}
       <ChefNanoSubstitutionModal
         visible={showChefNanoModal}
         onClose={() => setShowChefNanoModal(false)}
@@ -788,11 +872,12 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
         initialVoiceQuery={initialVoiceQuery}
         isVoiceListening={voice.isListening}
         voiceTranscript={voice.transcript}
+        isTranscriptFinal={voice.isTranscriptFinal}
+        transcriptSeq={voice.transcriptSeq}
         onToggleVoice={voice.toggleListening}
-        onSpeakText={(text) => voice.speak(text)}
-        onStopSpeaking={() => voice.stopSpeaking()}
-        isSpeaking={voice.isSpeaking}
         onApplySubstitution={handleApplySubstitution}
+        onUndoSubstitution={handleUndoSubstitution}
+        swappedSummary={swappedSummaryList}
       />
 
       {/* Bridge de Reconhecimento de Voz On-Device (Escuta "Ei Chef Nano" e transcrição no modal) */}
@@ -1485,14 +1570,19 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   swapIngQuickBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
-    backgroundColor: '#F2C94C',
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: '#FED74C',
     borderWidth: 1.5,
     borderColor: '#0C0A09',
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: 8,
+  },
+  swapIngQuickBtnText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#0C0A09',
   },
 });
