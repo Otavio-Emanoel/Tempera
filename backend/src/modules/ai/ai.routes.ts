@@ -10,8 +10,14 @@ import {
 } from './ai.controller.js';
 
 export async function aiRoutes(app: FastifyInstance) {
-  // Rotas de IA autenticadas para aplicar o perfil do usuário e controlar cota
-  app.addHook('onRequest', app.authenticate);
+  // Rotas de substituição e dicas usam autenticação opcional (funcionam com perfil logado ou visitante);
+  // as demais rotas de histórico/geração exigem autenticação.
+  app.addHook('onRequest', async (request, reply) => {
+    if (request.url.includes('/substitute') || request.url.includes('/nano-tip')) {
+      return app.optionalAuthenticate(request, reply);
+    }
+    return app.authenticate(request, reply);
+  });
 
   const aiRateLimit = {
     rateLimit: {
@@ -148,7 +154,7 @@ export async function aiRoutes(app: FastifyInstance) {
     },
   }, deleteAiRecipeHandler);
 
-  // Sugestões de substituição inteligente
+  // Sugestões de substituição inteligente (funciona autenticado com perfil inclusivo ou em modo visitante)
   app.post('/substitute', {
     config: aiRateLimit,
     schema: {

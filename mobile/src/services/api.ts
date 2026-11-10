@@ -723,25 +723,161 @@ export const api = {
 
     substituteIngredient: async (payload: SubstituteIngredientRequest): Promise<SubstitutionResponse> => {
       const buildLocalFallback = (): SubstitutionResponse => {
-        const rawTarget = (payload.targetIngredient || 'Ingrediente').trim();
+        const rawInput = (payload.targetIngredient || 'Ingrediente').trim();
+        const normInput = rawInput
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '');
+
+        let resolvedTarget = rawInput;
+        if (payload.recipeIngredients && payload.recipeIngredients.length > 0) {
+          const synonymGroups = [
+            ['mandioca', 'mandioquinha', 'baroa', 'aipim', 'macaxeira'],
+            ['curcuma', 'acafrao'],
+            ['shoyu', 'soja', 'aminos'],
+            ['salsinha', 'cebolinha', 'cheiro-verde', 'cheiro verde', 'coentro', 'ervas'],
+            ['ovo', 'ovos', 'clara', 'gema'],
+            ['cogumelo', 'cogumelos', 'shimeji', 'paris'],
+          ];
+          for (const item of payload.recipeIngredients) {
+            const itemNorm = (item.name || '')
+              .toLowerCase()
+              .normalize('NFD')
+              .replace(/[\u0300-\u036f]/g, '')
+              .trim();
+            if (!itemNorm) continue;
+            if (normInput.includes(itemNorm) || itemNorm.includes(normInput)) {
+              resolvedTarget = item.name;
+              break;
+            }
+            const words = itemNorm
+              .split(/\s+/)
+              .filter((w) => w.length >= 3 && !['com', 'sem', 'para', 'em', 'de', 'do', 'da'].includes(w));
+            if (words.some((w) => normInput.includes(w))) {
+              resolvedTarget = item.name;
+              break;
+            }
+            if (
+              synonymGroups.some(
+                (grp) => grp.some((k) => normInput.includes(k)) && grp.some((k) => itemNorm.includes(k))
+              )
+            ) {
+              resolvedTarget = item.name;
+              break;
+            }
+          }
+        }
+
+        const norm = resolvedTarget
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '');
         const context = payload.recipeContext || 'esta receita';
+
+        if (/leite|creme|nata|iogurte/.test(norm)) {
+          return {
+            targetIngredient: resolvedTarget,
+            options: [
+              {
+                name: 'Leite vegetal de aveia ou amêndoas',
+                ratio: '1:1 (mesma medida)',
+                textureImpact: 'Mantém a umidade e maciez sem alterar o sabor.',
+                preparationTip: 'Use em temperatura ambiente para incorporar melhor.',
+              },
+              {
+                name: 'Leite de coco culinário',
+                ratio: '1:1 (mesma medida)',
+                textureImpact: 'Garante cremosidade aveludada e sem lactose.',
+                preparationTip: 'Adicione em fogo médio-baixo mexendo suavemente.',
+              },
+              {
+                name: 'Versão zero lactose',
+                ratio: '1:1 (mesma medida)',
+                textureImpact: 'Sabor e estrutura equivalentes ao tradicional.',
+                preparationTip: 'Substituição direta na mesma etapa da receita.',
+              },
+            ],
+            nanoAdvice: `Para "${context}", o leite vegetal de aveia substitui "${resolvedTarget}" mantendo a textura na medida 1:1.`,
+          };
+        }
+
+        if (/frango|carne|salmao|peixe|porco|bacon/.test(norm)) {
+          return {
+            targetIngredient: resolvedTarget,
+            options: [
+              {
+                name: 'Cogumelos (Paris ou Shimeji) fatiados e dourados',
+                ratio: '1:1 (mesma quantidade)',
+                textureImpact: 'Textura suculenta e sabor marcante.',
+                preparationTip: 'Salteie em fogo alto com um fio de azeite por 4 minutos.',
+              },
+              {
+                name: 'Tofu firme grelhado ou Grão-de-bico dourado',
+                ratio: '1:1 (mesma quantidade)',
+                textureImpact: 'Fonte proteica firme que absorve bem os temperos.',
+                preparationTip: 'Doure com alho, azeite e ervas antes de servir.',
+              },
+              {
+                name: 'Palmito pupunha ou Berinjela selada',
+                ratio: '1:1 (mesma quantidade)',
+                textureImpact: 'Textura macia e leve.',
+                preparationTip: 'Grelhe rapidamente na frigideira quente.',
+              },
+            ],
+            nanoAdvice: `Em "${context}", cogumelos dourados ou tofu firme substituem "${resolvedTarget}" preservando proteína e suculência.`,
+          };
+        }
+
+        if (/ovo|ovos|clara|gema/.test(norm)) {
+          return {
+            targetIngredient: resolvedTarget,
+            options: [
+              {
+                name: 'Gel de linhaça ou chia hidratada',
+                ratio: '1 colher (sopa) de semente + 3 colheres (sopa) de água por ovo',
+                textureImpact: 'Excelente poder de liga para massas e panquecas.',
+                preparationTip: 'Hidrate na água morna por 5 minutos antes de usar.',
+              },
+              {
+                name: 'Banana madura amassada ou purê de maçã',
+                ratio: '1/2 unidade média por ovo',
+                textureImpact: 'Deixa a massa úmida e macia.',
+                preparationTip: 'Amasse bem com um garfo antes de misturar.',
+              },
+              {
+                name: 'Aquafaba (água do cozimento do grão-de-bico)',
+                ratio: '3 colheres (sopa) por ovo',
+                textureImpact: 'Ideal para leveza e aeração.',
+                preparationTip: 'Bata levemente até espumar.',
+              },
+            ],
+            nanoAdvice: `Em "${context}", o gel de chia ou linhaça cumpre o papel de liga de "${resolvedTarget}" com perfeição.`,
+          };
+        }
+
         return {
-          targetIngredient: rawTarget,
+          targetIngredient: resolvedTarget,
           options: [
             {
-              name: `Versão vegetal ou sem alergênicos para ${rawTarget}`,
+              name: `Alternativa leve/vegetal para ${resolvedTarget}`,
               ratio: '1:1 (mesma proporção da receita)',
-              textureImpact: 'Mantém a umidade e o volume estrutural do prato.',
+              textureImpact: 'Mantém a umidade e o equilíbrio estrutural do prato.',
               preparationTip: 'Adicione na mesma etapa indicada no modo de preparo.',
             },
             {
-              name: 'Alternativa natural da despensa (aveia, azeite ou leite de coco conforme o tipo)',
+              name: 'Base neutra compatível (aveia, batata-doce ou azeite suave)',
               ratio: '1:1 (mesma medida)',
-              textureImpact: 'Textura macia e sabor suave equilibrado.',
-              preparationTip: 'Misture bem em temperatura ambiente antes de levar ao fogo.',
+              textureImpact: 'Textura macia e sabor equilibrado.',
+              preparationTip: 'Incorpore gradualmente ajustando o tempero.',
+            },
+            {
+              name: 'Omitir o item e finalizar com ervas frescas e azeite',
+              ratio: 'A gosto',
+              textureImpact: 'Preserva o preparo principal com aroma fresco.',
+              preparationTip: 'Ajuste o sal e as ervas ao final.',
             },
           ],
-          nanoAdvice: `Analisei "${context}": você pode substituir "${rawTarget}" na proporção 1:1 sem perder o ponto da receita.`,
+          nanoAdvice: `Analisei "${context}": você pode substituir "${resolvedTarget}" na proporção 1:1 sem perder o ponto da receita.`,
         };
       };
 

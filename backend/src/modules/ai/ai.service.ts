@@ -347,6 +347,15 @@ Diretrizes Obrigatórias de Precisão e Segurança Alimentar:
 
     // Se a receita enviou a lista de ingredientes, tenta casar com um ingrediente exato da receita
     if (recipeIngredients && recipeIngredients.length > 0) {
+      const synonymGroups = [
+        ['mandioca', 'mandioquinha', 'baroa', 'aipim', 'macaxeira'],
+        ['curcuma', 'acafrao'],
+        ['shoyu', 'soja', 'aminos'],
+        ['salsinha', 'cebolinha', 'cheiro-verde', 'cheiro verde', 'coentro', 'ervas'],
+        ['ovo', 'ovos', 'clara', 'gema'],
+        ['cogumelo', 'cogumelos', 'shimeji', 'paris'],
+      ];
+
       for (const item of recipeIngredients) {
         const itemNorm = (item.name || '')
           .toLowerCase()
@@ -358,8 +367,17 @@ Diretrizes Obrigatórias de Precisão e Segurança Alimentar:
         if (normInput.includes(itemNorm) || itemNorm.includes(normInput)) {
           return item.name;
         }
-        const mainWords = itemNorm.split(/\s+/).filter((w) => w.length >= 3 && !['com', 'sem', 'para', 'tipo', 'em', 'de', 'do', 'da'].includes(w));
+        const mainWords = itemNorm
+          .split(/\s+/)
+          .filter((w) => w.length >= 3 && !['com', 'sem', 'para', 'tipo', 'em', 'de', 'do', 'da'].includes(w));
         if (mainWords.some((w) => new RegExp(`\\b${w}`, 'i').test(normInput))) {
+          return item.name;
+        }
+        if (
+          synonymGroups.some(
+            (grp) => grp.some((k) => normInput.includes(k)) && grp.some((k) => itemNorm.includes(k))
+          )
+        ) {
           return item.name;
         }
       }
@@ -605,7 +623,7 @@ Diretrizes Obrigatórias de Precisão e Segurança Alimentar:
         advice: `Em "${recipeContext}", cogumelos dourados ou tofu firme grelhado substituem ${targetIngredient} mantendo proteína e suculência.`,
       },
       {
-        keywords: ['mandioquinha', 'batata', 'abobora', 'abobrinha', 'berinjela', 'cenoura', 'palmito'],
+        keywords: ['mandioquinha', 'mandioca', 'inhame', 'batata', 'abobora', 'abobrinha', 'berinjela', 'cenoura', 'palmito'],
         options: [
           {
             name: 'Batata-doce ou Inhame cozido',
@@ -627,6 +645,102 @@ Diretrizes Obrigatórias de Precisão e Segurança Alimentar:
           },
         ],
         advice: `Para "${recipeContext}", a batata-doce ou abóbora cabotiá substitui ${targetIngredient} na mesma medida de 1:1.`,
+      },
+      {
+        keywords: ['azeite', 'oleo', 'dende'],
+        options: [
+          {
+            name: 'Óleo de abacate ou óleo de coco sem sabor',
+            ratio: '1:1 (mesma medida)',
+            textureImpact: 'Mantém a suculência e resiste bem a altas temperaturas.',
+            preparationTip: 'Aqueça levemente na frigideira antes de grelhar ou refogar.',
+          },
+          {
+            name: 'Manteiga ghee (ou manteiga vegetal sem lactose)',
+            ratio: '1:1 (mesma medida)',
+            textureImpact: 'Adiciona aroma amanteigado e dourado uniforme.',
+            preparationTip: 'Derreta em fogo médio para não queimar.',
+          },
+          {
+            name: 'Caldo de legumes morno (para refogar sem gordura)',
+            ratio: '2 colheres (sopa) aos poucos',
+            textureImpact: 'Preparo super leve com menos calorias.',
+            preparationTip: 'Pingue o caldo na panela quente conforme os ingredientes dourarem.',
+          },
+        ],
+        advice: `Em "${recipeContext}", o óleo de abacate ou óleo de coco substitui ${targetIngredient} mantendo o ponto de cocção.`,
+      },
+      {
+        keywords: ['alho', 'cebola', 'limao', 'gengibre', 'curcuma', 'acafrao', 'paprica', 'coentro', 'salsinha', 'ervas', 'pimenta', 'sal', 'shoyu', 'aminos', 'caldo', 'tomate', 'pimentao', 'pepino'],
+        options: [
+          {
+            name: 'Alho-poró fatiado e ervas frescas (salsinha, tomilho e cebolinha)',
+            ratio: '1:1 (mesma proporção)',
+            textureImpact: 'Aroma suave, digestivo e excelente para dietas Baixo FODMAP.',
+            preparationTip: 'Refogue rapidamente apenas a parte verde ou as ervas frescas no início.',
+          },
+          {
+            name: 'Suco de laranja com toque de vinagre de maçã (ou raspas cítricas)',
+            ratio: '1:1 (mesma medida)',
+            textureImpact: 'Equilibra a acidez e realça o sabor natural dos ingredientes.',
+            preparationTip: 'Adicione na marinada ou na finalização do prato.',
+          },
+          {
+            name: 'Cúrcuma com páprica doce e pitada de cominho',
+            ratio: '1 colher (chá)',
+            textureImpact: 'Cor dourada vibrante e perfil aromático equilibrado.',
+            preparationTip: 'Adicione junto ao fio de azeite para liberar os compostos aromáticos.',
+          },
+        ],
+        advice: `Em "${recipeContext}", ervas frescas ou alho-poró substituem ${targetIngredient} preservando o aroma sem pesar na digestão.`,
+      },
+      {
+        keywords: ['arroz', 'quinoa', 'aveia', 'feijao', 'grao-de-bico', 'grao de bico', 'lentilha', 'granola', 'macarrao', 'pao'],
+        options: [
+          {
+            name: 'Quinoa em grãos cozida ou Arroz integral',
+            ratio: '1:1 (mesma medida)',
+            textureImpact: 'Textura soltinha, alto teor de fibras e aminoácidos completos.',
+            preparationTip: 'Cozinhe com o dobro de água e temperos naturais por 15 minutos.',
+          },
+          {
+            name: 'Lentilha cozida ao dente ou Ervilha fresca',
+            ratio: '1:1 (mesma medida)',
+            textureImpact: 'Macia, proteica e de cozimento rápido.',
+            preparationTip: 'Escorra bem após cozinhar para manter a textura firme.',
+          },
+          {
+            name: 'Flocos de amaranto ou Castanhas picadas tostadas (para crocância)',
+            ratio: '1:1 (mesma medida)',
+            textureImpact: 'Mantém a crocância sem glúten e sem açúcar.',
+            preparationTip: 'Toste rapidamente na frigideira seca por 2 minutos.',
+          },
+        ],
+        advice: `Para "${recipeContext}", a quinoa ou lentilha substitui ${targetIngredient} na proporção exata de 1:1.`,
+      },
+      {
+        keywords: ['banana', 'morango', 'frutas', 'manga', 'abacate', 'acai', 'cacau', 'chocolate', 'amendoim', 'amendoas', 'castanha', 'chia', 'linhaca', 'girassol', 'gergelim', 'coco'],
+        options: [
+          {
+            name: 'Manga madura em cubos ou Mamão congelado',
+            ratio: '1:1 (mesma quantidade)',
+            textureImpact: 'Garante cremosidade natural e doçura equilibrada.',
+            preparationTip: 'Use bem gelado para manter a consistência firme.',
+          },
+          {
+            name: 'Pasta de castanha-de-caju ou Tahine (pasta de gergelim)',
+            ratio: '1:1 (mesma medida)',
+            textureImpact: 'Gordura boa, textura aveludada e alto valor nutricional.',
+            preparationTip: 'Misture bem antes de incorporar ao preparo.',
+          },
+          {
+            name: 'Sementes de linhaça dourada ou abóbora tostada',
+            ratio: '1:1 (mesma medida)',
+            textureImpact: 'Rico em ômega-3, fibras e crocância natural.',
+            preparationTip: 'Polvilhe na finalização ou bata junto à base.',
+          },
+        ],
+        advice: `Em "${recipeContext}", esta alternativa substitui ${targetIngredient} na medida 1:1 mantendo cremosidade e nutrientes.`,
       },
     ];
 
@@ -715,16 +829,17 @@ Diretrizes Obrigatórias de Precisão:
       const timeoutPromise = new Promise<never>((_, reject) => {
         timeoutId = setTimeout(() => {
           abortController.abort();
-          reject(new Error('AI substituteIngredient timed out after 25s'));
-        }, 25000);
+          reject(new Error('AI substituteIngredient timed out after 4s'));
+        }, 4000);
       });
 
       const generatePromise = generateObject({
         model: getAiModel(),
         schema: substitutionOutputSchema,
         prompt,
-        maxOutputTokens: 600,
+        maxOutputTokens: 500,
         temperature: 0.2,
+        maxRetries: 0,
         abortSignal: abortController.signal,
       });
 

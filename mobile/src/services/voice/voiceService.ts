@@ -63,7 +63,7 @@ export function parseVoiceCommand(
 
   // 4. Wake-word / Substituição com Chef Nano (avaliado antes de Ingredientes para capturar "trocar ingrediente")
   if (
-    /\b(ei chef|oi chef|ola chef|chef nano|ei nano|oi nano|chef|trocar ingrediente|substituir ingrediente|trocar ingredientes|substituir ingredientes|quero trocar|posso trocar|trocar|substituir)\b/i.test(
+    /\b(ei chef|oi chef|ola chef|ei chefe|oi chefe|ola chefe|chef nano|chefe nano|ei nano|oi nano|chef|chefe|trocar ingrediente|substituir ingrediente|trocar ingredientes|substituir ingredientes|quero trocar|posso trocar|trocar|substituir)\b/i.test(
       norm
     )
   ) {

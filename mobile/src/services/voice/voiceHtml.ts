@@ -122,19 +122,20 @@ export const getVoiceHtml = (options?: VoiceHtmlOptions): string => {
         'pausar cronômetro', 'parar cronômetro', 'pausar tempo', 'parar tempo', 'pausar', 'parar', 'pausa', 'desligar',
         'cronômetro', 'tempo', 'relógio', 'time',
         'quais os ingredientes', 'ler ingredientes', 'ingredientes', 'ingrediente', 'itens', 'lista',
-        'ei chef', 'oi chef', 'olá chef', 'chef', 'trocar ingrediente', 'substituir ingrediente', 'trocar ingredientes', 'substituir ingredientes',
-        'quero trocar', 'posso trocar', 'trocar', 'substituir', 'mudar', 'tirar', 'não tenho', 'sem lactose', 'sem glúten', 'vegano',
+        'ei chef', 'oi chef', 'olá chef', 'chef', 'ei chefe', 'oi chefe', 'olá chefe', 'chefe', 'chef nano', 'chefe nano', 'ei nano', 'oi nano', 'nano',
+        'trocar ingrediente', 'substituir ingrediente', 'trocar ingredientes', 'substituir ingredientes',
+        'quero trocar', 'posso trocar', 'trocar', 'substituir', 'mudar', 'tirar', 'não tenho', 'sem lactose', 'zero lactose', 'sem glúten', 'vegetal',
         'opção um', 'opção dois', 'opção três', 'primeira opção', 'segunda opção', 'terceira opção', 'um', 'dois', 'três',
         'desfazer', 'cancelar', 'fechar', 'confirmar', 'sair',
         'leite', 'leite integral', 'leite de coco', 'creme de leite', 'leite condensado', 'manteiga', 'margarina', 'queijo', 'requeijão', 'iogurte',
         'ovo', 'ovos', 'clara', 'gema', 'farinha', 'farinha de trigo', 'trigo', 'aveia', 'farinha de aveia', 'polvilho', 'amido', 'milho',
-        'açúcar', 'mel', 'sal', 'pimenta', 'azeite', 'azeite de oliva', 'óleo', 'vinagre', 'molho', 'shoyu', 'caldo', 'água',
+        'açúcar', 'mel', 'sal', 'pimenta', 'azeite', 'azeite de oliva', 'óleo', 'vinagre', 'molho', 'molho de soja', 'caldo', 'água',
         'frango', 'peito de frango', 'filé', 'carne', 'bife', 'porco', 'bacon', 'linguiça', 'salmão', 'peixe', 'atum', 'camarão',
-        'alho', 'cebola', 'tomate', 'cenoura', 'batata', 'batata doce', 'mandioquinha', 'mandioca', 'inhame', 'abóbora', 'abobrinha', 'berinjela',
-        'pepino', 'pimentão', 'palmito', 'cogumelo', 'brócolis', 'couve', 'espinafre', 'alface', 'gengibre', 'cúrcuma', 'páprica', 'orégano', 'coentro', 'salsinha', 'ervas',
+        'alho', 'cebola', 'tomate', 'cenoura', 'batata', 'batata doce', 'mandioca', 'inhame', 'abóbora', 'abobrinha', 'berinjela',
+        'pepino', 'pimentão', 'cogumelo', 'cogumelos', 'brócolis', 'couve', 'espinafre', 'alface', 'gengibre', 'açafrão', 'páprica', 'orégano', 'coentro', 'salsinha', 'alecrim', 'tomilho', 'ervas',
         'arroz', 'feijão', 'lentilha', 'grão de bico', 'quinoa', 'macarrão', 'massa', 'pão', 'tofu', 'soja',
-        'banana', 'maçã', 'morango', 'frutas', 'limão', 'laranja', 'manga', 'abacate', 'abacaxi', 'uva', 'coco', 'açaí',
-        'chocolate', 'cacau', 'amendoim', 'pasta de amendoim', 'amêndoas', 'castanha', 'nozes', 'chia', 'linhaça', 'granola', 'semente', 'gergelim', 'canela', 'fermento',
+        'banana', 'maçã', 'morango', 'frutas', 'limão', 'laranja', 'manga', 'abacate', 'abacaxi', 'uva', 'coco', 'açaí', 'maracujá',
+        'chocolate', 'cacau', 'amendoim', 'pasta de amendoim', 'amêndoas', 'castanha', 'nozes', 'chia', 'linhaça', 'granola', 'semente', 'sementes', 'gergelim', 'canela', 'fermento',
         'finalizar receita', 'concluir receita', 'finalizar', 'concluir', 'terminei', 'acabei', 'pronto', 'receita',
         'ajuda', 'comandos', 'socorro', 'menu',
         '[unk]'
@@ -189,7 +190,7 @@ export const getVoiceHtml = (options?: VoiceHtmlOptions): string => {
         }
 
         // 4. Wake-word / Substituição com Chef Nano (avaliado antes de Ingredientes)
-        if (/\\b(ei chef|oi chef|ola chef|chef nano|ei nano|oi nano|chef|trocar ingrediente|substituir ingrediente|trocar ingredientes|substituir ingredientes|quero trocar|posso trocar|trocar|substituir)\\b/i.test(norm)) {
+        if (/\\b(ei chef|oi chef|ola chef|ei chefe|oi chefe|ola chefe|chef nano|chefe nano|ei nano|oi nano|chef|chefe|trocar ingrediente|substituir ingrediente|trocar ingredientes|substituir ingredientes|quero trocar|posso trocar|trocar|substituir)\\b/i.test(norm)) {
           return 'ASK_CHEF_NANO';
         }
 

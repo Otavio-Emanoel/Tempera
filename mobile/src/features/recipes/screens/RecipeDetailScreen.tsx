@@ -66,19 +66,39 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
   const voice = useVoiceControl({
     enabled: voiceWakeEnabled || showChefNanoModal,
     onAskChefNano: (rawTranscript) => {
-      setInitialVoiceQuery(rawTranscript || '');
-      setShowChefNanoModal(true);
+      if (!showChefNanoModal) {
+        setInitialVoiceQuery(rawTranscript || '');
+        setShowChefNanoModal(true);
+      }
     },
     onTranscriptChange: (text) => {
       if (
         !showChefNanoModal &&
-        /\b(ei chef|oi chef|chef nano|ei nano|trocar|substituir)\b/i.test(text)
+        /\b(ei chef|oi chef|ola chef|ei chefe|oi chefe|ola chefe|chef nano|chefe nano|ei nano|oi nano|trocar|substituir)\b/i.test(
+          text
+        )
       ) {
         setInitialVoiceQuery(text);
         setShowChefNanoModal(true);
       }
     },
   });
+
+  const areIngredientsRelated = (a: string, b: string): boolean => {
+    if (!a || !b) return false;
+    if (a.includes(b) || b.includes(a)) return true;
+    const groups = [
+      ['mandioca', 'mandioquinha', 'baroa', 'aipim', 'macaxeira'],
+      ['curcuma', 'acafrao'],
+      ['shoyu', 'soja', 'aminos'],
+      ['salsinha', 'cebolinha', 'cheiro-verde', 'cheiro verde', 'coentro', 'ervas'],
+      ['ovo', 'ovos', 'clara', 'gema'],
+      ['cogumelo', 'cogumelos', 'shimeji', 'paris'],
+    ];
+    return groups.some(
+      (grp) => grp.some((k) => a.includes(k)) && grp.some((k) => b.includes(k))
+    );
+  };
 
   const handleApplySubstitution = (originalIngredientName: string, option: SubstitutionOption) => {
     if (!recipe) return;
@@ -104,10 +124,8 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
 
       if (
         matchedIdx === -1 &&
-        (normOriginal.includes(normTarget) ||
-          normTarget.includes(normOriginal) ||
-          normCurrent.includes(normTarget) ||
-          normTarget.includes(normCurrent))
+        (areIngredientsRelated(normOriginal, normTarget) ||
+          areIngredientsRelated(normCurrent, normTarget))
       ) {
         matchedIdx = idx;
         const baseQuantity = swappedDetails[idx]?.originalQuantity || ing.quantity;

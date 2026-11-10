@@ -62,9 +62,20 @@ function normalizeSimple(text: string): string {
 
 function cleanSpokenIngredientQuery(raw: string): string {
   return (raw || '')
-    .replace(/^(ei|oi|ola|olá)\s+(chef\s*)?(nano\s*)?/i, '')
-    .replace(/^(chef\s*nano|chef)\s*/i, '')
-    .replace(/^(eu\s+)?(quero|gostaria\s+de|posso|preciso|como)?\s*(trocar|substituir|mudar|tirar)\s+(o|a|os|as|um|uma|ingrediente|ingredientes)?\s*/i, '')
+    .trim()
+    .replace(/^(?:(?:ei|oi|ola|olá|fala|opa)\b\s*)*(?:chefe?\b\s*)?(?:nano\b\s*)?/i, '')
+    .trim()
+    .replace(/^(?:chefe?\s*nano|chefe?|nano)\b\s*/i, '')
+    .trim()
+    .replace(
+      /^(?:eu\s+)?(?:não\s+tenho|nao\s+tenho|quero|gostaria\s+de|posso|preciso|como\s+fa[cç]o\s+para|como|vamos|pode)?\s*(?:trocar|substituir|mudar|tirar|adaptar|alterar)?\s*(?:\b(?:o|a|os|as|um|uma|este|esta|esse|essa)\b\s*)*(?:\b(?:ingredientes?|itens?|item)\b\s*)*(?:\b(?:de|do|da|dos|das|o|a|os|as)\b\s*)*/i,
+      ''
+    )
+    .trim()
+    .replace(
+      /\s*(?:\b(?:por\s+outro|por\s+outra|por\s+algo|sem\s+lactose|zero\s+lactose|sem\s+gl[uú]ten|vegano|vegana|vegetal|por\s+favor|na\s+receita|da\s+receita)\b\s*)+$/i,
+      ''
+    )
     .trim();
 }
 
@@ -95,6 +106,8 @@ export const ChefNanoSubstitutionModal: React.FC<ChefNanoSubstitutionModalProps>
   const debounceTimerRef = useRef<any>(null);
   const lastSubmittedVoiceRef = useRef<string>('');
   const lastSubmittedTimeRef = useRef<number>(0);
+  const lastProcessedSeqRef = useRef<number>(transcriptSeq);
+  const processSpokenPhraseRef = useRef<(phrase: string) => void>(() => {});
 
   const executeSubstitutionRequest = useCallback(
     async (rawQuery: string, reasonOverride?: string) => {
@@ -111,7 +124,7 @@ export const ChefNanoSubstitutionModal: React.FC<ChefNanoSubstitutionModalProps>
         const response = await api.ai.substituteIngredient({
           targetIngredient: cleaned,
           reason: reasonToUse,
-          recipeContext: `${recipe.title} (${recipe.description || 'Receita'})`,
+          recipeContext: recipe.title,
           recipeIngredients: (recipe.ingredients || []).map((ing) => ({
             name: ing.name,
             quantity: ing.quantity,
@@ -160,7 +173,7 @@ export const ChefNanoSubstitutionModal: React.FC<ChefNanoSubstitutionModalProps>
 
       // Ignora caso seja apenas a wake-word pura sem ingrediente
       if (
-        /^(ei chef|oi chef|ola chef|chef nano|ei nano|oi nano|chef|trocar ingrediente|substituir ingrediente|trocar|substituir)$/.test(
+        /^(ei chef|oi chef|ola chef|ei chefe|oi chefe|ola chefe|chef nano|chefe nano|ei nano|oi nano|chef|chefe|nano|trocar ingrediente|substituir ingrediente|trocar|substituir)$/.test(
           norm
         )
       ) {
@@ -236,11 +249,18 @@ export const ChefNanoSubstitutionModal: React.FC<ChefNanoSubstitutionModalProps>
     [currentResult, onClose, onUndoSubstitution, onApplySubstitution, selectedReason, executeSubstitutionRequest]
   );
 
+  useEffect(() => {
+    processSpokenPhraseRef.current = processSpokenPhrase;
+  }, [processSpokenPhrase]);
+
   // Quando o modal abre
   useEffect(() => {
     if (visible && recipe) {
+      lastProcessedSeqRef.current = transcriptSeq;
       const cleanedInitial = cleanSpokenIngredientQuery(initialVoiceQuery || '');
       if (cleanedInitial.length >= 2) {
+        lastSubmittedVoiceRef.current = normalizeSimple(initialVoiceQuery || cleanedInitial);
+        lastSubmittedTimeRef.current = Date.now();
         executeSubstitutionRequest(cleanedInitial);
       } else {
         setStatusMessage(
@@ -262,6 +282,10 @@ export const ChefNanoSubstitutionModal: React.FC<ChefNanoSubstitutionModalProps>
       return;
     }
 
+    if (transcriptSeq <= lastProcessedSeqRef.current) {
+      return;
+    }
+
     const clean = (voiceTranscript || '').trim();
     if (!clean) {
       return;
@@ -272,10 +296,11 @@ export const ChefNanoSubstitutionModal: React.FC<ChefNanoSubstitutionModalProps>
 
     // Ignora wake-word sozinha
     if (
-      /^(ei chef|oi chef|ola chef|chef nano|ei nano|oi nano|chef|trocar ingrediente|substituir ingrediente)$/.test(
+      /^(ei chef|oi chef|ola chef|ei chefe|oi chefe|ola chefe|chef nano|chefe nano|ei nano|oi nano|chef|chefe|nano|trocar ingrediente|substituir ingrediente|trocar|substituir)$/.test(
         norm
       )
     ) {
+      lastProcessedSeqRef.current = transcriptSeq;
       return;
     }
 
@@ -285,12 +310,15 @@ export const ChefNanoSubstitutionModal: React.FC<ChefNanoSubstitutionModalProps>
       clearTimeout(debounceTimerRef.current);
     }
 
-    // Se o motor de voz marcou como final, envia quase instantaneamente (150ms); se parcial, aguarda 700ms de pausa
-    const waitMs = isTranscriptFinal ? 150 : 700;
+    // Se o motor de voz marcou como final, envia quase instantaneamente (150ms); se parcial, aguarda 650ms de pausa
+    const waitMs = isTranscriptFinal ? 150 : 650;
+    const seqAtSchedule = transcriptSeq;
     debounceTimerRef.current = setTimeout(() => {
-      processSpokenPhrase(clean);
+      lastProcessedSeqRef.current = seqAtSchedule;
+      setAutoSendingText('');
+      processSpokenPhraseRef.current(clean);
     }, waitMs);
-  }, [voiceTranscript, isTranscriptFinal, transcriptSeq, visible, processSpokenPhrase]);
+  }, [voiceTranscript, isTranscriptFinal, transcriptSeq, visible]);
 
   const handleSelectOptionManual = (idx: number) => {
     if (!currentResult || !currentResult.options[idx]) return;
@@ -390,7 +418,12 @@ export const ChefNanoSubstitutionModal: React.FC<ChefNanoSubstitutionModalProps>
                     <TouchableOpacity
                       key={rf.id}
                       style={[styles.filterPill, active && styles.filterPillActive]}
-                      onPress={() => setSelectedReason(rf.value)}
+                      onPress={() => {
+                        setSelectedReason(rf.value);
+                        if (currentResult && !isLoading) {
+                          executeSubstitutionRequest(currentResult.targetIngredient, rf.value);
+                        }
+                      }}
                     >
                       <Text
                         style={[
@@ -406,44 +439,7 @@ export const ChefNanoSubstitutionModal: React.FC<ChefNanoSubstitutionModalProps>
               </ScrollView>
             </View>
 
-            {/* 4. Ingredientes da Receita (Toque ou Fale o Nome) */}
-            <View style={styles.sectionBlock}>
-              <Text style={styles.sectionLabel}>
-                Ingredientes da receita (fale o nome ou toque para substituir):
-              </Text>
-              <View style={styles.ingredientsWrap}>
-                {(recipe.ingredients || []).map((ing: Ingredient, idx: number) => {
-                  const isCurrentlyTargeted =
-                    currentResult &&
-                    normalizeSimple(ing.name).includes(
-                      normalizeSimple(currentResult.targetIngredient)
-                    );
-                  return (
-                    <TouchableOpacity
-                      key={`${ing.name}-${idx}`}
-                      style={[
-                        styles.ingChip,
-                        isCurrentlyTargeted && styles.ingChipSelected,
-                      ]}
-                      onPress={() => executeSubstitutionRequest(ing.name)}
-                      disabled={isLoading}
-                    >
-                      <Text
-                        style={[
-                          styles.ingChipText,
-                          isCurrentlyTargeted && styles.ingChipTextSelected,
-                        ]}
-                        numberOfLines={1}
-                      >
-                        {ing.name}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-
-            {/* 5. Estado de Carregamento */}
+            {/* 4. Estado de Carregamento */}
             {isLoading && (
               <View style={styles.loadingCard}>
                 <ActivityIndicator size="small" color={colors.secondary} />
@@ -453,7 +449,7 @@ export const ChefNanoSubstitutionModal: React.FC<ChefNanoSubstitutionModalProps>
               </View>
             )}
 
-            {/* 6. Resultado Atual Aplicado Automaticamente */}
+            {/* 5. Resultado Atual Aplicado Automaticamente (No topo para visualização imediata no mobile) */}
             {!isLoading && currentResult && (
               <View style={styles.resultContainer}>
                 <View style={styles.autoAppliedBanner}>
@@ -537,6 +533,45 @@ export const ChefNanoSubstitutionModal: React.FC<ChefNanoSubstitutionModalProps>
                 })}
               </View>
             )}
+
+            {/* 6. Ingredientes da Receita (Toque ou Fale o Nome) */}
+            <View style={styles.sectionBlock}>
+              <Text style={styles.sectionLabel}>
+                {currentResult
+                  ? 'Trocar outro ingrediente da receita (fale o nome ou toque):'
+                  : 'Ingredientes da receita (fale o nome ou toque para substituir):'}
+              </Text>
+              <View style={styles.ingredientsWrap}>
+                {(recipe.ingredients || []).map((ing: Ingredient, idx: number) => {
+                  const isCurrentlyTargeted =
+                    currentResult &&
+                    normalizeSimple(ing.name).includes(
+                      normalizeSimple(currentResult.targetIngredient)
+                    );
+                  return (
+                    <TouchableOpacity
+                      key={`${ing.name}-${idx}`}
+                      style={[
+                        styles.ingChip,
+                        isCurrentlyTargeted && styles.ingChipSelected,
+                      ]}
+                      onPress={() => executeSubstitutionRequest(ing.name)}
+                      disabled={isLoading}
+                    >
+                      <Text
+                        style={[
+                          styles.ingChipText,
+                          isCurrentlyTargeted && styles.ingChipTextSelected,
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {ing.name}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
 
             {/* 7. Resumo das trocas já feitas nesta receita */}
             {swappedSummary.length > 0 && (
