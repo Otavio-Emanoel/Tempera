@@ -132,7 +132,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
         return {
           ...ing,
           name: option.name,
-          quantity: `${baseQuantity} (${option.ratio})`,
+          quantity: baseQuantity,
         };
       }
       return ing;
@@ -151,24 +151,6 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
         },
       }));
       setRecipe({ ...recipe, ingredients: updatedIngredients });
-    } else if (recipe.ingredients && recipe.ingredients.length > 0) {
-      const newIdx = recipe.ingredients.length;
-      setSwappedDetails((prev) => ({
-        ...prev,
-        [newIdx]: {
-          originalName: originalIngredientName,
-          originalQuantity: '1 medida',
-          newName: option.name,
-          ratio: option.ratio,
-        },
-      }));
-      setRecipe({
-        ...recipe,
-        ingredients: [
-          ...recipe.ingredients,
-          { name: option.name, quantity: option.ratio },
-        ],
-      });
     }
   };
 
@@ -749,21 +731,26 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
                       <View style={[styles.checkbox, isChecked && styles.checkboxChecked]}>
                         {isChecked && <CheckIcon size={12} color="#0C0A09" />}
                       </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={[styles.ingName, isChecked && styles.ingNameChecked]}>
+                      <View style={styles.ingInfoColumn}>
+                        <Text style={[styles.ingName, isChecked && styles.ingNameChecked]} numberOfLines={2}>
                           {ing.name}
                         </Text>
                         {replacedDetail ? (
-                          <Text style={styles.swappedBadgeText}>
-                            Substituído (original: {replacedDetail.originalName})
-                          </Text>
+                          <View style={styles.swappedBadge}>
+                            <Text style={styles.swappedBadgeText} numberOfLines={2}>
+                              Substituto de {replacedDetail.originalName} ({replacedDetail.ratio})
+                            </Text>
+                          </View>
                         ) : null}
                       </View>
-                      <Text style={styles.ingQty}>{ing.quantity}</Text>
+                      <Text style={styles.ingQty} numberOfLines={1}>{ing.quantity}</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
-                      style={styles.swapIngQuickBtn}
+                      style={[
+                        styles.swapIngQuickBtn,
+                        replacedDetail ? styles.swapIngQuickBtnReplaced : null,
+                      ]}
                       onPress={() => {
                         setInitialVoiceQuery(
                           replacedDetail ? replacedDetail.originalName : ing.name
@@ -772,7 +759,14 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
                       }}
                       accessibilityLabel={`Substituir ${ing.name} com IA`}
                     >
-                      <Text style={styles.swapIngQuickBtnText}>Trocar</Text>
+                      <Text
+                        style={[
+                          styles.swapIngQuickBtnText,
+                          replacedDetail ? styles.swapIngQuickBtnTextReplaced : null,
+                        ]}
+                      >
+                        {replacedDetail ? 'Ajustar' : 'Trocar'}
+                      </Text>
                     </TouchableOpacity>
                   </View>
                 );
@@ -893,6 +887,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
         isTranscriptFinal={voice.isTranscriptFinal}
         transcriptSeq={voice.transcriptSeq}
         onToggleVoice={voice.toggleListening}
+        onSpeakText={voice.speak}
         onApplySubstitution={handleApplySubstitution}
         onUndoSubstitution={handleUndoSubstitution}
         swappedSummary={swappedSummaryList}
@@ -1187,10 +1182,12 @@ const styles = StyleSheet.create({
   ingItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 6,
-    paddingHorizontal: 8,
-    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 12,
     backgroundColor: '#FAFAF9',
+    borderWidth: 1.5,
+    borderColor: '#E5E7EB',
   },
   ingItemChecked: {
     backgroundColor: '#F3F4F6',
@@ -1210,20 +1207,41 @@ const styles = StyleSheet.create({
   checkboxChecked: {
     backgroundColor: '#22C55E',
   },
-  ingName: {
+  ingInfoColumn: {
     flex: 1,
+    marginRight: 8,
+  },
+  ingName: {
     fontSize: 13,
     fontWeight: '700',
     color: '#0C0A09',
+    lineHeight: 18,
   },
   ingNameChecked: {
     textDecorationLine: 'line-through',
     color: '#9CA3AF',
   },
+  swappedBadge: {
+    marginTop: 4,
+    alignSelf: 'flex-start',
+    backgroundColor: '#DCFCE7',
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#86EFAC',
+  },
+  swappedBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#15803D',
+  },
   ingQty: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#6B7280',
+    fontWeight: '700',
+    color: '#4B5563',
+    maxWidth: 90,
+    textAlign: 'right',
   },
   nutritionGrid: {
     flexDirection: 'row',
@@ -1572,8 +1590,8 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   ingItemSwapped: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#1E7E34',
+    backgroundColor: '#F0FDF4',
+    borderColor: '#22C55E',
   },
   ingCheckArea: {
     flex: 1,
@@ -1581,15 +1599,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  swappedBadgeText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#1E7E34',
-    marginTop: 2,
-  },
   swapIngQuickBtn: {
-    paddingHorizontal: 9,
-    paddingVertical: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
     borderRadius: 8,
     backgroundColor: '#FED74C',
     borderWidth: 1.5,
@@ -1598,9 +1610,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginLeft: 8,
   },
+  swapIngQuickBtnReplaced: {
+    backgroundColor: '#BBF7D0',
+    borderColor: '#15803D',
+  },
   swapIngQuickBtnText: {
     fontSize: 11,
     fontWeight: '800',
     color: '#0C0A09',
+  },
+  swapIngQuickBtnTextReplaced: {
+    color: '#14532D',
   },
 });

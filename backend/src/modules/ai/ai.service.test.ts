@@ -238,9 +238,34 @@ describe('AiService', () => {
       );
 
       expect(result.targetIngredient).toBe('Leite integral');
+      expect(result.foundInRecipe).toBe(true);
       expect(result.options.length).toBeGreaterThanOrEqual(2);
       expect(result.options[0].name).toContain('Leite');
       expect(result.nanoAdvice).toContain('Bolo de Cenoura Fofinho');
+      expect(result.spokenSummary).toContain('Leite integral');
+    });
+
+    it('não deve substituir ingrediente inexistente na receita (ex: linguiça em bolo de cenoura)', async () => {
+      const result = await aiService.substituteIngredient(
+        {
+          targetIngredient: 'não tenho linguiça',
+          reason: 'não tenho em casa',
+          recipeContext: 'Bolo de Cenoura Fofinho',
+          recipeIngredients: [
+            { name: 'Cenoura média ralada', quantity: '3 unidades' },
+            { name: 'Ovos caipiras', quantity: '4 unidades' },
+            { name: 'Farinha de trigo', quantity: '2 xícaras' },
+            { name: 'Açúcar mascavo', quantity: '1 xícara' },
+          ],
+          allowFallback: true,
+        },
+        mockUserProfile
+      );
+
+      expect(result.foundInRecipe).toBe(false);
+      expect(result.options).toHaveLength(0);
+      expect(result.nanoAdvice).toContain('não leva "linguiça"');
+      expect(result.spokenSummary).toContain('não leva linguiça');
     });
   });
 

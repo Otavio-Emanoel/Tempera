@@ -333,63 +333,146 @@ Diretrizes Obrigatórias de Precisão e Segurança Alimentar:
   /**
    * Identifica o ingrediente-alvo real a partir da fala do usuário e da lista de ingredientes da receita.
    */
+  private normalizeForMatch(text: string): string {
+    return (text || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  private stemPtWord(word: string): string {
+    if (word.endsWith('oes') && word.length > 4) return word.slice(0, -3) + 'ao';
+    if (word.endsWith('aes') && word.length > 4) return word.slice(0, -3) + 'ao';
+    if (word.endsWith('is') && word.length > 4) return word.slice(0, -2) + 'l';
+    if (word.endsWith('s') && word.length > 3) return word.slice(0, -1);
+    return word;
+  }
+
+  private extractCoreCulinaryTokens(text: string): string[] {
+    const stopWords = new Set([
+      'de', 'do', 'da', 'dos', 'das', 'em', 'no', 'na', 'nos', 'nas',
+      'com', 'sem', 'para', 'por', 'ou', 'e', 'o', 'a', 'os', 'as', 'um', 'uma',
+      'fresco', 'fresca', 'frescos', 'frescas', 'picado', 'picada', 'picados', 'picadas',
+      'ralado', 'ralada', 'ralados', 'raladas', 'fatiado', 'fatiada', 'fatiados', 'fatiadas',
+      'cozido', 'cozida', 'cozidos', 'cozidas', 'amassado', 'amassada', 'desfiado', 'desfiada',
+      'cubos', 'files', 'file', 'tiras', 'rodelas', 'meio', 'cortado', 'cortada',
+      'puro', 'pura', 'natural', 'caseiro', 'caseira', 'integral', 'morno', 'morna',
+      'gelado', 'gelada', 'quente', 'medio', 'media', 'grande', 'pequeno', 'pequena',
+      'colher', 'xicara', 'sopa', 'cha', 'gosto', 'unidade', 'unidades', 'po',
+      'ei', 'oi', 'ola', 'chef', 'chefe', 'nano', 'quero', 'posso', 'preciso',
+      'nao', 'tenho', 'trocar', 'substituir', 'mudar', 'tirar', 'ingrediente', 'ingredientes',
+      'dessa', 'desta', 'nessa', 'nesta', 'receita',
+    ]);
+    return this.normalizeForMatch(text)
+      .split(' ')
+      .filter((w) => w.length >= 3 && !stopWords.has(w))
+      .map((w) => this.stemPtWord(w));
+  }
+
+  private stripConversationalPrefix(rawInput: string): string {
+    const clean = sanitizeIngredientForAi(rawInput || '');
+    return (
+      clean
+        .replace(
+          /^(?:(?:ei|oi|ola|olá|fala|opa)\b\s*)*(?:chefe?\b\s*)?(?:nano\b\s*)?/i,
+          ''
+        )
+        .replace(/^(?:chefe?\s*nano|chefe?|nano)\b\s*/i, '')
+        .replace(
+          /^(?:eu\s+)?(?:não\s+tenho|nao\s+tenho|quero|gostaria\s+de|posso|preciso|como\s+fa[cç]o\s+para|como|vamos|pode)?\s*(?:trocar|substituir|mudar|tirar|adaptar|alterar)?\s*(?:\b(?:o|a|os|as|um|uma|este|esta|esse|essa)\b\s*)*(?:\b(?:ingredientes?|itens?|item)\b\s*)*(?:\b(?:de|do|da|dos|das|o|a|os|as)\b\s*)*/i,
+          ''
+        )
+        .replace(
+          /\s*(?:\b(?:por\s+outro|por\s+outra|por\s+algo|sem\s+lactose|zero\s+lactose|sem\s+gl[uú]ten|vegano|vegana|vegetal|por\s+favor|na\s+receita|da\s+receita|dessa\s+receita|nessa\s+receita)\b\s*)+$/i,
+          ''
+        )
+        .trim() || clean
+    );
+  }
+
+  /**
+   * Verifica se o ingrediente pedido pertence de fato à lista de ingredientes da receita atual.
+   * Retorna o nome exato do ingrediente na receita ou null se não fizer parte da receita.
+   */
+  public findMatchingRecipeIngredient(
+    rawInput: string,
+    recipeIngredients?: Array<{ name: string; quantity?: string }>
+  ): string | null {
+    if (!recipeIngredients || recipeIngredients.length === 0) {
+      return null;
+    }
+
+    const stripped = this.stripConversationalPrefix(rawInput);
+    const qNorm = this.normalizeForMatch(stripped);
+    const qTokens = this.extractCoreCulinaryTokens(stripped);
+    if (!qNorm || qTokens.length === 0) {
+      return null;
+    }
+
+    const synonymGroups = [
+      ['mandioca', 'mandioquinha', 'baroa', 'aipim', 'macaxeira'],
+      ['curcuma', 'acafrao'],
+      ['shoyu', 'soja', 'aminos'],
+      ['salsinha', 'cebolinha', 'cheiro verde', 'coentro'],
+    ];
+
+    // Passo 1: Match exato ou frase contida com fronteira de palavra
+    for (const item of recipeIngredients) {
+      const iNorm = this.normalizeForMatch(item.name);
+      if (!iNorm) continue;
+      if (
+        qNorm === iNorm ||
+        new RegExp(`\\b${qNorm}\\b`, 'i').test(iNorm) ||
+        new RegExp(`\\b${iNorm}\\b`, 'i').test(qNorm)
+      ) {
+        return item.name;
+      }
+    }
+
+    // Passo 2: Todos os tokens culinários da busca estão nos tokens do ingrediente
+    for (const item of recipeIngredients) {
+      const iTokens = this.extractCoreCulinaryTokens(item.name);
+      if (qTokens.length > 0 && qTokens.every((qt) => iTokens.includes(qt))) {
+        return item.name;
+      }
+    }
+
+    // Passo 3: Algum token principal (stem) coincide ou grupo de sinônimos diretos coincide
+    for (const item of recipeIngredients) {
+      const iNorm = this.normalizeForMatch(item.name);
+      const iTokens = this.extractCoreCulinaryTokens(item.name);
+      if (qTokens.some((qt) => iTokens.includes(qt))) {
+        return item.name;
+      }
+      if (
+        synonymGroups.some(
+          (grp) =>
+            grp.some((k) => new RegExp(`\\b${k}\\b`, 'i').test(qNorm)) &&
+            grp.some((k) => new RegExp(`\\b${k}\\b`, 'i').test(iNorm))
+        )
+      ) {
+        return item.name;
+      }
+    }
+
+    return null;
+  }
+
+  /**
+   * Identifica o ingrediente-alvo real a partir da fala do usuário e da lista de ingredientes da receita.
+   */
   private resolveTargetIngredient(
     rawInput: string,
     recipeIngredients?: Array<{ name: string; quantity?: string }>
   ): string {
-    const clean = sanitizeIngredientForAi(rawInput || '');
-    if (!clean) return 'Ingrediente';
-
-    const normInput = clean
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '');
-
-    // Se a receita enviou a lista de ingredientes, tenta casar com um ingrediente exato da receita
-    if (recipeIngredients && recipeIngredients.length > 0) {
-      const synonymGroups = [
-        ['mandioca', 'mandioquinha', 'baroa', 'aipim', 'macaxeira'],
-        ['curcuma', 'acafrao'],
-        ['shoyu', 'soja', 'aminos'],
-        ['salsinha', 'cebolinha', 'cheiro-verde', 'cheiro verde', 'coentro', 'ervas'],
-        ['ovo', 'ovos', 'clara', 'gema'],
-        ['cogumelo', 'cogumelos', 'shimeji', 'paris'],
-      ];
-
-      for (const item of recipeIngredients) {
-        const itemNorm = (item.name || '')
-          .toLowerCase()
-          .normalize('NFD')
-          .replace(/[\u0300-\u036f]/g, '')
-          .trim();
-        if (!itemNorm) continue;
-        // Verifica se o nome do ingrediente (ou sua palavra principal >= 3 letras) está contido na fala do usuário
-        if (normInput.includes(itemNorm) || itemNorm.includes(normInput)) {
-          return item.name;
-        }
-        const mainWords = itemNorm
-          .split(/\s+/)
-          .filter((w) => w.length >= 3 && !['com', 'sem', 'para', 'tipo', 'em', 'de', 'do', 'da'].includes(w));
-        if (mainWords.some((w) => new RegExp(`\\b${w}`, 'i').test(normInput))) {
-          return item.name;
-        }
-        if (
-          synonymGroups.some(
-            (grp) => grp.some((k) => normInput.includes(k)) && grp.some((k) => itemNorm.includes(k))
-          )
-        ) {
-          return item.name;
-        }
-      }
+    const matched = this.findMatchingRecipeIngredient(rawInput, recipeIngredients);
+    if (matched) {
+      return matched;
     }
-
-    // Remove prefixos conversacionais comuns ("ei chef nano quero trocar o...", "substituir a...")
-    const stripped = clean
-      .replace(/^(ei\s+|oi\s+|ola\s+)?(chef\s+nano\s*,?\s*)?(eu\s+)?(quero|gostaria\s+de|posso|como|preciso)?\s*(trocar|substituir|mudar|tirar)\s+(o|a|os|as|um|uma)?\s*/i, '')
-      .replace(/\s+(por\s+outro|por\s+algo|na\s+receita|nessa\s+receita).*$/i, '')
-      .trim();
-
-    return stripped || clean;
+    return this.stripConversationalPrefix(rawInput) || 'Ingrediente';
   }
 
   /**
@@ -751,36 +834,58 @@ Diretrizes Obrigatórias de Precisão e Segurança Alimentar:
     if (matched) {
       return {
         targetIngredient,
+        foundInRecipe: true,
         options: matched.options,
         nanoAdvice: matched.advice,
+        spokenSummary: this.buildSpokenSubstitutionSummary(targetIngredient, matched.options, recipeContext),
       };
     }
 
     // Fallback inteligente genérico para qualquer tempero, legume ou ingrediente específico
+    const genericOptions = [
+      {
+        name: `Substituto equivalente para ${targetIngredient} (versão leve/vegetal)`,
+        ratio: '1:1 (mesma proporção da receita)',
+        textureImpact: 'Mantém o equilíbrio de volume e umidade da receita original.',
+        preparationTip: `Incorpore na mesma etapa indicada para ${targetIngredient}.`,
+      },
+      {
+        name: 'Base neutra compatível (aveia, azeite, batata-doce ou tofu conforme o prato)',
+        ratio: '1:1 (mesma medida)',
+        textureImpact: 'Absorve os aromas do prato sem alterar a estrutura.',
+        preparationTip: 'Adicione gradualmente ajustando o tempero ao seu gosto.',
+      },
+      {
+        name: 'Omitir o ingrediente e realçar ervas frescas com azeite',
+        ratio: 'A gosto',
+        textureImpact: 'Preserva o preparo principal com aroma natural.',
+        preparationTip: 'Finalize com azeite extravirgem e ervas aromáticas.',
+      },
+    ];
+
     return {
       targetIngredient,
-      options: [
-        {
-          name: `Substituto equivalente para ${targetIngredient} (versão leve/vegetal)`,
-          ratio: '1:1 (mesma proporção da receita)',
-          textureImpact: 'Mantém o equilíbrio de volume e umidade da receita original.',
-          preparationTip: `Incorpore na mesma etapa indicada para ${targetIngredient}.`,
-        },
-        {
-          name: 'Base neutra compatível (aveia, azeite, batata-doce ou tofu conforme o prato)',
-          ratio: '1:1 (mesma medida)',
-          textureImpact: 'Absorve os aromas do prato sem alterar a estrutura.',
-          preparationTip: 'Adicione gradualmente ajustando o tempero ao seu gosto.',
-        },
-        {
-          name: 'Omitir o ingrediente e realçar ervas frescas com azeite',
-          ratio: 'A gosto',
-          textureImpact: 'Preserva o preparo principal com aroma natural.',
-          preparationTip: 'Finalize com azeite extravirgem e ervas aromáticas.',
-        },
-      ],
+      foundInRecipe: true,
+      options: genericOptions,
       nanoAdvice: `Analisei a receita "${recipeContext}": você pode substituir "${targetIngredient}" na proporção 1:1 sem comprometer o resultado.`,
+      spokenSummary: this.buildSpokenSubstitutionSummary(targetIngredient, genericOptions, recipeContext),
     };
+  }
+
+  public buildSpokenSubstitutionSummary(
+    targetIngredient: string,
+    options: Array<{ name: string }>,
+    recipeContext?: string
+  ): string {
+    if (!options || options.length === 0) {
+      return `Não encontrei opções para ${targetIngredient}.`;
+    }
+    const optionPhrases = options
+      .map((opt, idx) => `Opção ${idx + 1}, ${opt.name}`)
+      .join('. ');
+    return `Para substituir ${targetIngredient}, encontrei ${options.length} ${
+      options.length === 1 ? 'opção' : 'opções'
+    }: ${optionPhrases}. Já apliquei a opção 1 na receita. Diga opção 2 ou 3 para mudar, ou diga fechar quando terminar.`;
   }
 
   /**
@@ -793,9 +898,24 @@ Diretrizes Obrigatórias de Precisão e Segurança Alimentar:
   ): Promise<SubstitutionOutput> {
     const start = Date.now();
     const userContext = this.buildUserContext(profile);
-    const resolvedTarget = this.resolveTargetIngredient(dto.targetIngredient, dto.recipeIngredients);
+    const context = sanitizeIngredientForAi(dto.recipeContext) || 'esta receita';
+    const cleanRawTarget = this.stripConversationalPrefix(dto.targetIngredient);
+    const hasRecipeList = Boolean(dto.recipeIngredients && dto.recipeIngredients.length > 0);
+    const matchedInRecipe = this.findMatchingRecipeIngredient(dto.targetIngredient, dto.recipeIngredients);
+
+    // Se o usuário está em uma receita e pediu um ingrediente que NÃO existe nela
+    if (hasRecipeList && !matchedInRecipe) {
+      return {
+        targetIngredient: cleanRawTarget,
+        foundInRecipe: false,
+        options: [],
+        nanoAdvice: `A receita "${context}" não leva "${cleanRawTarget}". Escolha ou fale um dos ingredientes da receita abaixo para substituir.`,
+        spokenSummary: `A receita de ${context} não leva ${cleanRawTarget}. Escolha ou diga o nome de um dos ingredientes da receita para trocar.`,
+      };
+    }
+
+    const resolvedTarget = matchedInRecipe || cleanRawTarget || 'Ingrediente';
     const reason = sanitizeIngredientForAi(dto.reason);
-    const context = sanitizeIngredientForAi(dto.recipeContext);
     const ingredientsListText =
       dto.recipeIngredients && dto.recipeIngredients.length > 0
         ? dto.recipeIngredients.map((i) => `- ${i.quantity ? `${i.quantity} de ` : ''}${i.name}`).join('\n')
@@ -819,7 +939,8 @@ Diretrizes Obrigatórias de Precisão:
 2. Forneça até 3 alternativas viáveis e acessíveis no mercado brasileiro, indicando a proporção de substituição exata (ex: 1:1, ou 1 colher de sopa de chia hidratada por ovo).
 3. Detalhe o impacto na textura e uma dica rápida de preparo.
 4. No campo "nanoAdvice", responda de forma direta, objetiva (máximo 2 frases curtas) e SEM usar emojis.
-5. NUNCA sugira ingredientes que violem as alergias ou restrições severas do usuário.
+5. No campo "spokenSummary", gere um resumo falado em português, natural, fluido e SEM emojis, citando brevemente as opções (ex: "Para substituir ${resolvedTarget}, encontrei 3 opções: Opção 1, ...; Opção 2, ...; Opção 3, .... Já apliquei a opção 1 na sua receita.").
+6. NUNCA sugira ingredientes que violem as alergias ou restrições severas do usuário.
 `;
 
     const abortController = new AbortController();
@@ -849,6 +970,14 @@ Diretrizes Obrigatórias de Precisão:
       return {
         ...object,
         targetIngredient: object.targetIngredient || resolvedTarget,
+        foundInRecipe: true,
+        spokenSummary:
+          object.spokenSummary ||
+          this.buildSpokenSubstitutionSummary(
+            object.targetIngredient || resolvedTarget,
+            object.options || [],
+            context
+          ),
       };
     } catch (err: any) {
       if (err instanceof AppError) {

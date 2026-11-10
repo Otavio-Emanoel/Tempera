@@ -18,6 +18,7 @@ import {
   CheckIcon,
   ChefHatIcon,
   ArrowRightIcon,
+  VolumeUpIcon,
 } from '../../../components/common/VectorIcons';
 import { colors } from '../../../constants/theme';
 import { api } from '../../../services/api';
@@ -38,6 +39,7 @@ interface ChefNanoSubstitutionModalProps {
   isTranscriptFinal?: boolean;
   transcriptSeq?: number;
   onToggleVoice: () => void;
+  onSpeakText?: (text: string) => void;
   onApplySubstitution: (originalIngredientName: string, option: SubstitutionOption) => void;
   onUndoSubstitution?: (originalIngredientName: string) => void;
   swappedSummary?: Array<{ originalName: string; newName: string; ratio: string }>;
@@ -89,6 +91,7 @@ export const ChefNanoSubstitutionModal: React.FC<ChefNanoSubstitutionModalProps>
   isTranscriptFinal = false,
   transcriptSeq = 0,
   onToggleVoice,
+  onSpeakText,
   onApplySubstitution,
   onUndoSubstitution,
   swappedSummary = [],
@@ -117,7 +120,7 @@ export const ChefNanoSubstitutionModal: React.FC<ChefNanoSubstitutionModalProps>
       setAutoSendingText('');
       setInputText('');
       setIsLoading(true);
-      setStatusMessage(`Buscando substituto para "${cleaned}" e aplicando na receita...`);
+      setStatusMessage(`Consultando Chef Nano para "${cleaned}"...`);
 
       try {
         const reasonToUse = reasonOverride || selectedReason;
@@ -135,25 +138,38 @@ export const ChefNanoSubstitutionModal: React.FC<ChefNanoSubstitutionModalProps>
         setCurrentResult(response);
         setActiveOptionIndex(0);
 
-        // Aplica automaticamente a Opção 1 na receita sem exigir nenhum clique!
-        if (response.options && response.options.length > 0) {
-          const bestOption = response.options[0];
-          onApplySubstitution(response.targetIngredient, bestOption);
-          setStatusMessage(
-            `Substituído automaticamente: "${response.targetIngredient}" por "${bestOption.name}".`
-          );
-        } else {
-          setStatusMessage('Sugestões prontas.');
+        // Caso o ingrediente não exista nesta receita
+        if (response.foundInRecipe === false || !response.options || response.options.length === 0) {
+          const warningText =
+            response.spokenSummary ||
+            response.nanoAdvice ||
+            `O ingrediente ${cleaned} não faz parte da receita de ${recipe.title}.`;
+          setStatusMessage(warningText);
+          onSpeakText?.(warningText);
+          return;
         }
-      } catch {
+
+        // Aplica automaticamente a Opção 1 na receita sem exigir nenhum clique!
+        const bestOption = response.options[0];
+        onApplySubstitution(response.targetIngredient, bestOption);
         setStatusMessage(
-          'Não foi possível consultar a IA agora. Tente falar novamente o nome do ingrediente.'
+          `Substituído automaticamente: "${response.targetIngredient}" por "${bestOption.name}". Diga "opção 2" ou "opção 3" para mudar.`
         );
+
+        // Chef Nano fala o resumo com as opções disponíveis
+        const toSpeak =
+          response.spokenSummary ||
+          `Para substituir ${response.targetIngredient}, encontrei ${response.options.length} opções. A opção 1, ${bestOption.name}, foi aplicada na receita. Diga opção 2 ou 3 para mudar.`;
+        onSpeakText?.(toSpeak);
+      } catch {
+        const errText = 'Não foi possível consultar o Chef Nano agora. Tente falar novamente o nome do ingrediente.';
+        setStatusMessage(errText);
+        onSpeakText?.(errText);
       } finally {
         setIsLoading(false);
       }
     },
-    [isLoading, selectedReason, recipe, onApplySubstitution]
+    [isLoading, selectedReason, recipe, onApplySubstitution, onSpeakText]
   );
 
   // Processa comandos de voz dentro do modal (opção 1/2/3, desfazer, fechar, ou nome de ingrediente)
@@ -194,9 +210,9 @@ export const ChefNanoSubstitutionModal: React.FC<ChefNanoSubstitutionModalProps>
           lastSubmittedVoiceRef.current = norm;
           lastSubmittedTimeRef.current = now;
           onUndoSubstitution(currentResult.targetIngredient);
-          setStatusMessage(
-            `Alteração desfeita: "${currentResult.targetIngredient}" voltou para a receita original.`
-          );
+          const undoMsg = `Substituição desfeita. "${currentResult.targetIngredient}" voltou para a receita original.`;
+          setStatusMessage(undoMsg);
+          onSpeakText?.(undoMsg);
           setCurrentResult(null);
         }
         return;
@@ -219,9 +235,9 @@ export const ChefNanoSubstitutionModal: React.FC<ChefNanoSubstitutionModalProps>
           const chosen = currentResult.options[targetIdx];
           setActiveOptionIndex(targetIdx);
           onApplySubstitution(currentResult.targetIngredient, chosen);
-          setStatusMessage(
-            `Alterado para Opção ${targetIdx + 1}: "${chosen.name}" aplicado na receita.`
-          );
+          const switchMsg = `Alterado para Opção ${targetIdx + 1}: "${chosen.name}" aplicado na receita.`;
+          setStatusMessage(switchMsg);
+          onSpeakText?.(`Opção ${targetIdx + 1} aplicada: ${chosen.name}.`);
           return;
         }
       }
@@ -246,7 +262,7 @@ export const ChefNanoSubstitutionModal: React.FC<ChefNanoSubstitutionModalProps>
         executeSubstitutionRequest(cleanedQuery, detectedReason);
       }
     },
-    [currentResult, onClose, onUndoSubstitution, onApplySubstitution, selectedReason, executeSubstitutionRequest]
+    [currentResult, onClose, onUndoSubstitution, onApplySubstitution, onSpeakText, selectedReason, executeSubstitutionRequest]
   );
 
   useEffect(() => {
@@ -328,6 +344,7 @@ export const ChefNanoSubstitutionModal: React.FC<ChefNanoSubstitutionModalProps>
     setStatusMessage(
       `Opção ${idx + 1} aplicada na receita: "${chosen.name}" (${chosen.ratio}).`
     );
+    onSpeakText?.(`Opção ${idx + 1} aplicada: ${chosen.name}.`);
   };
 
   return (
@@ -449,90 +466,147 @@ export const ChefNanoSubstitutionModal: React.FC<ChefNanoSubstitutionModalProps>
               </View>
             )}
 
-            {/* 5. Resultado Atual Aplicado Automaticamente (No topo para visualização imediata no mobile) */}
-            {!isLoading && currentResult && (
-              <View style={styles.resultContainer}>
-                <View style={styles.autoAppliedBanner}>
-                  <View style={styles.autoAppliedHeader}>
-                    <View style={styles.checkBadge}>
-                      <CheckIcon size={12} color="#FFFFFF" />
-                    </View>
-                    <Text style={styles.autoAppliedTitle}>
-                      SUBSTITUIÇÃO APLICADA NA RECEITA
+            {/* 5. Ingrediente não encontrado na receita */}
+            {!isLoading &&
+              currentResult &&
+              (currentResult.foundInRecipe === false ||
+                !currentResult.options ||
+                currentResult.options.length === 0) && (
+                <View style={styles.notFoundBanner}>
+                  <View style={styles.notFoundHeader}>
+                    <Text style={styles.notFoundTitle}>
+                      INGREDIENTE NÃO ESTÁ NA RECEITA
                     </Text>
+                    {onSpeakText && (
+                      <TouchableOpacity
+                        style={styles.replayAudioBtn}
+                        onPress={() =>
+                          onSpeakText(
+                            currentResult.spokenSummary || currentResult.nanoAdvice
+                          )
+                        }
+                        accessibilityLabel="Ouvir aviso do Chef Nano"
+                      >
+                        <VolumeUpIcon size={13} color="#0C0A09" />
+                        <Text style={styles.replayAudioText}>Ouvir</Text>
+                      </TouchableOpacity>
+                    )}
                   </View>
-
-                  <Text style={styles.swapSummaryLine}>
-                    <Text style={styles.swapOriginalText}>
-                      {currentResult.targetIngredient}
-                    </Text>
-                    {'  foi trocado por  '}
-                    <Text style={styles.swapNewText}>
-                      {currentResult.options[activeOptionIndex]?.name}
-                    </Text>
+                  <Text style={styles.notFoundAdvice}>
+                    {currentResult.nanoAdvice ||
+                      `O ingrediente "${currentResult.targetIngredient}" não faz parte desta receita.`}
                   </Text>
-
-                  <Text style={styles.nanoAdviceText}>{currentResult.nanoAdvice}</Text>
-
-                  {onUndoSubstitution && (
-                    <TouchableOpacity
-                      style={styles.undoBtn}
-                      onPress={() => {
-                        onUndoSubstitution(currentResult.targetIngredient);
-                        setStatusMessage(
-                          `Substituição desfeita para "${currentResult.targetIngredient}".`
-                        );
-                        setCurrentResult(null);
-                      }}
-                    >
-                      <Text style={styles.undoBtnText}>
-                        Desfazer (ou diga "desfazer")
-                      </Text>
-                    </TouchableOpacity>
-                  )}
+                  <Text style={styles.notFoundHint}>
+                    Toque ou fale um dos ingredientes da receita abaixo para ver substitutos:
+                  </Text>
                 </View>
+              )}
 
-                <Text style={styles.alternativesHeader}>
-                  Alternativas disponíveis (diga "opção 1", "opção 2" ou "opção 3"):
-                </Text>
-
-                {currentResult.options.map((opt, idx) => {
-                  const isSelected = idx === activeOptionIndex;
-                  return (
-                    <TouchableOpacity
-                      key={`${opt.name}-${idx}`}
-                      style={[
-                        styles.optionRowCard,
-                        isSelected && styles.optionRowCardActive,
-                      ]}
-                      onPress={() => handleSelectOptionManual(idx)}
-                      activeOpacity={0.8}
-                    >
-                      <View style={styles.optionTopLine}>
-                        <View style={styles.optionIndexBadge}>
-                          <Text style={styles.optionIndexText}>Opção {idx + 1}</Text>
+            {/* 6. Resultado Atual Aplicado Automaticamente (No topo para visualização imediata no mobile) */}
+            {!isLoading &&
+              currentResult &&
+              currentResult.options &&
+              currentResult.options.length > 0 && (
+                <View style={styles.resultContainer}>
+                  <View style={styles.autoAppliedBanner}>
+                    <View style={styles.autoAppliedHeader}>
+                      <View style={styles.autoAppliedTitleGroup}>
+                        <View style={styles.checkBadge}>
+                          <CheckIcon size={12} color="#FFFFFF" />
                         </View>
-                        <Text style={styles.optionTitleText} numberOfLines={1}>
-                          {opt.name}
+                        <Text style={styles.autoAppliedTitle}>
+                          SUBSTITUIÇÃO APLICADA NA RECEITA
                         </Text>
-                        {isSelected && (
-                          <View style={styles.activeTag}>
-                            <Text style={styles.activeTagText}>EM USO</Text>
-                          </View>
-                        )}
                       </View>
 
-                      <Text style={styles.optionMetaText}>
-                        Proporção: {opt.ratio}
+                      {onSpeakText && (
+                        <TouchableOpacity
+                          style={styles.replayAudioBtn}
+                          onPress={() => {
+                            const toSpeak =
+                              currentResult.spokenSummary ||
+                              `Para substituir ${currentResult.targetIngredient}, encontrei ${currentResult.options.length} opções. A opção ${activeOptionIndex + 1}, ${currentResult.options[activeOptionIndex]?.name}, está aplicada na receita. Diga opção 2 ou 3 para mudar.`;
+                            onSpeakText(toSpeak);
+                          }}
+                          accessibilityLabel="Ouvir resumo das opções"
+                        >
+                          <VolumeUpIcon size={13} color="#0C0A09" />
+                          <Text style={styles.replayAudioText}>Ouvir opções</Text>
+                        </TouchableOpacity>
+                      )}
+                    </View>
+
+                    <Text style={styles.swapSummaryLine}>
+                      <Text style={styles.swapOriginalText}>
+                        {currentResult.targetIngredient}
                       </Text>
-                      <Text style={styles.optionDetailText}>
-                        {opt.textureImpact} {opt.preparationTip}
+                      {'  foi trocado por  '}
+                      <Text style={styles.swapNewText}>
+                        {currentResult.options[activeOptionIndex]?.name}
                       </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            )}
+                    </Text>
+
+                    <Text style={styles.nanoAdviceText}>{currentResult.nanoAdvice}</Text>
+
+                    {onUndoSubstitution && (
+                      <TouchableOpacity
+                        style={styles.undoBtn}
+                        onPress={() => {
+                          onUndoSubstitution(currentResult.targetIngredient);
+                          const undoMsg = `Substituição desfeita. "${currentResult.targetIngredient}" voltou para a receita original.`;
+                          setStatusMessage(undoMsg);
+                          onSpeakText?.(undoMsg);
+                          setCurrentResult(null);
+                        }}
+                      >
+                        <Text style={styles.undoBtnText}>
+                          Desfazer (ou diga "desfazer")
+                        </Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+
+                  <Text style={styles.alternativesHeader}>
+                    Alternativas disponíveis (diga "opção 1", "opção 2" ou "opção 3"):
+                  </Text>
+
+                  {currentResult.options.map((opt, idx) => {
+                    const isSelected = idx === activeOptionIndex;
+                    return (
+                      <TouchableOpacity
+                        key={`${opt.name}-${idx}`}
+                        style={[
+                          styles.optionRowCard,
+                          isSelected && styles.optionRowCardActive,
+                        ]}
+                        onPress={() => handleSelectOptionManual(idx)}
+                        activeOpacity={0.8}
+                      >
+                        <View style={styles.optionTopLine}>
+                          <View style={styles.optionIndexBadge}>
+                            <Text style={styles.optionIndexText}>Opção {idx + 1}</Text>
+                          </View>
+                          <Text style={styles.optionTitleText} numberOfLines={1}>
+                            {opt.name}
+                          </Text>
+                          {isSelected && (
+                            <View style={styles.activeTag}>
+                              <Text style={styles.activeTagText}>EM USO</Text>
+                            </View>
+                          )}
+                        </View>
+
+                        <Text style={styles.optionMetaText}>
+                          Proporção: {opt.ratio}
+                        </Text>
+                        <Text style={styles.optionDetailText}>
+                          {opt.textureImpact} {opt.preparationTip}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              )}
 
             {/* 6. Ingredientes da Receita (Toque ou Fale o Nome) */}
             <View style={styles.sectionBlock}>
@@ -821,7 +895,62 @@ const styles = StyleSheet.create({
   autoAppliedHeader: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  autoAppliedTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 6,
+    flex: 1,
+  },
+  notFoundBanner: {
+    backgroundColor: '#FEF3C7',
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: '#D97706',
+    padding: 12,
+    gap: 6,
+  },
+  notFoundHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  notFoundTitle: {
+    flex: 1,
+    fontSize: 11,
+    fontWeight: '900',
+    color: '#92400E',
+    letterSpacing: 0.3,
+  },
+  notFoundAdvice: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#78350F',
+    lineHeight: 17,
+  },
+  notFoundHint: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#92400E',
+  },
+  replayAudioBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 6,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+  },
+  replayAudioText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#0C0A09',
   },
   checkBadge: {
     width: 20,

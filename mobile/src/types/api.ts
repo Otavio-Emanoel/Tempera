@@ -255,6 +255,8 @@ export interface SubstitutionOption {
 
 export interface SubstitutionResponse {
   targetIngredient: string;
+  foundInRecipe?: boolean;
+  spokenSummary?: string;
   options: SubstitutionOption[];
   nanoAdvice: string;
 }

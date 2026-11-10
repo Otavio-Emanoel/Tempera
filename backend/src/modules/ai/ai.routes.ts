@@ -188,6 +188,8 @@ export async function aiRoutes(app: FastifyInstance) {
           type: 'object',
           properties: {
             targetIngredient: { type: 'string' },
+            foundInRecipe: { type: 'boolean' },
+            spokenSummary: { type: 'string' },
             options: {
               type: 'array',
               items: {

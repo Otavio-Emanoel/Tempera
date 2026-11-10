@@ -77,6 +77,11 @@ export type SubstituteIngredientDTO = z.input<typeof substituteIngredientSchema>
 // Schema da resposta estruturada de substituições pela IA
 export const substitutionOutputSchema = z.object({
   targetIngredient: z.string(),
+  foundInRecipe: z.boolean().optional().default(true),
+  spokenSummary: z
+    .string()
+    .optional()
+    .describe('Resumo falado em linguagem natural e direta das opções para o assistente de voz do Chef Nano'),
   options: z.array(
     z.object({
       name: z.string().describe('Nome do ingrediente substituto'),
