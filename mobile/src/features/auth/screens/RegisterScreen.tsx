@@ -16,6 +16,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
 import { theme } from '../../../constants/theme';
 import { AlertModal } from '../../../components/common/AlertModal';
+import { TermsModal } from '../../../components/common/TermsModal';
 import { api } from '../../../services/api';
 
 // COMPONENTES VETORIAIS DO ÍCONE DE OLHO (DENTRO DO INPUT DE SENHA - SEM EMOJI)
@@ -94,6 +95,8 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [isTermsModalVisible, setIsTermsModalVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   // Estado de foco no campo de senha
@@ -364,6 +367,17 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
       return;
     }
 
+    if (!acceptTerms) {
+      showAlert(
+        'Termos Obrigatórios!',
+        'Você precisa ler e aceitar os Termos de Uso com o Nano Advogado para criar sua conta no Tempera.',
+        'confused',
+        'Ler com o Nano',
+        () => setIsTermsModalVisible(true)
+      );
+      return;
+    }
+
     setIsLoading(true);
 
     Animated.sequence([
@@ -418,6 +432,12 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
         variant={alertConfig.variant}
         buttonText={alertConfig.buttonText}
         onClose={closeAlert}
+      />
+
+      <TermsModal
+        visible={isTermsModalVisible}
+        onClose={() => setIsTermsModalVisible(false)}
+        onAccept={() => setAcceptTerms(true)}
       />
 
       <KeyboardAvoidingView
@@ -611,6 +631,33 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
                     {showPassword ? <EyeIcon /> : <EyeOffIcon />}
                   </TouchableOpacity>
                 </View>
+              </View>
+
+              {/* TERMOS DE USO COM NANO ADVOGADO */}
+              <View style={styles.termsContainer}>
+                <TouchableOpacity
+                  style={styles.termsCheckboxRow}
+                  activeOpacity={0.8}
+                  onPress={() => setAcceptTerms(!acceptTerms)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: acceptTerms }}
+                  accessibilityLabel="Concordo com os Termos de Uso do Tempera"
+                >
+                  <View style={[styles.checkboxBox, acceptTerms && styles.checkboxBoxChecked]}>
+                    {acceptTerms && <Text style={styles.checkboxCheckmark}>✓</Text>}
+                  </View>
+                  <Text style={styles.termsLabel}>Li e concordo com os termos</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.termsModalButton}
+                  activeOpacity={0.8}
+                  onPress={() => setIsTermsModalVisible(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Abrir Termos de Uso com o Nano Advogado"
+                >
+                  <Text style={styles.termsModalButtonText}>Ler com Nano Advogado →</Text>
+                </TouchableOpacity>
               </View>
 
               {/* BOTÃO SUBMIT CADASTRO */}
@@ -916,6 +963,64 @@ const styles = StyleSheet.create({
     color: theme.colors.blackContour,
     fontWeight: theme.typography.weights.bold,
     textDecorationLine: 'underline',
+  },
+
+  /* TERMOS DE USO */
+  termsContainer: {
+    backgroundColor: theme.colors.background,
+    borderWidth: 1.5,
+    borderColor: theme.colors.blackContour,
+    borderRadius: theme.borderRadius.md,
+    padding: theme.spacing.sm,
+    marginBottom: theme.spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: theme.spacing.xs,
+  },
+  termsCheckboxRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    gap: theme.spacing.xs,
+  },
+  checkboxBox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: theme.colors.blackContour,
+    backgroundColor: theme.colors.whiteChef,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxBoxChecked: {
+    backgroundColor: theme.colors.primary,
+  },
+  checkboxCheckmark: {
+    fontSize: 13,
+    fontWeight: theme.typography.weights.black,
+    color: theme.colors.blackContour,
+    lineHeight: 16,
+  },
+  termsLabel: {
+    fontSize: theme.typography.sizes.xs,
+    fontWeight: theme.typography.weights.bold,
+    color: theme.colors.blackContour,
+    flexShrink: 1,
+  },
+  termsModalButton: {
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1.5,
+    borderColor: '#1E3A8A',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  termsModalButtonText: {
+    fontSize: 10,
+    fontWeight: theme.typography.weights.black,
+    color: '#1E3A8A',
   },
 
   footer: {

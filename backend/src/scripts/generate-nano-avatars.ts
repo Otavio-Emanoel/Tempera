@@ -442,10 +442,86 @@ const AVATARS: NanoAvatarConfig[] = [
       <polygon points="256,310 278,334 256,358 234,334" fill="#F57820" stroke="#0C0A09" stroke-width="7"/>
     `,
   },
+
+  // 10. ADVOGADO / TERMOS DE USO
+  {
+    id: 'nano-lawyer',
+    name: 'Nano Advogado',
+    tagline: 'Defensor dos seus direitos e da culinária justa',
+    bgColor: '#EFF6FF',
+    svgContent: `
+      <!-- Chapéu de Chef com Estrela Jurídica Dourada -->
+      <g>
+        <circle cx="185" cy="130" r="54" fill="#FFFFFF" stroke="#0C0A09" stroke-width="8"/>
+        <circle cx="327" cy="130" r="54" fill="#FFFFFF" stroke="#0C0A09" stroke-width="8"/>
+        <circle cx="256" cy="105" r="68" fill="#FFFFFF" stroke="#0C0A09" stroke-width="8"/>
+        <!-- Dobras do chapéu -->
+        <path d="M 230 115 Q 256 130 282 115" stroke="#0C0A09" stroke-width="6" stroke-linecap="round" fill="none"/>
+        <path d="M 180 150 Q 195 130 205 155" stroke="#0C0A09" stroke-width="6" stroke-linecap="round" fill="none"/>
+        <path d="M 332 150 Q 317 130 307 155" stroke="#0C0A09" stroke-width="6" stroke-linecap="round" fill="none"/>
+        <!-- Faixa do Chapéu Azul Marinho -->
+        <rect x="166" y="166" width="180" height="46" rx="12" fill="#1E3A8A" stroke="#0C0A09" stroke-width="8"/>
+        <!-- Balança da Justiça em miniatura na faixa -->
+        <line x1="256" y1="174" x2="256" y2="204" stroke="#FED74C" stroke-width="4"/>
+        <line x1="244" y1="182" x2="268" y2="182" stroke="#FED74C" stroke-width="3"/>
+        <path d="M 240 182 L 244 195 L 248 182" stroke="#FED74C" stroke-width="2" fill="none"/>
+        <path d="M 264 182 L 268 195 L 272 182" stroke="#FED74C" stroke-width="2" fill="none"/>
+      </g>
+
+      <!-- Corpo / Cabeça Amarela -->
+      <ellipse cx="256" cy="315" rx="145" ry="128" fill="#FED74C" stroke="#0C0A09" stroke-width="9"/>
+
+      <!-- Bochechas Rosadas -->
+      <ellipse cx="170" cy="345" rx="22" ry="13" fill="#F57820" opacity="0.45"/>
+      <ellipse cx="342" cy="345" rx="22" ry="13" fill="#F57820" opacity="0.45"/>
+
+      <!-- Sobrancelhas Intelectuais e Atentas -->
+      <path d="M 184 252 Q 206 244 228 252" stroke="#0C0A09" stroke-width="6" stroke-linecap="round" fill="none"/>
+      <path d="M 284 252 Q 306 244 328 252" stroke="#0C0A09" stroke-width="6" stroke-linecap="round" fill="none"/>
+
+      <!-- Óculos Redondos de Advogado com Armação Preta Marcante -->
+      <g>
+        <circle cx="206" cy="298" r="32" fill="#FFFFFF" stroke="#0C0A09" stroke-width="8"/>
+        <ellipse cx="206" cy="298" rx="15" ry="19" fill="#0C0A09"/>
+        <circle cx="210" cy="292" r="6" fill="#FFFFFF"/>
+        <!-- Ponte dos Óculos -->
+        <path d="M 238 296 Q 256 290 274 296" stroke="#0C0A09" stroke-width="8" stroke-linecap="round" fill="none"/>
+        <!-- Lente Direita -->
+        <circle cx="306" cy="298" r="32" fill="#FFFFFF" stroke="#0C0A09" stroke-width="8"/>
+        <ellipse cx="306" cy="298" rx="15" ry="19" fill="#0C0A09"/>
+        <circle cx="310" cy="292" r="6" fill="#FFFFFF"/>
+        <!-- Hastes dos Óculos -->
+        <line x1="174" y1="298" x2="148" y2="295" stroke="#0C0A09" stroke-width="7" stroke-linecap="round"/>
+        <line x1="338" y1="298" x2="364" y2="295" stroke="#0C0A09" stroke-width="7" stroke-linecap="round"/>
+      </g>
+
+      <!-- Bico em Losango -->
+      <polygon points="256,316 276,338 256,360 236,338" fill="#F57820" stroke="#0C0A09" stroke-width="7"/>
+
+      <!-- Colarinho Social e Gravata de Advogado -->
+      <g>
+        <!-- Colarinho Branco -->
+        <polygon points="230,378 256,400 240,418" fill="#FFFFFF" stroke="#0C0A09" stroke-width="4"/>
+        <polygon points="282,378 256,400 272,418" fill="#FFFFFF" stroke="#0C0A09" stroke-width="4"/>
+        <!-- Gravata Vermelha Vinho / Bordeaux Formal -->
+        <polygon points="250,396 262,396 266,428 256,438 246,428" fill="#991B1B" stroke="#0C0A09" stroke-width="5"/>
+        <rect x="250" y="392" width="12" height="7" rx="2" fill="#B91C1C" stroke="#0C0A09" stroke-width="3"/>
+      </g>
+
+      <!-- Livro da Lei / Vade Mecum na lateral -->
+      <g transform="translate(330, 360) rotate(12)">
+        <rect x="0" y="0" width="46" height="58" rx="6" fill="#1E3A8A" stroke="#0C0A09" stroke-width="6"/>
+        <rect x="0" y="0" width="10" height="58" rx="3" fill="#991B1B" stroke="#0C0A09" stroke-width="4"/>
+        <line x1="16" y1="16" x2="38" y2="16" stroke="#FED74C" stroke-width="3"/>
+        <line x1="16" y1="26" x2="38" y2="26" stroke="#FED74C" stroke-width="3"/>
+        <line x1="16" y1="36" x2="32" y2="36" stroke="#FED74C" stroke-width="3"/>
+      </g>
+    `,
+  },
 ];
 
 async function generate() {
-  const rootDir = path.resolve(process.cwd(), '..');
+  const rootDir = process.cwd().endsWith('backend') ? path.resolve(process.cwd(), '..') : process.cwd();
   const mobileAssetsDir = path.join(rootDir, 'mobile', 'assets', 'nano');
   const webPublicDir = path.join(rootDir, 'frontend', 'public', 'avatars', 'nano');
   const mobilePresetsTsPath = path.join(rootDir, 'mobile', 'src', 'constants', 'nanoAvatars.ts');

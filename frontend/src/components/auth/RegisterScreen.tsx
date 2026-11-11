@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { Eye, EyeOff } from 'lucide-react';
 import { NanoMascot } from '../mascot/NanoMascot';
 import { AlertModal } from '../common/AlertModal';
+import { TermsModal } from './TermsModal';
 import { api } from '../../services/api';
 
 interface RegisterScreenProps {
@@ -25,7 +26,8 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [acceptTerms, setAcceptTerms] = useState(true);
+  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   // ESTADO DO MODAL DE ALERTA (NANO FELIZ OU CONFUSO)
@@ -138,8 +140,10 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
     if (!acceptTerms) {
       showAlert(
         'Termos Obrigatórios',
-        'Você precisa concordar com os Termos e Políticas do Tempera para criar uma conta.',
-        'Aceitar Termos'
+        'Você precisa ler e aceitar os Termos de Uso com o Nano Advogado para criar sua conta no Tempera.',
+        'Ler com o Nano',
+        'confused',
+        () => setIsTermsModalOpen(true)
       );
       return;
     }
@@ -182,6 +186,13 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
         buttonText={alertConfig.buttonText}
         variant={alertConfig.variant}
         onClose={closeAlert}
+      />
+
+      {/* MODAL DE TERMOS DE USO COM O NANO ADVOGADO */}
+      <TermsModal
+        isOpen={isTermsModalOpen}
+        onClose={() => setIsTermsModalOpen(false)}
+        onAccept={() => setAcceptTerms(true)}
       />
 
       {/* HEADER SUPERIOR COM BOTÃO VOLTAR E LOGO OFICIAL DA MARCA */}
@@ -383,25 +394,37 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
               )}
             </div>
 
-            {/* ACEITAR TERMOS */}
-            <div className="flex items-center gap-2 mt-1">
-              <input
-                type="checkbox"
-                id="acceptTerms"
-                aria-label="Concordo com os Termos e Políticas do Tempera"
-                checked={acceptTerms}
-                onChange={(e) => setAcceptTerms(e.target.checked)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    setAcceptTerms((prev) => !prev);
-                  }
-                }}
-                className="w-4 h-4 border-2 border-[#0C0A09] rounded accent-[#FED74C] cursor-pointer"
-              />
-              <label htmlFor="acceptTerms" className="text-xs font-bold text-[#4A4A4A] cursor-pointer">
-                Concordo com os Termos e Políticas do Tempera
-              </label>
+            {/* ACEITAR TERMOS E MODAL DO NANO ADVOGADO */}
+            <div className="bg-[#FFF9F2] neo-border-sm rounded-xl p-2.5 mt-1 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="acceptTerms"
+                  aria-label="Concordo com os Termos e Políticas do Tempera"
+                  checked={acceptTerms}
+                  onChange={(e) => setAcceptTerms(e.target.checked)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      setAcceptTerms((prev) => !prev);
+                    }
+                  }}
+                  className="w-4 h-4 border-2 border-[#0C0A09] rounded accent-[#FED74C] cursor-pointer"
+                />
+                <label htmlFor="acceptTerms" className="text-xs font-bold text-[#0C0A09] cursor-pointer">
+                  Li e concordo com os termos
+                </label>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsTermsModalOpen(true)}
+                className="inline-flex items-center gap-1.5 bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1E3A8A] font-black text-xs px-2.5 py-1 rounded-lg neo-border-sm neo-shadow-sm transition-transform active:scale-95 cursor-pointer font-display"
+                title="Abrir Termos de Uso com o Nano Advogado"
+              >
+                <span>Ler com Nano Advogado</span>
+                <span className="text-xs">→</span>
+              </button>
             </div>
 
             {/* BOTÃO PRINCIPAL DE SUBMIT */}

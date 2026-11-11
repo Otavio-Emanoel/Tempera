@@ -1,0 +1,408 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Animated,
+  Modal,
+  TouchableWithoutFeedback,
+  ScrollView,
+  Image,
+  Dimensions,
+} from 'react-native';
+import { theme } from '../../constants/theme';
+
+export interface TermsModalProps {
+  visible: boolean;
+  onClose: () => void;
+  onAccept: () => void;
+}
+
+export const TermsModal: React.FC<TermsModalProps> = ({
+  visible,
+  onClose,
+  onAccept,
+}) => {
+  const [modalVisible, setModalVisible] = useState(visible);
+
+  const backdropFade = useRef(new Animated.Value(0)).current;
+  const modalScale = useRef(new Animated.Value(0.75)).current;
+  const modalTranslateY = useRef(new Animated.Value(40)).current;
+
+  useEffect(() => {
+    if (visible) {
+      setModalVisible(true);
+      backdropFade.setValue(0);
+      modalScale.setValue(0.75);
+      modalTranslateY.setValue(40);
+
+      Animated.parallel([
+        Animated.timing(backdropFade, {
+          toValue: 1,
+          duration: 250,
+          useNativeDriver: true,
+        }),
+        Animated.spring(modalScale, {
+          toValue: 1,
+          friction: 6,
+          tension: 90,
+          useNativeDriver: true,
+        }),
+        Animated.spring(modalTranslateY, {
+          toValue: 0,
+          friction: 6,
+          tension: 85,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    } else {
+      Animated.parallel([
+        Animated.timing(backdropFade, {
+          toValue: 0,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+        Animated.timing(modalScale, {
+          toValue: 0.85,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+        Animated.timing(modalTranslateY, {
+          toValue: 40,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+      ]).start(() => {
+        setModalVisible(false);
+      });
+    }
+  }, [visible]);
+
+  if (!modalVisible) return null;
+
+  return (
+    <Modal
+      transparent
+      visible={modalVisible}
+      animationType="none"
+      onRequestClose={onClose}
+      statusBarTranslucent
+    >
+      <TouchableWithoutFeedback onPress={onClose}>
+        <Animated.View style={[styles.backdrop, { opacity: backdropFade }]}>
+          <TouchableWithoutFeedback onPress={(e) => e.stopPropagation()}>
+            <Animated.View
+              style={[
+                styles.modalCard,
+                {
+                  transform: [
+                    { scale: modalScale },
+                    { translateY: modalTranslateY },
+                  ],
+                },
+              ]}
+            >
+              {/* BOTÃO FECHAR (X) */}
+              <TouchableOpacity
+                style={styles.closeButton}
+                onPress={onClose}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Fechar termos de uso"
+              >
+                <Text style={styles.closeButtonText}>✕</Text>
+              </TouchableOpacity>
+
+              {/* CABEÇALHO DO NANO ADVOGADO */}
+              <View style={styles.header}>
+                <View style={styles.nanoAvatarWrapper}>
+                  <Image
+                    source={require('../../../assets/nano/nano-lawyer.png')}
+                    style={styles.nanoImage}
+                    resizeMode="contain"
+                  />
+                </View>
+
+                <View style={styles.headerTextWrapper}>
+                  <View style={styles.badge}>
+                    <Text style={styles.badgeText}>ASSESSORIA DO NANO</Text>
+                  </View>
+                  <Text style={styles.title}>Termos de Uso</Text>
+                  <Text style={styles.subtitle}>
+                    Segurança, clareza e respeito às suas escolhas.
+                  </Text>
+                </View>
+              </View>
+
+              {/* BALÃOZINHO DO NANO */}
+              <View style={styles.speechBubble}>
+                <Text style={styles.speechText}>
+                  <Text style={styles.speechBold}>Nano Advogado:</Text> "Olá, futuro chef! Antes de cozinhar, confira nossos termos transparentes de privacidade (LGPD) e segurança alimentar!"
+                </Text>
+              </View>
+
+              {/* CONTEÚDO DOS TERMOS ROLÁVEL */}
+              <ScrollView
+                style={styles.scrollArea}
+                contentContainerStyle={styles.scrollContent}
+                showsVerticalScrollIndicator
+              >
+                <View style={styles.termSection}>
+                  <Text style={styles.termTitle}>1. Propósito Inclusivo e Aceitação</Text>
+                  <Text style={styles.termParagraph}>
+                    O Tempera é uma plataforma criada para transformar a experiência culinária em algo acessível, inclusivo e seguro para todas as pessoas. Ao criar sua conta, você concorda com estes termos e com a convivência respeitosa em nossa comunidade.
+                  </Text>
+                </View>
+
+                <View style={styles.termSection}>
+                  <Text style={styles.termTitle}>2. Uso da Inteligência Artificial (Chef Nano)</Text>
+                  <Text style={styles.termParagraph}>
+                    As sugestões de receitas e trocas de ingredientes geradas por IA são orientações educativas. Sempre confira o estado dos alimentos, datas de validade e suas prescrições médicas para alérgenos severos.
+                  </Text>
+                </View>
+
+                <View style={styles.termSection}>
+                  <Text style={styles.termTitle}>3. Privacidade e Proteção de Dados (LGPD)</Text>
+                  <Text style={styles.termParagraph}>
+                    Seus dados pessoais (nome, e-mail, restrições e preferências alimentares) são protegidos conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018). Eles são utilizados unicamente para personalizar sua experiência no aplicativo e nunca serão vendidos.
+                  </Text>
+                </View>
+
+                <View style={styles.termSection}>
+                  <Text style={styles.termTitle}>4. Acessibilidade, Voz e Gestos Hands-Free</Text>
+                  <Text style={styles.termParagraph}>
+                    Os recursos de comando de voz e controle por gestos garantem autonomia a pessoas com deficiência motora ou mãos ocupadas durante o cozimento. O processamento sensorial ocorre no seu próprio aparelho para proteger sua privacidade.
+                  </Text>
+                </View>
+
+                <View style={styles.termSection}>
+                  <Text style={styles.termTitle}>5. Conteúdo e Compartilhamento</Text>
+                  <Text style={styles.termParagraph}>
+                    As receitas que você compartilha continuam sob sua autoria. Você nos autoriza a exibi-las aos outros cozinheiros da rede. Conteúdos ofensivos, preconceituosos ou perigosos serão removidos.
+                  </Text>
+                </View>
+
+                <View style={styles.termSection}>
+                  <Text style={styles.termTitle}>6. Autonomia e Exclusão de Dados</Text>
+                  <Text style={styles.termParagraph}>
+                    Você tem total liberdade para editar suas preferências ou solicitar a exclusão definitiva da sua conta e de todos os dados armazenados a qualquer momento pelo seu perfil.
+                  </Text>
+                </View>
+              </ScrollView>
+
+              {/* BOTÕES DE AÇÃO */}
+              <View style={styles.actionsRow}>
+                <TouchableOpacity
+                  style={styles.cancelButton}
+                  onPress={onClose}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.cancelButtonText}>Fechar</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.acceptButton}
+                  onPress={() => {
+                    onAccept();
+                    onClose();
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.acceptButtonText}>Li e Concordo ✓</Text>
+                </TouchableOpacity>
+              </View>
+            </Animated.View>
+          </TouchableWithoutFeedback>
+        </Animated.View>
+      </TouchableWithoutFeedback>
+    </Modal>
+  );
+};
+
+const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+
+const styles = StyleSheet.create({
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(12, 10, 9, 0.75)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: theme.spacing.md,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 420,
+    maxHeight: SCREEN_HEIGHT * 0.85,
+    backgroundColor: theme.colors.whiteChef,
+    borderRadius: theme.borderRadius.lg,
+    borderWidth: theme.borders.contour,
+    borderColor: theme.colors.blackContour,
+    padding: theme.spacing.lg,
+    shadowColor: theme.colors.blackContour,
+    shadowOffset: { width: 4, height: 4 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 8,
+  },
+  closeButton: {
+    position: 'absolute',
+    top: 14,
+    right: 14,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: theme.colors.background,
+    borderWidth: 2,
+    borderColor: theme.colors.blackContour,
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 10,
+  },
+  closeButtonText: {
+    fontSize: theme.typography.sizes.sm,
+    fontWeight: theme.typography.weights.black,
+    color: theme.colors.blackContour,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: theme.spacing.sm,
+    paddingRight: 36,
+  },
+  nanoAvatarWrapper: {
+    width: 64,
+    height: 64,
+    borderRadius: theme.borderRadius.md,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 2,
+    borderColor: theme.colors.blackContour,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: theme.spacing.sm,
+    shadowColor: theme.colors.blackContour,
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 1,
+    elevation: 2,
+  },
+  nanoImage: {
+    width: 56,
+    height: 56,
+  },
+  headerTextWrapper: {
+    flex: 1,
+  },
+  badge: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#1E3A8A',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: theme.colors.blackContour,
+    marginBottom: 2,
+  },
+  badgeText: {
+    color: theme.colors.primary,
+    fontSize: 9,
+    fontWeight: theme.typography.weights.black,
+    letterSpacing: 0.5,
+  },
+  title: {
+    fontSize: theme.typography.sizes.lg,
+    fontWeight: theme.typography.weights.black,
+    color: theme.colors.blackContour,
+    lineHeight: 22,
+  },
+  subtitle: {
+    fontSize: theme.typography.sizes.xs,
+    color: theme.colors.textSecondary,
+    fontWeight: theme.typography.weights.medium,
+  },
+  speechBubble: {
+    backgroundColor: theme.colors.background,
+    borderWidth: 1.5,
+    borderColor: theme.colors.blackContour,
+    borderRadius: theme.borderRadius.md,
+    padding: theme.spacing.sm,
+    marginBottom: theme.spacing.sm,
+  },
+  speechText: {
+    fontSize: 11,
+    color: theme.colors.blackContour,
+    lineHeight: 16,
+  },
+  speechBold: {
+    fontWeight: theme.typography.weights.black,
+    color: '#1E3A8A',
+  },
+  scrollArea: {
+    maxHeight: 260,
+    backgroundColor: '#FAF9F6',
+    borderWidth: 1.5,
+    borderColor: '#E5E5E5',
+    borderRadius: theme.borderRadius.md,
+    paddingHorizontal: theme.spacing.sm,
+    marginBottom: theme.spacing.md,
+  },
+  scrollContent: {
+    paddingVertical: theme.spacing.sm,
+  },
+  termSection: {
+    marginBottom: theme.spacing.sm,
+  },
+  termTitle: {
+    fontSize: theme.typography.sizes.xs + 1,
+    fontWeight: theme.typography.weights.bold,
+    color: theme.colors.blackContour,
+    marginBottom: 2,
+  },
+  termParagraph: {
+    fontSize: 11,
+    color: theme.colors.textSecondary,
+    lineHeight: 16,
+  },
+  actionsRow: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+    alignItems: 'center',
+  },
+  cancelButton: {
+    flex: 1,
+    backgroundColor: theme.colors.whiteChef,
+    borderWidth: theme.borders.contour,
+    borderColor: theme.colors.blackContour,
+    borderRadius: theme.borderRadius.md,
+    paddingVertical: 12,
+    alignItems: 'center',
+    shadowColor: theme.colors.blackContour,
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 1,
+    elevation: 2,
+  },
+  cancelButtonText: {
+    fontSize: theme.typography.sizes.sm,
+    fontWeight: theme.typography.weights.black,
+    color: theme.colors.blackContour,
+  },
+  acceptButton: {
+    flex: 2,
+    backgroundColor: theme.colors.primary,
+    borderWidth: theme.borders.contour,
+    borderColor: theme.colors.blackContour,
+    borderRadius: theme.borderRadius.md,
+    paddingVertical: 12,
+    alignItems: 'center',
+    shadowColor: theme.colors.blackContour,
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    elevation: 3,
+  },
+  acceptButtonText: {
+    fontSize: theme.typography.sizes.sm,
+    fontWeight: theme.typography.weights.black,
+    color: theme.colors.blackContour,
+  },
+});
+
+export default TermsModal;
