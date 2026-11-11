@@ -370,9 +370,9 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
     if (!acceptTerms) {
       showAlert(
         'Termos Obrigatórios!',
-        'Você precisa ler e aceitar os Termos de Uso com o Nano Advogado para criar sua conta no Tempera.',
+        'Você precisa ler e aceitar os Termos de Uso para criar sua conta no Tempera.',
         'confused',
-        'Ler com o Nano',
+        'Ler os Termos',
         () => setIsTermsModalVisible(true)
       );
       return;
@@ -633,32 +633,29 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
                 </View>
               </View>
 
-              {/* TERMOS DE USO COM NANO ADVOGADO */}
-              <View style={styles.termsContainer}>
-                <TouchableOpacity
-                  style={styles.termsCheckboxRow}
-                  activeOpacity={0.8}
-                  onPress={() => setAcceptTerms(!acceptTerms)}
-                  accessibilityRole="checkbox"
-                  accessibilityState={{ checked: acceptTerms }}
-                  accessibilityLabel="Concordo com os Termos de Uso do Tempera"
-                >
-                  <View style={[styles.checkboxBox, acceptTerms && styles.checkboxBoxChecked]}>
-                    {acceptTerms && <Text style={styles.checkboxCheckmark}>✓</Text>}
-                  </View>
-                  <Text style={styles.termsLabel}>Li e concordo com os termos</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={styles.termsModalButton}
-                  activeOpacity={0.8}
-                  onPress={() => setIsTermsModalVisible(true)}
-                  accessibilityRole="button"
-                  accessibilityLabel="Abrir Termos de Uso com o Nano Advogado"
-                >
-                  <Text style={styles.termsModalButtonText}>Ler com Nano Advogado →</Text>
-                </TouchableOpacity>
-              </View>
+              {/* TERMOS DE USO (ABRIR MODAL AO TENTAR MARCAR A CHECKBOX) */}
+              <TouchableOpacity
+                style={styles.termsContainer}
+                activeOpacity={0.8}
+                onPress={() => {
+                  if (!acceptTerms) {
+                    setIsTermsModalVisible(true);
+                  } else {
+                    setAcceptTerms(false);
+                  }
+                }}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: acceptTerms }}
+                accessibilityLabel="Li e concordo com os Termos de Uso e Privacidade"
+              >
+                <View style={[styles.checkboxBox, acceptTerms && styles.checkboxBoxChecked]}>
+                  {acceptTerms && <Text style={styles.checkboxCheckmark}>✓</Text>}
+                </View>
+                <Text style={styles.termsLabel}>
+                  Li e concordo com os{' '}
+                  <Text style={styles.termsLinkText}>Termos de Uso e Privacidade</Text>
+                </Text>
+              </TouchableOpacity>
 
               {/* BOTÃO SUBMIT CADASTRO */}
               <TouchableOpacity
@@ -975,14 +972,7 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: theme.spacing.xs,
-  },
-  termsCheckboxRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    gap: theme.spacing.xs,
+    gap: theme.spacing.sm,
   },
   checkboxBox: {
     width: 22,
@@ -1007,20 +997,14 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.sizes.xs,
     fontWeight: theme.typography.weights.bold,
     color: theme.colors.blackContour,
+    flex: 1,
     flexShrink: 1,
+    lineHeight: 17,
   },
-  termsModalButton: {
-    backgroundColor: '#EFF6FF',
-    borderWidth: 1.5,
-    borderColor: '#1E3A8A',
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-  },
-  termsModalButtonText: {
-    fontSize: 10,
-    fontWeight: theme.typography.weights.black,
+  termsLinkText: {
     color: '#1E3A8A',
+    fontWeight: theme.typography.weights.black,
+    textDecorationLine: 'underline',
   },
 
   footer: {

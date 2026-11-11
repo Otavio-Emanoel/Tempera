@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect } from 'react';
-import Image from 'next/image';
+import React, { useEffect, useState } from 'react';
+import { LawyerNanoMascot } from '../mascot/LawyerNanoMascot';
 
 export interface TermsModalProps {
   isOpen: boolean;
@@ -9,11 +9,21 @@ export interface TermsModalProps {
   onAccept: () => void;
 }
 
+const LAWYER_QUOTES = [
+  'Olá, futuro chef! Antes de começarmos a cozinhar juntos, dê uma olhadinha nos nossos compromissos com a sua segurança, saúde e privacidade.',
+  'Ordem na cozinha! Pela LGPD, suas restrições alimentares e dados pessoais nunca serão vendidos para terceiros.',
+  'Lembrete jurídico do Nano: nossas sugestões de IA são educativas. Em alergias severas, confira sempre os rótulos!',
+  'Transparência total: você pode editar preferências ou excluir sua conta com todos os dados a qualquer momento.',
+];
+
 export const TermsModal: React.FC<TermsModalProps> = ({
   isOpen,
   onClose,
   onAccept,
 }) => {
+  const [quoteIndex, setQuoteIndex] = useState(0);
+  const [isAgreeHovered, setIsAgreeHovered] = useState(false);
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -34,6 +44,10 @@ export const TermsModal: React.FC<TermsModalProps> = ({
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
+
+  const handleNanoTap = () => {
+    setQuoteIndex((prev) => (prev + 1) % LAWYER_QUOTES.length);
+  };
 
   return (
     <div
@@ -60,28 +74,26 @@ export const TermsModal: React.FC<TermsModalProps> = ({
     >
       {/* CARD DO MODAL NEO-BRUTALISTA */}
       <div
-        className="relative w-full max-w-lg bg-[#FFFFFF] neo-border neo-shadow-lg rounded-3xl p-5 sm:p-7 flex flex-col max-h-[90vh] animate-spring-pop overflow-hidden"
+        className="relative w-full max-w-lg bg-[#FFFFFF] neo-border neo-shadow-lg rounded-3xl p-5 sm:p-7 flex flex-col max-h-[90vh] animate-spring-pop"
         onClick={(e) => e.stopPropagation()}
       >
         {/* BOTÃO FECHAR (X) */}
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 w-9 h-9 bg-[#FFF9F2] hover:bg-[#FED74C] neo-border-sm rounded-full flex items-center justify-center font-black text-sm text-[#0C0A09] transition-colors cursor-pointer z-10"
+          className="absolute top-4 right-4 w-9 h-9 bg-[#FFF9F2] hover:bg-[#FED74C] neo-border-sm rounded-full flex items-center justify-center font-black text-sm text-[#0C0A09] transition-colors cursor-pointer z-20"
           aria-label="Fechar termos de uso"
         >
           ✕
         </button>
 
-        {/* CABEÇALHO DO NANO ADVOGADO */}
-        <div className="flex flex-col sm:flex-row items-center gap-4 border-b-2 border-[#0C0A09] pb-4 mb-3 pt-1">
-          <div className="relative w-20 h-20 sm:w-24 sm:h-24 bg-[#EFF6FF] neo-border rounded-2xl neo-shadow-sm flex items-center justify-center overflow-hidden flex-shrink-0">
-            <Image
-              src="/avatars/nano/nano-lawyer.png"
-              alt="Mascote Nano Advogado"
-              width={96}
-              height={96}
-              className="w-full h-full object-contain p-1"
-              priority
+        {/* CABEÇALHO DO NANO ADVOGADO ANIMADO */}
+        <div className="flex flex-col sm:flex-row items-center gap-5 border-b-2 border-[#0C0A09] pb-4 mb-3 pt-2">
+          <div className="relative w-36 h-32 bg-[#EFF6FF] neo-border rounded-2xl neo-shadow-sm flex items-center justify-center flex-shrink-0 overflow-visible pt-3 pr-5 pb-2">
+            <LawyerNanoMascot
+              onTap={handleNanoTap}
+              isCelebrating={isAgreeHovered}
+              scale={0.8}
             />
           </div>
 
@@ -95,15 +107,15 @@ export const TermsModal: React.FC<TermsModalProps> = ({
               Termos de Uso e Privacidade
             </h2>
             <p className="text-xs font-semibold text-[#4A4A4A] mt-0.5">
-              Tudo transparente, seguro e sem pegadinhas jurídicas.
+              Toque no Nano para bater o martelo! Tudo transparente e sem pegadinhas.
             </p>
           </div>
         </div>
 
-        {/* BALÃOZINHO DO NANO */}
-        <div className="bg-[#FFF9F2] neo-border-sm rounded-xl p-3 mb-3 text-left">
+        {/* BALÃOZINHO INTERATIVO DO NANO */}
+        <div className="bg-[#FFF9F2] neo-border-sm rounded-xl p-3 mb-3 text-left transition-all">
           <p className="text-xs font-bold text-[#0C0A09] leading-relaxed">
-            <span className="font-black text-[#1E3A8A]">Nano Advogado diz:</span> "Olá, futuro chef! Antes de começarmos a cozinhar juntos, dê uma olhadinha rápida nos nossos compromissos com a sua segurança, saúde e privacidade."
+            <span className="font-black text-[#1E3A8A]">Nano Advogado diz:</span> &ldquo;{LAWYER_QUOTES[quoteIndex]}&rdquo;
           </p>
         </div>
 
@@ -176,6 +188,8 @@ export const TermsModal: React.FC<TermsModalProps> = ({
 
           <button
             type="button"
+            onMouseEnter={() => setIsAgreeHovered(true)}
+            onMouseLeave={() => setIsAgreeHovered(false)}
             onClick={() => {
               onAccept();
               onClose();
@@ -191,4 +205,3 @@ export const TermsModal: React.FC<TermsModalProps> = ({
 };
 
 export default TermsModal;
-

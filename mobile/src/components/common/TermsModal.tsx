@@ -8,10 +8,17 @@ import {
   Modal,
   TouchableWithoutFeedback,
   ScrollView,
-  Image,
   Dimensions,
 } from 'react-native';
 import { theme } from '../../constants/theme';
+import { LawyerNanoMascot } from './LawyerNanoMascot';
+
+const LAWYER_QUOTES = [
+  'Olá, futuro chef! Antes de cozinhar, confira nossos termos transparentes de privacidade (LGPD) e segurança alimentar!',
+  'Ordem na cozinha! Pela LGPD, suas restrições alimentares e dados pessoais nunca serão vendidos para terceiros.',
+  'Lembrete jurídico do Nano: nossas sugestões de IA são educativas. Em alergias severas, confira sempre os rótulos!',
+  'Transparência total: você pode editar preferências ou excluir sua conta e todos os dados quando quiser.',
+];
 
 export interface TermsModalProps {
   visible: boolean;
@@ -25,6 +32,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({
   onAccept,
 }) => {
   const [modalVisible, setModalVisible] = useState(visible);
+  const [quoteIndex, setQuoteIndex] = useState(0);
 
   const backdropFade = useRef(new Animated.Value(0)).current;
   const modalScale = useRef(new Animated.Value(0.75)).current;
@@ -114,13 +122,12 @@ export const TermsModal: React.FC<TermsModalProps> = ({
                 <Text style={styles.closeButtonText}>✕</Text>
               </TouchableOpacity>
 
-              {/* CABEÇALHO DO NANO ADVOGADO */}
+              {/* CABEÇALHO DO NANO ADVOGADO ANIMADO */}
               <View style={styles.header}>
                 <View style={styles.nanoAvatarWrapper}>
-                  <Image
-                    source={require('../../../assets/nano/nano-lawyer.png')}
-                    style={styles.nanoImage}
-                    resizeMode="contain"
+                  <LawyerNanoMascot
+                    onTap={() => setQuoteIndex((prev) => (prev + 1) % LAWYER_QUOTES.length)}
+                    scale={0.86}
                   />
                 </View>
 
@@ -130,15 +137,15 @@ export const TermsModal: React.FC<TermsModalProps> = ({
                   </View>
                   <Text style={styles.title}>Termos de Uso</Text>
                   <Text style={styles.subtitle}>
-                    Segurança, clareza e respeito às suas escolhas.
+                    Toque ou puxe o Nano para bater o martelo! Tudo transparente e seguro.
                   </Text>
                 </View>
               </View>
 
-              {/* BALÃOZINHO DO NANO */}
+              {/* BALÃOZINHO INTERATIVO DO NANO */}
               <View style={styles.speechBubble}>
                 <Text style={styles.speechText}>
-                  <Text style={styles.speechBold}>Nano Advogado:</Text> "Olá, futuro chef! Antes de cozinhar, confira nossos termos transparentes de privacidade (LGPD) e segurança alimentar!"
+                  <Text style={styles.speechBold}>Nano Advogado:</Text> "{LAWYER_QUOTES[quoteIndex]}"
                 </Text>
               </View>
 
@@ -268,26 +275,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: theme.spacing.sm,
-    paddingRight: 36,
+    paddingRight: 28,
+    zIndex: 20,
   },
   nanoAvatarWrapper: {
-    width: 64,
-    height: 64,
+    width: 108,
+    height: 102,
     borderRadius: theme.borderRadius.md,
     backgroundColor: '#EFF6FF',
     borderWidth: 2,
     borderColor: theme.colors.blackContour,
     justifyContent: 'center',
     alignItems: 'center',
+    paddingTop: 2,
+    paddingBottom: 6,
+    paddingRight: 16,
     marginRight: theme.spacing.sm,
     shadowColor: theme.colors.blackContour,
     shadowOffset: { width: 2, height: 2 },
     shadowOpacity: 1,
     elevation: 2,
-  },
-  nanoImage: {
-    width: 56,
-    height: 56,
+    overflow: 'visible',
+    zIndex: 30,
   },
   headerTextWrapper: {
     flex: 1,

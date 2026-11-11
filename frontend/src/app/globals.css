@@ -165,6 +165,23 @@ h1, h2, h3, .font-display {
   100% { opacity: 1; transform: translateX(0px) scale(1); }
 }
 
+/* 11. Batida do Martelo de Juiz do Nano Advogado */
+@keyframes gavelStrike {
+  0% { transform: rotate(0deg); }
+  18% { transform: rotate(-42deg) translateY(-4px); }
+  36% { transform: rotate(22deg) translateY(3px); }
+  52% { transform: rotate(-30deg) translateY(-3px); }
+  70% { transform: rotate(20deg) translateY(3px); }
+  88% { transform: rotate(-8deg); }
+  100% { transform: rotate(0deg); }
+}
+
+@keyframes gavelImpactBurst {
+  0%, 30%, 64% { opacity: 0; transform: scale(0.4); }
+  38%, 72% { opacity: 1; transform: scale(1.2); }
+  50%, 88%, 100% { opacity: 0; transform: scale(1.4); }
+}
+
 /* Utilitários de Animação CSS */
 .animate-page-enter {
   animation: pageEnter 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
@@ -212,4 +229,13 @@ h1, h2, h3, .font-display {
 
 .animate-tab-slide {
   animation: tabSlideInRight 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.animate-gavel-strike {
+  transform-origin: bottom left;
+  animation: gavelStrike 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.animate-gavel-impact {
+  animation: gavelImpactBurst 0.85s ease-out forwards;
 }

@@ -140,8 +140,8 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
     if (!acceptTerms) {
       showAlert(
         'Termos Obrigatórios',
-        'Você precisa ler e aceitar os Termos de Uso com o Nano Advogado para criar sua conta no Tempera.',
-        'Ler com o Nano',
+        'Você precisa ler e aceitar os Termos de Uso para criar sua conta no Tempera.',
+        'Ler os Termos',
         'confused',
         () => setIsTermsModalOpen(true)
       );
@@ -394,37 +394,45 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
               )}
             </div>
 
-            {/* ACEITAR TERMOS E MODAL DO NANO ADVOGADO */}
-            <div className="bg-[#FFF9F2] neo-border-sm rounded-xl p-2.5 mt-1 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  id="acceptTerms"
-                  aria-label="Concordo com os Termos e Políticas do Tempera"
-                  checked={acceptTerms}
-                  onChange={(e) => setAcceptTerms(e.target.checked)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      setAcceptTerms((prev) => !prev);
+            {/* ACEITAR TERMOS DE USO (ABRE MODAL AO TENTAR MARCAR A CHECKBOX) */}
+            <div className="bg-[#FFF9F2] neo-border-sm rounded-xl p-3 mt-1 flex items-center gap-2.5">
+              <input
+                type="checkbox"
+                id="acceptTerms"
+                aria-label="Li e concordo com os Termos de Uso e Privacidade"
+                checked={acceptTerms}
+                onClick={(e) => {
+                  if (!acceptTerms) {
+                    e.preventDefault();
+                    setIsTermsModalOpen(true);
+                  }
+                }}
+                onChange={(e) => {
+                  if (acceptTerms) {
+                    setAcceptTerms(e.target.checked);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (!acceptTerms) {
+                      setIsTermsModalOpen(true);
+                    } else {
+                      setAcceptTerms(false);
                     }
-                  }}
-                  className="w-4 h-4 border-2 border-[#0C0A09] rounded accent-[#FED74C] cursor-pointer"
-                />
-                <label htmlFor="acceptTerms" className="text-xs font-bold text-[#0C0A09] cursor-pointer">
-                  Li e concordo com os termos
-                </label>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setIsTermsModalOpen(true)}
-                className="inline-flex items-center gap-1.5 bg-[#EFF6FF] hover:bg-[#DBEAFE] text-[#1E3A8A] font-black text-xs px-2.5 py-1 rounded-lg neo-border-sm neo-shadow-sm transition-transform active:scale-95 cursor-pointer font-display"
-                title="Abrir Termos de Uso com o Nano Advogado"
+                  }
+                }}
+                className="w-4 h-4 border-2 border-[#0C0A09] rounded accent-[#FED74C] cursor-pointer flex-shrink-0"
+              />
+              <label
+                htmlFor="acceptTerms"
+                className="text-xs font-bold text-[#0C0A09] cursor-pointer leading-snug select-none"
               >
-                <span>Ler com Nano Advogado</span>
-                <span className="text-xs">→</span>
-              </button>
+                Li e concordo com os{' '}
+                <span className="underline decoration-2 underline-offset-2 text-[#1E3A8A]">
+                  Termos de Uso e Privacidade
+                </span>
+              </label>
             </div>
 
             {/* BOTÃO PRINCIPAL DE SUBMIT */}
