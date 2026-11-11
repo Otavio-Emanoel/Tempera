@@ -1,0 +1,244 @@
+@startuml modelo_fisico
+!theme plain
+skinparam linetype ortho
+skinparam roundcorner 8
+skinparam shadowing false
+skinparam defaultFontName "Helvetica"
+skinparam defaultFontSize 12
+skinparam classFontSize 13
+skinparam classFontColor #1F2937
+skinparam classBackgroundColor #FFFFFF
+skinparam classBorderColor #4B5563
+skinparam classBorderThickness 1.2
+skinparam packageBackgroundColor #F9FAFB
+skinparam packageBorderColor #9CA3AF
+skinparam packageFontSize 14
+skinparam packageFontStyle bold
+skinparam arrowColor #2563EB
+skinparam arrowThickness 1.3
+
+
+package "Coleções Raiz (Root Collections)" {
+  class "users / [uid]" as col_users << (D,#E0F2FE) Document >> {
+    + uid : String [PK - Firebase Auth UID]
+    + email : String [UK]
+    + displayName : String?
+    + photoURL : String?
+    + birthDate : String? (YYYY-MM-DD)
+    + role : String ('USER' | 'ADMIN')
+    + culinaryLiteracyLevel : String ('BEGINNER'|'INTERMEDIATE'|'ADVANCED')
+    + diseases : Array<String>
+    + diets : Array<String>
+    + dietaryRestrictions : Array<String>
+    + textureAversions : Array<String>
+    + favoriteIngredients : Array<String>
+    + preferredCookingTime : String?
+    + defaultPortions : Number?
+    + completedRecipesCount : Number
+    + achievements : Array<String>
+    -- Mapas Embutidos --
+    + accessibilitySettings : Map<UserAccessibilitySettings>
+    + subscription : Map<UserSubscription>
+    -- Auditoria --
+    + createdAt : Timestamp / ISO8601
+    + updatedAt : Timestamp / ISO8601
+  }
+
+  class "recipes / [recipeId]" as col_recipes << (D,#E0F2FE) Document >> {
+    + id : String [PK - Document ID]
+    + title : String
+    + titleLower : String [Índice de Busca]
+    + description : String
+    + difficultyLevel : String ('BEGINNER'|'INTERMEDIATE'|'ADVANCED')
+    + estimatedTimeMinutes : Number?
+    + servings : Number?
+    + imageUrl : String?
+    + images : Array<String>?
+    + videoUrl : String?
+    + videos : Array<String>?
+    + tags : Array<String> [Array Contains Index]
+    + allergens : Array<String>
+    + textureTags : Array<String>
+    + isOfficial : Boolean [Índice Composto]
+    + authorName : String
+    + createdBy : String [FK - users.uid]
+    + averageRating : Number? (1.0..5.0)
+    + totalReviews : Number?
+    + inclusiveHighlights : Array<String>?
+    -- Mapas & Vetores Embutidos --
+    + nutrition : Map<RecipeNutrition>?
+    + ingredients : Array<Map<RecipeIngredient>>
+    + steps : Array<Map<RecipeStep>>
+    -- Auditoria --
+    + createdAt : Timestamp / ISO8601
+    + updatedAt : Timestamp / ISO8601
+  }
+
+  class "payments / [paymentId]" as col_payments << (D,#E0F2FE) Document >> {
+    + paymentId : String [PK]
+    + uid : String [FK - users.uid]
+    + planId : String
+    + amountBrl : Number
+    + status : String ('pending'|'approved'|'expired')
+    + provider : String ('mock'|'mercadopago')
+    + pixQrCodeBase64 : String?
+    + pixCopiaECola : String?
+    + createdAt : Timestamp / ISO8601
+    + expiresAt : Timestamp / ISO8601
+  }
+
+  class "categories / [id]" as col_categories << (D,#E0F2FE) Document >> {
+    + id : String [PK]
+    + name : String
+    + tag : String [UK - slug]
+    + description : String
+    + color : String (HEX)
+    + img : String (URL)
+  }
+
+  class "achievements / [id]" as col_achievements << (D,#E0F2FE) Document >> {
+    + id : String [PK]
+    + title : String
+    + description : String
+    + icon : String
+    + category : String ('milestone'|'handsFree'|'nutrition'|'speed')
+  }
+
+  class "jobs / [id]" as col_jobs << (D,#E0F2FE) Document >> {
+    + id : String [PK - UUID]
+    + userId : String [FK - users.uid]
+    + type : String (JobType)
+    + status : String ('PENDING'|'PROCESSING'|'COMPLETED'|'FAILED')
+    + payload : Map<String, Any>
+    + result : Map<String, Any>?
+    + error : String?
+    + attempts : Number
+    + maxAttempts : Number
+    + durationMs : Number?
+    + createdAt : Timestamp
+    + startedAt : Timestamp?
+    + completedAt : Timestamp?
+  }
+}
+
+package "Subcoleções de Usuário (sob /users/[uid])" {
+  class "users/[uid]/favorites/[recipeId]" as sub_fav << (S,#E2E8F0) Subcollection >> {
+    + recipeId : String [PK_FK]
+    + recipeTitle : String [Desnormalizado]
+    + favoritedAt : Timestamp / ISO8601
+  }
+
+  class "users/[uid]/history/[historyId]" as sub_hist << (S,#E2E8F0) Subcollection >> {
+    + id : String [PK - UUID]
+    + recipeId : String [FK - recipes.id]
+    + recipeTitle : String [Desnormalizado]
+    + recipeImageUrl : String? [Desnormalizado]
+    + cookedImageUrl : String?
+    + usedHandsFree : Boolean?
+    + notes : String?
+    + timeSpentMinutes : Number?
+    + tags : Array<String>
+    + cookedAt : Timestamp
+    + createdAt : Timestamp
+  }
+
+  class "users/[uid]/shopping_list/[itemId]" as sub_shop << (S,#E2E8F0) Subcollection >> {
+    + id : String [PK - UUID]
+    + name : String
+    + quantity : String
+    + category : String (ShoppingCategory)
+    + checked : Boolean
+    + sourceRecipeId : String? [FK]
+    + sourceRecipeTitle : String? [Desnormalizado]
+    + createdAt : Timestamp
+    + updatedAt : Timestamp
+  }
+
+  class "users/[uid]/meal_planner/current_week" as doc_meal << (S,#E2E8F0) Subcollection Doc >> {
+    + monday : Map<MealSlot, PlannedMeal>
+    + tuesday : Map<MealSlot, PlannedMeal>
+    + wednesday : Map<MealSlot, PlannedMeal>
+    + thursday : Map<MealSlot, PlannedMeal>
+    + friday : Map<MealSlot, PlannedMeal>
+    + saturday : Map<MealSlot, PlannedMeal>
+    + sunday : Map<MealSlot, PlannedMeal>
+  }
+
+  class "users/[uid]/ai_recipes/[recipeId]" as sub_ai << (S,#E2E8F0) Subcollection >> {
+    + id : String [PK - UUID]
+    + title : String
+    + description : String
+    + ingredients : Array<Map<AiRecipeIngredient>>
+    + steps : Array<Map<AiRecipeStep>>
+    + estimatedTimeMinutes : Number
+    + difficultyLevel : String
+    + tags : Array<String>
+    + nanoTip : String
+    + promptIngredients : Array<String>
+    + mealType : String
+    + createdBy : String [FK]
+    + createdAt : Timestamp
+    + updatedAt : Timestamp
+  }
+}
+
+package "Subcoleções de Receita (sob /recipes/[recipeId])" {
+  class "recipes/[recipeId]/reviews/[uid]" as sub_reviews << (S,#E2E8F0) Subcollection >> {
+    + id : String [PK - reviewer uid]
+    + recipeId : String [FK]
+    + userId : String [FK]
+    + userDisplayName : String [Desnormalizado]
+    + userPhotoURL : String? [Desnormalizado]
+    + rating : Number (1..5)
+    + comment : String?
+    + inclusiveTags : Array<String>
+    + photoUrl : String?
+    + createdAt : Timestamp
+    + updatedAt : Timestamp
+  }
+}
+
+package "Índices Compostos Provisionados" {
+  class "Index: recipes (Tags + Titulo)" as idx_rec1 << (I,#E0E7FF) Index >> {
+    tags : ARRAY_CONTAINS
+    titleLower : ASCENDING
+  }
+  class "Index: recipes (Oficial + Data)" as idx_rec2 << (I,#E0E7FF) Index >> {
+    isOfficial : ASCENDING
+    createdAt : DESCENDING
+  }
+  class "Index: recipes (Dificuldade + Titulo)" as idx_rec3 << (I,#E0E7FF) Index >> {
+    difficultyLevel : ASCENDING
+    titleLower : ASCENDING
+  }
+  class "Index: history (Cronologico)" as idx_hist << (I,#E0E7FF) Index >> {
+    completedAt : DESCENDING
+  }
+  class "Index: payments (Usuario + Data)" as idx_pay << (I,#E0E7FF) Index >> {
+    uid : ASCENDING
+    createdAt : DESCENDING
+  }
+}
+
+' Relacionamentos Hierarquicos de Subcolecao (Composicao Fisica Firestore)
+col_users *-- sub_fav : "Subcolecao favorites"
+col_users *-- sub_hist : "Subcolecao history"
+col_users *-- sub_shop : "Subcolecao shopping_list"
+col_users *-- doc_meal : "Subcolecao meal_planner"
+col_users *-- sub_ai : "Subcolecao ai_recipes"
+
+col_recipes *-- sub_reviews : "Subcolecao reviews"
+
+' Relacionamentos de Integridade Fisica / Chaves de Documento
+col_users ||..o{ col_recipes : "createdBy -> uid"
+col_users ||..o{ col_payments : "uid -> uid"
+col_users ||..o{ col_jobs : "userId -> uid"
+
+' Indices associados as colecoes
+col_recipes .. idx_rec1 : "otimiza consulta tags"
+col_recipes .. idx_rec2 : "otimiza feed oficial"
+col_recipes .. idx_rec3 : "otimiza filtro dificuldade"
+sub_hist .. idx_hist : "otimiza ordenacao cronologica"
+col_payments .. idx_pay : "otimiza extrato e webhook"
+
+@enduml

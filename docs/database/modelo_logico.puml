@@ -1,0 +1,253 @@
+@startuml modelo_logico
+!theme plain
+skinparam linetype ortho
+skinparam roundcorner 8
+skinparam shadowing false
+skinparam defaultFontName "Helvetica"
+skinparam defaultFontSize 12
+skinparam classFontSize 13
+skinparam classFontColor #1F2937
+skinparam classBackgroundColor #FFFFFF
+skinparam classBorderColor #4B5563
+skinparam classBorderThickness 1.2
+skinparam arrowColor #374151
+skinparam arrowThickness 1.2
+
+
+entity "USUARIO" as user {
+  * **id_usuario (UID)** : VARCHAR(128) [PK]
+  --
+  * **email** : VARCHAR(255) [UK]
+  nome_exibicao : VARCHAR(60)
+  url_foto : VARCHAR(500)
+  data_nascimento : DATE
+  papel_acesso : ENUM('USER', 'ADMIN')
+  nivel_letramento : ENUM('BEGINNER', 'INTERMEDIATE', 'ADVANCED')
+  doencas_cronicas : LIST<VARCHAR>
+  dietas : LIST<VARCHAR>
+  restricoes_alimentares : LIST<VARCHAR>
+  aversoes_textura : LIST<VARCHAR>
+  ingredientes_favoritos : LIST<VARCHAR>
+  tempo_cozinha_preferido : VARCHAR(30)
+  porcoes_padrao : INTEGER
+  receitas_concluidas_qtd : INTEGER
+  plano_assinatura : ENUM('FREE', 'PREMIUM')
+  assinatura_ativa : BOOLEAN
+  assinatura_expira_em : TIMESTAMP
+  cota_ia_limite_diario : INTEGER
+  cota_ia_usada_hoje : INTEGER
+  acessibilidade_voz : BOOLEAN
+  acessibilidade_gestos : BOOLEAN
+  alto_contraste : BOOLEAN
+  fonte_ampliada : BOOLEAN
+  criado_em : TIMESTAMP
+  atualizado_em : TIMESTAMP
+}
+
+entity "RECEITA" as recipe {
+  * **id_receita** : VARCHAR(64) [PK]
+  --
+  * **id_autor** : VARCHAR(128) [FK]
+  * **titulo** : VARCHAR(120)
+  titulo_normalizado : VARCHAR(120)
+  descricao : TEXT
+  nivel_dificuldade : ENUM('BEGINNER', 'INTERMEDIATE', 'ADVANCED')
+  tempo_estimado_minutos : INTEGER
+  rendimento_porcoes : INTEGER
+  url_imagem_capa : VARCHAR(500)
+  url_video_geral : VARCHAR(500)
+  tags_categorias : LIST<VARCHAR>
+  alergenos : LIST<VARCHAR>
+  tags_textura : LIST<VARCHAR>
+  calorias : VARCHAR(30)
+  carboidratos : VARCHAR(30)
+  proteinas : VARCHAR(30)
+  gorduras : VARCHAR(30)
+  fibras : VARCHAR(30)
+  avaliacao_media : DECIMAL(3,2)
+  total_avaliacoes : INTEGER
+  destaques_inclusivos : LIST<VARCHAR>
+  eh_oficial : BOOLEAN
+  nome_autor : VARCHAR(100)
+  criado_em : TIMESTAMP
+  atualizado_em : TIMESTAMP
+}
+
+entity "INGREDIENTE_RECEITA" as recipe_ing {
+  * **id_receita** : VARCHAR(64) [PK, FK]
+  * **nome_ingrediente** : VARCHAR(100) [PK]
+  --
+  quantidade : VARCHAR(50)
+}
+
+entity "PASSO_INSTRUCAO" as recipe_step {
+  * **id_receita** : VARCHAR(64) [PK, FK]
+  * **ordem_passo** : INTEGER [PK]
+  --
+  instrucao : TEXT
+  tempo_estimado_minutos : INTEGER
+  url_video_demonstrativo : VARCHAR(500)
+}
+
+entity "AVALIACAO_RECEITA" as review {
+  * **id_receita** : VARCHAR(64) [PK, FK]
+  * **id_usuario** : VARCHAR(128) [PK, FK]
+  --
+  nota : INTEGER (1..5)
+  comentario : TEXT
+  tags_inclusivas : LIST<ENUM>
+  url_foto_prato : VARCHAR(500)
+  criado_em : TIMESTAMP
+  atualizado_em : TIMESTAMP
+}
+
+entity "FAVORITO" as fav {
+  * **id_usuario** : VARCHAR(128) [PK, FK]
+  * **id_receita** : VARCHAR(64) [PK, FK]
+  --
+  favoritado_em : TIMESTAMP
+}
+
+entity "HISTORICO_CULINARIO" as hist {
+  * **id_historico** : VARCHAR(64) [PK]
+  --
+  * **id_usuario** : VARCHAR(128) [FK]
+  * **id_receita** : VARCHAR(64) [FK]
+  usou_maos_livres : BOOLEAN
+  tempo_gasto_minutos : INTEGER
+  notas_adaptacao : TEXT
+  url_foto_resultado : VARCHAR(500)
+  tags_aplicadas : LIST<VARCHAR>
+  cozinhado_em : TIMESTAMP
+  criado_em : TIMESTAMP
+}
+
+entity "ITEM_LISTA_COMPRAS" as shop {
+  * **id_item** : VARCHAR(64) [PK]
+  --
+  * **id_usuario** : VARCHAR(128) [FK]
+  id_receita_origem : VARCHAR(64) [FK, NULL]
+  nome_item : VARCHAR(100)
+  quantidade : VARCHAR(50)
+  categoria_mercado : ENUM('produce', 'butchery', 'dairy', 'pantry', 'spices', 'bakery', 'other')
+  item_comprado : BOOLEAN
+  criado_em : TIMESTAMP
+  atualizado_em : TIMESTAMP
+}
+
+entity "PLANO_REFEICAO_SEMANAL" as meal {
+  * **id_usuario** : VARCHAR(128) [PK, FK]
+  * **dia_semana** : ENUM('monday'..'sunday') [PK]
+  * **slot_refeicao** : ENUM('breakfast', 'lunch', 'snack', 'dinner') [PK]
+  --
+  id_receita : VARCHAR(64) [FK, NULL]
+  titulo_refeicao : VARCHAR(120)
+  eh_customizado : BOOLEAN
+  tempo_estimado_minutos : INTEGER
+  notas : TEXT
+  atualizado_em : TIMESTAMP
+}
+
+entity "RECEITA_GERADA_IA" as ai_recipe {
+  * **id_receita_ia** : VARCHAR(64) [PK]
+  --
+  * **id_usuario** : VARCHAR(128) [FK]
+  titulo : VARCHAR(120)
+  descricao : TEXT
+  ingredientes_utilizados : JSON / LIST
+  passos_preparo : JSON / LIST
+  tempo_estimado_minutos : INTEGER
+  nivel_dificuldade : ENUM('BEGINNER', 'INTERMEDIATE', 'ADVANCED')
+  tags : LIST<VARCHAR>
+  dica_mascote_nano : TEXT
+  ingredientes_despensa_busca : LIST<VARCHAR>
+  tipo_refeicao : VARCHAR(50)
+  criado_em : TIMESTAMP
+  atualizado_em : TIMESTAMP
+}
+
+entity "PAGAMENTO_ASSINATURA" as payment {
+  * **id_pagamento** : VARCHAR(64) [PK]
+  --
+  * **id_usuario** : VARCHAR(128) [FK]
+  id_plano : VARCHAR(64)
+  valor_brl : DECIMAL(10,2)
+  status_transacao : ENUM('pending', 'approved', 'expired')
+  provedor_pagamento : VARCHAR(30)
+  pix_copia_cola : TEXT
+  pix_qrcode_base64 : TEXT
+  criado_em : TIMESTAMP
+  expira_em : TIMESTAMP
+}
+
+entity "CATEGORIA_EXPLORACAO" as category {
+  * **id_categoria** : VARCHAR(64) [PK]
+  --
+  nome_categoria : VARCHAR(60)
+  slug_tag : VARCHAR(40) [UK]
+  descricao : VARCHAR(255)
+  cor_hex : VARCHAR(10)
+  url_imagem_icone : VARCHAR(500)
+}
+
+entity "CONQUISTA_GAMIFICACAO" as achievement {
+  * **id_conquista** : VARCHAR(64) [PK]
+  --
+  titulo : VARCHAR(80)
+  descricao_criterio : VARCHAR(255)
+  icone : VARCHAR(100)
+  categoria : ENUM('milestone', 'handsFree', 'nutrition', 'speed')
+}
+
+entity "USUARIO_CONQUISTA" as user_ach {
+  * **id_usuario** : VARCHAR(128) [PK, FK]
+  * **id_conquista** : VARCHAR(64) [PK, FK]
+  --
+  desbloqueado_em : TIMESTAMP
+}
+
+entity "JOB_ASSINCRONO" as job {
+  * **id_job** : VARCHAR(64) [PK]
+  --
+  * **id_usuario** : VARCHAR(128) [FK]
+  tipo_job : VARCHAR(50)
+  status : ENUM('PENDING', 'PROCESSING', 'COMPLETED', 'FAILED')
+  tentativas : INTEGER
+  max_tentativas : INTEGER
+  dados_payload : JSON
+  resultado : JSON
+  mensagem_erro : TEXT
+  duracao_ms : INTEGER
+  criado_em : TIMESTAMP
+  iniciado_em : TIMESTAMP
+  concluido_em : TIMESTAMP
+}
+
+' Relacionamentos e Cardinalidades
+user ||--o{ recipe : "cria / publica"
+recipe ||--|{ recipe_ing : "composta por"
+recipe ||--|{ recipe_step : "detalhada em"
+
+user ||--o{ review : "escreve"
+recipe ||--o{ review : "recebe"
+
+user ||--o{ fav : "marca"
+recipe ||--o{ fav : "é favoritada em"
+
+user ||--o{ hist : "executa sessão"
+recipe ||--o{ hist : "é preparada em"
+
+user ||--o{ shop : "gerencia itens"
+recipe ||--o{ shop : "origina (opcional)"
+
+user ||--o{ meal : "planeja"
+recipe ||--o{ meal : "agendada em (opcional)"
+
+user ||--o{ ai_recipe : "gera via IA"
+user ||--o{ payment : "realiza transação"
+user ||--o{ job : "dispara tarefa"
+
+user ||--o{ user_ach : "alcança"
+achievement ||--o{ user_ach : "concedida a"
+
+@enduml
