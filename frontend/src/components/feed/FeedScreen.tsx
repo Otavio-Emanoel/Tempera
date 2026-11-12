@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { NanoMascot } from '../mascot/NanoMascot';
 import { MOCK_RECIPES, RecipeItem } from '../../data/mockRecipes';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
 
 interface FeedScreenProps {
   isGuest?: boolean;
@@ -196,7 +197,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
         tags: ['Personalizada', 'Sem Desperdício', 'IA Tempera'],
         backgroundColor: '#FED74C',
         imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
-        videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+        videoUrl: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
         description: `Receita criada em tempo real pela Inteligência Artificial do Tempera utilizando seus ingredientes selecionados: ${userIngredients.join(', ')}.`,
         author: {
           name: 'Mascote Nano & IA Tempera',
@@ -1223,8 +1224,11 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
                   <video
                     controls
                     autoPlay
-                    src={selectedRecipe.videoUrl}
-                    poster={selectedRecipe.imageUrl}
+                    playsInline
+                    width={1280}
+                    height={720}
+                    src={resolveMediaUrl(selectedRecipe.videoUrl)}
+                    poster={resolveMediaUrl(selectedRecipe.imageUrl)}
                     className="w-full h-full object-cover"
                   />
                 ) : (

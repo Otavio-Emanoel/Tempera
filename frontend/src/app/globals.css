@@ -239,3 +239,13 @@ h1, h2, h3, .font-display {
 .animate-gavel-impact {
   animation: gavelImpactBurst 0.85s ease-out forwards;
 }
+
+/* Impede rolagem da página sob modais nativos <dialog> */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}

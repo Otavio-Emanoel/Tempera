@@ -727,7 +727,7 @@ export const api = {
   media: {
     upload: async (
       file: File | Blob,
-      folder: 'recipes' | 'dishes' | 'avatars' = 'recipes'
+      folder: 'recipes' | 'steps' | 'dishes' | 'avatars' | 'general' = 'recipes'
     ): Promise<{
       url: string;
       filename: string;
@@ -735,13 +735,14 @@ export const api = {
       sizeBytes: number;
     }> => {
       const formData = new FormData();
+      formData.append('folder', folder);
       formData.append('file', file);
 
       const token = tokenStorage.getToken();
       const headers: Record<string, string> = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const res = await fetch(`${API_BASE_URL}/media/upload?folder=${folder}`, {
+      const res = await fetch(`${API_BASE_URL}/media/upload?folder=${encodeURIComponent(folder)}`, {
         method: 'POST',
         headers,
         body: formData,
@@ -749,7 +750,7 @@ export const api = {
 
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
-        throw new ApiError(errorData.message || 'Falha ao realizar upload de imagem', res.status);
+        throw new ApiError(errorData.message || 'Falha ao realizar upload de mídia', res.status);
       }
 
       return res.json();

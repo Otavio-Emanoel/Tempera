@@ -15,16 +15,30 @@ import {
   Image as ImageIcon,
   Carrot,
   CookingPot,
+  Video,
+  Upload,
+  X,
 } from 'lucide-react';
 import AppHeader from '../../../components/layout/AppHeader';
 import ApiStatusBanner from '../../../components/layout/ApiStatusBanner';
 import { api } from '../../../services/api';
 import type { DifficultyLevel } from '../../../types/api';
+import { extractYouTubeVideoId, resolveMediaUrl } from '../../../utils/mediaUrl';
+
+interface StepDraft {
+  order: number;
+  instruction: string;
+  estimatedTimeMinutes?: number;
+  videoUrl?: string;
+}
 
 export default function CreateRecipePage() {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [isUploadingVideo, setIsUploadingVideo] = useState(false);
+  const [uploadingStepIdx, setUploadingStepIdx] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
 
   // Estados do formulário
@@ -36,6 +50,7 @@ export default function CreateRecipePage() {
   const [imageUrl, setImageUrl] = useState(
     'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80'
   );
+  const [videoUrl, setVideoUrl] = useState('');
   const [tagsInput, setTagsInput] = useState('Sem Glúten, Zero Lactose, Rápido');
 
   // Ingredientes
@@ -46,10 +61,10 @@ export default function CreateRecipePage() {
   ]);
 
   // Etapas
-  const [steps, setSteps] = useState([
-    { order: 1, instruction: 'Higienize bem todos os ingredientes e corte em pedaços uniformes.', estimatedTimeMinutes: 5 },
-    { order: 2, instruction: 'Aqueça a frigideira com azeite e doure o alho por 1 minuto.', estimatedTimeMinutes: 2 },
-    { order: 3, instruction: 'Adicione o frango e os temperos, cozinhando em fogo médio até dourar.', estimatedTimeMinutes: 10 },
+  const [steps, setSteps] = useState<StepDraft[]>([
+    { order: 1, instruction: 'Higienize bem todos os ingredientes e corte em pedaços uniformes.', estimatedTimeMinutes: 5, videoUrl: '' },
+    { order: 2, instruction: 'Aqueça a frigideira com azeite e doure o alho por 1 minuto.', estimatedTimeMinutes: 2, videoUrl: '' },
+    { order: 3, instruction: 'Adicione o frango e os temperos, cozinhando em fogo médio até dourar.', estimatedTimeMinutes: 10, videoUrl: '' },
   ]);
 
   const handleAddIngredient = () => {
@@ -63,7 +78,7 @@ export default function CreateRecipePage() {
   const handleAddStep = () => {
     setSteps((current) => [
       ...current,
-      { order: current.length + 1, instruction: '', estimatedTimeMinutes: 5 },
+      { order: current.length + 1, instruction: '', estimatedTimeMinutes: 5, videoUrl: '' },
     ]);
   };
 
@@ -71,6 +86,48 @@ export default function CreateRecipePage() {
     setSteps((current) => current
       .filter((_, i) => i !== index)
       .map((step, idx) => ({ ...step, order: idx + 1 })));
+  };
+
+  const handleUploadImageFile = async (file: File) => {
+    setErrorMessage('');
+    setIsUploadingImage(true);
+    try {
+      const uploaded = await api.media.upload(file, 'recipes');
+      setImageUrl(resolveMediaUrl(uploaded.url) || uploaded.url);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Falha ao enviar foto de capa.');
+    } finally {
+      setIsUploadingImage(false);
+    }
+  };
+
+  const handleUploadMainVideoFile = async (file: File) => {
+    setErrorMessage('');
+    setIsUploadingVideo(true);
+    try {
+      const uploaded = await api.media.upload(file, 'recipes');
+      setVideoUrl(resolveMediaUrl(uploaded.url) || uploaded.url);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Falha ao enviar vídeo da receita.');
+    } finally {
+      setIsUploadingVideo(false);
+    }
+  };
+
+  const handleUploadStepVideoFile = async (index: number, file: File) => {
+    setErrorMessage('');
+    setUploadingStepIdx(index);
+    try {
+      const uploaded = await api.media.upload(file, 'steps');
+      const finalUrl = resolveMediaUrl(uploaded.url) || uploaded.url;
+      setSteps((current) =>
+        current.map((item, itemIndex) => (itemIndex === index ? { ...item, videoUrl: finalUrl } : item))
+      );
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : `Falha ao enviar vídeo do passo ${index + 1}.`);
+    } finally {
+      setUploadingStepIdx(null);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -110,16 +167,27 @@ export default function CreateRecipePage() {
         .map((t) => t.trim())
         .filter(Boolean);
 
+      const resolvedCover = imageUrl.trim() ? resolveMediaUrl(imageUrl.trim()) || imageUrl.trim() : undefined;
+      const resolvedMainVideo = videoUrl.trim() ? resolveMediaUrl(videoUrl.trim()) || videoUrl.trim() : undefined;
+
       const created = await api.recipes.create({
         title,
         description,
         difficultyLevel,
         estimatedTimeMinutes: Number(estimatedTimeMinutes),
         servings: Number(servings),
-        imageUrl: imageUrl.trim() || undefined,
+        imageUrl: resolvedCover,
+        images: resolvedCover ? [resolvedCover] : [],
+        videoUrl: resolvedMainVideo,
+        videos: resolvedMainVideo ? [resolvedMainVideo] : [],
         tags: parsedTags,
         ingredients: validIngredients,
-        steps: validSteps,
+        steps: validSteps.map((step) => ({
+          order: step.order,
+          instruction: step.instruction.trim(),
+          estimatedTimeMinutes: Number(step.estimatedTimeMinutes) || 5,
+          videoUrl: step.videoUrl?.trim() ? resolveMediaUrl(step.videoUrl.trim()) || step.videoUrl.trim() : null,
+        })),
       });
 
       router.push(`/recipes/${created.id || ''}`);
@@ -137,7 +205,9 @@ export default function CreateRecipePage() {
   ];
 
   const inputClassName = 'w-full rounded-xl border-2 border-[#0C0A09]/15 bg-[#FFF9F2] px-3.5 py-3 text-sm font-semibold text-[#0C0A09] outline-none transition focus:border-[#F57820] focus:ring-2 focus:ring-[#F57820]/15';
-  const previewImage = imageUrl.trim() || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80';
+  const previewImage = resolveMediaUrl(imageUrl.trim()) || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80';
+  const resolvedPreviewVideo = resolveMediaUrl(videoUrl.trim());
+  const previewYouTubeId = extractYouTubeVideoId(resolvedPreviewVideo);
 
   const handleBack = () => {
     if (typeof window !== 'undefined' && window.history.length > 1) {
@@ -285,11 +355,91 @@ export default function CreateRecipePage() {
                     <input id="recipe-tags" type="text" placeholder="Sem glúten, vegetariana, rápida" value={tagsInput} onChange={(e) => setTagsInput(e.target.value)} className={inputClassName} />
                   </div>
 
-                  <div>
-                    <label htmlFor="recipe-image" className="mb-1.5 flex items-center gap-1.5 text-xs font-black text-[#0C0A09]">
-                      <ImageIcon className="h-3.5 w-3.5 text-[#D8620D]" /> Foto de capa <span className="font-medium text-[#8D877E]">(opcional)</span>
-                    </label>
-                    <input id="recipe-image" type="url" placeholder="https://..." value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} className={inputClassName} />
+                  <div className="space-y-4">
+                    <div>
+                      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                        <label htmlFor="recipe-image" className="flex items-center gap-1.5 text-xs font-black text-[#0C0A09]">
+                          <ImageIcon className="h-3.5 w-3.5 text-[#D8620D]" /> Foto de capa <span className="font-medium text-[#8D877E]">(upload ou URL)</span>
+                        </label>
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-2 border-[#0C0A09] bg-[#FED74C] px-2.5 py-1 text-[11px] font-black text-[#0C0A09] transition hover:bg-[#FDE047]">
+                          <Upload className="h-3.5 w-3.5" />
+                          <span>{isUploadingImage ? 'Enviando foto...' : 'Enviar foto'}</span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/heic"
+                            disabled={isUploadingImage}
+                            className="sr-only"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = '';
+                              if (file) void handleUploadImageFile(file);
+                            }}
+                          />
+                        </label>
+                      </div>
+                      <input id="recipe-image" type="url" placeholder="https://..." value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} className={inputClassName} />
+                    </div>
+
+                    <div className="rounded-xl border border-[#0C0A09]/10 bg-[#FFF9F2] p-3.5">
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <label htmlFor="recipe-video" className="flex items-center gap-1.5 text-xs font-black text-[#0C0A09]">
+                          <Video className="h-3.5 w-3.5 text-[#F57820]" /> Vídeo da receita <span className="font-medium text-[#8D877E]">(MP4/MOV/WebM até 50MB ou YouTube)</span>
+                        </label>
+                        <div className="flex items-center gap-2">
+                          {videoUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setVideoUrl('')}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#0C0A09]/20 bg-white px-2 py-1 text-[11px] font-bold text-[#9A5147] hover:bg-[#FEE2E2]"
+                            >
+                              <X className="h-3 w-3" /> Remover
+                            </button>
+                          )}
+                          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-2 border-[#0C0A09] bg-[#FED74C] px-2.5 py-1 text-[11px] font-black text-[#0C0A09] transition hover:bg-[#FDE047]">
+                            <Upload className="h-3.5 w-3.5" />
+                            <span>{isUploadingVideo ? 'Enviando vídeo...' : 'Enviar vídeo'}</span>
+                            <input
+                              id="recipe-video-file"
+                              type="file"
+                              accept="video/mp4,video/quicktime,video/webm"
+                              disabled={isUploadingVideo}
+                              className="sr-only"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                e.target.value = '';
+                                if (file) void handleUploadMainVideoFile(file);
+                              }}
+                            />
+                          </label>
+                        </div>
+                      </div>
+                      <input
+                        id="recipe-video"
+                        type="url"
+                        placeholder="https://... (.mp4, YouTube ou envie um arquivo acima)"
+                        value={videoUrl}
+                        onChange={(e) => setVideoUrl(e.target.value)}
+                        className={`${inputClassName} bg-white`}
+                      />
+                      {resolvedPreviewVideo && !previewYouTubeId && (
+                        <div className="mt-3 overflow-hidden rounded-xl border-2 border-[#0C0A09] bg-black">
+                          <video
+                            src={resolvedPreviewVideo}
+                            controls
+                            playsInline
+                            preload="metadata"
+                            width={640}
+                            height={360}
+                            className="aspect-video max-h-48 w-full object-contain"
+                          />
+                        </div>
+                      )}
+                      {resolvedPreviewVideo && previewYouTubeId && (
+                        <p className="mt-2 text-[11px] font-bold text-[#416B4D]">
+                          Vídeo do YouTube vinculado e pronto para reprodução no detalhe da receita.
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
               )}
@@ -333,6 +483,37 @@ export default function CreateRecipePage() {
                         </div>
                       </div>
                       <textarea aria-label={`Instrução do passo ${step.order}`} placeholder="Descreva o que fazer nesta etapa..." value={step.instruction} onChange={(e) => setSteps((current) => current.map((item, itemIndex) => itemIndex === index ? { ...item, instruction: e.target.value } : item))} rows={2} className={`${inputClassName} resize-y bg-white`} />
+                      <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:items-center">
+                        <input
+                          aria-label={`Vídeo do passo ${step.order}`}
+                          type="url"
+                          placeholder="Vídeo do passo (opcional: MP4 ou YouTube)"
+                          value={step.videoUrl || ''}
+                          onChange={(e) =>
+                            setSteps((current) =>
+                              current.map((item, itemIndex) =>
+                                itemIndex === index ? { ...item, videoUrl: e.target.value } : item
+                              )
+                            )
+                          }
+                          className={`${inputClassName} flex-1 bg-white py-2 text-xs`}
+                        />
+                        <label className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border-2 border-[#0C0A09] bg-[#FED74C] px-3 py-2 text-[11px] font-black text-[#0C0A09] transition hover:bg-[#FDE047]">
+                          <Upload className="h-3.5 w-3.5" />
+                          <span>{uploadingStepIdx === index ? 'Enviando...' : 'Vídeo do passo'}</span>
+                          <input
+                            type="file"
+                            accept="video/mp4,video/quicktime,video/webm"
+                            disabled={uploadingStepIdx === index}
+                            className="sr-only"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = '';
+                              if (file) void handleUploadStepVideoFile(index, file);
+                            }}
+                          />
+                        </label>
+                      </div>
                     </article>
                   ))}
                   <button type="button" onClick={handleAddStep} className="mt-2 inline-flex items-center gap-2 rounded-lg border-2 border-dashed border-[#E1A16E] px-3.5 py-2.5 text-xs font-black text-[#A84B12] transition hover:bg-[#FFF1E0]">
@@ -373,6 +554,9 @@ export default function CreateRecipePage() {
                 <div className="mt-4 flex flex-wrap gap-2 border-t border-[#0C0A09]/10 pt-3">
                   <span className="inline-flex items-center gap-1 rounded-md bg-[#FFF1E0] px-2 py-1 text-[10px] font-bold text-[#7A411B]"><Clock className="h-3 w-3" />{estimatedTimeMinutes} min</span>
                   <span className="inline-flex items-center gap-1 rounded-md bg-[#E7F0E8] px-2 py-1 text-[10px] font-bold text-[#416B4D]"><Users className="h-3 w-3" />{servings} porções</span>
+                  {resolvedPreviewVideo && (
+                    <span className="inline-flex items-center gap-1 rounded-md bg-[#FED74C] px-2 py-1 text-[10px] font-black text-[#0C0A09]"><Video className="h-3 w-3" />Com vídeo</span>
+                  )}
                 </div>
               </div>
             </section>

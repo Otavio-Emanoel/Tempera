@@ -26,7 +26,7 @@ test.describe('Módulo de Feed de Receitas e Busca Inteligente', () => {
   });
 
   test('CT-05C: Deve filtrar receitas por tags nutricionais (ex: Sem Glúten)', async ({ page }) => {
-    await page.getByRole('button', { name: 'Filtros' }).click();
+    await page.getByRole('button', { name: 'Filtros', exact: true }).click();
 
     const glutenTag = page.getByRole('button', { name: 'Sem Glúten' });
     await expect(glutenTag).toBeVisible();
@@ -35,7 +35,7 @@ test.describe('Módulo de Feed de Receitas e Busca Inteligente', () => {
   });
 
   test('CT-05D: Deve filtrar receitas por país de origem', async ({ page }) => {
-    await page.getByRole('button', { name: 'Filtros' }).click();
+    await page.getByRole('button', { name: 'Filtros', exact: true }).click();
 
     const franceFilter = page.getByRole('button', { name: /França/ });
     await expect(franceFilter).toBeVisible({ timeout: 10000 });

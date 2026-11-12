@@ -27,9 +27,11 @@ import {
 } from 'lucide-react';
 import AppHeader from '../../../components/layout/AppHeader';
 import ApiStatusBanner from '../../../components/layout/ApiStatusBanner';
+import RecipeVideoModal from '../../../components/recipes/RecipeVideoModal';
 import { api } from '../../../services/api';
 import { MOCK_RECIPES } from '../../../data/mockRecipes';
 import type { Recipe, ReviewsSummary } from '../../../types/api';
+import { resolveMediaUrl } from '../../../utils/mediaUrl';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -46,14 +48,23 @@ export default function RecipeDetailPage({ params }: PageProps) {
   const [isFavorite, setIsFavorite] = useState<boolean>(false);
   const [shoppingListSuccess, setShoppingListSuccess] = useState<boolean>(false);
   const [activeImageIdx, setActiveImageIdx] = useState<number>(0);
+  const [activeVideo, setActiveVideo] = useState<{ url: string; title: string } | null>(null);
 
   const allImages = useMemo(() => {
     if (!recipe) return [];
-    const list = [recipe.imageUrl, ...(recipe.images || [])].filter(
-      (url): url is string => Boolean(url && typeof url === 'string' && url.trim().length > 0)
-    );
+    const list = [recipe.imageUrl, ...(recipe.images || [])]
+      .map((url) => resolveMediaUrl(url))
+      .filter((url): url is string => Boolean(url && url.trim().length > 0));
     return Array.from(new Set(list));
   }, [recipe]);
+
+  const primaryVideoUrl = recipe?.videoUrl || recipe?.videos?.[0] || null;
+  const ratingLabel =
+    reviewsSummary && reviewsSummary.totalReviews > 0
+      ? `${reviewsSummary.averageRating.toFixed(1)} (${reviewsSummary.totalReviews} avaliações)`
+      : recipe?.totalReviews && recipe.totalReviews > 0
+        ? `${(recipe.averageRating || 5).toFixed(1)} (${recipe.totalReviews} avaliações)`
+        : 'Sem avaliações';
 
   // Formulário de Nova Avaliação
   const [newRating, setNewRating] = useState<number>(5);
@@ -289,7 +300,7 @@ export default function RecipeDetailPage({ params }: PageProps) {
         <div className="bg-white neo-border neo-shadow-lg rounded-3xl overflow-hidden mb-8">
           <div className="relative w-full h-72 sm:h-96 bg-[#FFF9F2]">
             <Image
-              src={allImages[activeImageIdx] || recipe.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1200&q=80'}
+              src={allImages[activeImageIdx] || resolveMediaUrl(recipe.imageUrl) || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1200&q=80'}
               alt={recipe.title}
               fill
               className="object-cover"
@@ -376,7 +387,7 @@ export default function RecipeDetailPage({ params }: PageProps) {
 
               <span className="flex items-center gap-1.5 bg-white neo-border-sm px-3 py-1.5 rounded-xl">
                 <Star className="w-4 h-4 text-[#EAB308] fill-[#EAB308]" />
-                <span>4.9 (142 avaliações)</span>
+                <span>{ratingLabel}</span>
               </span>
 
               <span className="flex items-center gap-1.5 bg-white neo-border-sm px-3 py-1.5 rounded-xl">
@@ -385,16 +396,15 @@ export default function RecipeDetailPage({ params }: PageProps) {
               </span>
 
               {/* BOTÃO ASSISTIR VÍDEO DO PRATO */}
-              {recipe.videoUrl && (
-                <a
-                  href={recipe.videoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 bg-[#FED74C] hover:bg-[#FDE047] text-[#0C0A09] neo-border-sm px-3 py-1.5 rounded-xl transition-colors"
+              {primaryVideoUrl && (
+                <button
+                  type="button"
+                  onClick={() => setActiveVideo({ url: primaryVideoUrl, title: recipe.title })}
+                  className="flex items-center gap-1.5 bg-[#FED74C] hover:bg-[#FDE047] text-[#0C0A09] neo-border-sm px-3 py-1.5 rounded-xl transition-colors cursor-pointer"
                 >
                   <Play className="w-4 h-4 fill-[#0C0A09]" />
                   <span>Assistir Vídeo</span>
-                </a>
+                </button>
               )}
             </div>
 
@@ -535,15 +545,19 @@ export default function RecipeDetailPage({ params }: PageProps) {
                           </span>
                         )}
                         {step.videoUrl && (
-                          <a
-                            href={step.videoUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] font-black text-[#0C0A09] bg-[#FED74C] hover:bg-[#FDE047] neo-border-sm px-2.5 py-1 rounded-lg transition-colors"
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setActiveVideo({
+                                url: step.videoUrl!,
+                                title: `${recipe.title} — Passo ${step.order}`,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 text-[11px] font-black text-[#0C0A09] bg-[#FED74C] hover:bg-[#FDE047] neo-border-sm px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
                           >
                             <Play className="w-3 h-3 fill-[#0C0A09]" />
                             <span>Vídeo deste passo</span>
-                          </a>
+                          </button>
                         )}
                       </div>
                     </div>
@@ -729,6 +743,14 @@ export default function RecipeDetailPage({ params }: PageProps) {
           </div>
         </div>
       </main>
+
+      <RecipeVideoModal
+        isOpen={Boolean(activeVideo)}
+        videoUrl={activeVideo?.url}
+        title={activeVideo?.title || recipe.title}
+        posterUrl={allImages[0] || recipe.imageUrl}
+        onClose={() => setActiveVideo(null)}
+      />
     </div>
   );
 }

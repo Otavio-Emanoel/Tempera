@@ -58,7 +58,7 @@ export const MOCK_RECIPES: RecipeItem[] = [
     tags: ['Zero Lactose', 'Sem Glúten', 'Proteico', 'Baixo Carbo'],
     backgroundColor: '#FEF3C7',
     imageUrl: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=800&q=80',
-    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+    videoUrl: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
     description: 'Filé de frango marinado em ervas aromáticas e limão siciliano, grelhado à perfeição e servido sobre um cremoso purê de mandioquinha rústica.',
     author: {
       name: 'Chef Helena Luz',

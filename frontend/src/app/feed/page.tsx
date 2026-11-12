@@ -16,12 +16,22 @@ import {
   ChefHat,
   Globe2,
   ChevronDown,
+  Play,
 } from 'lucide-react';
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import { api } from '../../services/api';
 import { MOCK_RECIPES, type RecipeItem } from '../../data/mockRecipes';
 import type { Recipe } from '../../types/api';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
+
+function hasRecipeVideo(recipe: Recipe): boolean {
+  return Boolean(
+    recipe.videoUrl ||
+      (recipe.videos && recipe.videos.length > 0) ||
+      (recipe.steps ?? []).some((step) => Boolean(step.videoUrl))
+  );
+}
 
 interface CategoryItem {
   name: string;
@@ -62,6 +72,7 @@ const toRecipe = (recipe: RecipeItem): Recipe => ({
   estimatedTimeMinutes: parseInt(recipe.time) || 20,
   servings: recipe.servings,
   imageUrl: recipe.imageUrl,
+  videoUrl: recipe.videoUrl,
   tags: recipe.tags,
   isOfficial: true,
   authorName: recipe.author.name,
@@ -147,7 +158,7 @@ export default function FeedPage() {
       // 1. Tenta buscar ForYou e lista de receitas
       const [forYouData, listData] = await Promise.allSettled([
         api.recipes.getForYou(),
-        api.recipes.list({ limit: 30 }),
+        api.recipes.list({ limit: 50 }),
       ]);
 
       let loadedItems: Recipe[] = [];
@@ -296,12 +307,19 @@ export default function FeedPage() {
               {/* IMAGEM HERO */}
               <div className="w-full lg:w-96 h-60 sm:h-72 rounded-2xl overflow-hidden neo-border neo-shadow shrink-0 relative bg-white">
                 <Image
-                  src={featuredRecipe.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80'}
+                  src={resolveMediaUrl(featuredRecipe.imageUrl) || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80'}
                   alt={featuredRecipe.title}
                   fill
+                  sizes="(max-width: 1024px) 100vw, 384px"
                   className="object-cover hover:scale-105 transition-transform duration-300"
                   priority
                 />
+                {hasRecipeVideo(featuredRecipe) && (
+                  <div className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-xl border-2 border-[#0C0A09] bg-[#FED74C] px-2.5 py-1 text-[11px] font-black text-[#0C0A09] shadow-sm">
+                    <Play className="h-3 w-3 fill-[#0C0A09]" />
+                    <span>Com Vídeo</span>
+                  </div>
+                )}
               </div>
             </div>
           </section>
@@ -487,7 +505,7 @@ export default function FeedPage() {
                   } neo-border neo-shadow-sm rounded-2xl p-2.5 flex flex-col items-center text-center cursor-pointer transition-all hover:scale-105 active:scale-95`}
                 >
                   <div className="w-12 h-12 rounded-xl overflow-hidden neo-border-sm mb-2 relative bg-white shrink-0">
-                    <Image src={cat.img} alt={cat.name} fill className="object-cover" />
+                    <Image src={cat.img} alt={cat.name} fill sizes="48px" className="object-cover" />
                   </div>
                   <span className="font-black text-[11px] text-[#0C0A09] font-display leading-tight line-clamp-1">
                     {cat.name}
@@ -509,7 +527,14 @@ export default function FeedPage() {
             </h2>
           </div>
 
-          {filteredRecipes.length === 0 ? (
+          {isLoading && recipes.length === 0 ? (
+            <div className="bg-white neo-border neo-shadow rounded-3xl p-10 text-center space-y-3">
+              <RefreshCw className="w-10 h-10 text-[#F57820] mx-auto animate-spin" />
+              <p className="text-sm font-black text-[#0C0A09] font-display">
+                Carregando receitas...
+              </p>
+            </div>
+          ) : filteredRecipes.length === 0 ? (
             <div className="bg-white neo-border neo-shadow rounded-3xl p-10 text-center space-y-3">
               <ChefHat className="w-12 h-12 text-[#F57820] mx-auto" />
               <h3 className="text-lg font-black text-[#0C0A09] font-display">
@@ -540,12 +565,20 @@ export default function FeedPage() {
                   {/* IMAGEM DO CARD COM BADGES */}
                   <div className="relative w-full h-48 bg-[#FFF9F2] overflow-hidden">
                     <Image
-                      src={recipe.imageUrl || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80'}
+                      src={resolveMediaUrl(recipe.imageUrl) || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80'}
                       alt={recipe.title}
                       fill
                       className="object-cover"
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                     />
+
+                    {/* BADGE DE VÍDEO DISPONÍVEL */}
+                    {hasRecipeVideo(recipe) && (
+                      <div className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-lg border-2 border-[#0C0A09] bg-[#FED74C] px-2 py-0.5 text-[10px] font-black text-[#0C0A09]">
+                        <Play className="h-3 w-3 fill-[#0C0A09]" />
+                        <span>Vídeo</span>
+                      </div>
+                    )}
 
                     {/* BOTÃO DE FAVORITO */}
                     <button

@@ -27,10 +27,10 @@ test.describe('Controle de Voz Integrado com Inteligência Artificial (Playwrigh
     await expect(aiCard).toContainText('Chef Nano (IA) Respondeu:');
     await expect(aiCard).toContainText(/substitu/i);
 
-    // 6. Fechar o card de resposta do Chef Nano
+    // 6. Fechar o card de resposta do Chef Nano (sem force para aguardar a animação assentar)
     const closeAiCardBtn = page.getByTestId('close-ai-chef-card-btn');
     await expect(closeAiCardBtn).toBeVisible();
-    await closeAiCardBtn.click({ force: true });
+    await closeAiCardBtn.click();
     await expect(aiCard).not.toBeVisible();
   });
 

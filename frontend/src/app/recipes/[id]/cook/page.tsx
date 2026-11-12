@@ -23,7 +23,8 @@ import {
 } from 'lucide-react';
 import { api } from '../../../../services/api';
 import { MOCK_RECIPES } from '../../../../data/mockRecipes';
-import type { Recipe } from '../../../../types/api';
+import type { CookingStep, Recipe } from '../../../../types/api';
+import RecipeVideoModal from '../../../../components/recipes/RecipeVideoModal';
 import { useMediaPipeGestures } from '../../../../services/mediapipe/useMediaPipeGestures';
 import { FloatingGesturePreview } from '../../../../components/gestures/FloatingGesturePreview';
 import { GestureFeedbackToast } from '../../../../components/gestures/GestureFeedbackToast';
@@ -58,6 +59,7 @@ export default function CookingModePage({ params }: PageProps) {
   const [autoSpeechEnabled, setAutoSpeechEnabled] = useState<boolean>(true);
 
   // Estado de Conclusão / Gamificação
+  const [showStepVideoModal, setShowStepVideoModal] = useState<boolean>(false);
   const [isCompleted, setIsCompleted] = useState<boolean>(false);
   const [gamificationReward, setGamificationReward] = useState<{
     message: string;
@@ -373,9 +375,9 @@ export default function CookingModePage({ params }: PageProps) {
   }
 
   const stepsCount = recipe.steps?.length || 0;
-  const currentStep = stepsCount > 0 && recipe.steps[currentStepIndex]
+  const currentStep: CookingStep = stepsCount > 0 && recipe.steps[currentStepIndex]
     ? recipe.steps[currentStepIndex]
-    : { order: 1, instruction: 'Esta receita ainda não possui passos cadastrados.' };
+    : { order: 1, instruction: 'Esta receita ainda não possui passos cadastrados.', videoUrl: null };
   const progressPercent = stepsCount > 0 ? Math.round(((currentStepIndex + 1) / stepsCount) * 100) : 0;
 
   // TELA DE CONCLUSAO
@@ -574,9 +576,11 @@ export default function CookingModePage({ params }: PageProps) {
               className="my-3 bg-[#F3E8FF] neo-border p-4 rounded-2xl neo-shadow-sm flex flex-col gap-1.5 animate-spring-pop relative"
             >
               <button
+                type="button"
                 onClick={() => setAiChefAnswer(null)}
                 data-testid="close-ai-chef-card-btn"
-                className="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-white neo-border-sm flex items-center justify-center text-xs font-black hover:bg-gray-100 cursor-pointer"
+                aria-label="Fechar dica do Chef"
+                className="absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-full bg-white neo-border-sm flex items-center justify-center text-xs font-black hover:bg-gray-100 cursor-pointer"
                 title="Fechar dica do Chef"
               >
                 ✕
@@ -625,12 +629,24 @@ export default function CookingModePage({ params }: PageProps) {
                 Hands-Free: Use <strong>👍 Joinha</strong> (Avançar), <strong>👎 Deslike</strong> (Voltar), <strong>✋ Palma</strong> (Timer) ou <strong>[Setas / Espaço]</strong>.
               </span>
             </div>
-            <button
-              onClick={() => speakCurrentInstruction(currentStep.instruction)}
-              className="text-[#F57820] hover:underline font-black cursor-pointer"
-            >
-              Repetir Leitura em Áudio
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              {currentStep.videoUrl && (
+                <button
+                  type="button"
+                  onClick={() => setShowStepVideoModal(true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#0C0A09] bg-[#FED74C] hover:bg-[#FDE047] px-3 py-1.5 text-xs font-black text-[#0C0A09] cursor-pointer"
+                >
+                  <Play className="w-3.5 h-3.5 fill-[#0C0A09]" />
+                  <span>Ver Vídeo do Passo</span>
+                </button>
+              )}
+              <button
+                onClick={() => speakCurrentInstruction(currentStep.instruction)}
+                className="text-[#F57820] hover:underline font-black cursor-pointer"
+              >
+                Repetir Leitura em Áudio
+              </button>
+            </div>
           </div>
         </div>
       </main>
@@ -708,6 +724,13 @@ export default function CookingModePage({ params }: PageProps) {
         />
       )}
 
+      <RecipeVideoModal
+        isOpen={showStepVideoModal && Boolean(currentStep.videoUrl)}
+        videoUrl={currentStep.videoUrl}
+        title={`${recipe.title} — Passo ${currentStepIndex + 1}`}
+        posterUrl={recipe.imageUrl}
+        onClose={() => setShowStepVideoModal(false)}
+      />
     </div>
   );
 }
