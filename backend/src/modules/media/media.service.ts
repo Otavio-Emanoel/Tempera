@@ -161,40 +161,56 @@ export class MediaService {
   }
 
   /**
+   * Localiza um arquivo salvo no bucket tentando variações com/sem prefixo tempera/.
+   */
+  private async resolveExistingFile(storagePath: string) {
+    const bucket = getFirebaseStorage().bucket();
+    const candidates = [storagePath];
+
+    if (!storagePath.startsWith('tempera/')) {
+      candidates.push(`tempera/${storagePath}`);
+    } else {
+      candidates.push(storagePath.replace(/^tempera\//, ''));
+    }
+
+    for (const candidate of candidates) {
+      const candidateFile = bucket.file(candidate);
+      const [exists] = await candidateFile.exists();
+      if (exists) {
+        return candidateFile;
+      }
+    }
+
+    throw AppError.notFound('Arquivo de mídia não encontrado.', ErrorCode.NOT_FOUND);
+  }
+
+  /**
+   * Obtém metadados (MIME e tamanho) de um arquivo salvo no Storage.
+   */
+  async getFileMetadata(storagePath: string): Promise<{ contentType: string; size?: number }> {
+    const file = await this.resolveExistingFile(storagePath);
+    const [metadata] = await file.getMetadata();
+    return {
+      contentType: metadata.contentType || 'image/webp',
+      size: metadata.size ? Number(metadata.size) : undefined,
+    };
+  }
+
+  /**
    * Obtém o stream legível e metadados de um arquivo salvo no Firebase Storage
-   * com proteção de caminhos e fallback transparente.
+   * com proteção de caminhos, suporte a streaming parcial (HTTP Range) e fallback transparente.
    */
   async getFileStream(
-    storagePath: string
+    storagePath: string,
+    range?: { start: number; end?: number }
   ): Promise<{ stream: NodeJS.ReadableStream; contentType: string; size?: number }> {
-    const bucket = getFirebaseStorage().bucket();
-
-    // Tenta caminho direto
-    let file = bucket.file(storagePath);
-    let [exists] = await file.exists();
-
-    // Tenta prefixo tempera/ se não existir
-    if (!exists && !storagePath.startsWith('tempera/')) {
-      file = bucket.file(`tempera/${storagePath}`);
-      [exists] = await file.exists();
-    }
-
-    // Tenta sem prefixo tempera/ se não existir
-    if (!exists && storagePath.startsWith('tempera/')) {
-      file = bucket.file(storagePath.replace(/^tempera\//, ''));
-      [exists] = await file.exists();
-    }
-
-    if (!exists) {
-      throw AppError.notFound('Arquivo de mídia não encontrado.', ErrorCode.NOT_FOUND);
-    }
-
+    const file = await this.resolveExistingFile(storagePath);
     const [metadata] = await file.getMetadata();
     const contentType = metadata.contentType || 'image/webp';
     const size = metadata.size ? Number(metadata.size) : undefined;
 
     return {
-      stream: file.createReadStream(),
+      stream: file.createReadStream(range ? { start: range.start, end: range.end } : undefined),
       contentType,
       size,
     };

@@ -1,4 +1,6 @@
-import { initializeFirebase } from '../config/firebase.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { initializeFirebase, getDb, getFirebaseStorage } from '../config/firebase.js';
 import { recipesService } from '../modules/recipes/recipes.service.js';
 import { CulinaryLiteracyLevel } from '../modules/auth/auth.schema.js';
 import type { CreateRecipeDTO } from '../modules/recipes/recipes.schema.js';
@@ -12,6 +14,39 @@ if (!process.env.FIRESTORE_EMULATOR_HOST && !process.env.FIREBASE_PROJECT_ID) {
 }
 
 const SEED_AUTHOR_UID = 'tempera-team-admin-uid';
+const API_PUBLIC_BASE = process.env.PUBLIC_API_URL || 'http://localhost:3333';
+const DEMO_MAIN_VIDEO_URL = `${API_PUBLIC_BASE}/api/media/tempera/recipes/seed-demo-preparo.mp4`;
+const DEMO_STEP_VIDEO_URL = `${API_PUBLIC_BASE}/api/media/tempera/steps/seed-demo-passo.mp4`;
+const PUBLIC_SAMPLE_VIDEO_URL = 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4';
+
+function normalizeSeedTitle(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
+
+async function ensureSeedVideosUploaded(): Promise<void> {
+  const bucket = getFirebaseStorage().bucket();
+  const baseDir = process.cwd().endsWith('backend')
+    ? path.join(process.cwd(), 'src', 'scripts', 'assets')
+    : path.join(process.cwd(), 'backend', 'src', 'scripts', 'assets');
+
+  const files: { local: string; storagePath: string }[] = [
+    { local: path.join(baseDir, 'demo-preparo.mp4'), storagePath: 'tempera/recipes/seed-demo-preparo.mp4' },
+    { local: path.join(baseDir, 'demo-passo.mp4'), storagePath: 'tempera/steps/seed-demo-passo.mp4' },
+  ];
+
+  for (const item of files) {
+    if (!fs.existsSync(item.local)) continue;
+    const buffer = fs.readFileSync(item.local);
+    await bucket.file(item.storagePath).save(buffer, {
+      metadata: { contentType: 'video/mp4' },
+      resumable: false,
+    });
+  }
+}
 
 const sampleRecipes: CreateRecipeDTO[] = [
   // 1. Arroz Integral com Legumes
@@ -27,7 +62,7 @@ const sampleRecipes: CreateRecipeDTO[] = [
     ],
     steps: [
       { order: 0, instruction: 'Lave o arroz integral em água corrente.', estimatedTimeMinutes: 2 },
-      { order: 1, instruction: 'Refogue o alho, a cenoura e a abobrinha no azeite em fogo médio.', estimatedTimeMinutes: 5 },
+      { order: 1, instruction: 'Refogue o alho, a cenoura e a abobrinha no azeite em fogo médio.', estimatedTimeMinutes: 5, videoUrl: DEMO_STEP_VIDEO_URL },
       { order: 2, instruction: 'Adicione o arroz e a água fervente, cozinhe em fogo baixo até secar.', estimatedTimeMinutes: 25 },
     ],
     tags: ['vegano', 'sem-gluten', 'almoco', 'rico-em-fibras'],
@@ -37,6 +72,8 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 32,
     servings: 4,
     imageUrl: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=600&q=80',
+    videoUrl: DEMO_MAIN_VIDEO_URL,
+    videos: [DEMO_STEP_VIDEO_URL],
     nutrition: {
       calories: '280 kcal',
       carbs: '48g',
@@ -710,21 +747,230 @@ const sampleRecipes: CreateRecipeDTO[] = [
     isOfficial: true,
     authorName: 'Tempera Oficial',
   },
+
+  // 21. Tapioca Recheada com Coco e Banana Caramelizada
+  {
+    title: 'Tapioca Recheada com Coco e Banana Caramelizada',
+    description: 'Café da manhã brasileiro naturalmente sem glúten e zero lactose, pronto em menos de 15 minutos com textura macia e crocante.',
+    ingredients: [
+      { name: 'Goma de tapioca hidratada', quantity: '4 colheres de sopa' },
+      { name: 'Banana nanica fatiada', quantity: '1 unidade' },
+      { name: 'Coco ralado fresco sem açúcar', quantity: '2 colheres de sopa' },
+      { name: 'Canela em pó', quantity: '1 pitada' },
+      { name: 'Óleo de coco ou azeite suave', quantity: '1 colher de chá' },
+    ],
+    steps: [
+      { order: 0, instruction: 'Caramelize as rodelas de banana em frigideira antiaderente com óleo de coco e canela.', estimatedTimeMinutes: 4, videoUrl: DEMO_STEP_VIDEO_URL },
+      { order: 1, instruction: 'Peneire a goma de tapioca na frigideira aquecida cobrindo todo o fundo de modo uniforme.', estimatedTimeMinutes: 3, videoUrl: DEMO_MAIN_VIDEO_URL },
+      { order: 2, instruction: 'Adicione o coco ralado e a banana caramelizada em uma metade, dobre ao meio e sirva.', estimatedTimeMinutes: 2 },
+    ],
+    tags: ['vegano', 'sem-gluten', 'zero-lactose', 'rapida', 'cafe-da-manha'],
+    allergens: [],
+    textureTags: ['macio'],
+    difficultyLevel: CulinaryLiteracyLevel.BEGINNER,
+    estimatedTimeMinutes: 12,
+    servings: 1,
+    imageUrl: 'https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=800&q=80',
+    videoUrl: DEMO_MAIN_VIDEO_URL,
+    videos: [DEMO_STEP_VIDEO_URL],
+    nutrition: {
+      calories: '265 kcal',
+      carbs: '52g',
+      protein: '3g',
+      fat: '5g',
+      fiber: '4g',
+    },
+    isOfficial: true,
+    authorName: 'Tempera Oficial',
+  },
+
+  // 22. Crepioca Proteica de Espinafre e Tomate Confitado
+  {
+    title: 'Crepioca Proteica de Espinafre e Tomate Confitado',
+    description: 'Opção rápida, rica em proteínas, sem glúten e sem lactose para almoço leve ou pré-treino.',
+    ingredients: [
+      { name: 'Ovo caipira', quantity: '2 unidades' },
+      { name: 'Goma de tapioca', quantity: '2 colheres de sopa' },
+      { name: 'Folhas de espinafre fresco', quantity: '1 xícara' },
+      { name: 'Tomate cereja cortado ao meio', quantity: '8 unidades' },
+      { name: 'Azeite de oliva e orégano', quantity: '1 colher de sopa' },
+    ],
+    steps: [
+      { order: 0, instruction: 'Bata os ovos com a goma de tapioca e uma pitada de sal até homogeneizar.', estimatedTimeMinutes: 2, videoUrl: DEMO_STEP_VIDEO_URL },
+      { order: 1, instruction: 'Salteie o espinafre e os tomates cereja com azeite e orégano na frigideira.', estimatedTimeMinutes: 4 },
+      { order: 2, instruction: 'Despeje a mistura da crepioca por cima, tampe por 3 minutos e dobre.', estimatedTimeMinutes: 4, videoUrl: DEMO_MAIN_VIDEO_URL },
+    ],
+    tags: ['sem-gluten', 'zero-lactose', 'proteico', 'rapida', 'almoco'],
+    allergens: ['ovo'],
+    textureTags: ['macio'],
+    difficultyLevel: CulinaryLiteracyLevel.BEGINNER,
+    estimatedTimeMinutes: 15,
+    servings: 1,
+    imageUrl: 'https://images.unsplash.com/photo-1482049016688-2d3e1b311543?auto=format&fit=crop&w=800&q=80',
+    videoUrl: PUBLIC_SAMPLE_VIDEO_URL,
+    videos: [DEMO_MAIN_VIDEO_URL],
+    nutrition: {
+      calories: '295 kcal',
+      carbs: '26g',
+      protein: '16g',
+      fat: '14g',
+      fiber: '3g',
+    },
+    isOfficial: true,
+    authorName: 'Tempera Oficial',
+  },
+
+  // 23. Nhoque de Batata-Doce Roxa ao Molho Pesto de Manjericão
+  {
+    title: 'Nhoque de Batata-Doce Roxa ao Molho Pesto de Manjericão',
+    description: 'Massa artesanal vibrante sem glúten e sem laticínios com textura macia e pesto aromático.',
+    ingredients: [
+      { name: 'Batata-doce roxa cozida e amassada', quantity: '400g' },
+      { name: 'Farinha de arroz integral', quantity: '3/4 de xícara' },
+      { name: 'Folhas frescas de manjericão', quantity: '1 xícara' },
+      { name: 'Azeite de oliva extravirgem', quantity: '1/3 de xícara' },
+      { name: 'Alho assado', quantity: '1 dente' },
+    ],
+    steps: [
+      { order: 0, instruction: 'Misture o purê morno de batata-doce roxa com a farinha de arroz até formar massa macia.', estimatedTimeMinutes: 8, videoUrl: DEMO_STEP_VIDEO_URL },
+      { order: 1, instruction: 'Enrole cordões e corte os nhoques; cozinhe em água fervente até subirem à superfície.', estimatedTimeMinutes: 6 },
+      { order: 2, instruction: 'Bata o manjericão com azeite, alho e sal e envolva os nhoques quentes.', estimatedTimeMinutes: 4, videoUrl: DEMO_MAIN_VIDEO_URL },
+    ],
+    tags: ['vegano', 'sem-gluten', 'zero-lactose', 'jantar', 'textura-macia'],
+    allergens: [],
+    textureTags: ['macio', 'pastoso'],
+    difficultyLevel: CulinaryLiteracyLevel.INTERMEDIATE,
+    estimatedTimeMinutes: 30,
+    servings: 3,
+    imageUrl: 'https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=800&q=80',
+    videoUrl: DEMO_MAIN_VIDEO_URL,
+    videos: [DEMO_STEP_VIDEO_URL],
+    nutrition: {
+      calories: '355 kcal',
+      carbs: '54g',
+      protein: '5g',
+      fat: '13g',
+      fiber: '6g',
+    },
+    isOfficial: true,
+    authorName: 'Tempera Oficial',
+  },
+
+  // 24. Cookie Macio de Aveia, Tahine e Gotas de Cacau
+  {
+    title: 'Cookie Macio de Aveia, Tahine e Gotas de Cacau',
+    description: 'Cookies funcionais assados em 12 minutos, sem farinha de trigo, sem lactose e ricos em fibras.',
+    ingredients: [
+      { name: 'Aveia em flocos finos certificada sem glúten', quantity: '1.5 xícara' },
+      { name: 'Tahine (pasta de gergelim)', quantity: '1/2 xícara' },
+      { name: 'Melado de cana ou xarope de bordo', quantity: '1/3 de xícara' },
+      { name: 'Gotas de chocolate 70% sem leite', quantity: '1/2 xícara' },
+      { name: 'Fermento químico', quantity: '1 colher de chá' },
+    ],
+    steps: [
+      { order: 0, instruction: 'Misture o tahine com o melado até formar creme uniforme e adicione a aveia e o fermento.', estimatedTimeMinutes: 5, videoUrl: DEMO_STEP_VIDEO_URL },
+      { order: 1, instruction: 'Incorpore as gotas de cacau, modele bolinhas achatadas na assadeira e leve a 180°C.', estimatedTimeMinutes: 12 },
+    ],
+    tags: ['vegano', 'sem-gluten', 'zero-lactose', 'sobremesa', 'rapida'],
+    allergens: ['gergelim'],
+    textureTags: ['macio'],
+    difficultyLevel: CulinaryLiteracyLevel.BEGINNER,
+    estimatedTimeMinutes: 18,
+    servings: 8,
+    imageUrl: 'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=800&q=80',
+    videoUrl: DEMO_MAIN_VIDEO_URL,
+    videos: [DEMO_STEP_VIDEO_URL],
+    nutrition: {
+      calories: '185 kcal',
+      carbs: '22g',
+      protein: '4g',
+      fat: '9g',
+      fiber: '3g',
+    },
+    isOfficial: true,
+    authorName: 'Tempera Oficial',
+  },
+
+  // 25. Escondidinho Cremoso de Mandioca com Cogumelos e Ervas
+  {
+    title: 'Escondidinho Cremoso de Mandioca com Cogumelos e Ervas',
+    description: 'Conforto brasileiro 100% vegetal com purê aveludado de aipim e recheio proteico de cogumelos salteados.',
+    ingredients: [
+      { name: 'Mandioca cozida sem fio', quantity: '600g' },
+      { name: 'Leite de coco culinário', quantity: '100ml' },
+      { name: 'Cogumelos shimeji e paris fatiados', quantity: '300g' },
+      { name: 'Alho-poró em rodelas finas', quantity: '1 talo' },
+      { name: 'Azeite de oliva e cheiro-verde', quantity: '2 colheres de sopa' },
+    ],
+    steps: [
+      { order: 0, instruction: 'Amasse a mandioca quente com o leite de coco até obter purê liso e cremoso.', estimatedTimeMinutes: 8, videoUrl: DEMO_STEP_VIDEO_URL },
+      { order: 1, instruction: 'Salteie o alho-poró e os cogumelos em azeite bem quente até dourar.', estimatedTimeMinutes: 7 },
+      { order: 2, instruction: 'Monte em refratário intercalando o refogado e o purê; gratine por 12 minutos.', estimatedTimeMinutes: 12, videoUrl: DEMO_MAIN_VIDEO_URL },
+    ],
+    tags: ['vegano', 'sem-gluten', 'zero-lactose', 'almoco', 'jantar'],
+    allergens: [],
+    textureTags: ['pastoso', 'macio'],
+    difficultyLevel: CulinaryLiteracyLevel.INTERMEDIATE,
+    estimatedTimeMinutes: 35,
+    servings: 4,
+    imageUrl: 'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80',
+    videoUrl: DEMO_MAIN_VIDEO_URL,
+    videos: [DEMO_STEP_VIDEO_URL, PUBLIC_SAMPLE_VIDEO_URL],
+    nutrition: {
+      calories: '310 kcal',
+      carbs: '44g',
+      protein: '8g',
+      fat: '11g',
+      fiber: '6g',
+    },
+    isOfficial: true,
+    authorName: 'Tempera Oficial',
+  },
 ];
 
 async function runSeed() {
-  console.log('🌱 Iniciando seed de receitas de exemplo oficiais da Equipe Tempera...');
+  console.log('🌱 Iniciando seed idempotente de receitas oficiais com suporte a vídeos...');
 
   initializeFirebase();
+  await ensureSeedVideosUploaded();
+  console.log('🎬 Vídeos demonstrativos carregados no Firebase Storage Emulator.');
 
-  let count = 0;
+  const db = getDb();
+  let createdCount = 0;
+  let updatedCount = 0;
+
   for (const recipe of sampleRecipes) {
-    const created = await recipesService.create(recipe, SEED_AUTHOR_UID, true, 'Tempera Oficial');
-    count++;
-    console.log(`✅ [${count}/${sampleRecipes.length}] Receita criada: "${created.title}" por [${created.authorName}]`);
+    const titleLower = normalizeSeedTitle(recipe.title);
+    const existingSnap = await db
+      .collection('recipes')
+      .where('titleLower', '==', titleLower)
+      .limit(1)
+      .get();
+
+    if (existingSnap.empty) {
+      const created = await recipesService.create(recipe, SEED_AUTHOR_UID, true, 'Tempera Oficial');
+      createdCount++;
+      console.log(`✅ [Nova] "${created.title}"${created.videoUrl ? ' (com vídeo)' : ''}`);
+    } else {
+      const doc = existingSnap.docs[0];
+      const existingData = doc.data() as Record<string, any>;
+      if ((!existingData.videoUrl && recipe.videoUrl) || (!existingData.videos?.length && recipe.videos?.length)) {
+        await doc.ref.set(
+          {
+            videoUrl: recipe.videoUrl ?? null,
+            videos: recipe.videos ?? [],
+            steps: recipe.steps,
+            updatedAt: new Date().toISOString(),
+          },
+          { merge: true }
+        );
+        updatedCount++;
+        console.log(`🔄 [Atualizada com vídeo] "${recipe.title}"`);
+      }
+    }
   }
 
-  console.log(`🎉 Seed finalizada com sucesso! ${sampleRecipes.length} receitas criadas no Firestore.`);
+  console.log(`🎉 Seed finalizada! Novas: ${createdCount} | Atualizadas com vídeo: ${updatedCount} | Total no catálogo padrão: ${sampleRecipes.length}`);
   process.exit(0);
 }
 

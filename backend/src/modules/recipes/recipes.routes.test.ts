@@ -298,5 +298,74 @@ describe('Recipes Routes Integration (Fastify Inject)', () => {
         'Cozinheiro Amador'
       );
     });
+
+    it('deve aceitar vídeo principal, vídeos nos passos e campos de mídia nullable ao criar receita', async () => {
+      mockFirebaseAuth.verifyIdToken.mockResolvedValueOnce({
+        uid: 'user-cook-456',
+        email: 'cozinheiro@tempera.app',
+      });
+
+      vi.mocked(authService.getOrCreateProfile).mockResolvedValueOnce({
+        uid: 'user-cook-456',
+        displayName: 'Chef Vídeo',
+      } as any);
+
+      const videoRecipe = {
+        ...sampleRecipe,
+        id: 'recipe-video-01',
+        videoUrl: 'http://localhost:3333/api/media/tempera/recipes/demo.mp4',
+        steps: [
+          {
+            order: 1,
+            instruction: 'Pique os legumes em cubos.',
+            estimatedTimeMinutes: 5,
+            videoUrl: 'http://localhost:3333/api/media/tempera/steps/passo1.mp4',
+          },
+          {
+            order: 2,
+            instruction: 'Refogue em fogo baixo.',
+            estimatedTimeMinutes: 10,
+            videoUrl: null,
+          },
+        ],
+      };
+
+      vi.mocked(recipesService.create).mockResolvedValueOnce(videoRecipe as any);
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/recipes',
+        headers: {
+          authorization: 'Bearer valid-token',
+        },
+        payload: {
+          title: 'Panqueca Funcional com Vídeo',
+          description: 'Receita passo a passo com vídeo demonstrativo.',
+          ingredients: [{ name: 'Aveia', quantity: '1 xícara' }],
+          steps: videoRecipe.steps,
+          imageUrl: null,
+          videoUrl: videoRecipe.videoUrl,
+          videos: ['http://localhost:3333/api/media/tempera/recipes/extra.mp4'],
+        },
+      });
+
+      expect(response.statusCode).toBe(201);
+      expect(response.json()).toHaveProperty('videoUrl', videoRecipe.videoUrl);
+      expect(recipesService.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          imageUrl: null,
+          videoUrl: videoRecipe.videoUrl,
+          steps: expect.arrayContaining([
+            expect.objectContaining({
+              order: 1,
+              videoUrl: 'http://localhost:3333/api/media/tempera/steps/passo1.mp4',
+            }),
+          ]),
+        }),
+        'user-cook-456',
+        false,
+        'Chef Vídeo'
+      );
+    });
   });
 });
