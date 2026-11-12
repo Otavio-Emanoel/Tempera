@@ -248,8 +248,8 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
       return;
     }
 
-    const normalizedImageUrl = imageUrl.trim() || null;
-    const normalizedVideoUrl = videoUrl.trim() || null;
+    const normalizedImageUrl = resolveMediaUrl(imageUrl.trim());
+    const normalizedVideoUrl = resolveMediaUrl(videoUrl.trim());
 
     try {
       setIsSubmitting(true);
@@ -270,7 +270,7 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
           order: idx + 1,
           instruction: st.instruction.trim(),
           estimatedTimeMinutes: Math.max(1, parseInt(st.estimatedTimeMinutes, 10) || 5),
-          videoUrl: st.videoUrl.trim() || null,
+          videoUrl: resolveMediaUrl(st.videoUrl.trim()),
         })),
       });
 

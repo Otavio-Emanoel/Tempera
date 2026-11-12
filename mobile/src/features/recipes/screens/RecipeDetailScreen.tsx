@@ -1518,6 +1518,7 @@ const styles = StyleSheet.create({
   },
   chefNanoTriggerMain: {
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
@@ -1534,9 +1535,11 @@ const styles = StyleSheet.create({
   },
   chefNanoTextBox: {
     flex: 1,
+    minWidth: 0,
   },
   chefNanoTitleRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 6,
   },
@@ -1544,6 +1547,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '900',
     color: '#0C0A09',
+    flexShrink: 1,
   },
   chefNanoAiBadge: {
     backgroundColor: '#FF6B35',
