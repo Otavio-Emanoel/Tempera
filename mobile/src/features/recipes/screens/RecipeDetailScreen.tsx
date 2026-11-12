@@ -7,13 +7,14 @@ import {
   TouchableOpacity,
   Image,
   ActivityIndicator,
-  Linking,
   Animated,
   Easing,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../../constants/theme';
 import { AlertModal } from '../../../components/common/AlertModal';
+import { RecipeVideoModal } from '../../../components/common/RecipeVideoModal';
+import { resolveMediaUrl } from '../../../utils/mediaUrl';
 import { getFriendlyErrorMessage } from '../../../utils/friendlyError';
 import {
   ClockIcon,
@@ -57,6 +58,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
   const [loadingReviews, setLoadingReviews] = useState(false);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [showChefNanoModal, setShowChefNanoModal] = useState(false);
+  const [videoPlayerState, setVideoPlayerState] = useState<{ url: string; title: string } | null>(null);
   const [initialVoiceQuery, setInitialVoiceQuery] = useState('');
   const [voiceWakeEnabled, setVoiceWakeEnabled] = useState(true);
   const [swappedDetails, setSwappedDetails] = useState<
@@ -290,38 +292,35 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
 
   const allImages: string[] = useMemo(() => {
     if (!recipe) return [];
-    const list = [recipe.imageUrl, ...(recipe.images || [])].filter(
-      (url): url is string => Boolean(url && typeof url === 'string' && url.trim().length > 0)
-    );
+    const list = [recipe.imageUrl, ...(recipe.images || [])]
+      .map((url) => resolveMediaUrl(url))
+      .filter((url): url is string => Boolean(url));
     return Array.from(new Set(list));
   }, [recipe]);
 
-  const handleOpenVideo = async (url?: string | null) => {
-    if (!url) return;
-    try {
-      const supported = await Linking.canOpenURL(url);
-      if (supported) {
-        await Linking.openURL(url);
-      } else {
-        setAlertConfig({
-          visible: true,
-          title: 'Vídeo Indisponível',
-          message: 'Não foi possível abrir o link do vídeo neste dispositivo.',
-          buttonText: 'Entendido',
-          variant: 'info',
-          onClose: closeAlert,
-        });
-      }
-    } catch {
+  const handleOpenVideo = (url?: string | null, label?: string) => {
+    const resolved = resolveMediaUrl(url);
+    if (!resolved) {
       setAlertConfig({
         visible: true,
-        title: 'Erro ao Abrir Vídeo',
-        message: 'Ocorreu um imprevisto ao carregar o vídeo. Tente novamente.',
+        title: 'Vídeo Indisponível',
+        message: 'Não foi possível carregar o endereço deste vídeo.',
         buttonText: 'Entendido',
-        variant: 'angry',
+        variant: 'info',
         onClose: closeAlert,
       });
+      return;
     }
+
+    // Pausa voz se estiver lendo passo antes de abrir o vídeo
+    if (voice.isSpeaking) {
+      voice.stopSpeaking();
+    }
+
+    setVideoPlayerState({
+      url: resolved,
+      title: label || recipe?.title || 'Vídeo da Receita',
+    });
   };
 
   const closeAlert = () => {
@@ -561,7 +560,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
         {recipe.videoUrl && (
           <TouchableOpacity
             style={styles.videoTrailerBtn}
-            onPress={() => handleOpenVideo(recipe.videoUrl)}
+            onPress={() => handleOpenVideo(recipe.videoUrl, recipe.title)}
             activeOpacity={0.8}
           >
             <View style={styles.videoPlayCircle}>
@@ -810,7 +809,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
               {step.videoUrl && (
                 <TouchableOpacity
                   style={styles.stepVideoBtn}
-                  onPress={() => handleOpenVideo(step.videoUrl)}
+                  onPress={() => handleOpenVideo(step.videoUrl, `Passo ${step.order || index + 1}: Demonstração`)}
                   activeOpacity={0.7}
                 >
                   <View style={styles.stepVideoIconCircle}>
@@ -834,7 +833,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
               <TouchableOpacity
                 key={`extra-vid-${vIdx}`}
                 style={styles.extraVideoRow}
-                onPress={() => handleOpenVideo(vidUrl)}
+                onPress={() => handleOpenVideo(vidUrl, `Vídeo Complementar #${vIdx + 1}`)}
                 activeOpacity={0.7}
               >
                 <View style={styles.extraVideoIconCircle}>
@@ -898,6 +897,13 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
         ref={voice.bridgeRef}
         onMessage={voice.handleBridgeMessage}
         active={voiceWakeEnabled || showChefNanoModal}
+      />
+
+      <RecipeVideoModal
+        visible={Boolean(videoPlayerState)}
+        videoUrl={videoPlayerState?.url ?? null}
+        title={videoPlayerState?.title || recipe.title}
+        onClose={() => setVideoPlayerState(null)}
       />
 
       {/* Alerta Customizado Neo-Brutalist da Tela */}

@@ -30,6 +30,8 @@ import { useVoiceControl } from '../../../services/voice/useVoiceControl';
 import { VoiceControlWidget } from '../../../components/voice/VoiceControlWidget';
 import { VoiceFeedbackToast } from '../../../components/voice/VoiceFeedbackToast';
 import { useAuth } from '../../../contexts/AuthContext';
+import { RecipeVideoModal } from '../../../components/common/RecipeVideoModal';
+import { resolveMediaUrl } from '../../../utils/mediaUrl';
 
 interface CookingModeScreenProps {
   route: { params: { recipeId: string; recipe?: Recipe } };
@@ -48,6 +50,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
   const initialEstMin = cachedRecipe?.steps?.[0]?.estimatedTimeMinutes || 5;
   const [timerSeconds, setTimerSeconds] = useState(initialEstMin * 60);
   const [timerRunning, setTimerRunning] = useState(false);
+  const [showStepVideoModal, setShowStepVideoModal] = useState(false);
 
   // Desativa o gesto nativo de voltar no iOS para evitar conflito com janelas flutuantes
   useEffect(() => {
@@ -133,9 +136,11 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
 
   const steps = recipe?.steps || [];
   const currentStep = steps[currentStepIdx] || null;
+  const currentStepVideoUrl = resolveMediaUrl(currentStep?.videoUrl);
 
   const handleNextStep = () => {
     voiceCtrl.stopSpeaking();
+    setShowStepVideoModal(false);
     if (currentStepIdx < steps.length - 1) {
       const nextIdx = currentStepIdx + 1;
       setCurrentStepIdx(nextIdx);
@@ -170,6 +175,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
 
   const handlePrevStep = () => {
     voiceCtrl.stopSpeaking();
+    setShowStepVideoModal(false);
     if (currentStepIdx > 0) {
       const prevIdx = currentStepIdx - 1;
       setCurrentStepIdx(prevIdx);
@@ -439,28 +445,45 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
             {currentStep?.instruction || 'Siga as instruções com calma.'}
           </Text>
 
-          {/* Botão Único de Áudio: Ouvir Passo / Parar Áudio */}
-          <TouchableOpacity
-            style={[
-              styles.listenStepBtn,
-              voiceCtrl.isSpeaking && styles.listenStepBtnSpeaking,
-            ]}
-            onPress={() => {
-              if (voiceCtrl.isSpeaking) {
-                voiceCtrl.stopSpeaking();
-              } else {
-                handleSpeakCurrentStep();
-              }
-            }}
-            activeOpacity={0.8}
-            accessibilityLabel={voiceCtrl.isSpeaking ? 'Parar leitura de áudio' : 'Ouvir instrução do passo em voz alta'}
-          >
-            <VolumeUpIcon size={18} color="#0C0A09" />
-            <Text style={styles.listenStepBtnText}>
-              {voiceCtrl.isSpeaking ? 'Parar Áudio' : 'Ouvir Passo'}
-            </Text>
-            {voiceCtrl.isSpeaking && <View style={styles.speakingIndicatorDot} />}
-          </TouchableOpacity>
+          {/* Botões de Apoio do Passo: Áudio + Vídeo */}
+          <View style={styles.stepActionsRow}>
+            <TouchableOpacity
+              style={[
+                styles.listenStepBtn,
+                voiceCtrl.isSpeaking && styles.listenStepBtnSpeaking,
+              ]}
+              onPress={() => {
+                if (voiceCtrl.isSpeaking) {
+                  voiceCtrl.stopSpeaking();
+                } else {
+                  handleSpeakCurrentStep();
+                }
+              }}
+              activeOpacity={0.8}
+              accessibilityLabel={voiceCtrl.isSpeaking ? 'Parar leitura de áudio' : 'Ouvir instrução do passo em voz alta'}
+            >
+              <VolumeUpIcon size={18} color="#0C0A09" />
+              <Text style={styles.listenStepBtnText}>
+                {voiceCtrl.isSpeaking ? 'Parar Áudio' : 'Ouvir Passo'}
+              </Text>
+              {voiceCtrl.isSpeaking && <View style={styles.speakingIndicatorDot} />}
+            </TouchableOpacity>
+
+            {currentStepVideoUrl && (
+              <TouchableOpacity
+                style={styles.stepVideoBtn}
+                onPress={() => {
+                  voiceCtrl.stopSpeaking();
+                  setShowStepVideoModal(true);
+                }}
+                activeOpacity={0.8}
+                accessibilityLabel={`Ver vídeo demonstrativo do passo ${currentStepIdx + 1}`}
+              >
+                <PlayIcon size={16} color="#FFFFFF" />
+                <Text style={styles.stepVideoBtnText}>Ver Vídeo do Passo</Text>
+              </TouchableOpacity>
+            )}
+          </View>
         </View>
 
         {/* Cronômetro de Bancada */}
@@ -552,6 +575,13 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
         onSimulateGesture={triggerSimulatedGesture}
         bridgeRef={bridgeRef}
         onToggleActive={() => setHandsFreeEnabled((prev) => !prev)}
+      />
+
+      <RecipeVideoModal
+        visible={showStepVideoModal && Boolean(currentStepVideoUrl)}
+        videoUrl={currentStepVideoUrl}
+        title={`${recipe?.title || 'Modo Cozinha'} — Passo ${currentStepIdx + 1}`}
+        onClose={() => setShowStepVideoModal(false)}
       />
     </SafeAreaView>
   );
@@ -692,6 +722,13 @@ const styles = StyleSheet.create({
     color: '#0C0A09',
     lineHeight: 32,
   },
+  stepActionsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 16,
+  },
   listenStepBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -702,7 +739,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 7,
-    marginTop: 16,
     gap: 6,
     shadowColor: '#0C0A09',
     shadowOffset: { width: 2, height: 2 },
@@ -714,6 +750,29 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '900',
     color: '#0C0A09',
+    letterSpacing: 0.2,
+  },
+  stepVideoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: '#EA580C',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    gap: 6,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 3,
+  },
+  stepVideoBtnText: {
+    fontSize: 12,
+    fontWeight: '900',
+    color: '#FFFFFF',
     letterSpacing: 0.2,
   },
   listenStepBtnSpeaking: {

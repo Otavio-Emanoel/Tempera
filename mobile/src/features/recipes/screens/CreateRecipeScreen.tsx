@@ -7,17 +7,23 @@ import {
   TextInput,
   TouchableOpacity,
   ActivityIndicator,
-  Alert,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import * as ImagePicker from 'expo-image-picker';
 import { theme } from '../../../constants/theme';
 import {
   CloseIcon,
   PlusIcon,
   TrashIcon,
   ChefHatIcon,
+  CameraIcon,
+  PlayIcon,
   CheckIcon,
 } from '../../../components/common/VectorIcons';
+import { AlertModal } from '../../../components/common/AlertModal';
+import { RecipeVideoModal } from '../../../components/common/RecipeVideoModal';
+import { resolveMediaUrl } from '../../../utils/mediaUrl';
 import api from '../../../services/api';
 import type { DifficultyLevel } from '../../../types/api';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -25,6 +31,13 @@ import { GuestLockView } from '../../../components/common/GuestLockView';
 
 interface CreateRecipeScreenProps {
   navigation: any;
+}
+
+interface StepDraft {
+  instruction: string;
+  estimatedTimeMinutes: string;
+  videoUrl: string;
+  showVideoInput: boolean;
 }
 
 export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigation }) => {
@@ -35,19 +48,126 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
   const [servings, setServings] = useState('2');
   const [difficulty, setDifficulty] = useState<DifficultyLevel>('BEGINNER');
 
+  // Mídia da receita (Foto de capa e Vídeo principal)
+  const [imageUrl, setImageUrl] = useState('');
+  const [videoUrl, setVideoUrl] = useState('');
+  const [uploadingTarget, setUploadingTarget] = useState<string | null>(null);
+  const [previewVideo, setPreviewVideo] = useState<{ url: string; title: string } | null>(null);
+
   // Ingredientes
   const [ingredients, setIngredients] = useState<{ name: string; quantity: string }[]>([
     { name: '', quantity: '' },
   ]);
 
-  // Passos
-  const [steps, setSteps] = useState<string[]>(['']);
+  // Passos com suporte opcional a vídeo demonstrativo por passo
+  const [steps, setSteps] = useState<StepDraft[]>([
+    { instruction: '', estimatedTimeMinutes: '5', videoUrl: '', showVideoInput: false },
+  ]);
 
   // Tags
   const [selectedTags, setSelectedTags] = useState<string[]>(['Sem Glúten']);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const availableTags = ['Sem Glúten', 'Zero Lactose', 'Textura Macia', 'Low Carb', 'Rápida', 'Proteico'];
+  const [alertState, setAlertState] = useState<{
+    visible: boolean;
+    title: string;
+    message: string;
+    variant: 'angry' | 'success' | 'info' | 'confused';
+    onConfirm?: () => void;
+  }>({
+    visible: false,
+    title: '',
+    message: '',
+    variant: 'info',
+  });
+
+  const showAlert = (
+    titleText: string,
+    messageText: string,
+    variant: 'angry' | 'success' | 'info' | 'confused' = 'confused',
+    onConfirm?: () => void
+  ) => {
+    setAlertState({
+      visible: true,
+      title: titleText,
+      message: messageText,
+      variant,
+      onConfirm,
+    });
+  };
+
+  const closeAlert = () => {
+    const callback = alertState.onConfirm;
+    setAlertState((prev) => ({ ...prev, visible: false, onConfirm: undefined }));
+    if (callback) callback();
+  };
+
+  const availableTags = ['Sem Glúten', 'Zero Lactose', 'Vegano', 'Textura Macia', 'Low Carb', 'Rápida', 'Proteico'];
+
+  /**
+   * Seleciona foto ou vídeo pela câmera/galeria e envia para `/api/media/upload`.
+   */
+  const pickAndUploadMedia = async (
+    kind: 'image' | 'video',
+    source: 'library' | 'camera',
+    folder: 'recipes' | 'steps',
+    targetKey: string,
+    onSuccess: (uploadedUrl: string) => void
+  ) => {
+    try {
+      const perm =
+        source === 'camera'
+          ? await ImagePicker.requestCameraPermissionsAsync()
+          : await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+      if (!perm.granted) {
+        showAlert(
+          'Permissão Necessária',
+          source === 'camera'
+            ? 'Autorize o acesso à câmera para gravar ou fotografar sua receita.'
+            : 'Autorize o acesso à galeria para escolher fotos ou vídeos da receita.',
+          'confused'
+        );
+        return;
+      }
+
+      const pickerOptions: ImagePicker.ImagePickerOptions = {
+        mediaTypes: kind === 'video' ? ['videos'] : ['images'],
+        allowsEditing: kind === 'image',
+        quality: 0.85,
+      };
+
+      const result =
+        source === 'camera'
+          ? await ImagePicker.launchCameraAsync(pickerOptions)
+          : await ImagePicker.launchImageLibraryAsync(pickerOptions);
+
+      if (result.canceled || !result.assets?.[0]?.uri) return;
+
+      const asset = result.assets[0];
+      const fallbackExt = kind === 'video' ? 'mp4' : 'jpg';
+      const fileName = asset.fileName || `tempera-${targetKey}-${Date.now()}.${fallbackExt}`;
+      const fallbackMime = kind === 'video' ? 'video/mp4' : 'image/jpeg';
+      const mimeType = asset.mimeType || fallbackMime;
+
+      setUploadingTarget(targetKey);
+
+      const formData = new FormData();
+      formData.append('folder', folder);
+      formData.append('file', {
+        uri: asset.uri,
+        name: fileName,
+        type: mimeType,
+      } as any);
+
+      const uploaded = await api.media.upload(formData, folder);
+      onSuccess(uploaded.url);
+    } catch (err: any) {
+      showAlert('Falha no Upload', err?.message || 'Não foi possível enviar o arquivo selecionado.', 'angry');
+    } finally {
+      setUploadingTarget(null);
+    }
+  };
 
   const addIngredientRow = () => {
     setIngredients([...ingredients, { name: '', quantity: '' }]);
@@ -65,13 +185,14 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
   };
 
   const addStepRow = () => {
-    setSteps([...steps, '']);
+    setSteps([
+      ...steps,
+      { instruction: '', estimatedTimeMinutes: '5', videoUrl: '', showVideoInput: false },
+    ]);
   };
 
-  const updateStep = (index: number, text: string) => {
-    const next = [...steps];
-    next[index] = text;
-    setSteps(next);
+  const updateStepField = <K extends keyof StepDraft>(index: number, field: K, value: StepDraft[K]) => {
+    setSteps((prev) => prev.map((step, idx) => (idx === index ? { ...step, [field]: value } : step)));
   };
 
   const removeStep = (index: number) => {
@@ -88,21 +209,29 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
   };
 
   const handleSubmit = async () => {
-    if (!title.trim()) {
-      Alert.alert('Atenção', 'Informe o título da sua receita.');
+    if (!title.trim() || title.trim().length < 2) {
+      showAlert('Título Obrigatório', 'Informe um nome com pelo menos 2 caracteres para sua receita.');
       return;
     }
 
-    const validIngredients = ingredients.filter((i) => i.name.trim().length > 0);
-    const validSteps = steps.filter((s) => s.trim().length > 0);
-
-    if (validIngredients.length === 0) {
-      Alert.alert('Atenção', 'Adicione pelo menos um ingrediente.');
+    const nonEmptyIngredients = ingredients.filter((i) => i.name.trim().length > 0 || i.quantity.trim().length > 0);
+    if (nonEmptyIngredients.length === 0) {
+      showAlert('Faltam Ingredientes', 'Adicione pelo menos um ingrediente para a receita.');
       return;
     }
 
+    const incompleteIng = nonEmptyIngredients.find((i) => !i.name.trim() || !i.quantity.trim());
+    if (incompleteIng) {
+      showAlert(
+        'Ingrediente Incompleto',
+        'Preencha tanto o nome quanto a quantidade (ex: 200g) de cada ingrediente.'
+      );
+      return;
+    }
+
+    const validSteps = steps.filter((s) => s.instruction.trim().length > 0);
     if (validSteps.length === 0) {
-      Alert.alert('Atenção', 'Adicione pelo menos um passo de preparo.');
+      showAlert('Falta o Preparo', 'Descreva pelo menos um passo do modo de preparo.');
       return;
     }
 
@@ -110,33 +239,55 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
     const parsedServings = parseInt(servings, 10);
 
     if (isNaN(parsedTime) || parsedTime <= 0) {
-      Alert.alert('Atenção', 'Informe um tempo de preparo válido em minutos (maior que zero).');
+      showAlert('Tempo Inválido', 'Informe um tempo de preparo válido em minutos (maior que zero).');
       return;
     }
 
     if (isNaN(parsedServings) || parsedServings <= 0) {
-      Alert.alert('Atenção', 'Informe um número de porções válido (maior que zero).');
+      showAlert('Porções Inválidas', 'Informe um número de porções válido (maior que zero).');
       return;
     }
 
+    const normalizedImageUrl = imageUrl.trim() || null;
+    const normalizedVideoUrl = videoUrl.trim() || null;
+
     try {
       setIsSubmitting(true);
-      await api.recipes.create({
+      const created = await api.recipes.create({
         title: title.trim(),
-        description: description.trim() || 'Receita compartilhada pela comunidade Tempera.',
+        description: description.trim() || 'Receita inclusiva compartilhada pela comunidade Tempera.',
         difficultyLevel: difficulty,
         estimatedTimeMinutes: parsedTime,
         servings: parsedServings,
+        imageUrl: normalizedImageUrl,
+        videoUrl: normalizedVideoUrl,
         tags: selectedTags,
-        ingredients: validIngredients,
-        steps: validSteps.map((inst, idx) => ({ order: idx + 1, instruction: inst.trim() })),
+        ingredients: nonEmptyIngredients.map((i) => ({
+          name: i.name.trim(),
+          quantity: i.quantity.trim(),
+        })),
+        steps: validSteps.map((st, idx) => ({
+          order: idx + 1,
+          instruction: st.instruction.trim(),
+          estimatedTimeMinutes: Math.max(1, parseInt(st.estimatedTimeMinutes, 10) || 5),
+          videoUrl: st.videoUrl.trim() || null,
+        })),
       });
 
-      Alert.alert('Receita Publicada!', 'Sua receita foi salva com sucesso no catálogo!', [
-        { text: 'OK', onPress: () => handleBack() },
-      ]);
+      showAlert(
+        'Receita Publicada!',
+        `Sua receita "${created.title}" já está disponível no catálogo do Tempera!`,
+        'success',
+        () => {
+          if (created?.id) {
+            navigation.replace('RecipeDetail', { recipeId: created.id });
+          } else {
+            handleBack();
+          }
+        }
+      );
     } catch (err: any) {
-      Alert.alert('Erro ao salvar', err?.message || 'Falha ao cadastrar a receita.');
+      showAlert('Erro ao Publicar', err?.message || 'Não foi possível salvar a receita.', 'angry');
     } finally {
       setIsSubmitting(false);
     }
@@ -166,19 +317,19 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
           badgeText="COMUNIDADE TEMPERA"
           title="Criação de Receitas Autorais"
           subtitle="Compartilhe sua Cozinha Inclusiva"
-          description="A criação e publicação de receitas é exclusiva para membros cadastrados para garantir a segurança alimentar e avaliação da comunidade."
+          description="A criação e publicação de receitas com fotos e vídeos é exclusiva para membros cadastrados."
           benefits={[
             {
-              title: 'Publique para Toda a Comunidade',
-              description: 'Compartilhe suas versões adaptadas sem glúten, sem lactose e seguras para milhares de cozinheiros.',
+              title: 'Publique com Fotos e Vídeos',
+              description: 'Envie demonstrações em vídeo do prato inteiro ou de cada etapa do preparo.',
             },
             {
               title: 'Receba Avaliações & Dicas',
-              description: 'Construa sua reputação culinária e receba feedback de outros cozinheiros.',
+              description: 'Construa sua reputação culinária e receba feedback sensorial da comunidade.',
             },
             {
-              title: 'Caderno de Receitas Digital',
-              description: 'Mantenha todas as suas receitas autorais salvas e organizadas na nuvem para sempre.',
+              title: 'Caderno Digital na Nuvem',
+              description: 'Mantenha todas as suas receitas autorais salvas com sincronização automática.',
             },
           ]}
           primaryButtonText="Criar Conta Gratuita"
@@ -188,8 +339,25 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
     );
   }
 
+  const resolvedCoverPreview = resolveMediaUrl(imageUrl);
+
   return (
     <SafeAreaView style={styles.container}>
+      <AlertModal
+        visible={alertState.visible}
+        title={alertState.title}
+        message={alertState.message}
+        variant={alertState.variant}
+        onClose={closeAlert}
+      />
+
+      <RecipeVideoModal
+        visible={Boolean(previewVideo)}
+        videoUrl={previewVideo?.url ?? null}
+        title={previewVideo?.title ?? 'Prévia do Vídeo'}
+        onClose={() => setPreviewVideo(null)}
+      />
+
       {/* TopBar */}
       <View style={styles.topBar}>
         <TouchableOpacity style={styles.backBtn} onPress={handleBack} activeOpacity={0.7}>
@@ -211,8 +379,8 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
             onChangeText={setTitle}
           />
           <TextInput
-            style={[styles.input, { height: 64 }]}
-            placeholder="Descrição ou história do prato..."
+            style={[styles.input, { height: 68, textAlignVertical: 'top' }]}
+            placeholder="Descrição, textura ou dicas de acessibilidade..."
             placeholderTextColor="#9CA3AF"
             multiline
             value={description}
@@ -238,6 +406,129 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
                 onChangeText={setServings}
               />
             </View>
+          </View>
+        </View>
+
+        {/* Foto de Capa e Vídeo da Receita */}
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Foto & Vídeo da Receita</Text>
+
+          {/* Bloco Foto */}
+          <View style={styles.mediaSection}>
+            <View style={styles.mediaHeaderRow}>
+              <View style={styles.mediaLabelGroup}>
+                <CameraIcon size={15} color="#D8620D" />
+                <Text style={styles.mediaLabel}>Foto de Capa</Text>
+              </View>
+              <View style={styles.mediaBtnsRow}>
+                <TouchableOpacity
+                  style={styles.mediaActionBtn}
+                  onPress={() => pickAndUploadMedia('image', 'library', 'recipes', 'cover', setImageUrl)}
+                  disabled={uploadingTarget !== null}
+                  activeOpacity={0.8}
+                >
+                  {uploadingTarget === 'cover' ? (
+                    <ActivityIndicator size="small" color="#0C0A09" />
+                  ) : (
+                    <Text style={styles.mediaActionBtnText}>Galeria</Text>
+                  )}
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.mediaActionBtn}
+                  onPress={() => pickAndUploadMedia('image', 'camera', 'recipes', 'cover', setImageUrl)}
+                  disabled={uploadingTarget !== null}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.mediaActionBtnText}>Câmera</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            <TextInput
+              style={styles.input}
+              placeholder="Ou cole a URL da imagem (https://...)"
+              placeholderTextColor="#9CA3AF"
+              autoCapitalize="none"
+              autoCorrect={false}
+              value={imageUrl}
+              onChangeText={setImageUrl}
+            />
+
+            {resolvedCoverPreview && (
+              <View style={styles.coverPreviewBox}>
+                <Image source={{ uri: resolvedCoverPreview }} style={styles.coverPreviewImg} resizeMode="cover" />
+                <TouchableOpacity
+                  style={styles.clearMediaBtn}
+                  onPress={() => setImageUrl('')}
+                  activeOpacity={0.8}
+                >
+                  <TrashIcon size={12} color="#EF4444" />
+                  <Text style={styles.clearMediaBtnText}>Remover foto</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
+
+          {/* Bloco Vídeo Principal */}
+          <View style={styles.mediaSection}>
+            <View style={styles.mediaHeaderRow}>
+              <View style={styles.mediaLabelGroup}>
+                <PlayIcon size={15} color="#1E3A8A" />
+                <Text style={styles.mediaLabel}>Vídeo do Preparo (MP4/YouTube)</Text>
+              </View>
+              <TouchableOpacity
+                style={[styles.mediaActionBtn, styles.videoActionBtn]}
+                onPress={() => pickAndUploadMedia('video', 'library', 'recipes', 'main-video', setVideoUrl)}
+                disabled={uploadingTarget !== null}
+                activeOpacity={0.8}
+              >
+                {uploadingTarget === 'main-video' ? (
+                  <ActivityIndicator size="small" color="#1E3A8A" />
+                ) : (
+                  <Text style={[styles.mediaActionBtnText, { color: '#1E3A8A' }]}>Enviar Vídeo</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+
+            <TextInput
+              style={styles.input}
+              placeholder="Ou cole link MP4 / YouTube do vídeo da receita..."
+              placeholderTextColor="#9CA3AF"
+              autoCapitalize="none"
+              autoCorrect={false}
+              value={videoUrl}
+              onChangeText={setVideoUrl}
+            />
+
+            {videoUrl.trim().length > 0 && (
+              <View style={styles.videoAttachedBar}>
+                <View style={styles.videoStatusPill}>
+                  <CheckIcon size={12} color="#15803D" />
+                  <Text style={styles.videoStatusText}>Vídeo pronto</Text>
+                </View>
+
+                <View style={styles.mediaBtnsRow}>
+                  <TouchableOpacity
+                    style={styles.previewVideoBtn}
+                    onPress={() =>
+                      setPreviewVideo({ url: videoUrl.trim(), title: title.trim() || 'Vídeo da Receita' })
+                    }
+                    activeOpacity={0.8}
+                  >
+                    <PlayIcon size={11} color="#0C0A09" />
+                    <Text style={styles.previewVideoBtnText}>Assistir</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.clearMediaBtn}
+                    onPress={() => setVideoUrl('')}
+                    activeOpacity={0.8}
+                  >
+                    <TrashIcon size={12} color="#EF4444" />
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
           </View>
         </View>
 
@@ -330,7 +621,7 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
           ))}
         </View>
 
-        {/* Passos do Modo de Preparo */}
+        {/* Passos do Modo de Preparo (com vídeo opcional por passo) */}
         <View style={styles.card}>
           <View style={styles.cardHeaderWithBtn}>
             <Text style={styles.cardTitle}>Passos do Preparo</Text>
@@ -341,28 +632,99 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
           </View>
 
           {steps.map((st, idx) => (
-            <View key={idx} style={styles.stepBuilderRow}>
-              <View style={styles.stepNumCircle}>
-                <Text style={styles.stepNumText}>{idx + 1}</Text>
+            <View key={idx} style={styles.stepCardBox}>
+              <View style={styles.stepBuilderRow}>
+                <View style={styles.stepNumCircle}>
+                  <Text style={styles.stepNumText}>{idx + 1}</Text>
+                </View>
+                <TextInput
+                  style={[styles.input, { flex: 1 }]}
+                  placeholder={`Instrução do passo ${idx + 1}...`}
+                  placeholderTextColor="#9CA3AF"
+                  multiline
+                  value={st.instruction}
+                  onChangeText={(v) => updateStepField(idx, 'instruction', v)}
+                />
+                {steps.length > 1 && (
+                  <TouchableOpacity
+                    style={styles.removeRowBtn}
+                    onPress={() => removeStep(idx)}
+                    activeOpacity={0.7}
+                  >
+                    <TrashIcon size={14} color="#EF4444" />
+                  </TouchableOpacity>
+                )}
               </View>
-              <TextInput
-                style={[styles.input, { flex: 1 }]}
-                placeholder={`Instrução do passo ${idx + 1}...`}
-                placeholderTextColor="#9CA3AF"
-                value={st}
-                onChangeText={(v) => updateStep(idx, v)}
-              />
-              {steps.length > 1 ? (
-                <TouchableOpacity
-                  style={styles.removeRowBtn}
-                  onPress={() => removeStep(idx)}
-                  activeOpacity={0.7}
-                >
-                  <TrashIcon size={14} color="#EF4444" />
-                </TouchableOpacity>
-              ) : (
-                <View style={[styles.removeRowBtn, { opacity: 0 }]} pointerEvents="none">
-                  <TrashIcon size={14} color="transparent" />
+
+              {/* Controles de tempo e vídeo do passo */}
+              <View style={styles.stepExtraRow}>
+                <View style={styles.stepTimeBox}>
+                  <Text style={styles.stepTimeLabel}>Min:</Text>
+                  <TextInput
+                    style={styles.stepTimeInput}
+                    keyboardType="numeric"
+                    value={st.estimatedTimeMinutes}
+                    onChangeText={(v) => updateStepField(idx, 'estimatedTimeMinutes', v)}
+                  />
+                </View>
+
+                <View style={styles.mediaBtnsRow}>
+                  <TouchableOpacity
+                    style={[styles.stepVideoToggleBtn, (st.videoUrl || st.showVideoInput) && styles.stepVideoToggleBtnActive]}
+                    onPress={() => updateStepField(idx, 'showVideoInput', !st.showVideoInput)}
+                    activeOpacity={0.8}
+                  >
+                    <PlayIcon size={11} color="#1E3A8A" />
+                    <Text style={styles.stepVideoToggleText}>
+                      {st.videoUrl ? 'Vídeo do Passo ✓' : '+ Vídeo no Passo'}
+                    </Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={styles.stepUploadVideoBtn}
+                    onPress={() =>
+                      pickAndUploadMedia('video', 'library', 'steps', `step-${idx}`, (url) => {
+                        updateStepField(idx, 'videoUrl', url);
+                        updateStepField(idx, 'showVideoInput', true);
+                      })
+                    }
+                    disabled={uploadingTarget !== null}
+                    activeOpacity={0.8}
+                  >
+                    {uploadingTarget === `step-${idx}` ? (
+                      <ActivityIndicator size="small" color="#0C0A09" />
+                    ) : (
+                      <Text style={styles.stepUploadVideoText}>Upload</Text>
+                    )}
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {(st.showVideoInput || st.videoUrl.length > 0) && (
+                <View style={styles.stepVideoInputRow}>
+                  <TextInput
+                    style={[styles.input, { flex: 1, fontSize: 12 }]}
+                    placeholder="URL do vídeo demonstrativo deste passo..."
+                    placeholderTextColor="#9CA3AF"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    value={st.videoUrl}
+                    onChangeText={(v) => updateStepField(idx, 'videoUrl', v)}
+                  />
+                  {st.videoUrl.trim().length > 0 && (
+                    <TouchableOpacity
+                      style={styles.previewVideoBtn}
+                      onPress={() =>
+                        setPreviewVideo({
+                          url: st.videoUrl.trim(),
+                          title: `Passo ${idx + 1} - Demonstração`,
+                        })
+                      }
+                      activeOpacity={0.8}
+                    >
+                      <PlayIcon size={11} color="#0C0A09" />
+                    </TouchableOpacity>
+                  )}
                 </View>
               )}
             </View>
@@ -371,9 +733,9 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
 
         {/* Botão de Envio */}
         <TouchableOpacity
-          style={[styles.submitBtn, isSubmitting && styles.buttonDisabled]}
+          style={[styles.submitBtn, (isSubmitting || uploadingTarget !== null) && styles.buttonDisabled]}
           onPress={handleSubmit}
-          disabled={isSubmitting}
+          disabled={isSubmitting || uploadingTarget !== null}
           activeOpacity={0.8}
         >
           {isSubmitting ? (
@@ -390,7 +752,7 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFF9F2',
+    backgroundColor: theme.colors.background,
   },
   topBar: {
     flexDirection: 'row',
@@ -399,23 +761,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 2.5,
-    borderBottomColor: '#0C0A09',
-    backgroundColor: '#FFF9F2',
+    borderBottomColor: theme.colors.blackContour,
+    backgroundColor: theme.colors.background,
   },
   backBtn: {
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.whiteChef,
     borderWidth: 2,
-    borderColor: '#0C0A09',
+    borderColor: theme.colors.blackContour,
     alignItems: 'center',
     justifyContent: 'center',
   },
   topBarTitle: {
     fontSize: 17,
     fontWeight: '800',
-    color: '#0C0A09',
+    color: theme.colors.blackContour,
   },
   scrollContent: {
     padding: 16,
@@ -423,13 +785,13 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: theme.colors.whiteChef,
     borderWidth: 2.5,
-    borderColor: '#0C0A09',
+    borderColor: theme.colors.blackContour,
     borderRadius: 16,
     padding: 14,
     gap: 10,
-    shadowColor: '#0C0A09',
+    shadowColor: theme.colors.blackContour,
     shadowOffset: { width: 3, height: 3 },
     shadowOpacity: 1,
     shadowRadius: 0,
@@ -442,14 +804,132 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#0C0A09',
+    color: theme.colors.blackContour,
+  },
+  mediaSection: {
+    backgroundColor: '#FFF9F2',
+    borderWidth: 1.5,
+    borderColor: '#E7E5E4',
+    borderRadius: 12,
+    padding: 10,
+    gap: 8,
+  },
+  mediaHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  mediaLabelGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flex: 1,
+  },
+  mediaLabel: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: theme.colors.blackContour,
+  },
+  mediaBtnsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  mediaActionBtn: {
+    backgroundColor: theme.colors.primary,
+    borderWidth: 1.8,
+    borderColor: theme.colors.blackContour,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  videoActionBtn: {
+    backgroundColor: '#EFF6FF',
+    borderColor: '#1E3A8A',
+  },
+  mediaActionBtnText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: theme.colors.blackContour,
+  },
+  coverPreviewBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: theme.colors.blackContour,
+    borderRadius: 10,
+    padding: 6,
+    gap: 10,
+  },
+  coverPreviewImg: {
+    width: 68,
+    height: 48,
+    borderRadius: 6,
+    backgroundColor: '#E5E7EB',
+  },
+  clearMediaBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FEE2E2',
+    borderWidth: 1.5,
+    borderColor: '#EF4444',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  clearMediaBtnText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#B91C1C',
+  },
+  videoAttachedBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  videoStatusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#DCFCE7',
+    borderWidth: 1.5,
+    borderColor: '#15803D',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  videoStatusText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#15803D',
+  },
+  previewVideoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: theme.colors.primary,
+    borderWidth: 1.5,
+    borderColor: theme.colors.blackContour,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  previewVideoBtnText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: theme.colors.blackContour,
   },
   addMiniBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FED74C',
+    backgroundColor: theme.colors.primary,
     borderWidth: 1.8,
-    borderColor: '#0C0A09',
+    borderColor: theme.colors.blackContour,
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -458,17 +938,17 @@ const styles = StyleSheet.create({
   addMiniBtnText: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#0C0A09',
+    color: theme.colors.blackContour,
   },
   input: {
     backgroundColor: '#FAFAF9',
     borderWidth: 2,
-    borderColor: '#0C0A09',
+    borderColor: theme.colors.blackContour,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
     fontSize: 13,
-    color: '#0C0A09',
+    color: theme.colors.blackContour,
   },
   fieldLabel: {
     fontSize: 11,
@@ -488,13 +968,13 @@ const styles = StyleSheet.create({
   tagChip: {
     backgroundColor: '#FAFAF9',
     borderWidth: 1.8,
-    borderColor: '#0C0A09',
+    borderColor: theme.colors.blackContour,
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 5,
   },
   tagChipSelected: {
-    backgroundColor: '#FED74C',
+    backgroundColor: theme.colors.primary,
   },
   tagChipText: {
     fontSize: 11,
@@ -502,7 +982,7 @@ const styles = StyleSheet.create({
     color: '#4B5563',
   },
   tagChipTextSelected: {
-    color: '#0C0A09',
+    color: theme.colors.blackContour,
     fontWeight: '800',
   },
   builderRow: {
@@ -510,37 +990,113 @@ const styles = StyleSheet.create({
     gap: 8,
     alignItems: 'center',
   },
+  stepCardBox: {
+    backgroundColor: '#FFF9F2',
+    borderWidth: 1.5,
+    borderColor: '#E7E5E4',
+    borderRadius: 12,
+    padding: 8,
+    gap: 8,
+  },
   stepBuilderRow: {
     flexDirection: 'row',
     gap: 8,
     alignItems: 'center',
   },
+  stepExtraRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingLeft: 34,
+    gap: 8,
+  },
+  stepTimeBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  stepTimeLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#57534E',
+  },
+  stepTimeInput: {
+    width: 44,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: theme.colors.blackContour,
+    borderRadius: 7,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    fontSize: 12,
+    fontWeight: '700',
+    textAlign: 'center',
+    color: theme.colors.blackContour,
+  },
+  stepVideoToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1.5,
+    borderColor: '#1E3A8A',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  stepVideoToggleBtnActive: {
+    backgroundColor: '#DBEAFE',
+  },
+  stepVideoToggleText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#1E3A8A',
+  },
+  stepUploadVideoBtn: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: theme.colors.blackContour,
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  stepUploadVideoText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: theme.colors.blackContour,
+  },
+  stepVideoInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingLeft: 34,
+  },
   stepNumCircle: {
     width: 26,
     height: 26,
     borderRadius: 13,
-    backgroundColor: '#FED74C',
+    backgroundColor: theme.colors.primary,
     borderWidth: 2,
-    borderColor: '#0C0A09',
+    borderColor: theme.colors.blackContour,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stepNumText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#0C0A09',
+    color: theme.colors.blackContour,
   },
   removeRowBtn: {
     padding: 6,
   },
   submitBtn: {
-    backgroundColor: '#FED74C',
+    backgroundColor: theme.colors.primary,
     borderWidth: 3,
-    borderColor: '#0C0A09',
+    borderColor: theme.colors.blackContour,
     borderRadius: 16,
     paddingVertical: 14,
     alignItems: 'center',
-    shadowColor: '#0C0A09',
+    shadowColor: theme.colors.blackContour,
     shadowOffset: { width: 4, height: 4 },
     shadowOpacity: 1,
     shadowRadius: 0,
@@ -549,7 +1105,7 @@ const styles = StyleSheet.create({
   submitBtnText: {
     fontSize: 16,
     fontWeight: '900',
-    color: '#0C0A09',
+    color: theme.colors.blackContour,
   },
   buttonDisabled: {
     opacity: 0.6,

@@ -407,21 +407,21 @@ export const api = {
 
   // 3. Receitas & Feed
   recipes: {
-    list: async (params?: { search?: string; tags?: string; limit?: number }): Promise<{ items: Recipe[] }> => {
+    list: async (params?: { search?: string; tags?: string; limit?: number }): Promise<{ items: Recipe[]; nextCursor?: string | null }> => {
       if (DATA_SOURCE === 'mock') {
         let list = [...adaptedMockRecipes];
         if (params?.search) {
           const q = params.search.toLowerCase();
           list = list.filter((r) => r.title.toLowerCase().includes(q) || r.description.toLowerCase().includes(q));
         }
-        return { items: list };
+        return { items: list, nextCursor: null };
       }
       const query = new URLSearchParams();
       if (params?.search) query.set('search', params.search);
       if (params?.tags) query.set('tags', params.tags);
-      if (params?.limit) query.set('limit', String(params.limit));
+      query.set('limit', String(params?.limit ?? 50));
       const qs = query.toString();
-      return httpApiRequest<{ items: Recipe[] }>(`/recipes${qs ? `?${qs}` : ''}`);
+      return httpApiRequest<{ items: Recipe[]; nextCursor?: string | null }>(`/recipes${qs ? `?${qs}` : ''}`);
     },
 
     getForYou: async (): Promise<{ items: Recipe[]; timeLabel: string }> => {
@@ -463,6 +463,9 @@ export const api = {
           ingredients: data.ingredients || [],
           steps: data.steps || [],
           imageUrl: data.imageUrl,
+          images: data.images || [],
+          videoUrl: data.videoUrl,
+          videos: data.videos || [],
           isOfficial: false,
           createdAt: new Date().toISOString(),
         };
@@ -1145,6 +1148,50 @@ export const api = {
     rewardedAdUnlock: async (): Promise<{ success: boolean; bonusRemaining: number }> => {
       if (DATA_SOURCE === 'mock') return { success: true, bonusRemaining: 1 };
       return httpApiRequest('/payments/rewarded-ad-unlock', { method: 'POST' });
+    },
+  },
+
+  // 11. Mídia (Upload de Imagens e Vídeos de Receitas / Passos)
+  media: {
+    upload: async (
+      formData: FormData,
+      folder: 'recipes' | 'steps' | 'avatars' | 'general' = 'recipes'
+    ): Promise<{
+      url: string;
+      filename: string;
+      contentType: string;
+      sizeBytes: number;
+      folder: string;
+    }> => {
+      if (DATA_SOURCE === 'mock') {
+        return {
+          url:
+            folder === 'steps'
+              ? 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4'
+              : 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
+          filename: `mock-${Date.now()}`,
+          contentType: folder === 'steps' ? 'video/mp4' : 'image/webp',
+          sizeBytes: 1024,
+          folder,
+        };
+      }
+
+      const token = tokenStorage.getToken();
+      const headers: Record<string, string> = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+
+      const res = await fetch(`${API_BASE_URL}/media/upload?folder=${encodeURIComponent(folder)}`, {
+        method: 'POST',
+        headers,
+        body: formData,
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Falha ao enviar arquivo de mídia.');
+      }
+
+      return res.json();
     },
   },
 };

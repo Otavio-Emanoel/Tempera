@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,9 +8,10 @@ import {
   TouchableOpacity,
   Image,
   ActivityIndicator,
-  Alert,
+  RefreshControl,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { theme } from '../../../constants/theme';
 import {
   SearchIcon,
@@ -19,6 +20,7 @@ import {
   ChefHatIcon,
   PlusIcon,
   ArrowRightIcon,
+  PlayIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import type { Recipe } from '../../../types/api';
@@ -26,6 +28,15 @@ import { MOCK_RECIPES } from '../../../data/mockRecipes';
 import { useAuth } from '../../../contexts/AuthContext';
 import { GuestCreateRecipeModal } from '../../../components/common/GuestCreateRecipeModal';
 import { formatDifficulty } from '../../../utils/formatters';
+import { resolveMediaUrl } from '../../../utils/mediaUrl';
+
+function hasRecipeVideo(recipe: Recipe): boolean {
+  return Boolean(
+    recipe.videoUrl ||
+      (recipe.videos && recipe.videos.length > 0) ||
+      (recipe.steps ?? []).some((step) => Boolean(step.videoUrl)),
+  );
+}
 
 interface FeedScreenProps {
   onNavigateToRecipe: (recipeId: string) => void;
@@ -50,6 +61,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [forYouRecipe, setForYouRecipe] = useState<Recipe | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [isGuestCreateModalVisible, setIsGuestCreateModalVisible] = useState(false);
 
   const handleCreatePress = () => {
@@ -60,33 +72,39 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
     onNavigateToCreateRecipe();
   };
 
-  useEffect(() => {
-    const loadData = async () => {
-      try {
-        setLoading(true);
-        const [recipesRes, forYouRes] = await Promise.all([
-          api.recipes.list(),
-          api.recipes.getForYou(),
-        ]);
-        const items = recipesRes.items && recipesRes.items.length > 0 ? recipesRes.items : (MOCK_RECIPES as any);
-        setRecipes(items);
-        if (forYouRes.items && forYouRes.items.length > 0) {
-          setForYouRecipe(forYouRes.items[0]);
-        } else if (items.length > 0) {
-          setForYouRecipe(items[0]);
-        }
-      } catch (err: any) {
-        console.warn('Erro ao buscar receitas online, usando receitas padrão:', err?.message);
-        setRecipes(MOCK_RECIPES as any);
-        if (MOCK_RECIPES.length > 0) {
-          setForYouRecipe(MOCK_RECIPES[0] as any);
-        }
-      } finally {
-        setLoading(false);
+  const loadData = useCallback(async (isPullRefresh = false) => {
+    try {
+      if (isPullRefresh) {
+        setRefreshing(true);
+      } else {
+        setLoading((prev) => (recipes.length === 0 ? true : prev));
       }
-    };
-    loadData();
-  }, []);
+      const [recipesRes, forYouRes] = await Promise.all([
+        api.recipes.list({ limit: 50 }),
+        api.recipes.getForYou(),
+      ]);
+      const items = recipesRes.items && recipesRes.items.length > 0 ? recipesRes.items : (MOCK_RECIPES as any);
+      setRecipes(items);
+      if (forYouRes.items && forYouRes.items.length > 0) {
+        setForYouRecipe(forYouRes.items[0]);
+      } else if (items.length > 0) {
+        setForYouRecipe(items[0]);
+      }
+    } catch (err: any) {
+      console.warn('Erro ao buscar receitas online, usando receitas padrão:', err?.message);
+      setRecipes((prev) => (prev.length > 0 ? prev : (MOCK_RECIPES as any)));
+      setForYouRecipe((prev) => prev || (MOCK_RECIPES[0] as any) || null);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, [recipes.length]);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadData(false);
+    }, [loadData]),
+  );
 
   const filteredRecipes = recipes.filter((r) => {
     const matchesSearch =
@@ -124,7 +142,18 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => loadData(true)}
+            tintColor={theme.colors.primary}
+            colors={[theme.colors.primary]}
+          />
+        }
+      >
         {/* Barra de Pesquisa */}
         <View style={styles.searchBox}>
           <SearchIcon size={18} color="#787878" />
@@ -144,13 +173,24 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
             onPress={() => onNavigateToRecipe(forYouRecipe.id)}
             activeOpacity={0.85}
           >
-            <View style={styles.forYouBadge}>
-              <ChefHatIcon size={14} color="#0C0A09" />
-              <Text style={styles.forYouBadgeText}>RECOMENDAÇÃO DO DIA</Text>
+            <View style={[styles.forYouBadge, { justifyContent: 'space-between' }]}>
+              <View style={styles.forYouBadgeLeft}>
+                <ChefHatIcon size={14} color="#0C0A09" />
+                <Text style={styles.forYouBadgeText}>RECOMENDAÇÃO DO DIA</Text>
+              </View>
+              {hasRecipeVideo(forYouRecipe) && (
+                <View style={styles.videoPill}>
+                  <PlayIcon size={10} color="#FFFFFF" />
+                  <Text style={styles.videoPillText}>VÍDEO</Text>
+                </View>
+              )}
             </View>
 
-            {forYouRecipe.imageUrl ? (
-              <Image source={{ uri: forYouRecipe.imageUrl }} style={styles.forYouImage} />
+            {resolveMediaUrl(forYouRecipe.imageUrl) ? (
+              <Image
+                source={{ uri: resolveMediaUrl(forYouRecipe.imageUrl)! }}
+                style={styles.forYouImage}
+              />
             ) : (
               <View style={[styles.forYouImage, styles.imgPlaceholder]}>
                 <ChefHatIcon size={32} color="#0C0A09" />
@@ -225,47 +265,57 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
           </View>
         ) : (
           <View style={styles.recipesList}>
-            {filteredRecipes.map((item) => (
-              <TouchableOpacity
-                key={item.id}
-                style={styles.recipeCard}
-                onPress={() => onNavigateToRecipe(item.id)}
-                activeOpacity={0.8}
-              >
-                {item.imageUrl ? (
-                  <Image source={{ uri: item.imageUrl }} style={styles.cardImage} />
-                ) : (
-                  <View style={[styles.cardImage, styles.imgPlaceholder]}>
-                    <ChefHatIcon size={24} color="#0C0A09" />
-                  </View>
-                )}
-
-                <View style={styles.cardContent}>
-                  <Text style={styles.cardTitle} numberOfLines={2}>
-                    {item.title}
-                  </Text>
-
-                  <View style={styles.cardBadgesRow}>
-                    <View style={styles.miniBadge}>
-                      <ClockIcon size={11} color="#0C0A09" />
-                      <Text style={styles.miniBadgeText}>{item.estimatedTimeMinutes} min</Text>
+            {filteredRecipes.map((item) => {
+              const cardImageUri = resolveMediaUrl(item.imageUrl);
+              const showVideoBadge = hasRecipeVideo(item);
+              return (
+                <TouchableOpacity
+                  key={item.id}
+                  style={styles.recipeCard}
+                  onPress={() => onNavigateToRecipe(item.id)}
+                  activeOpacity={0.8}
+                >
+                  {cardImageUri ? (
+                    <Image source={{ uri: cardImageUri }} style={styles.cardImage} />
+                  ) : (
+                    <View style={[styles.cardImage, styles.imgPlaceholder]}>
+                      <ChefHatIcon size={24} color="#0C0A09" />
                     </View>
-                    <View style={styles.miniBadge}>
-                      <ChefHatIcon size={11} color="#0C0A09" />
-                      <Text style={styles.miniBadgeText}>{formatDifficulty(item.difficultyLevel)}</Text>
-                    </View>
-                  </View>
+                  )}
 
-                  <View style={styles.cardTagsRow}>
-                    {(item.tags ?? []).slice(0, 2).map((t, i) => (
-                      <View key={i} style={styles.tagPill}>
-                        <Text style={styles.tagPillText}>{t}</Text>
+                  <View style={styles.cardContent}>
+                    <Text style={styles.cardTitle} numberOfLines={2}>
+                      {item.title}
+                    </Text>
+
+                    <View style={styles.cardBadgesRow}>
+                      <View style={styles.miniBadge}>
+                        <ClockIcon size={11} color="#0C0A09" />
+                        <Text style={styles.miniBadgeText}>{item.estimatedTimeMinutes} min</Text>
                       </View>
-                    ))}
+                      <View style={styles.miniBadge}>
+                        <ChefHatIcon size={11} color="#0C0A09" />
+                        <Text style={styles.miniBadgeText}>{formatDifficulty(item.difficultyLevel)}</Text>
+                      </View>
+                      {showVideoBadge && (
+                        <View style={styles.videoMiniBadge}>
+                          <PlayIcon size={10} color="#FFFFFF" />
+                          <Text style={styles.videoMiniBadgeText}>Vídeo</Text>
+                        </View>
+                      )}
+                    </View>
+
+                    <View style={styles.cardTagsRow}>
+                      {(item.tags ?? []).slice(0, 2).map((t, i) => (
+                        <View key={i} style={styles.tagPill}>
+                          <Text style={styles.tagPillText}>{t}</Text>
+                        </View>
+                      ))}
+                    </View>
                   </View>
-                </View>
-              </TouchableOpacity>
-            ))}
+                </TouchableOpacity>
+              );
+            })}
           </View>
         )}
       </ScrollView>
@@ -396,6 +446,27 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '900',
     color: '#0C0A09',
+  },
+  forYouBadgeLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  videoPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#EA580C',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  videoPillText: {
+    fontSize: 9,
+    fontWeight: '900',
+    color: '#FFFFFF',
   },
   forYouImage: {
     width: '100%',
@@ -574,6 +645,20 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
     color: '#0C0A09',
+  },
+  videoMiniBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#EA580C',
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    gap: 3,
+  },
+  videoMiniBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
   cardTagsRow: {
     flexDirection: 'row',

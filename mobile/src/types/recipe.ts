@@ -10,11 +10,12 @@ export interface RecipeIngredient {
   quantity: string;
 }
 
-// Passo de receita para navegação por voz/gestos
+// Passo de receita para navegação por voz/gestos e vídeo
 export interface RecipeStep {
   order: number;
   instruction: string;
   estimatedTimeMinutes?: number;
+  videoUrl?: string | null;
 }
 
 // Modelo de Receita principal no app e backend
@@ -29,6 +30,12 @@ export interface Recipe {
   allergens: string[];    // ex: ['lactose', 'gluten', 'amendoim']
   textureTags: string[];  // ex: ['crocante', 'pastoso', 'viscoso']
   difficultyLevel: CulinaryLiteracyLevel;
+  estimatedTimeMinutes?: number;
+  servings?: number;
+  imageUrl?: string | null;
+  images?: string[];
+  videoUrl?: string | null;
+  videos?: string[];
   createdBy: string;
   createdAt?: string;
   updatedAt?: string;
@@ -43,6 +50,12 @@ export interface CreateRecipeDTO {
   allergens?: string[];
   textureTags?: string[];
   difficultyLevel?: CulinaryLiteracyLevel;
+  estimatedTimeMinutes?: number;
+  servings?: number;
+  imageUrl?: string | null;
+  images?: string[];
+  videoUrl?: string | null;
+  videos?: string[];
 }
 
 export interface ListRecipesQueryDTO {
