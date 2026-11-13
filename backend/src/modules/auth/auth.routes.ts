@@ -9,6 +9,8 @@ import {
   removeAvatarHandler,
   exportMyDataHandler,
   deleteMyAccountHandler,
+  getMyConsentHandler,
+  updateMyConsentHandler,
 } from './auth.controller.js';
 
 export async function authRoutes(app: FastifyInstance) {
@@ -379,5 +381,47 @@ export async function authRoutes(app: FastifyInstance) {
         },
       },
     }, deleteMyAccountHandler);
+
+    // Consulta e Revogação de Consentimento LGPD (Art. 18, VIII e IX)
+    protectedApp.get('/me/consent', {
+      schema: {
+        tags: ['Auth', 'LGPD'],
+        summary: 'Consulta o registro atual de consentimentos LGPD do usuário',
+        security: [{ bearerAuth: [] }],
+        response: {
+          200: {
+            description: 'Consentimentos LGPD do titular',
+            type: 'object',
+            additionalProperties: true,
+          },
+        },
+      },
+    }, getMyConsentHandler);
+
+    protectedApp.put('/me/consent', {
+      schema: {
+        tags: ['Auth', 'LGPD'],
+        summary: 'Atualiza ou revoga consentimentos LGPD, limpando dados sensíveis quando revogados',
+        security: [{ bearerAuth: [] }],
+        body: {
+          type: 'object',
+          properties: {
+            sensitiveHealthDataConsent: { type: 'boolean' },
+            aiPersonalizationConsent: { type: 'boolean' },
+            termsVersion: { type: 'string' },
+          },
+        },
+        response: {
+          200: {
+            description: 'Consentimento atualizado e perfil resultante',
+            type: 'object',
+            properties: {
+              lgpdConsent: { type: 'object', additionalProperties: true },
+              profile: { type: 'object', additionalProperties: true },
+            },
+          },
+        },
+      },
+    }, updateMyConsentHandler);
   });
 }

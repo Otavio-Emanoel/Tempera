@@ -1,6 +1,6 @@
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import { authService } from './auth.service.js';
-import { updateProfileSchema, registerSchema, loginSchema } from './auth.schema.js';
+import { updateProfileSchema, registerSchema, loginSchema, updateLgpdConsentSchema } from './auth.schema.js';
 import { AppError } from '../../errors/AppError.js';
 import { ErrorCode } from '../../errors/errorCodes.js';
 import { inferMimeTypeFromMagicBytes } from '../media/media.validator.js';
@@ -148,5 +148,30 @@ export async function deleteMyAccountHandler(request: FastifyRequest, reply: Fas
     success: true,
     message: 'Conta e dados pessoais excluídos permanentemente conforme Art. 18, VI da LGPD.',
     ...result,
+  });
+}
+
+export async function getMyConsentHandler(request: FastifyRequest, reply: FastifyReply) {
+  const consent = await authService.getConsent(request.user.uid);
+  return reply.status(200).send(consent);
+}
+
+export async function updateMyConsentHandler(request: FastifyRequest, reply: FastifyReply) {
+  const bodyValidation = updateLgpdConsentSchema.safeParse(request.body ?? {});
+
+  if (!bodyValidation.success) {
+    const error = AppError.badRequest(
+      'Dados de consentimento inválidos.',
+      ErrorCode.VALIDATION_ERROR,
+      bodyValidation.error.format()
+    );
+    return reply.status(400).send(error.toJSON());
+  }
+
+  const baseUrl = getBaseUrl(request);
+  const result = await authService.updateConsent(request.user.uid, bodyValidation.data);
+  return reply.status(200).send({
+    lgpdConsent: result.lgpdConsent,
+    profile: authService.normalizeUserProfile(result.profile, baseUrl),
   });
 }

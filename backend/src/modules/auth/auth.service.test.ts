@@ -267,4 +267,183 @@ describe('AuthService', () => {
       ).rejects.toThrow(AppError);
     });
   });
+
+  describe('LGPD rights (consent, exportUserData, deleteAccount)', () => {
+    it('deve revogar consentimento de dados sensíveis e limpar doenças, dietas, restrições e aversões', async () => {
+      const existingProfile = {
+        uid: 'user-uid-123',
+        email: 'test@tempera.com.br',
+        displayName: 'Chef LGPD',
+        role: UserRole.USER,
+        culinaryLiteracyLevel: CulinaryLiteracyLevel.INTERMEDIATE,
+        diseases: ['diabetes', 'hipertensao'],
+        diets: ['low-carb'],
+        dietaryRestrictions: ['gluten', 'lactose'],
+        textureAversions: ['pastoso'],
+        createdAt: '2026-01-01T00:00:00.000Z',
+        lgpdConsent: {
+          termsAccepted: true,
+          privacyAccepted: true,
+          sensitiveHealthDataConsent: true,
+          aiPersonalizationConsent: true,
+          termsVersion: '1.0.0',
+          acceptedAt: '2026-01-01T00:00:00.000Z',
+          updatedAt: '2026-01-01T00:00:00.000Z',
+          revokedAt: null,
+        },
+      };
+
+      mockDocRef.get.mockResolvedValue({
+        exists: true,
+        data: () => existingProfile,
+      });
+      mockDocRef.set.mockResolvedValue(undefined);
+
+      const res = await authService.updateConsent('user-uid-123', {
+        sensitiveHealthDataConsent: false,
+      });
+
+      expect(res.lgpdConsent.sensitiveHealthDataConsent).toBe(false);
+      expect(res.lgpdConsent.revokedAt).toBeTruthy();
+      expect(res.profile.diseases).toEqual([]);
+      expect(res.profile.diets).toEqual([]);
+      expect(res.profile.dietaryRestrictions).toEqual([]);
+      expect(res.profile.textureAversions).toEqual([]);
+      expect(mockDocRef.set).toHaveBeenCalledWith(
+        expect.objectContaining({
+          diseases: [],
+          diets: [],
+          dietaryRestrictions: [],
+          textureAversions: [],
+        }),
+        { merge: true }
+      );
+    });
+
+    it('deve exportar perfil, consentimento e coleções do titular em JSON estruturado (Art. 18, V)', async () => {
+      const subDoc = { id: 'item-1', data: () => ({ recipeId: 'rec-1' }) };
+      const userDocRef = {
+        get: vi.fn().mockResolvedValue({
+          exists: true,
+          data: () => ({
+            uid: 'user-uid-123',
+            email: 'test@tempera.com.br',
+            displayName: 'Chef Export',
+            photoURL: null,
+            lgpdConsent: { termsAccepted: true, termsVersion: '1.0.0' },
+          }),
+        }),
+        collection: vi.fn().mockReturnValue({
+          get: vi.fn().mockResolvedValue({ docs: [subDoc] }),
+        }),
+      };
+
+      const whereQuery = {
+        where: vi.fn().mockReturnValue({
+          get: vi.fn().mockResolvedValue({ docs: [] }),
+        }),
+      };
+
+      vi.mocked(firebaseConfig.getDb).mockReturnValue({
+        collection: vi.fn((name: string) =>
+          name === 'users' ? { doc: vi.fn().mockReturnValue(userDocRef) } : whereQuery
+        ),
+        collectionGroup: vi.fn().mockReturnValue(whereQuery),
+      } as any);
+
+      const exported = await authService.exportUserData('user-uid-123');
+
+      expect(exported.metadata.legalBasis).toContain('LGPD');
+      expect(exported.profile.uid).toBe('user-uid-123');
+      expect(exported.collections.favorites).toHaveLength(1);
+      expect(exported.collections.history).toHaveLength(1);
+    });
+
+    it('deve excluir conta, subcoleções, receitas autorais e anonimizar pagamentos (Art. 18, VI)', async () => {
+      const deleteSubDoc = vi.fn().mockResolvedValue(undefined);
+      const deleteReviewDoc = vi.fn().mockResolvedValue(undefined);
+      const deleteRecipeDoc = vi.fn().mockResolvedValue(undefined);
+      const deleteUserDoc = vi.fn().mockResolvedValue(undefined);
+      const setAnonymizedPayment = vi.fn().mockResolvedValue(undefined);
+      const deleteAuthUser = vi.fn().mockResolvedValue(undefined);
+
+      const userDocRef = {
+        get: vi.fn().mockResolvedValue({
+          exists: true,
+          data: () => ({
+            uid: 'user-uid-123',
+            photoURL: null,
+          }),
+        }),
+        delete: deleteUserDoc,
+        collection: vi.fn().mockReturnValue({
+          get: vi.fn().mockResolvedValue({
+            docs: [{ id: 'sub-1', ref: { delete: deleteSubDoc } }],
+          }),
+        }),
+      };
+
+      const authoredRecipeDoc = {
+        id: 'rec-user-1',
+        ref: {
+          delete: deleteRecipeDoc,
+          collection: vi.fn().mockReturnValue({
+            get: vi.fn().mockResolvedValue({
+              docs: [{ ref: { delete: deleteReviewDoc } }],
+            }),
+          }),
+        },
+      };
+
+      const paymentDoc = {
+        id: 'pay-1',
+        ref: { set: setAnonymizedPayment },
+      };
+
+      vi.mocked(firebaseConfig.getDb).mockReturnValue({
+        collection: vi.fn((name: string) => {
+          if (name === 'users') return { doc: vi.fn().mockReturnValue(userDocRef) };
+          if (name === 'recipes') {
+            return {
+              where: vi.fn().mockReturnValue({
+                get: vi.fn().mockResolvedValue({ docs: [authoredRecipeDoc] }),
+              }),
+            };
+          }
+          if (name === 'payments') {
+            return {
+              where: vi.fn().mockReturnValue({
+                get: vi.fn().mockResolvedValue({ docs: [paymentDoc] }),
+              }),
+            };
+          }
+          return { where: vi.fn().mockReturnValue({ get: vi.fn().mockResolvedValue({ docs: [] }) }) };
+        }),
+        collectionGroup: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({
+            get: vi.fn().mockResolvedValue({ docs: [] }),
+          }),
+        }),
+      } as any);
+
+      vi.mocked(firebaseConfig.getFirebaseAuth).mockReturnValue({
+        ...mockFirebaseAuth,
+        deleteUser: deleteAuthUser,
+      } as any);
+
+      const res = await authService.deleteAccount('user-uid-123');
+
+      expect(res.deletedRecipesCount).toBe(1);
+      expect(res.anonymizedPaymentsCount).toBe(1);
+      expect(deleteSubDoc).toHaveBeenCalledTimes(5);
+      expect(deleteReviewDoc).toHaveBeenCalledTimes(1);
+      expect(deleteRecipeDoc).toHaveBeenCalledTimes(1);
+      expect(setAnonymizedPayment).toHaveBeenCalledWith(
+        expect.objectContaining({ uid: 'ANONYMIZED_LGPD' }),
+        { merge: true }
+      );
+      expect(deleteUserDoc).toHaveBeenCalledTimes(1);
+      expect(deleteAuthUser).toHaveBeenCalledWith('user-uid-123');
+    });
+  });
 });

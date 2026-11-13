@@ -10,6 +10,7 @@ import {
   type LoginDTO,
   type LgpdConsentInput,
   type LgpdConsentRecord,
+  type UpdateLgpdConsentInput,
 } from './auth.schema.js';
 import type { UserSubscriptionData } from '../payments/payment.interface.js';
 import type { DecodedIdToken } from 'firebase-admin/auth';
@@ -906,6 +907,89 @@ export class AuthService {
       deletedSubcollections: subcollections,
       deletedRecipesCount,
       anonymizedPaymentsCount,
+    };
+  }
+
+  /**
+   * Consulta o registro atual de consentimento LGPD do titular.
+   * Inicializa o registro padrão caso a conta seja anterior à vigência LGPD.
+   */
+  async getConsent(uid: string): Promise<LgpdConsentRecord> {
+    const db = getDb();
+    const userRef = db.collection(this.collectionName).doc(uid);
+    const userDoc = await userRef.get();
+
+    if (!userDoc.exists) {
+      throw AppError.notFound('Perfil de usuário não encontrado.', ErrorCode.USER_PROFILE_NOT_FOUND);
+    }
+
+    const profile = userDoc.data() as UserProfile;
+    if (profile.lgpdConsent) {
+      return profile.lgpdConsent;
+    }
+
+    const now = profile.createdAt || new Date().toISOString();
+    const defaultConsent = this.buildDefaultLgpdConsent(now);
+    await userRef.set({ lgpdConsent: defaultConsent, updatedAt: new Date().toISOString() }, { merge: true });
+    return defaultConsent;
+  }
+
+  /**
+   * Atualiza ou revoga consentimentos LGPD do usuário.
+   * Ao revogar `sensitiveHealthDataConsent`, limpa imediatamente os dados sensíveis
+   * de saúde e sensoriais (Art. 11 e Art. 18, IX da Lei nº 13.709/2018).
+   */
+  async updateConsent(
+    uid: string,
+    input: UpdateLgpdConsentInput
+  ): Promise<{ lgpdConsent: LgpdConsentRecord; profile: UserProfile }> {
+    const db = getDb();
+    const userRef = db.collection(this.collectionName).doc(uid);
+    const userDoc = await userRef.get();
+
+    if (!userDoc.exists) {
+      throw AppError.notFound('Perfil de usuário não encontrado.', ErrorCode.USER_PROFILE_NOT_FOUND);
+    }
+
+    const existingProfile = userDoc.data() as UserProfile;
+    const now = new Date().toISOString();
+    const baseConsent = existingProfile.lgpdConsent ?? this.buildDefaultLgpdConsent(existingProfile.createdAt || now);
+
+    const nextSensitive =
+      input.sensitiveHealthDataConsent !== undefined
+        ? input.sensitiveHealthDataConsent
+        : baseConsent.sensitiveHealthDataConsent;
+    const nextAi =
+      input.aiPersonalizationConsent !== undefined
+        ? input.aiPersonalizationConsent
+        : baseConsent.aiPersonalizationConsent;
+
+    const anyRevoked = !nextSensitive || !nextAi;
+    const nextConsent: LgpdConsentRecord = {
+      ...baseConsent,
+      sensitiveHealthDataConsent: nextSensitive,
+      aiPersonalizationConsent: nextAi,
+      termsVersion: input.termsVersion ?? baseConsent.termsVersion ?? CURRENT_TERMS_VERSION,
+      updatedAt: now,
+      revokedAt: anyRevoked ? (baseConsent.revokedAt || now) : null,
+    };
+
+    const healthRevoked = input.sensitiveHealthDataConsent === false;
+    const updatedProfile: UserProfile = {
+      ...existingProfile,
+      diseases: healthRevoked ? [] : (existingProfile.diseases || []),
+      diets: healthRevoked ? [] : (existingProfile.diets || []),
+      dietaryRestrictions: healthRevoked ? [] : (existingProfile.dietaryRestrictions || []),
+      textureAversions: healthRevoked ? [] : (existingProfile.textureAversions || []),
+      lgpdConsent: nextConsent,
+      updatedAt: now,
+    };
+
+    await userRef.set(updatedProfile, { merge: true });
+
+    return {
+      lgpdConsent: nextConsent,
+      profile: updatedProfile,
     };
   }
 }
