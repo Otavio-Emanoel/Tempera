@@ -188,6 +188,26 @@ describe('ReviewsService (Avaliações e Feedbacks Inclusivos)', () => {
       expect(summary.topInclusiveTags).toHaveLength(1);
       expect(summary.topInclusiveTags[0].tag).toBe(InclusiveFeedbackTag.CLEAR_FOR_BEGINNERS);
     });
+
+    it('deve calcular estatísticas sobre todas as avaliações mesmo quando limit truncar a lista e normalizar userPhotoURL', async () => {
+      const docs = [
+        { data: () => ({ id: 'u1', recipeId: 'recipe-456', userId: 'u1', userDisplayName: 'A', rating: 5, inclusiveTags: [], comment: null, photoUrl: null, createdAt: '2026-08-03T00:00:00Z', updatedAt: '2026-08-03T00:00:00Z' }) },
+        { data: () => ({ id: 'u2', recipeId: 'recipe-456', userId: 'u2', userDisplayName: 'B', userPhotoURL: undefined, rating: 3, inclusiveTags: [], comment: null, photoUrl: null, createdAt: '2026-08-02T00:00:00Z', updatedAt: '2026-08-02T00:00:00Z' }) },
+        { data: () => ({ id: 'u3', recipeId: 'recipe-456', userId: 'u3', userDisplayName: 'C', userPhotoURL: 'https://cdn.tempera.com/u3.png', rating: 4, inclusiveTags: [], comment: null, photoUrl: null, createdAt: '2026-08-01T00:00:00Z', updatedAt: '2026-08-01T00:00:00Z' }) },
+      ];
+
+      mockReviewsCollection.orderBy.mockReturnValueOnce({
+        get: vi.fn().mockResolvedValue({ docs }),
+      });
+
+      const summary = await reviewsService.getReviewsSummary('recipe-456', { limit: 2 });
+
+      expect(summary.totalReviews).toBe(3);
+      expect(summary.averageRating).toBe(4);
+      expect(summary.reviews).toHaveLength(2);
+      expect(summary.reviews[0].userPhotoURL).toBeNull();
+      expect(summary.reviews[1].userPhotoURL).toBeNull();
+    });
   });
 
   describe('getUserReview', () => {

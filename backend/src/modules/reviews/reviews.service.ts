@@ -21,6 +21,13 @@ export class ReviewsService {
     return this.getRecipeDoc(recipeId).collection('reviews');
   }
 
+  private normalizeReviewDoc(data: Partial<RecipeReview>): RecipeReview {
+    return {
+      ...(data as RecipeReview),
+      userPhotoURL: data.userPhotoURL ?? null,
+    };
+  }
+
   /**
    * Recalcula a média, o total e os destaques inclusivos da receita no Firestore.
    */
@@ -126,13 +133,15 @@ export class ReviewsService {
     }
 
     const limit = query.limit || 20;
-    const snapshot = await this.getReviewsCollection(recipeId)
-      .orderBy('createdAt', 'desc')
-      .limit(limit)
-      .get();
+    const orderedQuery = this.getReviewsCollection(recipeId).orderBy('createdAt', 'desc');
+    const snapshot = await (typeof (orderedQuery as any).get === 'function'
+      ? (orderedQuery as any).get()
+      : orderedQuery.limit(limit).get());
 
-    const reviews = snapshot.docs.map((doc) => doc.data() as RecipeReview);
-    const totalReviews = reviews.length;
+    const allReviews = snapshot.docs.map((doc: any) =>
+      this.normalizeReviewDoc(doc.data() as RecipeReview)
+    );
+    const totalReviews = allReviews.length;
 
     const starsBreakdown = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
     const tagCounts: Record<InclusiveFeedbackTag, number> = {
@@ -148,7 +157,7 @@ export class ReviewsService {
 
     let ratingSum = 0;
 
-    reviews.forEach((r) => {
+    allReviews.forEach((r: RecipeReview) => {
       ratingSum += r.rating;
       const roundedStar = Math.min(5, Math.max(1, Math.round(r.rating))) as 1 | 2 | 3 | 4 | 5;
       starsBreakdown[roundedStar] = (starsBreakdown[roundedStar] || 0) + 1;
@@ -177,7 +186,7 @@ export class ReviewsService {
       totalReviews,
       starsBreakdown,
       topInclusiveTags,
-      reviews,
+      reviews: allReviews.slice(0, limit),
     };
   }
 
@@ -187,7 +196,7 @@ export class ReviewsService {
   async getUserReview(recipeId: string, uid: string): Promise<RecipeReview | null> {
     const doc = await this.getReviewsCollection(recipeId).doc(uid).get();
     if (!doc.exists) return null;
-    return doc.data() as RecipeReview;
+    return this.normalizeReviewDoc(doc.data() as RecipeReview);
   }
 
   /**
