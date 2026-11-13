@@ -699,7 +699,7 @@ export const FIRESTORE_INDEXES: FirestoreIndexDefinition[] = [
     collectionGroup: 'history',
     queryScope: 'COLLECTION',
     fields: [
-      { fieldPath: 'completedAt', order: 'DESCENDING' },
+      { fieldPath: 'cookedAt', order: 'DESCENDING' },
     ],
     purpose: 'Histórico pessoal do usuário ordenado cronologicamente.',
   },
