@@ -42,6 +42,7 @@ import { AvatarActionModal } from '../../../components/profile/AvatarActionModal
 import { AvatarCropModal } from '../../../components/profile/AvatarCropModal';
 import { AvatarViewModal } from '../../../components/profile/AvatarViewModal';
 import { EditPreferencesModal } from '../../../components/profile/EditPreferencesModal';
+import { LgpdPrivacyModal } from '../../../components/profile/LgpdPrivacyModal';
 import { resolveAvatarUrl } from '../../../utils/avatarUrl';
 
 interface ProfileScreenProps {
@@ -57,6 +58,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
   const [showGestureModal, setShowGestureModal] = useState(false);
   const [showVoiceModal, setShowVoiceModal] = useState(false);
   const [showEditPrefsModal, setShowEditPrefsModal] = useState(false);
+  const [showLgpdModal, setShowLgpdModal] = useState(false);
   const [isUpdatingAvatar, setIsUpdatingAvatar] = useState(false);
 
   // Modais de Avatar e Edição
@@ -692,6 +694,23 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
             </View>
             <ArrowRightIcon size={16} color="#0C0A09" />
           </TouchableOpacity>
+
+          <View style={styles.menuDivider} />
+
+          <TouchableOpacity
+            style={styles.menuItem}
+            onPress={() => setShowLgpdModal(true)}
+            activeOpacity={0.7}
+          >
+            <View style={[styles.menuIconCircle, { backgroundColor: '#DCFCE7' }]}>
+              <LockIcon size={18} color="#0C0A09" />
+            </View>
+            <View style={styles.menuTextContainer}>
+              <Text style={styles.menuItemTitle}>Privacidade e Dados (LGPD)</Text>
+              <Text style={styles.menuItemSub}>Consentimentos, exportar JSON (Art. 18) e excluir conta</Text>
+            </View>
+            <ArrowRightIcon size={16} color="#0C0A09" />
+          </TouchableOpacity>
         </View>
 
         {/* Restrições Alimentares Configuradas */}
@@ -804,6 +823,20 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
         onUpdated={(updated) => {
           setProfile(updated);
           setProfileUser(updated);
+        }}
+      />
+
+      {/* Modal de Privacidade e Direitos LGPD (Art. 18) */}
+      <LgpdPrivacyModal
+        visible={showLgpdModal}
+        onClose={() => setShowLgpdModal(false)}
+        onProfileUpdated={(updated) => {
+          setProfile(updated);
+          setProfileUser(updated);
+        }}
+        onAccountDeleted={() => {
+          if (onLogout) onLogout();
+          logout();
         }}
       />
 
