@@ -8,6 +8,8 @@ import {
   ActivityIndicator,
   Alert,
   Modal,
+  Image,
+  Share,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../../constants/theme';
@@ -34,8 +36,16 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
   // PIX Modal State
   const [pixModalVisible, setPixModalVisible] = useState(false);
   const [pixCharge, setPixCharge] = useState<PixChargeResponse | null>(null);
+  const [qrLoadFailed, setQrLoadFailed] = useState(false);
   const [isGeneratingPix, setIsGeneratingPix] = useState(false);
   const [isSimulatingApproval, setIsSimulatingApproval] = useState(false);
+
+  const formatPlanPeriod = (period: string): string => {
+    const normalized = period.toLowerCase();
+    if (normalized === 'monthly') return 'mês';
+    if (normalized === 'annual') return 'ano';
+    return normalized;
+  };
 
   useEffect(() => {
     const load = async () => {
@@ -59,6 +69,7 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
   const handleGeneratePix = async () => {
     try {
       setIsGeneratingPix(true);
+      setQrLoadFailed(false);
       const charge = await api.payments.createPix(selectedPlanId);
       setPixCharge(charge);
       setPixModalVisible(true);
@@ -66,6 +77,18 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
       Alert.alert('Erro PIX', err?.message || 'Não foi possível gerar a cobrança PIX.');
     } finally {
       setIsGeneratingPix(false);
+    }
+  };
+
+  const handleSharePixPayload = async (payload: string) => {
+    if (!payload) return;
+    try {
+      await Share.share({
+        title: 'Código PIX Copia e Cola - Tempera Chef',
+        message: payload,
+      });
+    } catch (err: any) {
+      Alert.alert('Erro', err?.message || 'Não foi possível compartilhar o código PIX.');
     }
   };
 
@@ -130,6 +153,34 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
           </Text>
         </View>
 
+        {/* Status Atual da Assinatura & Cota Diária de IA */}
+        {status && (
+          <View style={[styles.statusBanner, status.isActive && styles.statusBannerPremium]}>
+            <View style={styles.statusBannerTop}>
+              <View style={styles.statusPill}>
+                <Text style={styles.statusPillText}>
+                  {status.isActive || status.tier !== 'FREE' ? 'TEMPERA CHEF ATIVO' : 'PLANO GRATUITO'}
+                </Text>
+              </View>
+              {status.expiresAt && (
+                <Text style={styles.statusExpiryText}>
+                  Válido até {new Date(status.expiresAt).toLocaleDateString('pt-BR')}
+                </Text>
+              )}
+            </View>
+            <Text style={styles.statusQuotaTitle}>
+              {status.isActive || status.aiQuotaLimit >= 9999
+                ? 'Cota de IA (Chef Nano): Ilimitada'
+                : `Créditos de IA hoje: ${status.aiQuotaRemaining} de ${status.aiQuotaLimit} restantes`}
+            </Text>
+            {!status.isActive && (status.rewardedAdBonusToday ?? 0) > 0 && (
+              <Text style={styles.statusBonusText}>
+                Inclui +{status.rewardedAdBonusToday} bônus diário desbloqueado por vídeo.
+              </Text>
+            )}
+          </View>
+        )}
+
         {/* Bônus Anúncio Recompensado */}
         <View style={styles.adBonusCard}>
           <View style={styles.adBonusLeft}>
@@ -180,7 +231,7 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
                     </View>
                     <View style={styles.planPriceBox}>
                       <Text style={styles.planPrice}>R$ {plan.priceBrl.toFixed(2).replace('.', ',')}</Text>
-                      <Text style={styles.planPeriod}>/{plan.period.toLowerCase()}</Text>
+                      <Text style={styles.planPeriod}>/{formatPlanPeriod(plan.period)}</Text>
                     </View>
                   </View>
 
@@ -241,16 +292,55 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
                 Copie o código abaixo ou escaneie o QR Code em seu aplicativo bancário:
               </Text>
 
-              <View style={styles.qrCodePlaceholder}>
-                <QrCodeIcon size={40} color="#0C0A09" />
-                <Text style={styles.qrCodeLabel}>QR Code Dinâmico Gerado</Text>
-              </View>
+              {(() => {
+                const qrBase64 = pixCharge?.pixQrCodeBase64 || pixCharge?.qrCodeBase64 || '';
+                const qrUri = qrBase64
+                  ? qrBase64.startsWith('data:')
+                    ? qrBase64
+                    : `data:image/png;base64,${qrBase64}`
+                  : null;
+                return (
+                  <View style={styles.qrCodePlaceholder}>
+                    {qrUri && !qrLoadFailed ? (
+                      <Image
+                        source={{ uri: qrUri }}
+                        style={styles.qrCodeImage}
+                        resizeMode="contain"
+                        onError={() => setQrLoadFailed(true)}
+                      />
+                    ) : (
+                      <>
+                        <QrCodeIcon size={40} color="#0C0A09" />
+                        <Text style={styles.qrCodeLabel}>QR Code Dinâmico Gerado</Text>
+                      </>
+                    )}
+                  </View>
+                );
+              })()}
 
-              <View style={styles.pixPayloadBox}>
-                <Text style={styles.pixPayloadText} numberOfLines={2}>
-                  {pixCharge?.qrCodePayload || '00020126580014br.gov.bcb.pix...'}
-                </Text>
-              </View>
+              {(() => {
+                const pixCode =
+                  pixCharge?.pixCopiaECola ||
+                  pixCharge?.qrCodePayload ||
+                  '00020126580014br.gov.bcb.pix...';
+                return (
+                  <>
+                    <View style={styles.pixPayloadBox}>
+                      <Text style={styles.pixPayloadText} numberOfLines={3} selectable>
+                        {pixCode}
+                      </Text>
+                    </View>
+
+                    <TouchableOpacity
+                      style={styles.copyPixBtn}
+                      onPress={() => handleSharePixPayload(pixCode)}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={styles.copyPixBtnText}>Compartilhar / Copiar PIX Copia e Cola</Text>
+                    </TouchableOpacity>
+                  </>
+                );
+              })()}
 
               <TouchableOpacity
                 style={[styles.simulateBtn, isSimulatingApproval && styles.buttonDisabled]}
@@ -599,6 +689,68 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#787878',
     marginTop: 4,
+  },
+  qrCodeImage: {
+    width: 116,
+    height: 116,
+    borderRadius: 8,
+  },
+  statusBanner: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    borderRadius: 16,
+    padding: 14,
+    gap: 6,
+  },
+  statusBannerPremium: {
+    backgroundColor: '#FEF08A',
+  },
+  statusBannerTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  statusPill: {
+    backgroundColor: '#0C0A09',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  statusPillText: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: '#FED74C',
+  },
+  statusExpiryText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#374151',
+  },
+  statusQuotaTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  statusBonusText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#15803D',
+  },
+  copyPixBtn: {
+    width: '100%',
+    backgroundColor: '#FED74C',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 12,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  copyPixBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#0C0A09',
   },
   pixPayloadBox: {
     width: '100%',
