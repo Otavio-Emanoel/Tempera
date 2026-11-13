@@ -21,7 +21,26 @@ import type {
   SubstitutionOption,
   SubstitutionResponse,
   SubstituteIngredientRequest,
+  UserLgpdConsent,
+  UpdateLgpdConsentPayload,
+  LgpdDataExportPayload,
+  LgpdDataExportResponse,
+  DeleteAccountResponse,
+  UpdateLgpdConsentResponse,
 } from '../types/api';
+
+function buildDefaultMockConsent(now: string = new Date().toISOString()): UserLgpdConsent {
+  return {
+    privacyPolicyAccepted: true,
+    termsOfUseAccepted: true,
+    sensitiveHealthDataConsent: true,
+    aiPersonalizationConsent: true,
+    termsVersion: '1.0.0',
+    acceptedAt: now,
+    updatedAt: now,
+    revokedAt: null,
+  };
+}
 
 export class ApiError extends Error {
   statusCode: number;
@@ -273,7 +292,8 @@ export const api = {
           defaultPortions: 2,
           favoriteIngredients: ['Frango', 'Mandioquinha', 'Azeite'],
           completedRecipesCount: 7,
-          achievements: ['primeiro-prato', 'mestre-gestos'],
+          achievements: ['FIRST_DISH', 'HANDS_FREE_MASTER'],
+          lgpdConsent: buildDefaultMockConsent(),
         };
         tokenStorage.setToken('mock_jwt_token');
         tokenStorage.setUser(user);
@@ -305,7 +325,19 @@ export const api = {
           defaultPortions: 2,
           favoriteIngredients: [],
           completedRecipesCount: 0,
-          achievements: ['primeiro-prato'],
+          achievements: ['FIRST_DISH'],
+          lgpdConsent: data?.lgpdConsent
+            ? {
+                privacyPolicyAccepted: Boolean(data.lgpdConsent.privacyPolicyAccepted ?? true),
+                termsOfUseAccepted: Boolean(data.lgpdConsent.termsOfUseAccepted ?? true),
+                sensitiveHealthDataConsent: Boolean(data.lgpdConsent.sensitiveHealthDataConsent ?? true),
+                aiPersonalizationConsent: Boolean(data.lgpdConsent.aiPersonalizationConsent ?? true),
+                termsVersion: data.lgpdConsent.termsVersion || '1.0.0',
+                acceptedAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+                revokedAt: null,
+              }
+            : buildDefaultMockConsent(),
         };
         tokenStorage.setToken('mock_jwt_token');
         tokenStorage.setUser(user);
@@ -344,6 +376,7 @@ export const api = {
           defaultPortions: 2,
           favoriteIngredients: ['Frango', 'Tomate'],
           completedRecipesCount: 5,
+          lgpdConsent: buildDefaultMockConsent(),
         };
       }
       return httpApiRequest<UserProfile>('/auth/me');
@@ -352,14 +385,111 @@ export const api = {
     updateMe: async (data: Partial<UserProfile>): Promise<UserProfile> => {
       if (DATA_SOURCE === 'mock') {
         const current = await api.auth.getMe();
-        const updated = { ...current, ...data };
+        const updated = { ...current, ...data, updatedAt: new Date().toISOString() };
         tokenStorage.setUser(updated);
         return updated;
       }
-      return httpApiRequest<UserProfile>('/auth/me', {
+      const updated = await httpApiRequest<UserProfile>('/auth/me', {
         method: 'PUT',
         body: JSON.stringify(data),
       });
+      tokenStorage.setUser(updated);
+      return updated;
+    },
+
+    exportData: async (): Promise<LgpdDataExportPayload> => {
+      if (DATA_SOURCE === 'mock') {
+        const profile = await api.auth.getMe();
+        return {
+          metadata: {
+            exportedAt: new Date().toISOString(),
+            legalBasis: 'Lei nº 13.709/2018 (LGPD) - Art. 18, II e V (Acesso e Portabilidade de Dados)',
+            controller: 'Tempera App',
+            formatVersion: '1.0.0',
+          },
+          profile,
+          lgpdConsent: profile.lgpdConsent ?? buildDefaultMockConsent(),
+          collections: {
+            favorites: [],
+            history: [...mockHistoryItems] as unknown as Record<string, unknown>[],
+            shoppingList: [...mockShoppingItems] as unknown as Record<string, unknown>[],
+            mealPlanner: [mockWeeklyPlan as unknown as Record<string, unknown>],
+            aiRecipes: [],
+            authoredRecipes: [],
+            reviews: [],
+            payments: [],
+          },
+        };
+      }
+      const res = await httpApiRequest<LgpdDataExportResponse>('/auth/me/export');
+      return res.data;
+    },
+
+    getConsent: async (): Promise<UserLgpdConsent> => {
+      if (DATA_SOURCE === 'mock') {
+        const profile = await api.auth.getMe();
+        return profile.lgpdConsent ?? buildDefaultMockConsent(profile.createdAt);
+      }
+      return httpApiRequest<UserLgpdConsent>('/auth/me/consent');
+    },
+
+    updateConsent: async (payload: UpdateLgpdConsentPayload): Promise<UpdateLgpdConsentResponse> => {
+      if (DATA_SOURCE === 'mock') {
+        const current = await api.auth.getMe();
+        const now = new Date().toISOString();
+        const base = current.lgpdConsent ?? buildDefaultMockConsent(current.createdAt || now);
+        const nextSensitive =
+          payload.sensitiveHealthDataConsent !== undefined
+            ? payload.sensitiveHealthDataConsent
+            : base.sensitiveHealthDataConsent;
+        const nextAi =
+          payload.aiPersonalizationConsent !== undefined
+            ? payload.aiPersonalizationConsent
+            : base.aiPersonalizationConsent;
+        const nextConsent: UserLgpdConsent = {
+          ...base,
+          sensitiveHealthDataConsent: nextSensitive,
+          aiPersonalizationConsent: nextAi,
+          termsVersion: payload.termsVersion ?? base.termsVersion ?? '1.0.0',
+          updatedAt: now,
+          revokedAt: !nextSensitive || !nextAi ? base.revokedAt || now : null,
+        };
+        const healthRevoked = payload.sensitiveHealthDataConsent === false;
+        const updatedProfile: UserProfile = {
+          ...current,
+          diseases: healthRevoked ? [] : current.diseases || [],
+          diets: healthRevoked ? [] : current.diets || [],
+          dietaryRestrictions: healthRevoked ? [] : current.dietaryRestrictions || [],
+          textureAversions: healthRevoked ? [] : current.textureAversions || [],
+          lgpdConsent: nextConsent,
+          updatedAt: now,
+        };
+        tokenStorage.setUser(updatedProfile);
+        return { lgpdConsent: nextConsent, profile: updatedProfile };
+      }
+      const res = await httpApiRequest<UpdateLgpdConsentResponse>('/auth/me/consent', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+      if (res.profile) tokenStorage.setUser(res.profile);
+      return res;
+    },
+
+    deleteAccount: async (): Promise<DeleteAccountResponse> => {
+      if (DATA_SOURCE === 'mock') {
+        tokenStorage.removeToken();
+        return {
+          success: true,
+          message: 'Conta e dados pessoais excluídos permanentemente conforme Art. 18, VI da LGPD.',
+          deletedAt: new Date().toISOString(),
+          deletedSubcollections: ['favorites', 'history', 'shopping_list', 'meal_planner', 'ai_recipes'],
+          deletedRecipesCount: 0,
+          anonymizedPaymentsCount: 0,
+        };
+      }
+      const res = await httpApiRequest<DeleteAccountResponse>('/auth/me', { method: 'DELETE' });
+      tokenStorage.removeToken();
+      return res;
     },
 
     uploadAvatar: async (formData: FormData): Promise<{ user: UserProfile; photoURL: string }> => {
@@ -992,7 +1122,13 @@ export const api = {
       return httpApiRequest<HistoryStats>('/history/stats');
     },
 
-    recordCooking: async (data: { recipeId: string; notes?: string; timeSpentMinutes?: number; cookedImageUrl?: string }): Promise<void> => {
+    recordCooking: async (data: {
+      recipeId: string;
+      notes?: string;
+      timeSpentMinutes?: number;
+      cookedImageUrl?: string;
+      usedHandsFree?: boolean;
+    }): Promise<void> => {
       if (DATA_SOURCE === 'mock' || tokenStorage.isGuest() || !tokenStorage.getToken()) {
         const recipe = adaptedMockRecipes.find((r) => r.id === data.recipeId) || adaptedMockRecipes[0];
         mockHistoryItems.unshift({
@@ -1003,12 +1139,21 @@ export const api = {
           cookedImageUrl: data.cookedImageUrl,
           notes: data.notes,
           timeSpentMinutes: data.timeSpentMinutes,
+          usedHandsFree: Boolean(data.usedHandsFree),
           tags: recipe.tags,
           cookedAt: new Date().toISOString(),
         });
         return;
       }
       return httpApiRequest('/history', { method: 'POST', body: JSON.stringify(data) });
+    },
+
+    delete: async (historyId: string): Promise<void> => {
+      if (DATA_SOURCE === 'mock') {
+        mockHistoryItems = mockHistoryItems.filter((item) => item.id !== historyId);
+        return;
+      }
+      await httpApiRequest(`/history/${historyId}`, { method: 'DELETE' });
     },
   },
 
@@ -1017,15 +1162,14 @@ export const api = {
     getAchievements: async (): Promise<AchievementsResponse> => {
       if (DATA_SOURCE === 'mock') {
         return {
-          total: 6,
-          unlockedCount: 3,
+          total: 5,
+          unlockedCount: 2,
           achievements: [
-            { id: '1', title: 'Primeiro Prato', description: 'Cozinhou a primeira receita no app', icon: 'chef-hat', category: 'Início', unlocked: true },
-            { id: '2', title: 'Mestre dos Gestos', description: 'Cozinhou usando navegação Hands-Free', icon: 'hand', category: 'Acessibilidade', unlocked: true },
-            { id: '3', title: 'Chef Inclusivo', description: 'Preparou 3 pratos sem alérgenos cadastrados', icon: 'leaf', category: 'Saúde', unlocked: true },
-            { id: '4', title: 'Economista Semanal', description: 'Completou um plano semanal e fez as compras', icon: 'cart', category: 'Organização', unlocked: false },
-            { id: '5', title: 'Mestre da Agilidade', description: 'Preparou uma receita em menos de 15 minutos', icon: 'lightning', category: 'Agilidade', unlocked: false },
-            { id: '6', title: 'Crítico Gastronômico', description: 'Avaliou 5 receitas com tags inclusivas', icon: 'star', category: 'Comunidade', unlocked: false },
+            { id: 'FIRST_DISH', title: 'Primeiro Prato', description: 'Parabéns! Você preparou sua primeira receita com o Tempera!', icon: '🍳', category: 'milestone', unlocked: true },
+            { id: 'HANDS_FREE_MASTER', title: 'Mestre dos Gestos', description: 'Completou uma receita inteira usando controle por gestos e voz!', icon: '🖐️', category: 'handsFree', unlocked: true },
+            { id: 'INCLUSIVE_CHEF', title: 'Chef Inclusivo', description: 'Preparou uma receita deliciosa adaptada sem glúten ou sem lactose!', icon: '🌿', category: 'nutrition', unlocked: false },
+            { id: 'SPEEDY_CHEF', title: 'Cozinheiro Ágil', description: 'Preparou uma receita rápida em menos de 20 minutos!', icon: '⚡', category: 'speed', unlocked: false },
+            { id: 'MASTER_CHEF', title: 'Mestre da Cozinha', description: 'Concluiu 5 receitas com sucesso no Tempera!', icon: '👑', category: 'milestone', unlocked: false },
           ],
         };
       }
@@ -1078,6 +1222,11 @@ export const api = {
       if (DATA_SOURCE === 'mock') return {} as Review;
       return httpApiRequest<Review>(`/recipes/${recipeId}/reviews`, { method: 'POST', body: JSON.stringify(data) });
     },
+
+    delete: async (recipeId: string): Promise<void> => {
+      if (DATA_SOURCE === 'mock') return;
+      await httpApiRequest(`/recipes/${recipeId}/reviews`, { method: 'DELETE' });
+    },
   },
 
   // 10. Pagamentos & Assinatura
@@ -1089,7 +1238,7 @@ export const api = {
             {
               id: 'tempera-chef-monthly',
               name: 'Tempera Chef Mensal',
-              period: 'Mês',
+              period: 'monthly',
               priceBrl: 14.9,
               description: 'Acesso ilimitado às IAs de receitas e planejador semanal avançado.',
               features: ['Gerações de IA Ilimitadas', 'Navegação por Gestos Sem Limites', 'Sincronização em Nuvem', 'Suporte Prioritário'],
@@ -1098,7 +1247,7 @@ export const api = {
             {
               id: 'tempera-chef-annual',
               name: 'Tempera Chef Anual',
-              period: 'Ano',
+              period: 'annual',
               priceBrl: 119.9,
               description: 'Melhor custo-benefício (33% de desconto) para o ano inteiro.',
               features: ['Economia de 33%', 'Todas as funções Pro ilimitadas', 'Acesso antecipado a novos recursos'],
@@ -1115,29 +1264,72 @@ export const api = {
         return {
           tier: 'FREE',
           isActive: false,
+          planId: null,
           aiQuotaLimit: 3,
           aiQuotaUsed: 1,
           aiQuotaRemaining: 2,
+          rewardedAdBonusToday: 0,
+          expiresAt: null,
         };
       }
-      return httpApiRequest<SubscriptionStatus>('/payments/subscription-status');
+      const raw = await httpApiRequest<any>('/payments/subscription-status');
+      const dailyLimit = raw?.aiQuota?.dailyLimit ?? raw?.aiQuotaLimit ?? 3;
+      const bonus = raw?.aiQuota?.rewardedAdBonusToday ?? raw?.rewardedAdBonusToday ?? 0;
+      const totalLimit = dailyLimit + bonus;
+      const used = raw?.aiQuota?.usedToday ?? raw?.aiQuotaUsed ?? 0;
+      const tier = raw?.tier || 'FREE';
+      const isPremium = tier !== 'FREE' && Boolean(raw?.active ?? raw?.isActive ?? true);
+      return {
+        tier,
+        isActive: isPremium,
+        planId: raw?.planId ?? null,
+        aiQuotaLimit: totalLimit,
+        aiQuotaUsed: used,
+        aiQuotaRemaining: raw?.aiQuotaRemaining ?? Math.max(0, totalLimit - used),
+        rewardedAdBonusToday: bonus,
+        expiresAt: raw?.expiresAt ?? null,
+      };
     },
 
     createPix: async (planId: string): Promise<PixChargeResponse> => {
       if (DATA_SOURCE === 'mock') {
+        const mockPayload =
+          '00020126580014br.gov.bcb.pix0136tempera-tcc-pix-mock-key520400005303986540514.905802BR5915Tempera Culinaria6009Sao Paulo62070503***6304E8A2';
+        const mockBase64 =
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
         return {
           paymentId: `pix_mock_${Date.now()}`,
+          planId,
           status: 'pending',
-          qrCodeBase64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-          qrCodePayload: '00020126580014br.gov.bcb.pix0136tempera-tcc-pix-mock-key520400005303986540514.905802BR5915Tempera Culinaria6009Sao Paulo62070503***6304E8A2',
+          qrCodeBase64: mockBase64,
+          qrCodePayload: mockPayload,
+          pixQrCodeBase64: mockBase64,
+          pixCopiaECola: mockPayload,
           amountBrl: planId.includes('annual') ? 119.9 : 14.9,
+          expiresAt: new Date(Date.now() + 900 * 1000).toISOString(),
           expiresInSeconds: 900,
         };
       }
-      return httpApiRequest<PixChargeResponse>('/payments/create-pix', {
+      const raw = await httpApiRequest<any>('/payments/create-pix', {
         method: 'POST',
         body: JSON.stringify({ planId }),
       });
+      const expiresAtMs = raw?.expiresAt ? new Date(raw.expiresAt).getTime() : Date.now() + 900 * 1000;
+      const expiresInSeconds = Math.max(0, Math.round((expiresAtMs - Date.now()) / 1000));
+      const qrBase64 = raw?.pixQrCodeBase64 || raw?.qrCodeBase64 || '';
+      const payload = raw?.pixCopiaECola || raw?.qrCodePayload || '';
+      return {
+        paymentId: raw.paymentId,
+        planId: raw.planId ?? planId,
+        status: raw.status || 'pending',
+        qrCodeBase64: qrBase64,
+        qrCodePayload: payload,
+        pixQrCodeBase64: qrBase64,
+        pixCopiaECola: payload,
+        amountBrl: raw.amountBrl,
+        expiresAt: raw.expiresAt,
+        expiresInSeconds: Number.isFinite(raw?.expiresInSeconds) ? raw.expiresInSeconds : expiresInSeconds,
+      };
     },
 
     mockApprove: async (paymentId: string): Promise<{ success: boolean; message: string }> => {
@@ -1145,9 +1337,15 @@ export const api = {
       return httpApiRequest('/payments/mock/approve', { method: 'POST', body: JSON.stringify({ paymentId }) });
     },
 
-    rewardedAdUnlock: async (): Promise<{ success: boolean; bonusRemaining: number }> => {
-      if (DATA_SOURCE === 'mock') return { success: true, bonusRemaining: 1 };
-      return httpApiRequest('/payments/rewarded-ad-unlock', { method: 'POST' });
+    rewardedAdUnlock: async (): Promise<{ success: boolean; bonusRemaining: number; bonusCount?: number; message?: string }> => {
+      if (DATA_SOURCE === 'mock') return { success: true, bonusRemaining: 1, bonusCount: 1 };
+      const raw = await httpApiRequest<any>('/payments/rewarded-ad-unlock', { method: 'POST' });
+      return {
+        success: true,
+        bonusRemaining: raw?.newRemainingToday ?? raw?.bonusRemaining ?? 1,
+        bonusCount: raw?.bonusCount,
+        message: raw?.message,
+      };
     },
   },
 
