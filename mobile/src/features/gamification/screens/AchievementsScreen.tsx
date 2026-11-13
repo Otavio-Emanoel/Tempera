@@ -25,28 +25,45 @@ import {
 import api from '../../../services/api';
 import type { AchievementsResponse, Achievement } from '../../../types/api';
 
-const renderAchievementIcon = (icon: string) => {
-  switch (icon) {
-    case 'chef-hat':
-    case '1':
-      return <ChefHatIcon size={22} color="#0C0A09" />;
-    case 'hand':
-    case '2':
-      return <HandGestureIcon size={22} color="#0C0A09" />;
-    case 'leaf':
-    case '3':
-      return <LeafIcon size={22} color="#0C0A09" />;
-    case 'cart':
-    case '4':
-      return <ShoppingCartIcon size={22} color="#0C0A09" />;
-    case 'lightning':
-    case '5':
-      return <FlameIcon size={22} color="#0C0A09" />;
-    case 'star':
-    case '6':
-    default:
-      return <StarIcon size={22} color="#0C0A09" />;
+const ACHIEVEMENT_CATEGORIES = [
+  { key: 'all', label: 'Todos os Troféus', aliases: [] as string[] },
+  { key: 'milestone', label: 'Marcos', aliases: ['milestone', 'início', 'inicio', 'organização', 'organizacao'] },
+  { key: 'handsFree', label: 'Hands-Free', aliases: ['handsfree', 'acessibilidade'] },
+  { key: 'nutrition', label: 'Nutrição & Saúde', aliases: ['nutrition', 'saúde', 'saude'] },
+  { key: 'speed', label: 'Agilidade', aliases: ['speed', 'agilidade'] },
+];
+
+const formatCategoryLabel = (category: string): string => {
+  const lower = category.toLowerCase();
+  const match = ACHIEVEMENT_CATEGORIES.find(
+    (c) => c.key !== 'all' && c.aliases.includes(lower)
+  );
+  return match ? match.label : category;
+};
+
+const renderAchievementIcon = (icon: string, id?: string) => {
+  const normalized = icon || '';
+  const idUpper = (id || '').toUpperCase();
+
+  if (normalized === '🍳' || idUpper === 'FIRST_DISH' || normalized === 'chef-hat' || normalized === '1') {
+    return <ChefHatIcon size={22} color="#0C0A09" />;
   }
+  if (normalized === '🖐️' || idUpper === 'HANDS_FREE_MASTER' || normalized === 'hand' || normalized === '2') {
+    return <HandGestureIcon size={22} color="#0C0A09" />;
+  }
+  if (normalized === '🌿' || idUpper === 'INCLUSIVE_CHEF' || normalized === 'leaf' || normalized === '3') {
+    return <LeafIcon size={22} color="#0C0A09" />;
+  }
+  if (normalized === 'cart' || normalized === '4') {
+    return <ShoppingCartIcon size={22} color="#0C0A09" />;
+  }
+  if (normalized === '⚡' || idUpper === 'SPEEDY_CHEF' || normalized === 'lightning' || normalized === '5') {
+    return <FlameIcon size={22} color="#0C0A09" />;
+  }
+  if (normalized === '👑' || idUpper === 'MASTER_CHEF') {
+    return <TrophyIcon size={22} color="#0C0A09" />;
+  }
+  return <StarIcon size={22} color="#0C0A09" />;
 };
 
 interface AchievementsScreenProps {
@@ -74,10 +91,13 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
   }, []);
 
   const achievements = data?.achievements || [];
+  const activeFilterDef = ACHIEVEMENT_CATEGORIES.find((c) => c.key === selectedCategory);
   const filtered =
-    selectedCategory === 'all'
+    selectedCategory === 'all' || !activeFilterDef
       ? achievements
-      : achievements.filter((a) => a.category.toLowerCase() === selectedCategory.toLowerCase());
+      : achievements.filter((a) =>
+          activeFilterDef.aliases.includes(a.category.toLowerCase())
+        );
 
   const totalTrophies = typeof data?.total === 'number' && data.total > 0 ? data.total : 0;
   const unlockedTrophies = typeof data?.unlockedCount === 'number' && data.unlockedCount > 0 ? data.unlockedCount : 0;
@@ -132,15 +152,15 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
 
         {/* Filtros por Categoria */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterScroll}>
-          {['all', 'Início', 'Acessibilidade', 'Saúde', 'Organização'].map((cat) => (
+          {ACHIEVEMENT_CATEGORIES.map((cat) => (
             <TouchableOpacity
-              key={cat}
-              style={[styles.filterChip, selectedCategory === cat && styles.filterChipActive]}
-              onPress={() => setSelectedCategory(cat)}
+              key={cat.key}
+              style={[styles.filterChip, selectedCategory === cat.key && styles.filterChipActive]}
+              onPress={() => setSelectedCategory(cat.key)}
               activeOpacity={0.7}
             >
-              <Text style={[styles.filterChipText, selectedCategory === cat && styles.filterChipTextActive]}>
-                {cat === 'all' ? 'Todos os Troféus' : cat}
+              <Text style={[styles.filterChipText, selectedCategory === cat.key && styles.filterChipTextActive]}>
+                {cat.label}
               </Text>
             </TouchableOpacity>
           ))}
@@ -167,7 +187,7 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
                 style={[styles.achievementCard, !item.unlocked && styles.achievementCardLocked]}
               >
                 <View style={[styles.iconCircle, item.unlocked ? styles.iconCircleUnlocked : styles.iconCircleLocked]}>
-                  {renderAchievementIcon(item.icon)}
+                  {renderAchievementIcon(item.icon, item.id)}
                   {item.unlocked ? (
                     <View style={styles.badgeUnlocked}>
                       <CheckIcon size={10} color="#0C0A09" />
@@ -185,7 +205,7 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
                       {item.title}
                     </Text>
                     <View style={styles.categoryPill}>
-                      <Text style={styles.categoryPillText}>{item.category}</Text>
+                      <Text style={styles.categoryPillText}>{formatCategoryLabel(item.category)}</Text>
                     </View>
                   </View>
                   <Text style={styles.achievementDesc}>{item.description}</Text>
