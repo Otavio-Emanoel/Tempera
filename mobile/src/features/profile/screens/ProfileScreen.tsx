@@ -41,6 +41,7 @@ import { AlertModal, AlertModalAction } from '../../../components/common/AlertMo
 import { AvatarActionModal } from '../../../components/profile/AvatarActionModal';
 import { AvatarCropModal } from '../../../components/profile/AvatarCropModal';
 import { AvatarViewModal } from '../../../components/profile/AvatarViewModal';
+import { EditPreferencesModal } from '../../../components/profile/EditPreferencesModal';
 import { resolveAvatarUrl } from '../../../utils/avatarUrl';
 
 interface ProfileScreenProps {
@@ -55,6 +56,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
   const { mode: navBarMode, toggleMode: toggleNavBarMode } = useTabBarMode();
   const [showGestureModal, setShowGestureModal] = useState(false);
   const [showVoiceModal, setShowVoiceModal] = useState(false);
+  const [showEditPrefsModal, setShowEditPrefsModal] = useState(false);
   const [isUpdatingAvatar, setIsUpdatingAvatar] = useState(false);
 
   // Modais de Avatar e Edição
@@ -694,7 +696,16 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
 
         {/* Restrições Alimentares Configuradas */}
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>Suas Restrições Culinárias</Text>
+          <View style={styles.sectionHeaderRow}>
+            <Text style={styles.sectionTitle}>Suas Restrições e Preferências</Text>
+            <TouchableOpacity
+              style={styles.editPrefsBtn}
+              onPress={() => setShowEditPrefsModal(true)}
+              activeOpacity={0.75}
+            >
+              <Text style={styles.editPrefsBtnText}>Editar</Text>
+            </TouchableOpacity>
+          </View>
           <Text style={styles.sectionDesc}>
             O Tempera filtra e adapta automaticamente todas as receitas para garantir sua segurança e conforto:
           </Text>
@@ -711,6 +722,18 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
                 <Text style={styles.tagBadgeText}>Nenhum alérgeno cadastrado</Text>
               </View>
             )}
+
+            {profile?.diseases && profile.diseases.map((disease, i) => (
+              <View key={`dis_${i}`} style={[styles.tagBadge, { backgroundColor: '#DBEAFE' }]}>
+                <Text style={styles.tagBadgeText}>Saúde: {disease}</Text>
+              </View>
+            ))}
+
+            {profile?.diets && profile.diets.map((diet, i) => (
+              <View key={`diet_${i}`} style={[styles.tagBadge, { backgroundColor: '#DCFCE7' }]}>
+                <Text style={styles.tagBadgeText}>Dieta: {diet}</Text>
+              </View>
+            ))}
 
             {profile?.textureAversions && profile.textureAversions.length > 0 && (
               profile.textureAversions.map((tex, i) => (
@@ -771,6 +794,17 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
           setSelectedRawImageUri(null);
         }}
         onSaveCroppedImage={handleSaveCroppedImage}
+      />
+
+      {/* Modal de Edição de Preferências & Restrições */}
+      <EditPreferencesModal
+        visible={showEditPrefsModal}
+        profile={profile}
+        onClose={() => setShowEditPrefsModal(false)}
+        onUpdated={(updated) => {
+          setProfile(updated);
+          setProfileUser(updated);
+        }}
       />
 
       {/* Modal de Alerta / Confirmação Neo-Brutalista com o Mascote Nano */}
@@ -1010,6 +1044,25 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 15,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  editPrefsBtn: {
+    backgroundColor: '#FED74C',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  editPrefsBtnText: {
+    fontSize: 12,
     fontWeight: '800',
     color: '#0C0A09',
   },
