@@ -16,6 +16,7 @@ const historyItemSchema = {
     cookedImageUrl: { type: 'string', nullable: true },
     notes: { type: 'string', nullable: true },
     timeSpentMinutes: { type: 'number', nullable: true },
+    usedHandsFree: { type: 'boolean' },
     tags: { type: 'array', items: { type: 'string' } },
     cookedAt: { type: 'string' },
     createdAt: { type: 'string' },
@@ -101,6 +102,7 @@ export async function historyRoutes(app: FastifyInstance) {
           cookedImageUrl: { type: 'string' },
           notes: { type: 'string' },
           timeSpentMinutes: { type: 'number' },
+          usedHandsFree: { type: 'boolean' },
         },
       },
       response: {

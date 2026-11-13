@@ -10,6 +10,7 @@ export interface CookingHistoryItem {
   cookedImageUrl?: string | null; // Foto real tirada pelo usuário
   notes?: string | null; // Comentários ou adaptações pessoais feitas
   timeSpentMinutes?: number | null;
+  usedHandsFree?: boolean; // Se utilizou comandos de voz ou gestos no preparo
   tags: string[];
   cookedAt: string; // Timestamp ISO
   createdAt: string;
@@ -29,6 +30,7 @@ export const recordCookingHistorySchema = z.object({
   cookedImageUrl: z.string().url('URL da foto inválida').optional(),
   notes: z.string().max(500, 'Notas devem ter no máximo 500 caracteres').transform(sanitizeText).optional(),
   timeSpentMinutes: z.number().int().positive().max(720).optional(),
+  usedHandsFree: z.boolean().optional().default(false),
 });
 
 export type RecordCookingHistoryDTO = z.input<typeof recordCookingHistorySchema>;

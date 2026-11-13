@@ -61,9 +61,10 @@ export class GamificationService {
   async completeRecipe(
     uid: string,
     recipeId: string,
-    dto?: CompleteRecipeDTO
+    dto?: CompleteRecipeDTO,
+    options?: { skipHistoryWrite?: boolean }
   ): Promise<CompleteRecipeResponse> {
-    const recipe = await recipesService.getById(recipeId);
+    const recipe = await recipesService.getById(recipeId, uid);
     if (!recipe) {
       throw AppError.notFound('Receita não encontrada.', ErrorCode.RECIPE_NOT_FOUND);
     }
@@ -79,16 +80,24 @@ export class GamificationService {
     const profile = userDoc.data() as UserProfile;
     const now = new Date().toISOString();
 
-    // 1. Salvar no histórico de preparo (`users/{uid}/history`)
-    const historyRef = userRef.collection('history').doc();
-    await historyRef.set({
-      id: historyRef.id,
-      recipeId,
-      recipeTitle: recipe.title,
-      usedHandsFree: dto?.usedHandsFree ?? false,
-      notes: dto?.notes || null,
-      completedAt: now,
-    });
+    // 1. Salvar no histórico de preparo (`users/{uid}/history`) apenas quando não veio do HistoryService
+    if (!options?.skipHistoryWrite) {
+      const historyRef = userRef.collection('history').doc();
+      await historyRef.set({
+        id: historyRef.id,
+        recipeId,
+        recipeTitle: recipe.title,
+        recipeImageUrl: recipe.imageUrl || null,
+        cookedImageUrl: null,
+        usedHandsFree: dto?.usedHandsFree ?? false,
+        notes: dto?.notes || null,
+        timeSpentMinutes: recipe.estimatedTimeMinutes || null,
+        tags: recipe.tags || [],
+        cookedAt: now,
+        completedAt: now,
+        createdAt: now,
+      });
+    }
 
     // 2. Incrementar contagem de receitas
     const newCompletedCount = (profile.completedRecipesCount || 0) + 1;

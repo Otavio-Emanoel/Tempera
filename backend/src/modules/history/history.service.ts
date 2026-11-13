@@ -23,13 +23,14 @@ export class HistoryService {
     historyItem: CookingHistoryItem;
     gamification: any;
   }> {
-    const recipe = await recipesService.getById(dto.recipeId);
+    const recipe = await recipesService.getById(dto.recipeId, uid);
     if (!recipe) {
       throw AppError.notFound('Receita não encontrada.', ErrorCode.RECIPE_NOT_FOUND);
     }
 
     const historyId = randomUUID();
     const now = new Date().toISOString();
+    const usedHandsFree = Boolean(dto.usedHandsFree);
 
     const historyItem: CookingHistoryItem = {
       id: historyId,
@@ -39,6 +40,7 @@ export class HistoryService {
       cookedImageUrl: dto.cookedImageUrl || null,
       notes: dto.notes || null,
       timeSpentMinutes: dto.timeSpentMinutes || recipe.estimatedTimeMinutes || null,
+      usedHandsFree,
       tags: recipe.tags || [],
       cookedAt: now,
       createdAt: now,
@@ -46,10 +48,16 @@ export class HistoryService {
 
     await this.getUserHistoryCollection(uid).doc(historyId).set(historyItem);
 
-    // Integrar com Gamificação para incrementar contador e desbloquear troféus
-    const gamificationResult = await gamificationService.completeRecipe(uid, recipe.id, {
-      notes: dto.notes,
-    });
+    // Integrar com Gamificação sem duplicar escrita no histórico
+    const gamificationResult = await gamificationService.completeRecipe(
+      uid,
+      recipe.id,
+      {
+        notes: dto.notes,
+        usedHandsFree,
+      },
+      { skipHistoryWrite: true }
+    );
 
     return {
       historyItem,
@@ -70,7 +78,14 @@ export class HistoryService {
       .limit(limit)
       .get();
 
-    const items = snapshot.docs.map((doc) => doc.data() as CookingHistoryItem);
+    const items = snapshot.docs.map((doc) => {
+      const data = doc.data() as CookingHistoryItem & { completedAt?: string };
+      return {
+        ...data,
+        cookedAt: data.cookedAt ?? data.completedAt ?? data.createdAt ?? new Date(0).toISOString(),
+        usedHandsFree: Boolean(data.usedHandsFree),
+      };
+    });
     return {
       items,
       total: items.length,
@@ -93,8 +108,9 @@ export class HistoryService {
     const recentPhotos: Array<{ id: string; recipeTitle: string; photoUrl: string; cookedAt: string }> = [];
 
     items.forEach((item) => {
-      const cookedDate = new Date(item.cookedAt);
-      if (cookedDate.getMonth() === currentMonth && cookedDate.getFullYear() === currentYear) {
+      const effectiveCookedAt = item.cookedAt || (item as unknown as { completedAt?: string }).completedAt || item.createdAt;
+      const cookedDate = new Date(effectiveCookedAt);
+      if (!Number.isNaN(cookedDate.getTime()) && cookedDate.getMonth() === currentMonth && cookedDate.getFullYear() === currentYear) {
         cookedThisMonth++;
       }
 
@@ -108,7 +124,7 @@ export class HistoryService {
           id: item.id,
           recipeTitle: item.recipeTitle,
           photoUrl: item.cookedImageUrl,
-          cookedAt: item.cookedAt,
+          cookedAt: effectiveCookedAt,
         });
       }
     });

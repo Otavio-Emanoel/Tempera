@@ -1,3 +1,6 @@
+import { z } from 'zod';
+import { sanitizeText } from '../auth/auth.schema.js';
+
 export interface AchievementDefinition {
   id: string;
   title: string;
@@ -15,6 +18,11 @@ export interface CompleteRecipeDTO {
   usedHandsFree?: boolean;
   notes?: string;
 }
+
+export const completeRecipeSchema = z.object({
+  usedHandsFree: z.boolean().optional().default(false),
+  notes: z.string().max(500, 'Notas devem ter no máximo 500 caracteres').transform(sanitizeText).optional(),
+});
 
 export interface CompleteRecipeResponse {
   recipeId: string;

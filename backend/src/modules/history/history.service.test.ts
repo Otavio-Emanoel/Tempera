@@ -109,10 +109,46 @@ describe('HistoryService (Histórico de Preparos e Galeria Meus Pratos)', () => 
 
       expect(result.historyItem.recipeTitle).toBe('Frango com Ervas');
       expect(result.historyItem.cookedImageUrl).toBe('https://storage.tempera.app/photos/meu-frango.jpg');
+      expect(result.historyItem.usedHandsFree).toBe(false);
       expect(mockHistoryDoc.set).toHaveBeenCalled();
-      expect(gamificationService.completeRecipe).toHaveBeenCalledWith('u1', 'recipe-123', {
-        notes: 'Ficou maravilhoso!',
+      expect(recipesService.getById).toHaveBeenCalledWith('recipe-123', 'u1');
+      expect(gamificationService.completeRecipe).toHaveBeenCalledWith(
+        'u1',
+        'recipe-123',
+        {
+          notes: 'Ficou maravilhoso!',
+          usedHandsFree: false,
+        },
+        { skipHistoryWrite: true }
+      );
+    });
+
+    it('deve repassar usedHandsFree=true e evitar duplicação de histórico na gamificação', async () => {
+      vi.mocked(recipesService.getById).mockResolvedValue(mockRecipe as any);
+      vi.mocked(gamificationService.completeRecipe).mockResolvedValue({
+        recipeId: 'recipe-123',
+        completedRecipesCount: 1,
+        newAchievementsUnlocked: [],
+        totalAchievementsUnlocked: 2,
+        nanoFeedbackMessage: 'Incrível!',
       });
+
+      const result = await historyService.recordCooking('u1', {
+        recipeId: 'recipe-123',
+        usedHandsFree: true,
+        timeSpentMinutes: 18,
+      });
+
+      expect(result.historyItem.usedHandsFree).toBe(true);
+      expect(gamificationService.completeRecipe).toHaveBeenCalledWith(
+        'u1',
+        'recipe-123',
+        {
+          notes: undefined,
+          usedHandsFree: true,
+        },
+        { skipHistoryWrite: true }
+      );
     });
 
     it('deve lançar 404 se a receita não for encontrada', async () => {
