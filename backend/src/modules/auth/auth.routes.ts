@@ -13,6 +13,75 @@ import {
   updateMyConsentHandler,
 } from './auth.controller.js';
 
+const lgpdConsentJsonSchema = {
+  type: 'object',
+  properties: {
+    termsAccepted: { type: 'boolean' },
+    privacyAccepted: { type: 'boolean' },
+    sensitiveHealthDataConsent: { type: 'boolean' },
+    aiPersonalizationConsent: { type: 'boolean' },
+    termsVersion: { type: 'string' },
+    acceptedAt: { type: 'string' },
+    updatedAt: { type: 'string' },
+    revokedAt: { type: 'string', nullable: true },
+  },
+} as const;
+
+const subscriptionJsonSchema = {
+  type: 'object',
+  properties: {
+    tier: { type: 'string', enum: ['FREE', 'PREMIUM'] },
+    active: { type: 'boolean' },
+    planId: { type: 'string', nullable: true },
+    expiresAt: { type: 'string', nullable: true },
+    startedAt: { type: 'string' },
+    aiQuota: {
+      type: 'object',
+      properties: {
+        dailyLimit: { type: 'number' },
+        usedToday: { type: 'number' },
+        lastResetDate: { type: 'string' },
+        rewardedAdBonusToday: { type: 'number' },
+      },
+    },
+  },
+} as const;
+
+const userProfileJsonSchema = {
+  type: 'object',
+  properties: {
+    uid: { type: 'string' },
+    email: { type: 'string' },
+    displayName: { type: 'string', nullable: true },
+    photoURL: { type: 'string', nullable: true },
+    birthDate: { type: 'string', nullable: true },
+    role: { type: 'string', enum: ['USER', 'ADMIN'] },
+    culinaryLiteracyLevel: { type: 'string', enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] },
+    diseases: { type: 'array', items: { type: 'string' } },
+    diets: { type: 'array', items: { type: 'string' } },
+    dietaryRestrictions: { type: 'array', items: { type: 'string' } },
+    textureAversions: { type: 'array', items: { type: 'string' } },
+    preferredCookingTime: { type: 'string' },
+    defaultPortions: { type: 'number' },
+    favoriteIngredients: { type: 'array', items: { type: 'string' } },
+    completedRecipesCount: { type: 'number' },
+    achievements: { type: 'array', items: { type: 'string' } },
+    accessibilitySettings: {
+      type: 'object',
+      properties: {
+        voiceControlEnabled: { type: 'boolean' },
+        gestureControlEnabled: { type: 'boolean' },
+        highContrastMode: { type: 'boolean' },
+        largeFont: { type: 'boolean' },
+      },
+    },
+    subscription: subscriptionJsonSchema,
+    lgpdConsent: lgpdConsentJsonSchema,
+    createdAt: { type: 'string' },
+    updatedAt: { type: 'string' },
+  },
+} as const;
+
 export async function authRoutes(app: FastifyInstance) {
   // Configuração de Rate Limit estrito para rotas sensíveis de autenticação (proteção contra brute-force)
   const authRateLimitConfig = {
@@ -53,6 +122,16 @@ export async function authRoutes(app: FastifyInstance) {
               largeFont: { type: 'boolean' },
             },
           },
+          lgpdConsent: {
+            type: 'object',
+            properties: {
+              termsAccepted: { type: 'boolean' },
+              privacyAccepted: { type: 'boolean' },
+              sensitiveHealthDataConsent: { type: 'boolean' },
+              aiPersonalizationConsent: { type: 'boolean' },
+              termsVersion: { type: 'string' },
+            },
+          },
         },
       },
       response: {
@@ -60,37 +139,7 @@ export async function authRoutes(app: FastifyInstance) {
           description: 'Usuário cadastrado com sucesso',
           type: 'object',
           properties: {
-            user: {
-              type: 'object',
-              properties: {
-                uid: { type: 'string' },
-                email: { type: 'string' },
-                displayName: { type: 'string', nullable: true },
-                photoURL: { type: 'string', nullable: true },
-                birthDate: { type: 'string', nullable: true },
-                culinaryLiteracyLevel: { type: 'string', enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] },
-                diseases: { type: 'array', items: { type: 'string' } },
-                diets: { type: 'array', items: { type: 'string' } },
-                dietaryRestrictions: { type: 'array', items: { type: 'string' } },
-                textureAversions: { type: 'array', items: { type: 'string' } },
-                preferredCookingTime: { type: 'string' },
-                defaultPortions: { type: 'number' },
-                favoriteIngredients: { type: 'array', items: { type: 'string' } },
-                completedRecipesCount: { type: 'number' },
-                achievements: { type: 'array', items: { type: 'string' } },
-                accessibilitySettings: {
-                  type: 'object',
-                  properties: {
-                    voiceControlEnabled: { type: 'boolean' },
-                    gestureControlEnabled: { type: 'boolean' },
-                    highContrastMode: { type: 'boolean' },
-                    largeFont: { type: 'boolean' },
-                  },
-                },
-                createdAt: { type: 'string' },
-                updatedAt: { type: 'string' },
-              },
-            },
+            user: userProfileJsonSchema,
             customToken: { type: 'string' },
             idToken: { type: 'string' },
             refreshToken: { type: 'string' },
@@ -118,37 +167,7 @@ export async function authRoutes(app: FastifyInstance) {
           description: 'Login realizado com sucesso',
           type: 'object',
           properties: {
-            user: {
-              type: 'object',
-              properties: {
-                uid: { type: 'string' },
-                email: { type: 'string' },
-                displayName: { type: 'string', nullable: true },
-                photoURL: { type: 'string', nullable: true },
-                birthDate: { type: 'string', nullable: true },
-                culinaryLiteracyLevel: { type: 'string', enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] },
-                diseases: { type: 'array', items: { type: 'string' } },
-                diets: { type: 'array', items: { type: 'string' } },
-                dietaryRestrictions: { type: 'array', items: { type: 'string' } },
-                textureAversions: { type: 'array', items: { type: 'string' } },
-                preferredCookingTime: { type: 'string' },
-                defaultPortions: { type: 'number' },
-                favoriteIngredients: { type: 'array', items: { type: 'string' } },
-                completedRecipesCount: { type: 'number' },
-                achievements: { type: 'array', items: { type: 'string' } },
-                accessibilitySettings: {
-                  type: 'object',
-                  properties: {
-                    voiceControlEnabled: { type: 'boolean' },
-                    gestureControlEnabled: { type: 'boolean' },
-                    highContrastMode: { type: 'boolean' },
-                    largeFont: { type: 'boolean' },
-                  },
-                },
-                createdAt: { type: 'string' },
-                updatedAt: { type: 'string' },
-              },
-            },
+            user: userProfileJsonSchema,
             customToken: { type: 'string' },
             idToken: { type: 'string' },
             refreshToken: { type: 'string' },
@@ -194,35 +213,7 @@ export async function authRoutes(app: FastifyInstance) {
         response: {
           200: {
             description: 'Perfil do usuário',
-            type: 'object',
-            properties: {
-              uid: { type: 'string' },
-              email: { type: 'string' },
-              displayName: { type: 'string', nullable: true },
-              photoURL: { type: 'string', nullable: true },
-              birthDate: { type: 'string', nullable: true },
-              culinaryLiteracyLevel: { type: 'string', enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] },
-              diseases: { type: 'array', items: { type: 'string' } },
-              diets: { type: 'array', items: { type: 'string' } },
-              dietaryRestrictions: { type: 'array', items: { type: 'string' } },
-              textureAversions: { type: 'array', items: { type: 'string' } },
-              preferredCookingTime: { type: 'string' },
-              defaultPortions: { type: 'number' },
-              favoriteIngredients: { type: 'array', items: { type: 'string' } },
-              completedRecipesCount: { type: 'number' },
-              achievements: { type: 'array', items: { type: 'string' } },
-              accessibilitySettings: {
-                type: 'object',
-                properties: {
-                  voiceControlEnabled: { type: 'boolean' },
-                  gestureControlEnabled: { type: 'boolean' },
-                  highContrastMode: { type: 'boolean' },
-                  largeFont: { type: 'boolean' },
-                },
-              },
-              createdAt: { type: 'string' },
-              updatedAt: { type: 'string' },
-            },
+            ...userProfileJsonSchema,
           },
         },
       },
@@ -261,35 +252,7 @@ export async function authRoutes(app: FastifyInstance) {
         response: {
           200: {
             description: 'Perfil atualizado com sucesso',
-            type: 'object',
-            properties: {
-              uid: { type: 'string' },
-              email: { type: 'string' },
-              displayName: { type: 'string', nullable: true },
-              photoURL: { type: 'string', nullable: true },
-              birthDate: { type: 'string', nullable: true },
-              culinaryLiteracyLevel: { type: 'string', enum: ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] },
-              diseases: { type: 'array', items: { type: 'string' } },
-              diets: { type: 'array', items: { type: 'string' } },
-              dietaryRestrictions: { type: 'array', items: { type: 'string' } },
-              textureAversions: { type: 'array', items: { type: 'string' } },
-              preferredCookingTime: { type: 'string' },
-              defaultPortions: { type: 'number' },
-              favoriteIngredients: { type: 'array', items: { type: 'string' } },
-              completedRecipesCount: { type: 'number' },
-              achievements: { type: 'array', items: { type: 'string' } },
-              accessibilitySettings: {
-                type: 'object',
-                properties: {
-                  voiceControlEnabled: { type: 'boolean' },
-                  gestureControlEnabled: { type: 'boolean' },
-                  highContrastMode: { type: 'boolean' },
-                  largeFont: { type: 'boolean' },
-                },
-              },
-              createdAt: { type: 'string' },
-              updatedAt: { type: 'string' },
-            },
+            ...userProfileJsonSchema,
           },
         },
       },
