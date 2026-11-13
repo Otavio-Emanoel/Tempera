@@ -69,7 +69,7 @@ export class MealPlannerService {
     const now = new Date().toISOString();
 
     if (dto.recipeId) {
-      const recipe = await recipesService.getById(dto.recipeId);
+      const recipe = await recipesService.getById(dto.recipeId, uid);
       if (!recipe) {
         throw AppError.notFound('Receita não encontrada.', ErrorCode.RECIPE_NOT_FOUND);
       }

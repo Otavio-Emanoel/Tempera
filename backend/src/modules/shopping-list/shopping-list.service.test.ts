@@ -13,6 +13,7 @@ describe('ShoppingList (Lista de Compras Inteligente)', () => {
   let shoppingListService: ShoppingListService;
   let mockDoc: any;
   let mockShoppingCollection: any;
+  let mockAiRecipesCollection: any;
   let mockUsersCollection: any;
   let mockRecipesCollection: any;
   let mockBatch: any;
@@ -63,14 +64,24 @@ describe('ShoppingList (Lista de Compras Inteligente)', () => {
       }),
     };
 
+    mockAiRecipesCollection = {
+      doc: vi.fn().mockReturnValue({
+        get: vi.fn().mockResolvedValue({ exists: false }),
+      }),
+    };
+
     mockUsersCollection = {
       doc: vi.fn().mockReturnValue({
-        collection: vi.fn().mockReturnValue(mockShoppingCollection),
+        collection: vi.fn((subName: string) => {
+          if (subName === 'ai_recipes') return mockAiRecipesCollection;
+          return mockShoppingCollection;
+        }),
       }),
     };
 
     mockRecipesCollection = {
       doc: vi.fn().mockReturnValue({
+        set: vi.fn().mockResolvedValue(undefined),
         get: vi.fn().mockResolvedValue({
           exists: true,
           data: () => ({
@@ -97,6 +108,13 @@ describe('ShoppingList (Lista de Compras Inteligente)', () => {
         if (name === 'users') return mockUsersCollection;
         if (name === 'recipes') return mockRecipesCollection;
         return { doc: vi.fn() };
+      }),
+      collectionGroup: vi.fn().mockReturnValue({
+        where: vi.fn().mockReturnValue({
+          limit: vi.fn().mockReturnValue({
+            get: vi.fn().mockResolvedValue({ empty: true, docs: [] }),
+          }),
+        }),
       }),
       batch: vi.fn().mockReturnValue(mockBatch),
     };
@@ -183,6 +201,33 @@ describe('ShoppingList (Lista de Compras Inteligente)', () => {
       await expect(
         shoppingListService.addRecipeIngredients('u1', { recipeId: 'non-existent' })
       ).rejects.toThrow(AppError);
+    });
+
+    it('deve resolver receita gerada por IA (users/{uid}/ai_recipes) e importar seus ingredientes', async () => {
+      mockRecipesCollection.doc.mockReturnValue({
+        set: vi.fn().mockResolvedValue(undefined),
+        get: vi.fn().mockResolvedValue({ exists: false }),
+      });
+      mockAiRecipesCollection.doc.mockReturnValue({
+        get: vi.fn().mockResolvedValue({
+          exists: true,
+          data: () => ({
+            id: 'ai-recipe-1',
+            title: 'Risoto Criativo do Chef Nano',
+            ingredients: [{ name: 'Arroz arbóreo', quantity: '200g' }],
+            steps: [{ order: 0, instruction: 'Cozinhar.', estimatedTimeMinutes: 15 }],
+          }),
+        }),
+      });
+
+      const items = await shoppingListService.addRecipeIngredients('u1', {
+        recipeId: 'ai-recipe-1',
+      });
+
+      expect(items).toHaveLength(1);
+      expect(items[0].name).toBe('Arroz arbóreo');
+      expect(items[0].sourceRecipeTitle).toBe('Risoto Criativo do Chef Nano');
+      expect(items[0].category).toBe(ShoppingCategory.PANTRY);
     });
   });
 

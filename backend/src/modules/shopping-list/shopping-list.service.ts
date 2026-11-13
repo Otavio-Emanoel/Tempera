@@ -11,7 +11,7 @@ import {
   type ShoppingListSummary,
 } from './shopping-list.schema.js';
 import { autoCategorizeIngredient } from './shopping-list.categorizer.js';
-import type { Recipe } from '../recipes/recipes.schema.js';
+import { recipesService } from '../recipes/recipes.service.js';
 
 export class ShoppingListService {
   private getUserShoppingCollection(uid: string) {
@@ -82,16 +82,14 @@ export class ShoppingListService {
   }
 
   /**
-   * Adiciona os ingredientes de uma receita inteira na lista de compras.
+   * Adiciona os ingredientes de uma receita inteira na lista de compras (inclusive receitas geradas por IA).
    */
   async addRecipeIngredients(uid: string, dto: AddRecipeToShoppingListDTO): Promise<ShoppingListItem[]> {
-    const recipeDoc = await getDb().collection('recipes').doc(dto.recipeId).get();
+    const recipe = await recipesService.getById(dto.recipeId, uid);
 
-    if (!recipeDoc.exists) {
+    if (!recipe) {
       throw AppError.notFound('Receita não encontrada.', ErrorCode.RECIPE_NOT_FOUND);
     }
-
-    const recipe = recipeDoc.data() as Recipe;
     const now = new Date().toISOString();
     const collection = this.getUserShoppingCollection(uid);
 

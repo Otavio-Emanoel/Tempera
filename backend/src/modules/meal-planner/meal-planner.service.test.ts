@@ -119,6 +119,7 @@ describe('MealPlannerService (Planejador Semanal de Refeições)', () => {
         notes: 'Comer com salada verde',
       });
 
+      expect(recipesService.getById).toHaveBeenCalledWith('r-1', 'u1');
       expect(plan.monday.lunch?.recipeTitle).toBe('Omelete de Tomate');
       expect(plan.monday.lunch?.isCustom).toBe(false);
       expect(mockPlannerDoc.set).toHaveBeenCalled();

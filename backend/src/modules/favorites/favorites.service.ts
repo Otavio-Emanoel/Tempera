@@ -18,7 +18,7 @@ export class FavoritesService {
    * Alterna o status de favorito de uma receita (Adiciona se não existir, remove se já existir).
    */
   async toggleFavorite(uid: string, recipeId: string): Promise<ToggleFavoriteResponse> {
-    const recipe = await recipesService.getById(recipeId);
+    const recipe = await recipesService.getById(recipeId, uid);
     if (!recipe) {
       throw AppError.notFound('Receita não encontrada.', ErrorCode.RECIPE_NOT_FOUND);
     }
@@ -70,7 +70,7 @@ export class FavoritesService {
     }
 
     const recipeIds = snapshot.docs.map((doc) => doc.id);
-    const recipesPromises = recipeIds.map((id) => recipesService.getById(id));
+    const recipesPromises = recipeIds.map((id) => recipesService.getById(id, uid));
     const recipesResults = await Promise.all(recipesPromises);
 
     // Filtra eventuais receitas que foram deletadas

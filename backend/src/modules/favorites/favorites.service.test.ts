@@ -63,6 +63,7 @@ describe('FavoritesService', () => {
 
       const result = await favoritesService.toggleFavorite('user-123', 'recipe-1');
 
+      expect(recipesService.getById).toHaveBeenCalledWith('recipe-1', 'user-123');
       expect(result.isFavorite).toBe(true);
       expect(result.message).toContain('adicionada');
       expect(mockFavDoc.set).toHaveBeenCalledWith(
@@ -107,6 +108,8 @@ describe('FavoritesService', () => {
 
       const result = await favoritesService.listFavorites('user-123');
 
+      expect(recipesService.getById).toHaveBeenCalledWith('recipe-1', 'user-123');
+      expect(recipesService.getById).toHaveBeenCalledWith('recipe-2', 'user-123');
       expect(result.total).toBe(2);
       expect(result.items).toHaveLength(2);
       expect(result.items[0].id).toBe('recipe-1');
