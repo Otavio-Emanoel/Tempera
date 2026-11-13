@@ -235,6 +235,21 @@ export class RecipesService {
       );
     }
 
+    // Exclusão em cascata da subcoleção reviews antes de excluir o documento raiz
+    if (typeof (docRef as any).collection === 'function') {
+      const reviewsSnap = await (docRef as any).collection('reviews').get();
+      if (reviewsSnap?.docs?.length > 0) {
+        const db = getDb();
+        if (typeof db.batch === 'function') {
+          const batch = db.batch();
+          reviewsSnap.docs.forEach((revDoc: any) => batch.delete(revDoc.ref));
+          await batch.commit();
+        } else {
+          await Promise.all(reviewsSnap.docs.map((revDoc: any) => revDoc.ref.delete()));
+        }
+      }
+    }
+
     await docRef.delete();
   }
 

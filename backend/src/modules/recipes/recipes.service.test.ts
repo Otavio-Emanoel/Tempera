@@ -165,6 +165,45 @@ describe('RecipesService', () => {
         AppError
       );
     });
+
+    it('deve excluir avaliações em cascata antes de remover a receita', async () => {
+      const revDelete = vi.fn().mockResolvedValue(undefined);
+      const batchDelete = vi.fn();
+      const batchCommit = vi.fn().mockResolvedValue(undefined);
+
+      const cascadeDocRef = {
+        id: 'recipe-doc-123',
+        get: vi.fn().mockResolvedValue({
+          exists: true,
+          data: () => ({
+            id: 'recipe-doc-123',
+            createdBy: 'author-uid-1',
+          }),
+        }),
+        delete: vi.fn().mockResolvedValue(undefined),
+        collection: vi.fn().mockReturnValue({
+          get: vi.fn().mockResolvedValue({
+            docs: [{ ref: { delete: revDelete } }, { ref: { delete: revDelete } }],
+          }),
+        }),
+      };
+
+      mockCollection.doc.mockReturnValueOnce(cascadeDocRef);
+      vi.mocked(firebaseConfig.getDb).mockReturnValue({
+        collection: vi.fn().mockReturnValue(mockCollection),
+        batch: vi.fn().mockReturnValue({
+          delete: batchDelete,
+          commit: batchCommit,
+        }),
+      } as any);
+
+      await recipesService.delete('recipe-doc-123', 'author-uid-1', false);
+
+      expect(cascadeDocRef.collection).toHaveBeenCalledWith('reviews');
+      expect(batchDelete).toHaveBeenCalledTimes(2);
+      expect(batchCommit).toHaveBeenCalledTimes(1);
+      expect(cascadeDocRef.delete).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('getById', () => {

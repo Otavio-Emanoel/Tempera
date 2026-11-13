@@ -1,15 +1,7 @@
 import { z } from 'zod';
-import { CulinaryLiteracyLevel } from '../auth/auth.schema.js';
+import { CulinaryLiteracyLevel, sanitizeText } from '../auth/auth.schema.js';
 
-// Sanitiza strings removendo tags HTML e blocos de scripts/estilos de forma linear (Prevenção de ReDoS e XSS)
-export function sanitizeText(value: string): string {
-  if (typeof value !== 'string') return '';
-  return value
-    .replace(/<script[\s\S]*?<\/script>/gi, '')
-    .replace(/<style[\s\S]*?<\/style>/gi, '')
-    .replace(/<[^>]+>/g, '')
-    .trim();
-}
+export { sanitizeText };
 
 // Informações nutricionais estimadas da receita
 export interface RecipeNutrition {
