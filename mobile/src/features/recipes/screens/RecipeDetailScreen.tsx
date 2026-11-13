@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   Image,
   ActivityIndicator,
+  Alert,
   Animated,
   Easing,
 } from 'react-native';
@@ -857,6 +858,28 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
           myReview={myReview}
           loading={loadingReviews}
           onOpenReviewModal={handleOpenReviewModal}
+          onDeleteMyReview={() => {
+            Alert.alert(
+              'Excluir Avaliação?',
+              'Tem certeza que deseja apagar sua avaliação desta receita?',
+              [
+                { text: 'Cancelar', style: 'cancel' },
+                {
+                  text: 'Excluir',
+                  style: 'destructive',
+                  onPress: async () => {
+                    try {
+                      await api.reviews.delete(recipe.id);
+                      setMyReview(null);
+                      loadReviews();
+                    } catch (err: any) {
+                      Alert.alert('Erro', err?.message || 'Não foi possível excluir sua avaliação.');
+                    }
+                  },
+                },
+              ]
+            );
+          }}
         />
       </ScrollView>
 
@@ -871,6 +894,10 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
           if (updatedReview) {
             setMyReview(updatedReview);
           }
+          loadReviews();
+        }}
+        onDelete={() => {
+          setMyReview(null);
           loadReviews();
         }}
       />

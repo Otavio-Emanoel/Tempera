@@ -7,15 +7,17 @@ import {
   Image,
   ActivityIndicator,
 } from 'react-native';
-import { StarIcon, ChefHatIcon } from '../../../components/common/VectorIcons';
+import { StarIcon, ChefHatIcon, TrashIcon } from '../../../components/common/VectorIcons';
 import type { ReviewsSummary, Review } from '../../../types/api';
 import { formatInclusiveTag, formatReviewDate } from '../../../utils/formatters';
+import { resolveAvatarUrl } from '../../../utils/avatarUrl';
 
 interface RecipeReviewsSectionProps {
   summary: ReviewsSummary | null;
   myReview: Review | null;
   loading: boolean;
   onOpenReviewModal: () => void;
+  onDeleteMyReview?: () => void;
 }
 
 export const RecipeReviewsSection: React.FC<RecipeReviewsSectionProps> = ({
@@ -23,6 +25,7 @@ export const RecipeReviewsSection: React.FC<RecipeReviewsSectionProps> = ({
   myReview,
   loading,
   onOpenReviewModal,
+  onDeleteMyReview,
 }) => {
   const totalReviews = summary?.totalReviews || (myReview ? 1 : 0);
   const averageRating = summary?.averageRating || (myReview ? myReview.rating : 5);
@@ -92,14 +95,27 @@ export const RecipeReviewsSection: React.FC<RecipeReviewsSectionProps> = ({
             </View>
           )}
 
-          {/* Botão de Editar Minha Avaliação */}
-          <TouchableOpacity
-            style={styles.editMyReviewBtn}
-            onPress={onOpenReviewModal}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.editMyReviewBtnText}>Editar Minha Avaliação</Text>
-          </TouchableOpacity>
+          {/* Botões de Editar e Excluir Minha Avaliação */}
+          <View style={styles.myReviewActionsRow}>
+            <TouchableOpacity
+              style={[styles.editMyReviewBtn, { flex: 1 }]}
+              onPress={onOpenReviewModal}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.editMyReviewBtnText}>Editar Minha Avaliação</Text>
+            </TouchableOpacity>
+            {onDeleteMyReview && (
+              <TouchableOpacity
+                style={styles.deleteMyReviewBtn}
+                onPress={onDeleteMyReview}
+                activeOpacity={0.8}
+                accessibilityLabel="Excluir minha avaliação"
+              >
+                <TrashIcon size={15} color="#B91C1C" />
+                <Text style={styles.deleteMyReviewBtnText}>Excluir</Text>
+              </TouchableOpacity>
+            )}
+          </View>
         </View>
       )}
 
@@ -197,13 +213,14 @@ export const RecipeReviewsSection: React.FC<RecipeReviewsSectionProps> = ({
 
           {communityReviews.map((rev) => {
             const initial = (rev.userDisplayName || 'C').charAt(0).toUpperCase();
+            const resolvedAvatar = resolveAvatarUrl(rev.userPhotoURL);
 
             return (
               <View key={rev.id || `${rev.userId}-${rev.createdAt}`} style={styles.reviewItemCard}>
                 <View style={styles.reviewItemHeader}>
                   <View style={styles.userAvatar}>
-                    {rev.userPhotoURL ? (
-                      <Image source={{ uri: rev.userPhotoURL }} style={styles.avatarImg} />
+                    {resolvedAvatar ? (
+                      <Image source={{ uri: resolvedAvatar }} style={styles.avatarImg} />
                     ) : (
                       <Text style={styles.avatarInitial}>{initial}</Text>
                     )}
@@ -392,6 +409,29 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
     color: '#0C0A09',
+  },
+  myReviewActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 2,
+  },
+  deleteMyReviewBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    backgroundColor: '#FEE2E2',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  deleteMyReviewBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#B91C1C',
   },
 
   /* CARD GERAL DE RESUMO */

@@ -15,11 +15,11 @@ import {
   ChefHatIcon,
   ClockIcon,
   CloseIcon,
-  FlameIcon,
-  StarIcon,
-  CheckIcon,
+  HandGestureIcon,
+  TrashIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
+import { resolveMediaUrl } from '../../../utils/mediaUrl';
 import type { HistoryItem, HistoryStats } from '../../../types/api';
 
 interface CookingHistoryScreenProps {
@@ -31,24 +31,47 @@ export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navi
   const [stats, setStats] = useState<HistoryStats | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const loadHistory = async () => {
+    try {
+      setLoading(true);
+      const [listData, statsData] = await Promise.all([
+        api.history.list(),
+        api.history.getStats(),
+      ]);
+      setItems(listData.items);
+      setStats(statsData);
+    } catch (err: any) {
+      Alert.alert('Erro', err?.message || 'Falha ao carregar histórico.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const load = async () => {
-      try {
-        setLoading(true);
-        const [listData, statsData] = await Promise.all([
-          api.history.list(),
-          api.history.getStats(),
-        ]);
-        setItems(listData.items);
-        setStats(statsData);
-      } catch (err: any) {
-        Alert.alert('Erro', err?.message || 'Falha ao carregar histórico.');
-      } finally {
-        setLoading(false);
-      }
-    };
-    load();
+    loadHistory();
   }, []);
+
+  const handleDeleteHistoryItem = (item: HistoryItem) => {
+    Alert.alert(
+      'Remover Registro?',
+      `Deseja remover "${item.recipeTitle}" do seu histórico de preparos?`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Remover',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await api.history.delete(item.id);
+              await loadHistory();
+            } catch (err: any) {
+              Alert.alert('Erro', err?.message || 'Não foi possível remover o registro.');
+            }
+          },
+        },
+      ]
+    );
+  };
 
   const handleBack = () => {
     if (navigation.canGoBack()) {
@@ -89,14 +112,18 @@ export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navi
           <View style={styles.galleryCard}>
             <Text style={styles.sectionTitle}>Galeria do Chef</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.galleryScroll}>
-              {stats.recentPhotos.map((photo) => (
-                <View key={photo.id} style={styles.photoItem}>
-                  <Image source={{ uri: photo.photoUrl }} style={styles.photoImg} />
-                  <Text style={styles.photoLabel} numberOfLines={1}>
-                    {photo.recipeTitle}
-                  </Text>
-                </View>
-              ))}
+              {stats.recentPhotos.map((photo) => {
+                const resolvedUri = resolveMediaUrl(photo.photoUrl);
+                if (!resolvedUri) return null;
+                return (
+                  <View key={photo.id} style={styles.photoItem}>
+                    <Image source={{ uri: resolvedUri }} style={styles.photoImg} />
+                    <Text style={styles.photoLabel} numberOfLines={1}>
+                      {photo.recipeTitle}
+                    </Text>
+                  </View>
+                );
+              })}
             </ScrollView>
           </View>
         )}
@@ -132,20 +159,38 @@ export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navi
               <View key={item.id} style={styles.historyCard}>
                 <View style={styles.historyHeader}>
                   <Text style={styles.recipeTitle}>{item.recipeTitle}</Text>
-                  <View style={styles.timeBadge}>
-                    <ClockIcon size={12} color="#787878" />
-                    <Text style={styles.timeBadgeText}>
-                      {new Date(item.cookedAt).toLocaleDateString('pt-BR')}
-                    </Text>
+                  <View style={styles.headerActionsRight}>
+                    <View style={styles.timeBadge}>
+                      <ClockIcon size={12} color="#787878" />
+                      <Text style={styles.timeBadgeText}>
+                        {new Date(item.cookedAt).toLocaleDateString('pt-BR')}
+                      </Text>
+                    </View>
+                    <TouchableOpacity
+                      style={styles.deleteHistoryBtn}
+                      onPress={() => handleDeleteHistoryItem(item)}
+                      activeOpacity={0.75}
+                      accessibilityLabel={`Excluir registro de ${item.recipeTitle}`}
+                    >
+                      <TrashIcon size={14} color="#EF4444" />
+                    </TouchableOpacity>
                   </View>
                 </View>
 
                 {item.notes && <Text style={styles.notesText}>"{item.notes}"</Text>}
 
                 <View style={styles.historyFooter}>
-                  {item.timeSpentMinutes && (
-                    <Text style={styles.timeSpentText}>{item.timeSpentMinutes} min dedicados</Text>
-                  )}
+                  <View style={styles.footerLeftBadges}>
+                    {item.timeSpentMinutes ? (
+                      <Text style={styles.timeSpentText}>{item.timeSpentMinutes} min dedicados</Text>
+                    ) : null}
+                    {item.usedHandsFree && (
+                      <View style={styles.handsFreeBadge}>
+                        <HandGestureIcon size={11} color="#0C0A09" />
+                        <Text style={styles.handsFreeBadgeText}>Hands-Free</Text>
+                      </View>
+                    )}
+                  </View>
                   <View style={styles.tagsWrap}>
                     {item.tags?.map((tag, idx) => (
                       <View key={idx} style={styles.miniTag}>
@@ -343,6 +388,43 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+  },
+  headerActionsRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  deleteHistoryBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: '#FEE2E2',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  footerLeftBadges: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  handsFreeBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#DBEAFE',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    borderRadius: 8,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  handsFreeBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#0C0A09',
   },
   timeBadgeText: {
     fontSize: 11,

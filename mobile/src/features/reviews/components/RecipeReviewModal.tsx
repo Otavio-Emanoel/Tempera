@@ -23,6 +23,7 @@ interface RecipeReviewModalProps {
   recipeTitle: string;
   onClose: () => void;
   onSuccess?: (createdReview?: Review) => void;
+  onDelete?: () => void;
   initialReview?: Review | null;
 }
 
@@ -43,6 +44,7 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
   recipeTitle,
   onClose,
   onSuccess,
+  onDelete,
   initialReview,
 }) => {
   const { isGuest, navigateToAuth } = useAuth();
@@ -150,17 +152,6 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
         comment: comment.trim(),
         inclusiveTags: selectedTags,
       });
-
-      // Gravação secundária no histórico culinário
-      try {
-        await api.history.recordCooking({
-          recipeId,
-          notes: comment.trim(),
-          timeSpentMinutes: 20,
-        });
-      } catch {
-        // Ignora falha silenciosa de registro de histórico secundário
-      }
 
       let successTitle = isEditing ? 'Avaliação Atualizada!' : 'Avaliação Enviada!';
       let successMsg = 'Sua avaliação ajuda toda a comunidade a cozinhar com muito mais segurança e sabor!';
@@ -294,8 +285,49 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
 
           {/* Rodapé com Botão Neo-Brutalist */}
           <View style={styles.modalFooter}>
+            {initialReview && onDelete && (
+              <TouchableOpacity
+                style={[styles.deleteReviewButton, isSubmitting && styles.buttonDisabled]}
+                onPress={() => {
+                  setAlertConfig({
+                    visible: true,
+                    title: 'Excluir Avaliação?',
+                    message: 'Tem certeza que deseja apagar sua avaliação desta receita?',
+                    variant: 'angry',
+                    buttonText: 'Excluir',
+                    secondaryButtonText: 'Cancelar',
+                    onSecondaryPress: closeAlert,
+                    onClose: async () => {
+                      closeAlert();
+                      try {
+                        setIsSubmitting(true);
+                        await api.reviews.delete(recipeId);
+                        onClose();
+                        onDelete();
+                      } catch (err: any) {
+                        const friendly = getFriendlyErrorMessage(err, 'remover');
+                        setAlertConfig({
+                          visible: true,
+                          title: friendly.title,
+                          message: friendly.message,
+                          variant: 'angry',
+                          buttonText: friendly.buttonText,
+                          onClose: closeAlert,
+                        });
+                      } finally {
+                        setIsSubmitting(false);
+                      }
+                    },
+                  });
+                }}
+                disabled={isSubmitting}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.deleteReviewButtonText}>Excluir</Text>
+              </TouchableOpacity>
+            )}
             <TouchableOpacity
-              style={[styles.submitButton, isSubmitting && styles.buttonDisabled]}
+              style={[styles.submitButton, { flex: 1 }, isSubmitting && styles.buttonDisabled]}
               onPress={handleSubmit}
               disabled={isSubmitting}
               activeOpacity={0.8}
@@ -478,8 +510,30 @@ const styles = StyleSheet.create({
     borderWidth: 2,
   },
   modalFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
     paddingHorizontal: 16,
     marginTop: 8,
+  },
+  deleteReviewButton: {
+    backgroundColor: '#FEE2E2',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    borderRadius: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  deleteReviewButtonText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#B91C1C',
   },
   submitButton: {
     backgroundColor: '#FED74C',
