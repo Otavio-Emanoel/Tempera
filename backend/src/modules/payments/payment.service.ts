@@ -206,6 +206,8 @@ export class PaymentService {
       amountBrl: charge.amountBrl,
       status: 'pending',
       provider: provider.name,
+      pixQrCodeBase64: charge.pixQrCodeBase64 ?? null,
+      pixCopiaECola: charge.pixCopiaECola,
       createdAt: new Date().toISOString(),
       expiresAt: charge.expiresAt,
     });

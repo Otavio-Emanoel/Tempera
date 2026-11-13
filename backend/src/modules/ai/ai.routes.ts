@@ -99,6 +99,11 @@ export async function aiRoutes(app: FastifyInstance) {
             quota: {
               type: 'object',
               properties: {
+                allowed: { type: 'boolean' },
+                isPremium: { type: 'boolean' },
+                usedToday: { type: 'number' },
+                dailyLimit: { type: 'number' },
+                remainingToday: { type: ['number', 'string'] },
                 remaining: { type: 'number' },
                 isUnlimited: { type: 'boolean' },
               },

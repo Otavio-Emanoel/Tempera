@@ -13,6 +13,14 @@ import {
 import { authService } from '../auth/auth.service.js';
 import { paymentService } from '../payments/payment.service.js';
 
+function formatQuotaPayload(quota: Awaited<ReturnType<typeof paymentService.checkAndConsumeAiQuota>>) {
+  return {
+    ...quota,
+    remaining: typeof quota.remainingToday === 'number' ? quota.remainingToday : 9999,
+    isUnlimited: quota.isPremium,
+  };
+}
+
 export async function generateFromFridgeHandler(
   request: FastifyRequest<{ Body: GenerateFromFridgeDTO }>,
   reply: FastifyReply
@@ -36,7 +44,7 @@ export async function generateFromFridgeHandler(
 
   return reply.status(200).send({
     ...savedRecipe,
-    quota: quotaResult,
+    quota: formatQuotaPayload(quotaResult),
   });
 }
 
@@ -70,7 +78,7 @@ export async function refineAiRecipeHandler(
 
   return reply.status(200).send({
     ...updatedRecipe,
-    quota: quotaResult,
+    quota: formatQuotaPayload(quotaResult),
   });
 }
 

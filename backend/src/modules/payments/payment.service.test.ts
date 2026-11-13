@@ -149,4 +149,22 @@ describe('PaymentService', () => {
       await expect(paymentService.mockApprovePayment('non-existent')).rejects.toThrow(AppError);
     });
   });
+
+  describe('createPixCharge', () => {
+    it('deve persistir pixQrCodeBase64 e pixCopiaECola no documento da cobrança', async () => {
+      const charge = await paymentService.createPixCharge('user-test-123', 'tempera-chef-monthly');
+
+      expect(charge.paymentId).toBeTruthy();
+      expect(charge.pixCopiaECola).toBeTruthy();
+      expect(mockPaymentDoc.set).toHaveBeenCalledWith(
+        expect.objectContaining({
+          paymentId: charge.paymentId,
+          uid: 'user-test-123',
+          planId: 'tempera-chef-monthly',
+          pixCopiaECola: charge.pixCopiaECola,
+          pixQrCodeBase64: charge.pixQrCodeBase64 ?? null,
+        })
+      );
+    });
+  });
 });
