@@ -3,6 +3,7 @@
  */
 
 import { CulinaryLiteracyLevel } from './user';
+import type { Nutrition } from './api';
 
 // Ingrediente de uma receita
 export interface RecipeIngredient {
@@ -36,6 +37,12 @@ export interface Recipe {
   images?: string[];
   videoUrl?: string | null;
   videos?: string[];
+  nutrition?: Nutrition;
+  averageRating?: number;
+  totalReviews?: number;
+  inclusiveHighlights?: string[];
+  isOfficial?: boolean;
+  authorName?: string;
   createdBy: string;
   createdAt?: string;
   updatedAt?: string;

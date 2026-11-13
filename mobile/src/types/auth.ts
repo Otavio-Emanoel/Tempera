@@ -10,20 +10,34 @@ export interface LoginDTO {
   password: string;
 }
 
+export interface LgpdConsentRegistrationDTO {
+  privacyPolicyAccepted: boolean;
+  termsOfUseAccepted: boolean;
+  sensitiveHealthDataConsent?: boolean;
+  aiPersonalizationConsent?: boolean;
+  termsVersion?: string;
+}
+
 export interface RegisterDTO {
   email: string;
   password: string;
   displayName?: string;
   birthDate?: string;
   culinaryLiteracyLevel?: CulinaryLiteracyLevel;
+  diseases?: string[];
+  diets?: string[];
   dietaryRestrictions?: string[];
   textureAversions?: string[];
+  preferredCookingTime?: string;
+  defaultPortions?: number;
+  favoriteIngredients?: string[];
   accessibilitySettings?: {
     voiceControlEnabled?: boolean;
     gestureControlEnabled?: boolean;
     highContrastMode?: boolean;
     largeFont?: boolean;
   };
+  lgpdConsent?: LgpdConsentRegistrationDTO;
 }
 
 export interface AuthState {

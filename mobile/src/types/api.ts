@@ -67,6 +67,37 @@ export interface UserAccessibilitySettings {
   largeFont?: boolean;
 }
 
+export interface UserLgpdConsent {
+  privacyPolicyAccepted: boolean;
+  termsOfUseAccepted: boolean;
+  sensitiveHealthDataConsent: boolean;
+  aiPersonalizationConsent: boolean;
+  termsVersion: string;
+  acceptedAt: string;
+  updatedAt: string;
+  revokedAt: string | null;
+}
+
+export interface UpdateLgpdConsentPayload {
+  sensitiveHealthDataConsent?: boolean;
+  aiPersonalizationConsent?: boolean;
+  termsVersion?: string;
+}
+
+export interface UserSubscriptionData {
+  tier: 'FREE' | 'PREMIUM';
+  active: boolean;
+  planId?: string | null;
+  expiresAt: string | null;
+  startedAt?: string | null;
+  aiQuota: {
+    dailyLimit: number;
+    usedToday: number;
+    lastResetDate: string;
+    rewardedAdBonusToday: number;
+  };
+}
+
 export interface UserProfile {
   uid: string;
   email: string;
@@ -85,8 +116,50 @@ export interface UserProfile {
   completedRecipesCount?: number;
   achievements?: string[];
   accessibilitySettings?: UserAccessibilitySettings;
+  lgpdConsent?: UserLgpdConsent;
+  subscription?: UserSubscriptionData;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface LgpdDataExportPayload {
+  metadata: {
+    exportedAt: string;
+    legalBasis: string;
+    controller: string;
+    formatVersion: string;
+  };
+  profile: UserProfile;
+  lgpdConsent: UserLgpdConsent | null;
+  collections: {
+    favorites: Record<string, unknown>[];
+    history: Record<string, unknown>[];
+    shoppingList: Record<string, unknown>[];
+    mealPlanner: Record<string, unknown>[];
+    aiRecipes: Record<string, unknown>[];
+    authoredRecipes: Record<string, unknown>[];
+    reviews: Record<string, unknown>[];
+    payments: Record<string, unknown>[];
+  };
+}
+
+export interface LgpdDataExportResponse {
+  success: boolean;
+  data: LgpdDataExportPayload;
+}
+
+export interface DeleteAccountResponse {
+  success: boolean;
+  message: string;
+  deletedAt: string;
+  deletedSubcollections: string[];
+  deletedRecipesCount: number;
+  anonymizedPaymentsCount: number;
+}
+
+export interface UpdateLgpdConsentResponse {
+  lgpdConsent: UserLgpdConsent;
+  profile: UserProfile;
 }
 
 export interface PlannedMeal {
@@ -136,6 +209,7 @@ export interface HistoryItem {
   cookedImageUrl?: string | null;
   notes?: string | null;
   timeSpentMinutes?: number | null;
+  usedHandsFree?: boolean;
   tags?: string[];
   cookedAt: string;
   createdAt?: string;
@@ -198,7 +272,7 @@ export interface ReviewsSummary {
 export interface SubscriptionPlan {
   id: string;
   name: string;
-  period: string;
+  period: 'monthly' | 'annual' | string;
   priceBrl: number;
   description: string;
   features: string[];
@@ -206,20 +280,26 @@ export interface SubscriptionPlan {
 }
 
 export interface SubscriptionStatus {
-  tier: 'FREE' | 'CHEF_MONTHLY' | 'CHEF_ANNUAL';
+  tier: 'FREE' | 'PREMIUM' | 'CHEF_MONTHLY' | 'CHEF_ANNUAL';
   isActive: boolean;
+  planId?: string | null;
   aiQuotaLimit: number;
   aiQuotaUsed: number;
   aiQuotaRemaining: number;
+  rewardedAdBonusToday?: number;
   expiresAt?: string | null;
 }
 
 export interface PixChargeResponse {
   paymentId: string;
+  planId?: string;
   status: string;
   qrCodeBase64: string;
   qrCodePayload: string;
+  pixQrCodeBase64?: string;
+  pixCopiaECola?: string;
   amountBrl: number;
+  expiresAt?: string;
   expiresInSeconds: number;
 }
 
