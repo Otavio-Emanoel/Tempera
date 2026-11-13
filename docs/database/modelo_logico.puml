@@ -40,6 +40,10 @@ entity "USUARIO" as user {
   acessibilidade_gestos : BOOLEAN
   alto_contraste : BOOLEAN
   fonte_ampliada : BOOLEAN
+  aceite_termos_lgpd : BOOLEAN
+  consentimento_saude_lgpd : BOOLEAN
+  versao_termos_lgpd : VARCHAR(20)
+  revogado_em_lgpd : TIMESTAMP?
   criado_em : TIMESTAMP
   atualizado_em : TIMESTAMP
 }
@@ -178,6 +182,8 @@ entity "PAGAMENTO_ASSINATURA" as payment {
   pix_qrcode_base64 : TEXT
   criado_em : TIMESTAMP
   expira_em : TIMESTAMP
+  aprovado_em : TIMESTAMP?
+  anonimizado_em : TIMESTAMP?
 }
 
 entity "CATEGORIA_EXPLORACAO" as category {

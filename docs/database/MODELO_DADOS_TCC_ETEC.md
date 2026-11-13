@@ -112,6 +112,7 @@ O Quadro 2 apresenta o Dicionário de Dados Físico, especificando as coleções
 | | | `achievements` | Array\<String\> | Vetor de IDs de conquistas desbloqueadas |
 | | | `accessibilitySettings` | Map | Mapa embutido de voz, gestos e contraste |
 | | | `subscription` | Map | Mapa embutido de plano, vigência e cotas de IA |
+| | | `lgpdConsent` | Map | Consentimentos LGPD (`termsVersion`, saúde/sensíveis Art. 11, IA e `revokedAt`) |
 | | | `createdAt / updatedAt` | Timestamp | Marcas temporais de auditoria |
 | `users/{uid}/favorites` | `recipeId` (ID da Receita) | `recipeTitle` | String | Título desnormalizado para listagem ágil |
 | | | `favoritedAt` | Timestamp | Data e hora em que a receita foi favoritada |
@@ -159,6 +160,7 @@ O Quadro 2 apresenta o Dicionário de Dados Físico, especificando as coleções
 | | | `provider` | String | 'mock' ou 'mercadopago' |
 | | | `pixQrCodeBase64` | String | String base64 para renderização do QR Code |
 | | | `pixCopiaECola` | String | Código alfanumérico PIX para pagamento |
+| | | `approvedAt / anonymizedAt` | Timestamp | Data de aprovação e timestamp de anonimização fiscal LGPD (`ANONYMIZED_LGPD`) |
 | `categories` (Raiz) | `id` (Slug Categoria) | `name / tag / img` | String | Nome legível, marcador de busca e ícone |
 | `achievements` (Raiz) | `id` (ID Conquista) | `title / description` | String | Título do marco e critério de desbloqueio |
 | `jobs` (Raiz) | `id` (UUID v4) | `userId / type / status` | String | Identificador, tipo de tarefa e estado da fila |
@@ -179,7 +181,7 @@ O Quadro 3 apresenta os índices compostos provisionados fisicamente no arquivo 
 | `recipes` | `tags` (ARRAY_CONTAINS) + `titleLower` (ASCENDING) | Permite filtrar receitas por marcadores temáticos/dietéticos com ordenação alfabética instantânea por título. |
 | `recipes` | `isOfficial` (ASCENDING) + `createdAt` (DESCENDING) | Alimenta a tela inicial e os destaques oficiais da equipe Tempera, ordenando os pratos cronologicamente do mais recente ao mais antigo. |
 | `recipes` | `difficultyLevel` (ASCENDING) + `titleLower` (ASCENDING) | Viabiliza a segmentação de receitas por nível de letramento culinário do usuário (iniciante, intermediário ou avançado) com ordenação alfabética. |
-| `history` | `completedAt` (DESCENDING) | Garante a ordenação temporal decrescente das sessões culinárias do usuário na tela de histórico de preparos. |
+| `history` | `cookedAt` (DESCENDING) | Garante a ordenação temporal decrescente das sessões culinárias do usuário na tela de histórico de preparos. |
 | `payments` | `uid` (ASCENDING) + `createdAt` (DESCENDING) | Permite consulta auditável de todas as transações financeiras PIX de determinado usuário em ordem cronológica decrescente. |
 
 *Fonte: Dos próprios autores (2026).*
@@ -190,6 +192,7 @@ Como o motor físico do Firestore não impõe esquemas rígidos nativos, a garan
 - **Sanitização de Entradas Contra XSS e Injeções:** Função automatizada que purga caracteres de controle, tags `<script>`, `<iframe>` e propriedades manipuladoras de eventos HTML antes de qualquer persistência física.
 - **Conversores de Tipagem Estrita (*createFirestoreConverter*):** Asseguram que todas as leituras e escritas sejam validadas em tempo de compilação e execução, prevenindo a persistência de atributos corrompidos ou não previstos.
 - **Governança de Acesso via Regras de Segurança (*firestore.rules*):** A imposição de regras de autenticação e contexto garante que o isolamento das subcoleções físicas sob `/users/{userId}` seja inviolável no nível do serviço em nuvem.
+- **Direitos do Titular e Anonimização LGPD (Lei nº 13.709/2018):** O backend implementa `GET /api/auth/me/export` (portabilidade JSON — Art. 18, V), `GET/PUT /api/auth/me/consent` (revogação de consentimento de dados sensíveis com limpeza de `diseases`, `diets`, `dietaryRestrictions` e `textureAversions` — Art. 11 e 18, IX) e `DELETE /api/auth/me` (exclusão em cascata das subcoleções, receitas/avaliações e avatar, preservando transações PIX com `uid: 'ANONYMIZED_LGPD'` e `anonymizedAt` conforme Art. 16, I).
 
 ---
 

@@ -39,6 +39,7 @@ package "Coleções Raiz (Root Collections)" {
     -- Mapas Embutidos --
     + accessibilitySettings : Map<UserAccessibilitySettings>
     + subscription : Map<UserSubscription>
+    + lgpdConsent : Map<UserLgpdConsent>
     -- Auditoria --
     + createdAt : Timestamp / ISO8601
     + updatedAt : Timestamp / ISO8601
@@ -85,6 +86,8 @@ package "Coleções Raiz (Root Collections)" {
     + pixCopiaECola : String?
     + createdAt : Timestamp / ISO8601
     + expiresAt : Timestamp / ISO8601
+    + approvedAt : Timestamp / ISO8601?
+    + anonymizedAt : Timestamp / ISO8601?
   }
 
   class "categories / [id]" as col_categories << (D,#E0F2FE) Document >> {
@@ -212,7 +215,7 @@ package "Índices Compostos Provisionados" {
     titleLower : ASCENDING
   }
   class "Index: history (Cronologico)" as idx_hist << (I,#E0E7FF) Index >> {
-    completedAt : DESCENDING
+    cookedAt : DESCENDING
   }
   class "Index: payments (Usuario + Data)" as idx_pay << (I,#E0E7FF) Index >> {
     uid : ASCENDING

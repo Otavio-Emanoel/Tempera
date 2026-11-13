@@ -167,6 +167,7 @@ Armazena os documentos principais de perfil. O ID do documento corresponde diret
 - **Mapas Embutidos:**
   - `accessibilitySettings`: `{ voiceControlEnabled: boolean, gestureControlEnabled: boolean, highContrastMode: boolean, largeFont: boolean }`.
   - `subscription`: `{ tier: 'FREE' | 'PREMIUM', active: boolean, planId?: string, expiresAt: string | null, startedAt?: string, aiQuota: { dailyLimit: number, usedToday: number, lastResetDate: string, rewardedAdBonusToday: number } }`.
+  - `lgpdConsent`: `{ privacyPolicyAccepted: boolean, termsOfUseAccepted: boolean, sensitiveHealthDataConsent: boolean, aiPersonalizationConsent: boolean, termsVersion: string, acceptedAt: string, updatedAt: string, revokedAt: string | null }`.
 
 #### 3.2.2 Subcoleções de Usuário (`/users/{uid}/*`)
 Para evitar estouro do limite físico de 1 MB por documento e otimizar queries concorrentes, os dados transacionais de usuário são particionados em subcoleções:
@@ -190,7 +191,7 @@ Armazena as avaliações públicas deixadas pelos usuários. O ID do documento �
 - **Campos:** `id` (string), `recipeId` (string), `userId` (string), `userDisplayName` (string desnormalizada), `userPhotoURL` (string desnormalizada), `rating` (number 1..5), `comment` (string), `inclusiveTags` (array<string>), `photoUrl` (string), `createdAt` (timestamp), `updatedAt` (timestamp).
 
 #### 3.2.5 Coleções Raiz de Suporte: payments, categories, achievements, jobs
-- **/payments/{paymentId}:** `paymentId`, `uid`, `planId`, `amountBrl`, `status`, `provider`, `pixQrCodeBase64`, `pixCopiaECola`, `createdAt`, `expiresAt`.
+- **/payments/{paymentId}:** `paymentId`, `uid` (ou `'ANONYMIZED_LGPD'` após exclusão da conta), `planId`, `amountBrl`, `status`, `provider`, `pixQrCodeBase64`, `pixCopiaECola`, `createdAt`, `expiresAt`, `approvedAt`, `anonymizedAt`.
 - **/categories/{id}:** `id`, `name`, `tag` (slug único), `description`, `color` (hexadecimal), `img` (URL).
 - **/achievements/{id}:** `id`, `title`, `description`, `icon`, `category`.
 - **/jobs/{id}:** `id` (UUID), `userId`, `type`, `status` ('PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED'), `payload` (map), `result` (map), `error` (string), `attempts` (number), `maxAttempts` (number), `durationMs` (number), `createdAt`, `startedAt`, `completedAt`.
@@ -233,7 +234,7 @@ Conforme implementado no arquivo de provisionamento `firestore.indexes.json`, o 
 | `recipes` | `tags` (ARRAY_CONTAINS) + `titleLower` (ASCENDING) | Permite filtrar receitas por tags culinárias ou dietéticas enquanto mantém o resultado ordenado alfabeticamente por título. |
 | `recipes` | `isOfficial` (ASCENDING) + `createdAt` (DESCENDING) | Alimenta o feed de destaques oficiais da equipe Tempera, ordenando os lançamentos cronologicamente do mais recente ao mais antigo. |
 | `recipes` | `difficultyLevel` (ASCENDING) + `titleLower` (ASCENDING) | Viabiliza a segmentação de receitas de acordo com o nível de letramento culinário do usuário (iniciante, intermediário ou avançado) com ordenação alfabética. |
-| `history` | `completedAt` (DESCENDING) | Garante a ordenação temporal decrescente das sessões culinárias do usuário na tela de histórico de preparos. |
+| `history` | `cookedAt` (DESCENDING) | Garante a ordenação temporal decrescente das sessões culinárias do usuário na tela de histórico de preparos. |
 | `payments` | `uid` (ASCENDING) + `createdAt` (DESCENDING) | Permite consulta auditável de todas as transações PIX e cobranças de assinatura emitidas por determinado usuário em ordem cronológica. |
 
 ---
@@ -246,3 +247,4 @@ Todas as inserções e modificações passam por pipelines de validação e higi
 1. **Prevenção de Injeção de Código (XSS e HTML Injection):** A função de sanitização nativa remove caracteres de controle, tags `<script>`, `<iframe>`, folhas de estilo e manipuladores de eventos em tempo real (`sanitizeText`).
 2. **Normalização de Busca:** O campo `titleLower` é gerado automaticamente a partir do título para indexação insensível a maiúsculas/minúsculas.
 3. **Conversores Fortemente Tipados (`createFirestoreConverter`):** Garantem que snapshots lidos do Firestore sejam convertidos em interfaces TypeScript estritas em tempo de compilação, eliminando propriedades órfãs ou inesperadas.
+4. **Conformidade LGPD (Lei nº 13.709/2018):** Endpoints autenticados garantem portabilidade (`GET /api/auth/me/export`), gestão e revogação granular de consentimento de dados sensíveis de saúde/IA com expurgo automático (`GET/PUT /api/auth/me/consent`) e exclusão em cascata da conta (`DELETE /api/auth/me`) com anonimização fiscal em `/payments/{paymentId}` (`uid: 'ANONYMIZED_LGPD'` e `anonymizedAt`).

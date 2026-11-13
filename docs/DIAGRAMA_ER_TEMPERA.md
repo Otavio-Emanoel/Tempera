@@ -113,6 +113,7 @@ erDiagram
         array achievements "IDs dos trofeus conquistados"
         object accessibilitySettings "Preferencias de acessibilidade"
         object subscription "Dados do plano e cota de IA"
+        object lgpdConsent "Termos, privacidade e consentimentos LGPD"
         string createdAt "Timestamp de criacao"
         string updatedAt "Timestamp de atualizacao"
     }
@@ -228,6 +229,8 @@ erDiagram
         string pixCopiaECola "Linha digitável do PIX"
         string createdAt "Data de emissão"
         string expiresAt "Data de expiração da cobrança"
+        string approvedAt "Data de aprovação do pagamento"
+        string anonymizedAt "Timestamp de anonimização LGPD Art. 16"
     }
 
     CATEGORIES {
@@ -341,6 +344,7 @@ Abaixo, cada entidade/coleção do ecossistema Tempera é especificada em format
 | `achievements` | `array<string>` | **NN** | `[]` | Lista com os IDs de troféus e insígnias conquistados pelo usuário. |
 | `accessibilitySettings` | `object` | **NN** | Objeto | Subdocumento contendo `voiceControlEnabled`, `gestureControlEnabled`, `highContrastMode` e `largeFont`. |
 | `subscription` | `object` | **NN** | Objeto | Subdocumento contendo `tier` (`'FREE'` / `'PREMIUM'`), `active`, `planId`, `expiresAt` e `aiQuota`. |
+| `lgpdConsent` | `object` | **NN** | Objeto | Registro de consentimento LGPD (`privacyPolicyAccepted`, `termsOfUseAccepted`, `sensitiveHealthDataConsent`, `aiPersonalizationConsent`, `termsVersion`, `acceptedAt`, `updatedAt`, `revokedAt`). |
 | `createdAt` | `string` | **NN** | ISO UTC | Data e hora em que a conta foi criada na plataforma. |
 | `updatedAt` | `string` | **NN** | ISO UTC | Data e hora da última modificação efetuada no perfil. |
 
@@ -513,6 +517,8 @@ Abaixo, cada entidade/coleção do ecossistema Tempera é especificada em format
 | `pixCopiaECola` | `string` | **NN** | — | Código textual "Copia e Cola" do Banco Central para pagamento no app bancário. |
 | `createdAt` | `string` | **NN** | ISO UTC | Data e hora de criação da cobrança. |
 | `expiresAt` | `string` | **NN** | ISO UTC | Prazo limite de validade do QR Code PIX antes de expirar (TTL). |
+| `approvedAt` | `string` | Nulo | `null` | Data e hora da aprovação da cobrança PIX. |
+| `anonymizedAt` | `string` | Nulo | `null` | Timestamp em que o `uid` foi substituído por `ANONYMIZED_LGPD` após exclusão da conta (Art. 16, I). |
 
 ---
 
@@ -648,6 +654,7 @@ entity "USERS" as users {
   achievements : ARRAY<VARCHAR>
   accessibilitySettings : JSON
   subscription : JSON
+  lgpdConsent : JSON
   * createdAt : TIMESTAMP
   * updatedAt : TIMESTAMP
 }
@@ -771,6 +778,8 @@ entity "PAYMENTS" as payments {
   * pixCopiaECola : TEXT
   * createdAt : TIMESTAMP
   * expiresAt : TIMESTAMP
+  approvedAt : TIMESTAMP
+  anonymizedAt : TIMESTAMP
 }
 
 users ||--o{ favorites : "armazena"
@@ -798,7 +807,7 @@ A modelagem de dados documentada neste arquivo reflete com fidelidade o código-
 
 ### 🌟 Destaques de Defesa para a Banca Avaliadora:
 1. **Segurança de Tipos Ponta a Ponta**: A integridade dos dados não depende apenas de restrições de banco, mas é ativamente assegurada por middlewares de validação com **Zod**, sanitização contra ataques de injeção e XSS no backend e tipagem estrita no frontend e mobile.
-2. **Resiliência e Desacoplamento**: O particionamento em subcoleções sob o documento do usuário (`users/{uid}`) garante total isolamento multi-tenant de dados pessoais sensíveis (histórico médico de alergias, preferências e lista de compras), simplificando a conformidade com a **LGPD (Lei Geral de Proteção de Dados)**.
+2. **Resiliência, Desacoplamento e Direitos do Titular (LGPD)**: O particionamento em subcoleções sob `users/{uid}` garante isolamento multi-tenant dos dados sensíveis (`diseases`, `diets`, `dietaryRestrictions`, `textureAversions`) e viabiliza os endpoints de conformidade com a **Lei nº 13.709/2018 (LGPD)**: `GET /api/auth/me/export` (Portabilidade em JSON — Art. 18, V), `GET/PUT /api/auth/me/consent` (Revogação granular de dados sensíveis e IA com limpeza imediata — Art. 11 e Art. 18, IX) e `DELETE /api/auth/me` (Eliminação em cascata das subcoleções, receitas, avaliações e avatar no Storage, com anonimização fiscal `uid: 'ANONYMIZED_LGPD'` e `anonymizedAt` em `payments` — Art. 16, I e Art. 18, VI).
 3. **Escalabilidade Financeira**: A desnormalização controlada e o cacheamento em dois níveis (Dicionário Culinário Local + IA Híbrida) protegem o sistema contra estouro de cotas e custos excessivos de nuvem.
 
 ---

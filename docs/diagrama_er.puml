@@ -50,6 +50,7 @@ package "Coleções Raiz (Root Collections)" #F1F5F9 {
         achievements : ARRAY<VARCHAR> -- Troféus desbloqueados
         accessibilitySettings : JSON [NN] -- Voz, gestos, contraste e fontes
         subscription : JSON [NN] -- Plano, cota de IA e bônus
+        lgpdConsent : JSON [NN] -- Termos, privacidade e consentimento LGPD
         * createdAt : TIMESTAMP [NN] -- Criação da conta
         * updatedAt : TIMESTAMP [NN] -- Última alteração
     }
@@ -95,6 +96,8 @@ package "Coleções Raiz (Root Collections)" #F1F5F9 {
         * pixCopiaECola : TEXT [NN] -- Linha digitável do PIX
         * createdAt : TIMESTAMP [NN] -- Emissão da cobrança
         * expiresAt : TIMESTAMP [NN] -- Expiração do QR Code (TTL)
+        approvedAt : TIMESTAMP -- Confirmação do pagamento PIX
+        anonymizedAt : TIMESTAMP -- Anonimização fiscal (LGPD Art. 16)
     }
 
 }
