@@ -135,3 +135,9 @@ export async function refreshTokenHandler(request: FastifyRequest, reply: Fastif
   const result = await authService.refreshToken(refreshToken);
   return reply.status(200).send(result);
 }
+
+export async function exportMyDataHandler(request: FastifyRequest, reply: FastifyReply) {
+  const baseUrl = getBaseUrl(request);
+  const data = await authService.exportUserData(request.user.uid, baseUrl);
+  return reply.status(200).send({ success: true, data });
+}

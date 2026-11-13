@@ -7,6 +7,7 @@ import {
   updateMeHandler,
   uploadAvatarHandler,
   removeAvatarHandler,
+  exportMyDataHandler,
 } from './auth.controller.js';
 
 export async function authRoutes(app: FastifyInstance) {
@@ -335,5 +336,24 @@ export async function authRoutes(app: FastifyInstance) {
         },
       },
     }, removeAvatarHandler);
+
+    // Portabilidade / Exportação de Dados Pessoais (LGPD Art. 18, II e V)
+    protectedApp.get('/me/export', {
+      schema: {
+        tags: ['Auth', 'LGPD'],
+        summary: 'Exporta todos os dados pessoais e histórico do titular em JSON (Art. 18, II e V da LGPD)',
+        security: [{ bearerAuth: [] }],
+        response: {
+          200: {
+            description: 'Pacote completo de portabilidade de dados do usuário',
+            type: 'object',
+            properties: {
+              success: { type: 'boolean' },
+              data: { type: 'object', additionalProperties: true },
+            },
+          },
+        },
+      },
+    }, exportMyDataHandler);
   });
 }

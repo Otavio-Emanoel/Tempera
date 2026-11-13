@@ -708,6 +708,83 @@ export class AuthService {
 
     return { user: updatedProfile, message: 'Foto de perfil removida com sucesso.' };
   }
+
+  /**
+   * Exporta todos os dados pessoais e coleções do titular em formato JSON estruturado
+   * (Art. 18, II e V da LGPD - Acesso e Portabilidade de Dados).
+   */
+  async exportUserData(uid: string, baseUrl?: string) {
+    const db = getDb();
+    const userRef = db.collection(this.collectionName).doc(uid);
+    const userDoc = await userRef.get();
+
+    if (!userDoc.exists) {
+      throw AppError.notFound('Perfil de usuário não encontrado.', ErrorCode.USER_PROFILE_NOT_FOUND);
+    }
+
+    const rawProfile = userDoc.data() as UserProfile;
+    const profile = this.normalizeUserProfile(rawProfile, baseUrl);
+
+    const readSubcollection = async (name: string): Promise<Record<string, unknown>[]> => {
+      if (typeof userRef.collection !== 'function') return [];
+      const snap = await userRef.collection(name).get();
+      return snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    };
+
+    const readWhere = async (collection: string, field: string): Promise<Record<string, unknown>[]> => {
+      const col = db.collection(collection);
+      if (typeof col?.where !== 'function') return [];
+      const snap = await col.where(field, '==', uid).get();
+      return snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    };
+
+    const readReviews = async (): Promise<Record<string, unknown>[]> => {
+      if (typeof db.collectionGroup !== 'function') return [];
+      const snap = await db.collectionGroup('reviews').where('userId', '==', uid).get();
+      return snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+    };
+
+    const [
+      favorites,
+      history,
+      shoppingList,
+      mealPlanner,
+      aiRecipes,
+      authoredRecipes,
+      payments,
+      reviews,
+    ] = await Promise.all([
+      readSubcollection('favorites'),
+      readSubcollection('history'),
+      readSubcollection('shopping_list'),
+      readSubcollection('meal_planner'),
+      readSubcollection('ai_recipes'),
+      readWhere('recipes', 'createdBy'),
+      readWhere('payments', 'uid'),
+      readReviews(),
+    ]);
+
+    return {
+      metadata: {
+        exportedAt: new Date().toISOString(),
+        legalBasis: 'Lei nº 13.709/2018 (LGPD) - Art. 18, II e V (Acesso e Portabilidade de Dados)',
+        controller: 'Tempera App',
+        formatVersion: '1.0.0',
+      },
+      profile,
+      lgpdConsent: profile.lgpdConsent ?? null,
+      collections: {
+        favorites,
+        history,
+        shoppingList,
+        mealPlanner,
+        aiRecipes,
+        authoredRecipes,
+        reviews,
+        payments,
+      },
+    };
+  }
 }
 
 export const authService = new AuthService();
