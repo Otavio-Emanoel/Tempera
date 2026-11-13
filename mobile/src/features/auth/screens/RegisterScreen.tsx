@@ -96,6 +96,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [acceptTerms, setAcceptTerms] = useState(false);
+  const [sensitiveHealthConsent, setSensitiveHealthConsent] = useState(true);
   const [isTermsModalVisible, setIsTermsModalVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -390,6 +391,13 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
         displayName: name.trim(),
         email: email.trim().toLowerCase(),
         password,
+        lgpdConsent: {
+          privacyPolicyAccepted: true,
+          termsOfUseAccepted: true,
+          sensitiveHealthDataConsent: sensitiveHealthConsent,
+          aiPersonalizationConsent: true,
+          termsVersion: '1.0.0',
+        },
       });
 
       setIsLoading(false);
@@ -654,6 +662,23 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
                 <Text style={styles.termsLabel}>
                   Li e concordo com os{' '}
                   <Text style={styles.termsLinkText}>Termos de Uso e Privacidade</Text>
+                </Text>
+              </TouchableOpacity>
+
+              {/* CONSENTIMENTO ESPECÍFICO LGPD ART. 11 (DADOS DE SAÚDE / SENSORIAIS) */}
+              <TouchableOpacity
+                style={[styles.termsContainer, { marginTop: -theme.spacing.xs }]}
+                activeOpacity={0.8}
+                onPress={() => setSensitiveHealthConsent((prev) => !prev)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: sensitiveHealthConsent }}
+                accessibilityLabel="Permitir uso de restrições alimentares e texturas para personalização (LGPD Art. 11)"
+              >
+                <View style={[styles.checkboxBox, sensitiveHealthConsent && styles.checkboxBoxChecked]}>
+                  {sensitiveHealthConsent && <Text style={styles.checkboxCheckmark}>✓</Text>}
+                </View>
+                <Text style={styles.termsLabel}>
+                  Autorizo o uso de restrições alimentares, condições e texturas para filtragem segura de receitas (LGPD Art. 11 — opcional)
                 </Text>
               </TouchableOpacity>
 

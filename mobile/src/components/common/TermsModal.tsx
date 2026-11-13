@@ -23,13 +23,15 @@ const LAWYER_QUOTES = [
 export interface TermsModalProps {
   visible: boolean;
   onClose: () => void;
-  onAccept: () => void;
+  onAccept?: () => void;
+  readOnly?: boolean;
 }
 
 export const TermsModal: React.FC<TermsModalProps> = ({
   visible,
   onClose,
   onAccept,
+  readOnly = false,
 }) => {
   const [modalVisible, setModalVisible] = useState(visible);
   const [quoteIndex, setQuoteIndex] = useState(0);
@@ -133,9 +135,9 @@ export const TermsModal: React.FC<TermsModalProps> = ({
 
                 <View style={styles.headerTextWrapper}>
                   <View style={styles.badge}>
-                    <Text style={styles.badgeText}>ASSESSORIA DO NANO</Text>
+                    <Text style={styles.badgeText}>LGPD · VERSÃO 1.0.0</Text>
                   </View>
-                  <Text style={styles.title}>Termos de Uso</Text>
+                  <Text style={styles.title}>Termos de Uso e Privacidade</Text>
                   <Text style={styles.subtitle}>
                     Toque ou puxe o Nano para bater o martelo! Tudo transparente e seguro.
                   </Text>
@@ -170,30 +172,30 @@ export const TermsModal: React.FC<TermsModalProps> = ({
                 </View>
 
                 <View style={styles.termSection}>
-                  <Text style={styles.termTitle}>3. Privacidade e Proteção de Dados (LGPD)</Text>
+                  <Text style={styles.termTitle}>3. Dados Pessoais e Dados Sensíveis (LGPD Art. 7º e 11)</Text>
                   <Text style={styles.termParagraph}>
-                    Seus dados pessoais (nome, e-mail, restrições e preferências alimentares) são protegidos conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018). Eles são utilizados unicamente para personalizar sua experiência no aplicativo e nunca serão vendidos.
+                    Dados cadastrais (nome e e-mail) são tratados para execução do serviço. Dados sensíveis de saúde e sensoriais (condições clínicas, dietas, alergias/restrições alimentares e aversões a texturas) são coletados mediante seu consentimento específico (Art. 11 da Lei nº 13.709/2018) exclusivamente para filtrar receitas inseguras e personalizar sugestões do Chef Nano. Nunca comercializamos dados pessoais.
                   </Text>
                 </View>
 
                 <View style={styles.termSection}>
                   <Text style={styles.termTitle}>4. Acessibilidade, Voz e Gestos Hands-Free</Text>
                   <Text style={styles.termParagraph}>
-                    Os recursos de comando de voz e controle por gestos garantem autonomia a pessoas com deficiência motora ou mãos ocupadas durante o cozimento. O processamento sensorial ocorre no seu próprio aparelho para proteger sua privacidade.
+                    Os recursos de comando de voz e controle por gestos garantem autonomia a pessoas com deficiência motora ou mãos ocupadas durante o cozimento. O processamento de áudio e gestos ocorre localmente no seu aparelho (client-side), sem enviar gravações de voz ou câmera aos servidores.
                   </Text>
                 </View>
 
                 <View style={styles.termSection}>
-                  <Text style={styles.termTitle}>5. Conteúdo e Compartilhamento</Text>
+                  <Text style={styles.termTitle}>5. Conteúdo, Comunidade e Pagamentos (Art. 16)</Text>
                   <Text style={styles.termParagraph}>
-                    As receitas que você compartilha continuam sob sua autoria. Você nos autoriza a exibi-las aos outros cozinheiros da rede. Conteúdos ofensivos, preconceituosos ou perigosos serão removidos.
+                    As receitas publicadas continuam sob sua autoria. Conteúdos ofensivos ou inseguros podem ser moderados. Em caso de assinaturas, registros fiscais de pagamento PIX são retidos pelo prazo legal aplicável de forma anonimizada mesmo após exclusão da conta (Art. 16, I da LGPD).
                   </Text>
                 </View>
 
                 <View style={styles.termSection}>
-                  <Text style={styles.termTitle}>6. Autonomia e Exclusão de Dados</Text>
+                  <Text style={styles.termTitle}>6. Seus Direitos do Titular (LGPD Art. 18)</Text>
                   <Text style={styles.termParagraph}>
-                    Você tem total liberdade para editar suas preferências ou solicitar a exclusão definitiva da sua conta e de todos os dados armazenados a qualquer momento pelo seu perfil.
+                    Pela Central de Privacidade no seu Perfil, você pode a qualquer momento: (a) confirmar e acessar seus dados; (b) exportar todos os seus dados em JSON estruturado (Portabilidade — Art. 18, V); (c) revogar o consentimento de dados sensíveis de saúde ou IA (Art. 18, IX), apagando automaticamente alergias/doenças/texturas do servidor; e (d) excluir definitivamente sua conta e coleções (Eliminação — Art. 18, VI).
                   </Text>
                 </View>
               </ScrollView>
@@ -208,16 +210,18 @@ export const TermsModal: React.FC<TermsModalProps> = ({
                   <Text style={styles.cancelButtonText}>Fechar</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity
-                  style={styles.acceptButton}
-                  onPress={() => {
-                    onAccept();
-                    onClose();
-                  }}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.acceptButtonText}>Li e Concordo ✓</Text>
-                </TouchableOpacity>
+                {!readOnly && onAccept && (
+                  <TouchableOpacity
+                    style={styles.acceptButton}
+                    onPress={() => {
+                      onAccept();
+                      onClose();
+                    }}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.acceptButtonText}>Li e Concordo ✓</Text>
+                  </TouchableOpacity>
+                )}
               </View>
             </Animated.View>
           </TouchableWithoutFeedback>
