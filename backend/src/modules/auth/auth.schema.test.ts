@@ -3,6 +3,9 @@ import {
   registerSchema,
   loginSchema,
   updateProfileSchema,
+  lgpdConsentInputSchema,
+  updateLgpdConsentSchema,
+  CURRENT_TERMS_VERSION,
   CulinaryLiteracyLevel,
   UserRole,
 } from './auth.schema.js';
@@ -157,6 +160,50 @@ describe('Auth Schemas Validation', () => {
       const attack = 'Arroz\0\u0007 com \u001Fbrócolis';
       const cleaned = sanitizeText(attack);
       expect(cleaned).toBe('Arroz com brócolis');
+    });
+  });
+
+  describe('LGPD consent schemas', () => {
+    it('deve validar lgpdConsentInputSchema aplicando defaults da versão vigente', () => {
+      const parsed = lgpdConsentInputSchema.parse({});
+      expect(parsed).toEqual({
+        termsAccepted: true,
+        privacyAccepted: true,
+        sensitiveHealthDataConsent: true,
+        aiPersonalizationConsent: true,
+        termsVersion: CURRENT_TERMS_VERSION,
+      });
+    });
+
+    it('deve validar updateLgpdConsentSchema permitindo revogação parcial', () => {
+      const parsed = updateLgpdConsentSchema.safeParse({
+        sensitiveHealthDataConsent: false,
+        aiPersonalizationConsent: true,
+      });
+      expect(parsed.success).toBe(true);
+      if (parsed.success) {
+        expect(parsed.data.sensitiveHealthDataConsent).toBe(false);
+        expect(parsed.data.aiPersonalizationConsent).toBe(true);
+      }
+    });
+
+    it('deve aceitar registerSchema com objeto lgpdConsent', () => {
+      const parsed = registerSchema.safeParse({
+        email: 'lgpd@tempera.com.br',
+        password: 'Password123',
+        lgpdConsent: {
+          termsAccepted: true,
+          privacyAccepted: true,
+          sensitiveHealthDataConsent: false,
+          aiPersonalizationConsent: true,
+          termsVersion: '1.0.0',
+        },
+      });
+      expect(parsed.success).toBe(true);
+      if (parsed.success) {
+        expect(parsed.data.lgpdConsent?.sensitiveHealthDataConsent).toBe(false);
+        expect(parsed.data.lgpdConsent?.termsVersion).toBe('1.0.0');
+      }
     });
   });
 });

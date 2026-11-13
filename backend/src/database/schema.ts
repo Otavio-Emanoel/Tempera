@@ -225,6 +225,23 @@ export interface UserAccessibilitySettings {
   largeFont: boolean;
 }
 
+/** Versão vigente dos Termos de Uso e Política de Privacidade (LGPD) */
+export const CURRENT_TERMS_VERSION = '1.0.0';
+
+/**
+ * Registro de consentimento LGPD (Lei nº 13.709/2018) armazenado no documento do usuário.
+ */
+export interface UserLgpdConsent {
+  termsAccepted: boolean;
+  privacyAccepted: boolean;
+  sensitiveHealthDataConsent: boolean;
+  aiPersonalizationConsent: boolean;
+  termsVersion: string;
+  acceptedAt: string;
+  updatedAt: string;
+  revokedAt?: string | null;
+}
+
 export interface UserSubscriptionQuota {
   dailyLimit: number;
   usedToday: number;
@@ -260,6 +277,7 @@ export interface UserProfileDocument {
   achievements: string[];                       // IDs das conquistas desbloqueadas
   accessibilitySettings: UserAccessibilitySettings;
   subscription: UserSubscription;
+  lgpdConsent?: UserLgpdConsent;                // Registro auditável de consentimento LGPD
   createdAt: string;                            // ISO 8601
   updatedAt: string;                            // ISO 8601
 }
@@ -434,6 +452,7 @@ export interface PaymentDocument {
   provider: string;                             // 'mock' | 'mercadopago'
   pixQrCodeBase64?: string;
   pixCopiaECola?: string;
+  anonymizedAt?: string;                        // Data de anonimização fiscal LGPD (Art. 16, I)
   createdAt: string;
   expiresAt: string;
 }
@@ -508,6 +527,17 @@ export const userSubscriptionSchema = z.object({
   aiQuota: userSubscriptionQuotaSchema,
 });
 
+export const userLgpdConsentSchema = z.object({
+  termsAccepted: z.boolean().default(true),
+  privacyAccepted: z.boolean().default(true),
+  sensitiveHealthDataConsent: z.boolean().default(true),
+  aiPersonalizationConsent: z.boolean().default(true),
+  termsVersion: z.string().min(1).max(20).default(CURRENT_TERMS_VERSION),
+  acceptedAt: z.string(),
+  updatedAt: z.string(),
+  revokedAt: z.string().nullable().optional(),
+});
+
 export const userProfileSchema = z.object({
   uid: z.string().min(1),
   email: z.string().email().transform(sanitizeText),
@@ -527,6 +557,7 @@ export const userProfileSchema = z.object({
   achievements: z.array(z.string()).default([]),
   accessibilitySettings: userAccessibilitySchema,
   subscription: userSubscriptionSchema,
+  lgpdConsent: userLgpdConsentSchema.optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

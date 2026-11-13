@@ -1,4 +1,7 @@
 import { z } from 'zod';
+import type { UserSubscriptionData } from '../payments/payment.interface.js';
+
+export const CURRENT_TERMS_VERSION = '1.0.0';
 
 // Sanitiza strings removendo tags HTML, scripts, manipuladores de eventos e caracteres de controle (Prevenção de XSS, ReDoS e Injeções)
 export function sanitizeText(value: string): string {
@@ -28,6 +31,38 @@ export enum CulinaryLiteracyLevel {
   ADVANCED = 'ADVANCED',           // Avançado (domina termos técnicos e processos complexos)
 }
 
+// Consentimento LGPD (Lei nº 13.709/2018) para tratamento de dados e dados sensíveis de saúde
+export const lgpdConsentInputSchema = z.object({
+  termsAccepted: z.boolean().default(true),
+  privacyAccepted: z.boolean().default(true),
+  sensitiveHealthDataConsent: z.boolean().default(true),
+  aiPersonalizationConsent: z.boolean().default(true),
+  termsVersion: z.string().trim().min(1).max(20).default(CURRENT_TERMS_VERSION),
+});
+
+export type LgpdConsentInput = z.input<typeof lgpdConsentInputSchema>;
+
+export const lgpdConsentRecordSchema = z.object({
+  termsAccepted: z.boolean().default(true),
+  privacyAccepted: z.boolean().default(true),
+  sensitiveHealthDataConsent: z.boolean().default(true),
+  aiPersonalizationConsent: z.boolean().default(true),
+  termsVersion: z.string().default(CURRENT_TERMS_VERSION),
+  acceptedAt: z.string(),
+  updatedAt: z.string(),
+  revokedAt: z.string().nullable().optional(),
+});
+
+export type LgpdConsentRecord = z.infer<typeof lgpdConsentRecordSchema>;
+
+export const updateLgpdConsentSchema = z.object({
+  sensitiveHealthDataConsent: z.boolean().optional(),
+  aiPersonalizationConsent: z.boolean().optional(),
+  termsVersion: z.string().trim().min(1).max(20).optional(),
+});
+
+export type UpdateLgpdConsentInput = z.input<typeof updateLgpdConsentSchema>;
+
 // Interface do perfil de usuário armazenado no Firestore (coleção 'users')
 export interface UserProfile {
   uid: string;
@@ -52,6 +87,8 @@ export interface UserProfile {
     highContrastMode: boolean;
     largeFont: boolean;
   };
+  subscription?: UserSubscriptionData;
+  lgpdConsent?: LgpdConsentRecord;
   createdAt: string;
   updatedAt: string;
 }
@@ -105,6 +142,7 @@ export const registerSchema = z.object({
     highContrastMode: z.boolean().optional(),
     largeFont: z.boolean().optional(),
   }).optional(),
+  lgpdConsent: lgpdConsentInputSchema.optional(),
 });
 
 export type RegisterDTO = z.input<typeof registerSchema>;
