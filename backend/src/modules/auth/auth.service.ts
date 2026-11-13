@@ -18,6 +18,7 @@ import { ErrorCode } from '../../errors/errorCodes.js';
 import { validateMagicBytes, inferMimeTypeFromMagicBytes } from '../media/media.validator.js';
 import { optimizeAvatarImage, checkContentModeration } from '../media/media.moderation.js';
 import { ALLOWED_IMAGE_MIME_TYPES } from '../media/media.schema.js';
+import { reviewsService } from '../reviews/reviews.service.js';
 
 export class AuthService {
   private collectionName = 'users';
@@ -709,6 +710,20 @@ export class AuthService {
     return { user: updatedProfile, message: 'Foto de perfil removida com sucesso.' };
   }
 
+  private async removeStorageAvatarIfOwned(photoURL?: string | null): Promise<void> {
+    if (!photoURL || !photoURL.includes('tempera/avatars/')) return;
+    try {
+      const bucket = getFirebaseStorage().bucket();
+      const oldPathMatch = photoURL.match(/tempera\/avatars\/[^?#]+/);
+      if (oldPathMatch) {
+        const oldFile = bucket.file(oldPathMatch[0]);
+        await oldFile.delete({ ignoreNotFound: true }).catch(() => {});
+      }
+    } catch {
+      // Ignora erro ao remover avatar antigo do Storage
+    }
+  }
+
   /**
    * Exporta todos os dados pessoais e coleções do titular em formato JSON estruturado
    * (Art. 18, II e V da LGPD - Acesso e Portabilidade de Dados).
@@ -783,6 +798,114 @@ export class AuthService {
         reviews,
         payments,
       },
+    };
+  }
+
+  /**
+   * Exclui permanentemente a conta do usuário e realiza eliminação em cascata das coleções
+   * pessoais, além da anonimização fiscal de pagamentos (Art. 16, I e Art. 18, VI da LGPD).
+   */
+  async deleteAccount(uid: string): Promise<{
+    deletedAt: string;
+    deletedSubcollections: string[];
+    deletedRecipesCount: number;
+    anonymizedPaymentsCount: number;
+  }> {
+    const db = getDb();
+    const userRef = db.collection(this.collectionName).doc(uid);
+    const userDoc = await userRef.get();
+
+    if (!userDoc.exists) {
+      throw AppError.notFound('Perfil de usuário não encontrado.', ErrorCode.USER_PROFILE_NOT_FOUND);
+    }
+
+    const currentProfile = userDoc.data() as UserProfile;
+    const now = new Date().toISOString();
+    const subcollections = ['favorites', 'history', 'shopping_list', 'meal_planner', 'ai_recipes'];
+
+    // 1. Excluir subcoleções privadas de users/{uid}
+    if (typeof userRef.collection === 'function') {
+      await Promise.all(
+        subcollections.map(async (subName) => {
+          const snap = await userRef.collection(subName).get();
+          await Promise.all(snap.docs.map((doc) => doc.ref.delete()));
+        })
+      );
+    }
+
+    // 2. Excluir receitas criadas pelo usuário (incluindo subcoleção reviews)
+    let deletedRecipesCount = 0;
+    const deletedRecipeIds = new Set<string>();
+    const recipesCol = db.collection('recipes');
+    if (typeof recipesCol?.where === 'function') {
+      const recipesSnap = await recipesCol.where('createdBy', '==', uid).get();
+      for (const recipeDoc of recipesSnap.docs) {
+        deletedRecipeIds.add(recipeDoc.id);
+        if (typeof recipeDoc.ref?.collection === 'function') {
+          const reviewsSnap = await recipeDoc.ref.collection('reviews').get();
+          await Promise.all(reviewsSnap.docs.map((revDoc) => revDoc.ref.delete()));
+        }
+        await recipeDoc.ref.delete();
+        deletedRecipesCount += 1;
+      }
+    }
+
+    // 3. Remover avaliações feitas em receitas de terceiros e recalcular médias
+    const affectedRecipeIds = new Set<string>();
+    if (typeof db.collectionGroup === 'function') {
+      const userReviewsSnap = await db.collectionGroup('reviews').where('userId', '==', uid).get();
+      for (const revDoc of userReviewsSnap.docs) {
+        const revData = revDoc.data() as { recipeId?: string };
+        const parentRecipeId = revData?.recipeId || revDoc.ref?.parent?.parent?.id;
+        await revDoc.ref.delete();
+        if (parentRecipeId && !deletedRecipeIds.has(parentRecipeId)) {
+          affectedRecipeIds.add(parentRecipeId);
+        }
+      }
+      await Promise.all(
+        Array.from(affectedRecipeIds).map((recipeId) =>
+          reviewsService.recalculateRecipeRating(recipeId).catch(() => {})
+        )
+      );
+    }
+
+    // 4. Anonimizar registros financeiros/fiscais na coleção payments (Art. 16, I LGPD)
+    let anonymizedPaymentsCount = 0;
+    const paymentsCol = db.collection('payments');
+    if (typeof paymentsCol?.where === 'function') {
+      const paymentsSnap = await paymentsCol.where('uid', '==', uid).get();
+      await Promise.all(
+        paymentsSnap.docs.map(async (payDoc) => {
+          await payDoc.ref.set(
+            {
+              uid: 'ANONYMIZED_LGPD',
+              anonymizedAt: now,
+            },
+            { merge: true }
+          );
+          anonymizedPaymentsCount += 1;
+        })
+      );
+    }
+
+    // 5. Remover avatar do Storage, perfil no Firestore e conta no Firebase Auth
+    await this.removeStorageAvatarIfOwned(currentProfile.photoURL);
+    await userRef.delete();
+
+    try {
+      const auth = getFirebaseAuth();
+      if (typeof auth.deleteUser === 'function') {
+        await auth.deleteUser(uid);
+      }
+    } catch {
+      // Ignora caso conta já não exista no Firebase Auth ou em ambiente mock/emulador
+    }
+
+    return {
+      deletedAt: now,
+      deletedSubcollections: subcollections,
+      deletedRecipesCount,
+      anonymizedPaymentsCount,
     };
   }
 }

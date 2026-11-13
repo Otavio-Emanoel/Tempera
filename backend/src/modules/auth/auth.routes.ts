@@ -8,6 +8,7 @@ import {
   uploadAvatarHandler,
   removeAvatarHandler,
   exportMyDataHandler,
+  deleteMyAccountHandler,
 } from './auth.controller.js';
 
 export async function authRoutes(app: FastifyInstance) {
@@ -355,5 +356,28 @@ export async function authRoutes(app: FastifyInstance) {
         },
       },
     }, exportMyDataHandler);
+
+    // Direito de Eliminação / Exclusão em Cascata da Conta (LGPD Art. 18, VI)
+    protectedApp.delete('/me', {
+      schema: {
+        tags: ['Auth', 'LGPD'],
+        summary: 'Exclui definitivamente a conta e dados do usuário em cascata (Art. 18, VI da LGPD)',
+        security: [{ bearerAuth: [] }],
+        response: {
+          200: {
+            description: 'Conta excluída com sucesso e registros fiscais anonimizados',
+            type: 'object',
+            properties: {
+              success: { type: 'boolean' },
+              message: { type: 'string' },
+              deletedAt: { type: 'string' },
+              deletedSubcollections: { type: 'array', items: { type: 'string' } },
+              deletedRecipesCount: { type: 'number' },
+              anonymizedPaymentsCount: { type: 'number' },
+            },
+          },
+        },
+      },
+    }, deleteMyAccountHandler);
   });
 }

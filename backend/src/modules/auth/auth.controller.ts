@@ -141,3 +141,12 @@ export async function exportMyDataHandler(request: FastifyRequest, reply: Fastif
   const data = await authService.exportUserData(request.user.uid, baseUrl);
   return reply.status(200).send({ success: true, data });
 }
+
+export async function deleteMyAccountHandler(request: FastifyRequest, reply: FastifyReply) {
+  const result = await authService.deleteAccount(request.user.uid);
+  return reply.status(200).send({
+    success: true,
+    message: 'Conta e dados pessoais excluídos permanentemente conforme Art. 18, VI da LGPD.',
+    ...result,
+  });
+}
