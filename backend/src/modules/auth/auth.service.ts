@@ -1,6 +1,17 @@
 import { getDb, getFirebaseAuth, getFirebaseStorage } from '../../config/firebase.js';
 import { env } from '../../config/env.js';
-import { UserRole, CulinaryLiteracyLevel, type UserProfile, type UpdateProfileDTO, type RegisterDTO, type LoginDTO } from './auth.schema.js';
+import {
+  UserRole,
+  CulinaryLiteracyLevel,
+  CURRENT_TERMS_VERSION,
+  type UserProfile,
+  type UpdateProfileDTO,
+  type RegisterDTO,
+  type LoginDTO,
+  type LgpdConsentInput,
+  type LgpdConsentRecord,
+} from './auth.schema.js';
+import type { UserSubscriptionData } from '../payments/payment.interface.js';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import { AppError } from '../../errors/AppError.js';
 import { ErrorCode } from '../../errors/errorCodes.js';
@@ -18,6 +29,134 @@ export class AuthService {
       return `http://${emulatorHost}/identitytoolkit.googleapis.com/v1/accounts:${action}?key=${apiKey}`;
     }
     return `https://identitytoolkit.googleapis.com/v1/accounts:${action}?key=${apiKey}`;
+  }
+
+  private buildDefaultSubscription(now: string): UserSubscriptionData {
+    return {
+      tier: 'FREE',
+      active: true,
+      expiresAt: null,
+      aiQuota: {
+        dailyLimit: 3,
+        usedToday: 0,
+        lastResetDate: now.slice(0, 10),
+        rewardedAdBonusToday: 0,
+      },
+    };
+  }
+
+  private buildDefaultLgpdConsent(now: string, input?: LgpdConsentInput): LgpdConsentRecord {
+    return {
+      termsAccepted: input?.termsAccepted ?? true,
+      privacyAccepted: input?.privacyAccepted ?? true,
+      sensitiveHealthDataConsent: input?.sensitiveHealthDataConsent ?? true,
+      aiPersonalizationConsent: input?.aiPersonalizationConsent ?? true,
+      termsVersion: input?.termsVersion ?? CURRENT_TERMS_VERSION,
+      acceptedAt: now,
+      updatedAt: now,
+      revokedAt: null,
+    };
+  }
+
+  private buildDefaultProfile(params: {
+    uid: string;
+    email: string;
+    displayName?: string | null;
+    photoURL?: string | null;
+    birthDate?: string | null;
+    role?: UserRole;
+    culinaryLiteracyLevel?: CulinaryLiteracyLevel;
+    diseases?: string[];
+    diets?: string[];
+    dietaryRestrictions?: string[];
+    textureAversions?: string[];
+    preferredCookingTime?: string;
+    defaultPortions?: number;
+    favoriteIngredients?: string[];
+    accessibilitySettings?: RegisterDTO['accessibilitySettings'];
+    lgpdConsent?: LgpdConsentInput;
+    now: string;
+  }): UserProfile {
+    const { now } = params;
+    return {
+      uid: params.uid,
+      email: params.email,
+      displayName: params.displayName ?? null,
+      photoURL: params.photoURL ?? null,
+      birthDate: params.birthDate ?? null,
+      role: params.role ?? UserRole.USER,
+      culinaryLiteracyLevel: params.culinaryLiteracyLevel || CulinaryLiteracyLevel.BEGINNER,
+      diseases: params.diseases || [],
+      diets: params.diets || [],
+      dietaryRestrictions: params.dietaryRestrictions || [],
+      textureAversions: params.textureAversions || [],
+      preferredCookingTime: params.preferredCookingTime || '30min',
+      defaultPortions: params.defaultPortions || 2,
+      favoriteIngredients: params.favoriteIngredients || [],
+      completedRecipesCount: 0,
+      achievements: [],
+      accessibilitySettings: {
+        voiceControlEnabled: params.accessibilitySettings?.voiceControlEnabled ?? false,
+        gestureControlEnabled: params.accessibilitySettings?.gestureControlEnabled ?? false,
+        highContrastMode: params.accessibilitySettings?.highContrastMode ?? false,
+        largeFont: params.accessibilitySettings?.largeFont ?? false,
+      },
+      subscription: this.buildDefaultSubscription(now),
+      lgpdConsent: this.buildDefaultLgpdConsent(now, params.lgpdConsent),
+      createdAt: now,
+      updatedAt: now,
+    };
+  }
+
+  /**
+   * Sincroniza nome e foto de autor desnormalizados nas receitas e avaliações públicas.
+   */
+  private async synchronizeDenormalizedAuthorInfo(
+    uid: string,
+    displayName: string | null,
+    photoURL: string | null
+  ): Promise<void> {
+    const db = getDb();
+    const batch = typeof db.batch === 'function' ? db.batch() : null;
+    let opsCount = 0;
+
+    const recipesCol = db.collection('recipes');
+    if (typeof recipesCol?.where === 'function') {
+      const recipesSnap = await recipesCol.where('createdBy', '==', uid).get();
+      recipesSnap.docs.forEach((doc) => {
+        const updatePayload = {
+          authorName: displayName || 'Membro Tempera',
+          updatedAt: new Date().toISOString(),
+        };
+        if (batch) {
+          batch.update(doc.ref, updatePayload);
+          opsCount += 1;
+        } else {
+          doc.ref.set(updatePayload, { merge: true }).catch(() => {});
+        }
+      });
+    }
+
+    if (typeof db.collectionGroup === 'function') {
+      const reviewsSnap = await db.collectionGroup('reviews').where('userId', '==', uid).get();
+      reviewsSnap.docs.forEach((doc) => {
+        const updatePayload = {
+          userDisplayName: displayName || 'Membro Tempera',
+          userPhotoURL: photoURL || null,
+          updatedAt: new Date().toISOString(),
+        };
+        if (batch) {
+          batch.update(doc.ref, updatePayload);
+          opsCount += 1;
+        } else {
+          doc.ref.set(updatePayload, { merge: true }).catch(() => {});
+        }
+      });
+    }
+
+    if (batch && opsCount > 0) {
+      await batch.commit();
+    }
   }
 
   /**
@@ -50,33 +189,26 @@ export class AuthService {
 
     const now = new Date().toISOString();
 
-    // 2. Montar o perfil do usuário no Firestore com todos os dados inclusivos
-    const profile: UserProfile = {
+    // 2. Montar o perfil do usuário no Firestore com todos os dados inclusivos e registro LGPD
+    const profile = this.buildDefaultProfile({
       uid: userRecord.uid,
       email: userRecord.email || dto.email,
       displayName: dto.displayName || null,
       photoURL: null,
       birthDate: dto.birthDate || null,
       role: UserRole.USER,
-      culinaryLiteracyLevel: dto.culinaryLiteracyLevel || CulinaryLiteracyLevel.BEGINNER,
-      diseases: dto.diseases || [],
-      diets: dto.diets || [],
-      dietaryRestrictions: dto.dietaryRestrictions || [],
-      textureAversions: dto.textureAversions || [],
-      preferredCookingTime: dto.preferredCookingTime || '30min',
-      defaultPortions: dto.defaultPortions || 2,
-      favoriteIngredients: dto.favoriteIngredients || [],
-      completedRecipesCount: 0,
-      achievements: [],
-      accessibilitySettings: {
-        voiceControlEnabled: dto.accessibilitySettings?.voiceControlEnabled ?? false,
-        gestureControlEnabled: dto.accessibilitySettings?.gestureControlEnabled ?? false,
-        highContrastMode: dto.accessibilitySettings?.highContrastMode ?? false,
-        largeFont: dto.accessibilitySettings?.largeFont ?? false,
-      },
-      createdAt: now,
-      updatedAt: now,
-    };
+      culinaryLiteracyLevel: dto.culinaryLiteracyLevel,
+      diseases: dto.diseases,
+      diets: dto.diets,
+      dietaryRestrictions: dto.dietaryRestrictions,
+      textureAversions: dto.textureAversions,
+      preferredCookingTime: dto.preferredCookingTime,
+      defaultPortions: dto.defaultPortions,
+      favoriteIngredients: dto.favoriteIngredients,
+      accessibilitySettings: dto.accessibilitySettings,
+      lgpdConsent: dto.lgpdConsent,
+      now,
+    });
 
     // 3. Salvar no Firestore (`users/{uid}`)
     const db = getDb();
@@ -187,32 +319,11 @@ export class AuthService {
       user = doc.data() as UserProfile;
     } else {
       const now = new Date().toISOString();
-      user = {
+      user = this.buildDefaultProfile({
         uid: localId,
         email: dto.email,
-        displayName: null,
-        photoURL: null,
-        birthDate: null,
-        role: UserRole.USER,
-        culinaryLiteracyLevel: CulinaryLiteracyLevel.BEGINNER,
-        diseases: [],
-        diets: [],
-        dietaryRestrictions: [],
-        textureAversions: [],
-        preferredCookingTime: '30min',
-        defaultPortions: 2,
-        favoriteIngredients: [],
-        completedRecipesCount: 0,
-        achievements: [],
-        accessibilitySettings: {
-          voiceControlEnabled: false,
-          gestureControlEnabled: false,
-          highContrastMode: false,
-          largeFont: false,
-        },
-        createdAt: now,
-        updatedAt: now,
-      };
+        now,
+      });
       await db.collection(this.collectionName).doc(localId).set(user);
     }
 
@@ -291,32 +402,14 @@ export class AuthService {
       // Caso não consiga buscar do Auth, usa os dados do decodedToken
     }
 
-    const defaultProfile: UserProfile = {
+    const defaultProfile = this.buildDefaultProfile({
       uid: decodedToken.uid,
       email: decodedToken.email || '',
       displayName: authUserDisplayName,
       photoURL: authUserPhoto,
-      birthDate: null,
       role: decodedToken.admin ? UserRole.ADMIN : UserRole.USER,
-      culinaryLiteracyLevel: CulinaryLiteracyLevel.BEGINNER,
-      diseases: [],
-      diets: [],
-      dietaryRestrictions: [],
-      textureAversions: [],
-      preferredCookingTime: '30min',
-      defaultPortions: 2,
-      favoriteIngredients: [],
-      completedRecipesCount: 0,
-      achievements: [],
-      accessibilitySettings: {
-        voiceControlEnabled: false,
-        gestureControlEnabled: false,
-        highContrastMode: false,
-        largeFont: false,
-      },
-      createdAt: now,
-      updatedAt: now,
-    };
+      now,
+    });
 
     await userRef.set(defaultProfile);
     return defaultProfile;
@@ -357,6 +450,15 @@ export class AuthService {
     };
 
     await userRef.set(updatedProfile, { merge: true });
+
+    if (dto.displayName !== undefined || dto.photoURL !== undefined) {
+      this.synchronizeDenormalizedAuthorInfo(
+        uid,
+        updatedProfile.displayName,
+        updatedProfile.photoURL
+      ).catch(() => {});
+    }
+
     return updatedProfile;
   }
 
@@ -494,6 +596,12 @@ export class AuthService {
       // Ignora erro no Auth se emulador ou custom token
     }
 
+    this.synchronizeDenormalizedAuthorInfo(
+      uid,
+      updatedProfile.displayName,
+      updatedProfile.photoURL
+    ).catch(() => {});
+
     return { user: updatedProfile, photoURL: resolvedUrl };
   }
 
@@ -591,6 +699,12 @@ export class AuthService {
     } catch {
       // Ignora erro no Auth
     }
+
+    this.synchronizeDenormalizedAuthorInfo(
+      uid,
+      updatedProfile.displayName,
+      null
+    ).catch(() => {});
 
     return { user: updatedProfile, message: 'Foto de perfil removida com sucesso.' };
   }

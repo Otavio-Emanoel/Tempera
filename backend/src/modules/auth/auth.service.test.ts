@@ -64,6 +64,13 @@ describe('AuthService', () => {
         password: 'Password123',
         displayName: 'Test User',
         culinaryLiteracyLevel: CulinaryLiteracyLevel.BEGINNER,
+        lgpdConsent: {
+          termsAccepted: true,
+          privacyAccepted: true,
+          sensitiveHealthDataConsent: true,
+          aiPersonalizationConsent: true,
+          termsVersion: '1.0.0',
+        },
       });
 
       expect(mockFirebaseAuth.createUser).toHaveBeenCalledWith({
@@ -79,10 +86,23 @@ describe('AuthService', () => {
           email: 'test@tempera.com.br',
           displayName: 'Test User',
           role: UserRole.USER,
+          subscription: expect.objectContaining({
+            tier: 'FREE',
+            active: true,
+          }),
+          lgpdConsent: expect.objectContaining({
+            termsAccepted: true,
+            privacyAccepted: true,
+            sensitiveHealthDataConsent: true,
+            aiPersonalizationConsent: true,
+            termsVersion: '1.0.0',
+          }),
         })
       );
       expect(result.customToken).toBe('custom-jwt-token-xyz');
       expect(result.user.uid).toBe('user-uid-123');
+      expect(result.user.subscription?.tier).toBe('FREE');
+      expect(result.user.lgpdConsent?.termsVersion).toBe('1.0.0');
     });
 
     it('deve lançar AppError com AUTH_EMAIL_ALREADY_IN_USE se o e-mail já existir', async () => {
@@ -189,6 +209,8 @@ describe('AuthService', () => {
 
       expect(profile.uid).toBe('user-uid-123');
       expect(profile.role).toBe(UserRole.USER);
+      expect(profile.subscription?.tier).toBe('FREE');
+      expect(profile.lgpdConsent?.termsAccepted).toBe(true);
       expect(mockDocRef.set).toHaveBeenCalled();
     });
   });
