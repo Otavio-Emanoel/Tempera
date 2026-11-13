@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -51,6 +51,25 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
   const [timerSeconds, setTimerSeconds] = useState(initialEstMin * 60);
   const [timerRunning, setTimerRunning] = useState(false);
   const [showStepVideoModal, setShowStepVideoModal] = useState(false);
+
+  const [handsFreeEnabled, setHandsFreeEnabled] = useState(false);
+  const [voiceControlEnabled, setVoiceControlEnabled] = useState(false);
+  const [audioDescriptionEnabled, setAudioDescriptionEnabled] = useState(false);
+
+  // Rastreia duração real da sessão culinária e uso assistivo Hands-Free (voz/gestos)
+  const cookingStartTimeRef = useRef<number>(Date.now());
+  const usedHandsFreeSessionRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    cookingStartTimeRef.current = Date.now();
+    usedHandsFreeSessionRef.current = false;
+  }, [recipeId]);
+
+  useEffect(() => {
+    if (handsFreeEnabled || voiceControlEnabled) {
+      usedHandsFreeSessionRef.current = true;
+    }
+  }, [handsFreeEnabled, voiceControlEnabled]);
 
   // Desativa o gesto nativo de voltar no iOS para evitar conflito com janelas flutuantes
   useEffect(() => {
@@ -138,6 +157,38 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
   const currentStep = steps[currentStepIdx] || null;
   const currentStepVideoUrl = resolveMediaUrl(currentStep?.videoUrl);
 
+  const finishCookingSession = (message: string) => {
+    Alert.alert('Prato Finalizado!', message, [
+      {
+        text: 'Concluir',
+        onPress: () => {
+          if (!isGuest) {
+            const elapsedMinutes = Math.max(
+              1,
+              Math.round((Date.now() - cookingStartTimeRef.current) / 60000)
+            );
+            const usedHandsFree =
+              usedHandsFreeSessionRef.current || handsFreeEnabled || voiceControlEnabled;
+            api.history
+              .recordCooking({
+                recipeId,
+                timeSpentMinutes: elapsedMinutes,
+                usedHandsFree,
+              })
+              .catch(() => {});
+          }
+          if (typeof (navigation as any).popToTop === 'function' && navigation.canGoBack()) {
+            (navigation as any).popToTop();
+          } else if (navigation.canGoBack()) {
+            navigation.goBack();
+          } else {
+            navigation.navigate('Main', { screen: 'FeedTab' });
+          }
+        },
+      },
+    ]);
+  };
+
   const handleNextStep = () => {
     voiceCtrl.stopSpeaking();
     setShowStepVideoModal(false);
@@ -149,26 +200,8 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
       setTimerRunning(false);
     } else {
       // Concluiu todos os passos!
-      Alert.alert(
-        'Prato Finalizado!',
-        'Parabéns! Você concluiu o preparo da receita com o auxílio assistivo do Tempera.',
-        [
-          {
-            text: 'Concluir',
-            onPress: () => {
-              if (!isGuest) {
-                api.history.recordCooking({ recipeId, timeSpentMinutes: 20 }).catch(() => {});
-              }
-              if (typeof (navigation as any).popToTop === 'function' && navigation.canGoBack()) {
-                (navigation as any).popToTop();
-              } else if (navigation.canGoBack()) {
-                navigation.goBack();
-              } else {
-                navigation.navigate('Main', { screen: 'FeedTab' });
-              }
-            },
-          },
-        ]
+      finishCookingSession(
+        'Parabéns! Você concluiu o preparo da receita com o auxílio assistivo do Tempera.'
       );
     }
   };
@@ -190,10 +223,6 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
     const secs = totalSec % 60;
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
-
-  const [handsFreeEnabled, setHandsFreeEnabled] = useState(false);
-  const [voiceControlEnabled, setVoiceControlEnabled] = useState(false);
-  const [audioDescriptionEnabled, setAudioDescriptionEnabled] = useState(false);
 
   // Leitura em áudio dos passos e ingredientes
   const handleReadIngredients = () => {
@@ -245,27 +274,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
     onPauseTimer: () => setTimerRunning(false),
     onReadIngredients: handleReadIngredients,
     onFinishRecipe: () => {
-      Alert.alert(
-        'Prato Finalizado!',
-        'Parabéns! Você concluiu o preparo com comandos de voz do Tempera.',
-        [
-          {
-            text: 'Concluir',
-            onPress: () => {
-              if (!isGuest) {
-                api.history.recordCooking({ recipeId, timeSpentMinutes: 20 }).catch(() => {});
-              }
-              if (typeof (navigation as any).popToTop === 'function' && navigation.canGoBack()) {
-                (navigation as any).popToTop();
-              } else if (navigation.canGoBack()) {
-                navigation.goBack();
-              } else {
-                navigation.navigate('Main', { screen: 'FeedTab' });
-              }
-            },
-          },
-        ]
-      );
+      finishCookingSession('Parabéns! Você concluiu o preparo com comandos de voz do Tempera.');
     },
     onHelp: () => {
       voiceCtrl.speak('Você pode dizer: Próximo passo, Voltar passo, Iniciar timer, Pausar timer, Ingredientes, ou Repetir instrução.');
