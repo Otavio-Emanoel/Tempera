@@ -411,6 +411,26 @@ export const api = {
       return { user: res.user, token };
     },
 
+    listEmulatorGoogleAccounts: async (): Promise<{
+      emulatorActive: boolean;
+      accounts: Array<{ uid: string; email: string; displayName: string; photoURL: string | null }>;
+    }> => {
+      if (DATA_SOURCE === 'mock') {
+        return {
+          emulatorActive: true,
+          accounts: [
+            {
+              uid: 'usr_google_mock',
+              email: 'chef.google@tempera.dev',
+              displayName: 'Chef Google',
+              photoURL: null,
+            },
+          ],
+        };
+      }
+      return httpApiRequest('/auth/google/emulator-accounts');
+    },
+
     getMe: async (): Promise<UserProfile> => {
       if (DATA_SOURCE === 'mock') {
         const cached = tokenStorage.getUser<UserProfile>();

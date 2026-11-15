@@ -16,6 +16,10 @@ import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
 import { theme } from '../../../constants/theme';
 import { AlertModal } from '../../../components/common/AlertModal';
+import {
+  GoogleAccountPickerModal,
+  type EmulatorGoogleAccount,
+} from '../../../components/auth/GoogleAccountPickerModal';
 import { api } from '../../../services/api';
 
 // COMPONENTES VETORIAIS DO ÍCONE DE OLHO (DENTRO DO INPUT DE SENHA - SEM EMOJI)
@@ -93,6 +97,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isGooglePickerVisible, setIsGooglePickerVisible] = useState(false);
 
   // Estado de foco no campo de senha
   const [isPasswordFocused, setIsPasswordFocused] = useState(false);
@@ -395,10 +400,18 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     }
   };
 
-  const handleGoogleLogin = async () => {
+  const handleGoogleLogin = () => {
+    setIsGooglePickerVisible(true);
+  };
+
+  const handleSelectGoogleAccount = async (account: EmulatorGoogleAccount) => {
     setIsLoading(true);
     try {
-      await api.auth.googleAuth();
+      await api.auth.googleAuth({
+        email: account.email,
+        displayName: account.displayName,
+        photoURL: account.photoURL || undefined,
+      });
       setIsLoading(false);
       if (onLoginSuccess) {
         onLoginSuccess();
@@ -431,6 +444,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         variant={alertConfig.variant}
         buttonText={alertConfig.buttonText}
         onClose={closeAlert}
+      />
+
+      <GoogleAccountPickerModal
+        visible={isGooglePickerVisible}
+        mode="login"
+        onClose={() => setIsGooglePickerVisible(false)}
+        onSelectAccount={handleSelectGoogleAccount}
       />
 
       <KeyboardAvoidingView
