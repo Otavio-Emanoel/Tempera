@@ -18,11 +18,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import { theme } from '../../../constants/theme';
 import { AlertModal } from '../../../components/common/AlertModal';
 import { TermsModal } from '../../../components/common/TermsModal';
-import {
-  GoogleAccountPickerModal,
-  type EmulatorGoogleAccount,
-} from '../../../components/auth/GoogleAccountPickerModal';
 import { api } from '../../../services/api';
+import { authenticateWithGoogleMobile } from '../../../services/googleAuth';
 
 // COMPONENTES VETORIAIS DO ÍCONE DE OLHO (DENTRO DO INPUT DE SENHA - SEM EMOJI)
 const EyeIcon = ({ color = theme.colors.blackContour }: { color?: string }) => (
@@ -103,7 +100,6 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [sensitiveHealthConsent, setSensitiveHealthConsent] = useState(true);
   const [isTermsModalVisible, setIsTermsModalVisible] = useState(false);
-  const [isGooglePickerVisible, setIsGooglePickerVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   // Estado de foco no campo de senha
@@ -425,7 +421,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
     }
   };
 
-  const handleGoogleRegister = () => {
+  const handleGoogleRegister = async () => {
     if (!acceptTerms) {
       showAlert(
         'Termos de Uso',
@@ -437,23 +433,14 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
       return;
     }
 
-    setIsGooglePickerVisible(true);
-  };
-
-  const handleSelectGoogleAccount = async (account: EmulatorGoogleAccount) => {
     setIsLoading(true);
     try {
-      await api.auth.googleAuth({
-        email: account.email,
-        displayName: account.displayName,
-        photoURL: account.photoURL || undefined,
-        lgpdConsent: {
-          termsAccepted: true,
-          privacyAccepted: true,
-          sensitiveHealthDataConsent: sensitiveHealthConsent,
-          aiPersonalizationConsent: true,
-          termsVersion: '1.0.0',
-        },
+      await authenticateWithGoogleMobile({
+        termsAccepted: true,
+        privacyAccepted: true,
+        sensitiveHealthDataConsent: sensitiveHealthConsent,
+        aiPersonalizationConsent: true,
+        termsVersion: '1.0.0',
       });
       setIsLoading(false);
       if (onRegisterSuccess) {
@@ -487,13 +474,6 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
         variant={alertConfig.variant}
         buttonText={alertConfig.buttonText}
         onClose={closeAlert}
-      />
-
-      <GoogleAccountPickerModal
-        visible={isGooglePickerVisible}
-        mode="register"
-        onClose={() => setIsGooglePickerVisible(false)}
-        onSelectAccount={handleSelectGoogleAccount}
       />
 
       <TermsModal

@@ -360,6 +360,7 @@ export const api = {
     },
 
     googleAuth: async (data?: {
+      oauthCompletionToken?: string;
       idToken?: string;
       accessToken?: string;
       email?: string;
@@ -429,6 +430,28 @@ export const api = {
         };
       }
       return httpApiRequest('/auth/google/emulator-accounts');
+    },
+
+    startGoogleOAuth: async (params?: {
+      platform?: 'web' | 'mobile';
+      appReturnUri?: string;
+      origin?: string;
+    }): Promise<{ state: string; authUrl: string; redirectUri: string }> => {
+      return httpApiRequest('/auth/google/oauth/start', {
+        method: 'POST',
+        body: JSON.stringify(params || { platform: 'mobile' }),
+      });
+    },
+
+    getGoogleOAuthSession: async (state: string): Promise<{
+      status: 'pending' | 'completed' | 'error' | 'expired';
+      completionToken?: string;
+      email?: string;
+      displayName?: string;
+      photoURL?: string | null;
+      error?: string;
+    }> => {
+      return httpApiRequest(`/auth/google/oauth/session/${encodeURIComponent(state)}`);
     },
 
     getMe: async (): Promise<UserProfile> => {

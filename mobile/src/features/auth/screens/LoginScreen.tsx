@@ -17,11 +17,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
 import { theme } from '../../../constants/theme';
 import { AlertModal } from '../../../components/common/AlertModal';
-import {
-  GoogleAccountPickerModal,
-  type EmulatorGoogleAccount,
-} from '../../../components/auth/GoogleAccountPickerModal';
 import { api } from '../../../services/api';
+import { authenticateWithGoogleMobile } from '../../../services/googleAuth';
 
 // COMPONENTES VETORIAIS DO ÍCONE DE OLHO (DENTRO DO INPUT DE SENHA - SEM EMOJI)
 const EyeIcon = ({ color = theme.colors.blackContour }: { color?: string }) => (
@@ -98,7 +95,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [isGooglePickerVisible, setIsGooglePickerVisible] = useState(false);
 
   // Estado de foco no campo de senha
   const [isPasswordFocused, setIsPasswordFocused] = useState(false);
@@ -401,18 +397,10 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     }
   };
 
-  const handleGoogleLogin = () => {
-    setIsGooglePickerVisible(true);
-  };
-
-  const handleSelectGoogleAccount = async (account: EmulatorGoogleAccount) => {
+  const handleGoogleLogin = async () => {
     setIsLoading(true);
     try {
-      await api.auth.googleAuth({
-        email: account.email,
-        displayName: account.displayName,
-        photoURL: account.photoURL || undefined,
-      });
+      await authenticateWithGoogleMobile();
       setIsLoading(false);
       if (onLoginSuccess) {
         onLoginSuccess();
@@ -445,13 +433,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         variant={alertConfig.variant}
         buttonText={alertConfig.buttonText}
         onClose={closeAlert}
-      />
-
-      <GoogleAccountPickerModal
-        visible={isGooglePickerVisible}
-        mode="login"
-        onClose={() => setIsGooglePickerVisible(false)}
-        onSelectAccount={handleSelectGoogleAccount}
       />
 
       <KeyboardAvoidingView
