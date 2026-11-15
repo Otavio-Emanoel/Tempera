@@ -33,6 +33,8 @@ services:
     container_name: tempera-api
     ports:
       - "3333:3333" # Fastify REST API
+    env_file:
+      - ./backend/.env
     extra_hosts:
       - "host.docker.internal:host-gateway"
     environment:

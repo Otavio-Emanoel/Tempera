@@ -21,6 +21,7 @@ import { validateMagicBytes, inferMimeTypeFromMagicBytes } from '../media/media.
 import { optimizeAvatarImage, checkContentModeration } from '../media/media.moderation.js';
 import { ALLOWED_IMAGE_MIME_TYPES } from '../media/media.schema.js';
 import { reviewsService } from '../reviews/reviews.service.js';
+import { googleOAuthService } from './google-oauth.service.js';
 
 export class AuthService {
   private collectionName = 'users';
@@ -365,7 +366,61 @@ export class AuthService {
     let resolvedName: string | undefined;
     let resolvedPhoto: string | null;
 
-    if (dto.firebaseIdToken) {
+    if (dto.oauthCompletionToken) {
+      const profile = googleOAuthService.consumeCompletionToken(dto.oauthCompletionToken);
+      const auth = getFirebaseAuth();
+
+      let firebaseUser;
+      try {
+        firebaseUser = await auth.getUserByEmail(profile.email);
+        const updates: { displayName?: string; photoURL?: string; emailVerified?: boolean } = {};
+        if (!firebaseUser.displayName && profile.displayName) updates.displayName = profile.displayName;
+        if (!firebaseUser.photoURL && profile.photoURL) updates.photoURL = profile.photoURL;
+        if (!firebaseUser.emailVerified) updates.emailVerified = true;
+        if (Object.keys(updates).length > 0) {
+          firebaseUser = await auth.updateUser(firebaseUser.uid, updates);
+        }
+      } catch (err: any) {
+        if (err?.code === 'auth/user-not-found') {
+          firebaseUser = await auth.createUser({
+            email: profile.email,
+            emailVerified: true,
+            displayName: profile.displayName,
+            ...(profile.photoURL ? { photoURL: profile.photoURL } : {}),
+          });
+        } else {
+          throw err;
+        }
+      }
+
+      localId = firebaseUser.uid;
+      resolvedEmail = firebaseUser.email || profile.email;
+      resolvedName = firebaseUser.displayName || profile.displayName;
+      resolvedPhoto = firebaseUser.photoURL || profile.photoURL || null;
+
+      const customToken = await auth.createCustomToken(localId);
+      const tokenResp = await fetch(this.getIdentityToolkitUrl('signInWithCustomToken'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: customToken, returnSecureToken: true }),
+      });
+
+      const tokenData = (await tokenResp.json()) as {
+        idToken?: string;
+        refreshToken?: string;
+        error?: { message: string };
+      };
+
+      if (!tokenResp.ok || !tokenData.idToken) {
+        throw AppError.unauthorized(
+          'Não foi possível iniciar a sessão local com a conta Google.',
+          ErrorCode.AUTH_INVALID_CREDENTIALS
+        );
+      }
+
+      idToken = tokenData.idToken;
+      refreshToken = tokenData.refreshToken || '';
+    } else if (dto.firebaseIdToken) {
       try {
         const decoded = await getFirebaseAuth().verifyIdToken(dto.firebaseIdToken);
         idToken = dto.firebaseIdToken;

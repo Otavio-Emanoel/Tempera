@@ -1,5 +1,6 @@
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import { authService } from './auth.service.js';
+import { googleOAuthService } from './google-oauth.service.js';
 import { updateProfileSchema, registerSchema, loginSchema, googleAuthSchema, updateLgpdConsentSchema } from './auth.schema.js';
 import { AppError } from '../../errors/AppError.js';
 import { ErrorCode } from '../../errors/errorCodes.js';
@@ -72,6 +73,39 @@ export async function googleAuthHandler(request: FastifyRequest, reply: FastifyR
 
 export async function listGoogleEmulatorAccountsHandler(_request: FastifyRequest, reply: FastifyReply) {
   const result = await authService.listEmulatorGoogleAccounts();
+  return reply.status(200).send(result);
+}
+
+export async function startGoogleOAuthHandler(request: FastifyRequest, reply: FastifyReply) {
+  const query = (request.query ?? {}) as Record<string, string | undefined>;
+  const body = (request.body ?? {}) as Record<string, string | undefined>;
+
+  const platform = (body.platform || query.platform) === 'mobile' ? 'mobile' : 'web';
+  const appReturnUri = body.appReturnUri || query.appReturnUri;
+  const origin = body.origin || query.origin || (typeof request.headers.origin === 'string' ? request.headers.origin : undefined);
+  const redirectMode = (query.redirect === '1' || query.redirect === 'true') && request.method === 'GET';
+
+  const result = googleOAuthService.startSession({ platform, appReturnUri, origin });
+  if (redirectMode) {
+    return reply.redirect(result.authUrl);
+  }
+  return reply.status(200).send(result);
+}
+
+export async function googleOAuthCallbackHandler(request: FastifyRequest, reply: FastifyReply) {
+  const query = (request.query ?? {}) as {
+    code?: string;
+    state?: string;
+    error?: string;
+    error_description?: string;
+  };
+  const result = await googleOAuthService.handleCallback(query);
+  return reply.type('text/html; charset=utf-8').status(result.ok ? 200 : 400).send(result.html);
+}
+
+export async function getGoogleOAuthSessionHandler(request: FastifyRequest, reply: FastifyReply) {
+  const { state } = (request.params ?? {}) as { state: string };
+  const result = googleOAuthService.getSessionStatus(state);
   return reply.status(200).send(result);
 }
 

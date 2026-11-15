@@ -4,6 +4,9 @@ import {
   loginHandler,
   googleAuthHandler,
   listGoogleEmulatorAccountsHandler,
+  startGoogleOAuthHandler,
+  googleOAuthCallbackHandler,
+  getGoogleOAuthSessionHandler,
   refreshTokenHandler,
   getMeHandler,
   updateMeHandler,
@@ -187,6 +190,7 @@ export async function authRoutes(app: FastifyInstance) {
       body: {
         type: 'object',
         properties: {
+          oauthCompletionToken: { type: 'string' },
           firebaseIdToken: { type: 'string' },
           refreshToken: { type: 'string' },
           idToken: { type: 'string' },
@@ -248,6 +252,50 @@ export async function authRoutes(app: FastifyInstance) {
       },
     },
   }, listGoogleEmulatorAccountsHandler);
+
+  app.get('/google/oauth/start', {
+    schema: {
+      tags: ['Auth'],
+      summary: 'Inicia fluxo real de OAuth 2.0 com Google (retorna authUrl/state ou redireciona com redirect=1)',
+    },
+  }, startGoogleOAuthHandler);
+
+  app.post('/google/oauth/start', {
+    config: authRateLimitConfig,
+    schema: {
+      tags: ['Auth'],
+      summary: 'Cria sessão de autorização OAuth 2.0 com Google e retorna authUrl e state',
+      body: {
+        type: 'object',
+        properties: {
+          platform: { type: 'string', enum: ['web', 'mobile'] },
+          appReturnUri: { type: 'string' },
+          origin: { type: 'string' },
+        },
+      },
+    },
+  }, startGoogleOAuthHandler);
+
+  app.get('/google/callback', {
+    schema: {
+      tags: ['Auth'],
+      summary: 'Callback OAuth 2.0 do Google que troca o code por perfil verificado e libera completionToken',
+    },
+  }, googleOAuthCallbackHandler);
+
+  app.get('/google/oauth/session/:state', {
+    schema: {
+      tags: ['Auth'],
+      summary: 'Consulta o status de uma sessão Google OAuth pendente',
+      params: {
+        type: 'object',
+        properties: {
+          state: { type: 'string' },
+        },
+        required: ['state'],
+      },
+    },
+  }, getGoogleOAuthSessionHandler);
 
   app.post('/refresh', {
     schema: {
