@@ -10,6 +10,7 @@ import {
   Platform,
   KeyboardAvoidingView,
   ScrollView,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -774,9 +775,11 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
                 accessibilityLabel="Cadastrar com Google"
                 style={styles.googleButton}
               >
-                <View style={styles.googleBadge}>
-                  <Text style={styles.googleBadgeText}>G</Text>
-                </View>
+                <Image
+                  source={require('../../../../assets/google-logo.png')}
+                  style={styles.googleLogoImage}
+                  resizeMode="contain"
+                />
                 <Text style={styles.googleButtonText}>Cadastrar com Google</Text>
               </TouchableOpacity>
 
@@ -1078,20 +1081,9 @@ const styles = StyleSheet.create({
     elevation: 3,
     minHeight: 52,
   },
-  googleBadge: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: '#EFF6FF',
-    borderWidth: 1.5,
-    borderColor: theme.colors.blackContour,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  googleBadgeText: {
-    fontSize: 13,
-    fontWeight: theme.typography.weights.black,
-    color: '#4285F4',
+  googleLogoImage: {
+    width: 20,
+    height: 20,
   },
   googleButtonText: {
     fontSize: theme.typography.sizes.md,

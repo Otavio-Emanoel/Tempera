@@ -3,6 +3,7 @@ import {
   Modal,
   View,
   Text,
+  Image,
   TouchableOpacity,
   TextInput,
   StyleSheet,
@@ -11,11 +12,12 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import api from '../../services/api';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { theme } from '../../constants/theme';
 
+const DEVICE_GOOGLE_ACCOUNTS_KEY = '@tempera_google_device_accounts';
+
 export interface EmulatorGoogleAccount {
-  uid?: string;
   email: string;
   displayName: string;
   photoURL?: string | null;
@@ -37,7 +39,7 @@ export const GoogleAccountPickerModal: React.FC<GoogleAccountPickerModalProps> =
   const [accounts, setAccounts] = useState<EmulatorGoogleAccount[]>([]);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [showCustomForm, setShowCustomForm] = useState(false);
+  const [showCustomForm, setShowCustomForm] = useState(true);
   const [customName, setCustomName] = useState('');
   const [customEmail, setCustomEmail] = useState('');
   const [errorText, setErrorText] = useState<string | null>(null);
@@ -45,15 +47,18 @@ export const GoogleAccountPickerModal: React.FC<GoogleAccountPickerModalProps> =
   useEffect(() => {
     if (!visible) return;
     setErrorText(null);
-    setShowCustomForm(false);
     setLoading(true);
-    api.auth
-      .listEmulatorGoogleAccounts()
-      .then((res) => {
-        setAccounts(res.accounts || []);
-        if (!res.accounts || res.accounts.length === 0) {
+    AsyncStorage.getItem(DEVICE_GOOGLE_ACCOUNTS_KEY)
+      .then((raw) => {
+        if (!raw) {
+          setAccounts([]);
           setShowCustomForm(true);
+          return;
         }
+        const parsed = JSON.parse(raw) as EmulatorGoogleAccount[];
+        const valid = Array.isArray(parsed) ? parsed.filter((a) => Boolean(a?.email)) : [];
+        setAccounts(valid);
+        setShowCustomForm(valid.length === 0);
       })
       .catch(() => {
         setAccounts([]);
@@ -62,14 +67,32 @@ export const GoogleAccountPickerModal: React.FC<GoogleAccountPickerModalProps> =
       .finally(() => setLoading(false));
   }, [visible]);
 
+  const persistAccountOnDevice = async (account: EmulatorGoogleAccount) => {
+    const normalizedEmail = account.email.trim().toLowerCase();
+    const updated = [
+      { ...account, email: normalizedEmail },
+      ...accounts.filter((a) => a.email.toLowerCase() !== normalizedEmail),
+    ].slice(0, 5);
+    setAccounts(updated);
+    await AsyncStorage.setItem(DEVICE_GOOGLE_ACCOUNTS_KEY, JSON.stringify(updated)).catch(() => {});
+  };
+
+  const handleRemoveDeviceAccount = async (emailToRemove: string) => {
+    const filtered = accounts.filter((a) => a.email.toLowerCase() !== emailToRemove.toLowerCase());
+    setAccounts(filtered);
+    if (filtered.length === 0) setShowCustomForm(true);
+    await AsyncStorage.setItem(DEVICE_GOOGLE_ACCOUNTS_KEY, JSON.stringify(filtered)).catch(() => {});
+  };
+
   const handleConfirmAccount = async (account: EmulatorGoogleAccount) => {
     setSubmitting(true);
     setErrorText(null);
     try {
       await onSelectAccount(account);
+      await persistAccountOnDevice(account);
       onClose();
     } catch (err: any) {
-      setErrorText(err?.message || 'Não foi possível autenticar com esta conta.');
+      setErrorText(err?.message || 'Não foi possível entrar com esta conta.');
     } finally {
       setSubmitting(false);
     }
@@ -77,7 +100,7 @@ export const GoogleAccountPickerModal: React.FC<GoogleAccountPickerModalProps> =
 
   const handleConfirmCustom = async () => {
     const email = customEmail.trim().toLowerCase();
-    const displayName = customName.trim() || (email ? email.split('@')[0] : 'Chef Google');
+    const displayName = customName.trim() || (email ? email.split('@')[0] : 'Chef Tempera');
 
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setErrorText('Informe um e-mail Google válido.');
@@ -96,14 +119,20 @@ export const GoogleAccountPickerModal: React.FC<GoogleAccountPickerModalProps> =
         <View style={styles.card}>
           <View style={styles.header}>
             <View style={styles.googleLogoBadge}>
-              <Text style={styles.googleLogoText}>G</Text>
+              <Image
+                source={require('../../../assets/google-logo.png')}
+                style={styles.googleLogoImage}
+                resizeMode="contain"
+              />
             </View>
             <View style={styles.headerTextWrap}>
               <Text style={styles.title}>
-                {mode === 'register' ? 'Cadastrar com o Google' : 'Entrar com o Google'}
+                {mode === 'register' ? 'Cadastrar com o Google' : 'Fazer login com o Google'}
               </Text>
               <Text style={styles.subtitle}>
-                Escolha uma conta no Firebase Emulator para autorizar o Tempera
+                {accounts.length > 0 && !showCustomForm
+                  ? 'Escolha uma conta para continuar no Tempera'
+                  : 'Use sua conta Google para continuar no Tempera'}
               </Text>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn} accessibilityLabel="Fechar">
@@ -120,62 +149,77 @@ export const GoogleAccountPickerModal: React.FC<GoogleAccountPickerModalProps> =
           {loading ? (
             <View style={styles.loadingWrap}>
               <ActivityIndicator size="small" color={theme.colors.blackContour} />
-              <Text style={styles.loadingText}>Buscando contas locais...</Text>
+              <Text style={styles.loadingText}>Verificando contas no aparelho...</Text>
             </View>
           ) : (
             <ScrollView style={styles.listScroll} showsVerticalScrollIndicator={false}>
-              {accounts.map((acc) => (
-                <TouchableOpacity
-                  key={acc.uid || acc.email}
-                  style={styles.accountRow}
-                  disabled={submitting}
-                  onPress={() => handleConfirmAccount(acc)}
-                  activeOpacity={0.85}
-                >
-                  <View style={styles.avatarCircle}>
-                    <Text style={styles.avatarInitial}>
-                      {(acc.displayName || acc.email || 'G')[0].toUpperCase()}
-                    </Text>
-                  </View>
-                  <View style={styles.accountInfo}>
-                    <Text style={styles.accountName} numberOfLines={1}>
-                      {acc.displayName}
-                    </Text>
-                    <Text style={styles.accountEmail} numberOfLines={1}>
-                      {acc.email}
-                    </Text>
-                  </View>
-                  <Text style={styles.authorizeTag}>Autorizar →</Text>
-                </TouchableOpacity>
-              ))}
+              {accounts.length > 0 && (
+                <>
+                  {accounts.map((acc) => (
+                    <View key={acc.email} style={styles.accountRow}>
+                      <TouchableOpacity
+                        style={styles.accountSelectArea}
+                        disabled={submitting}
+                        onPress={() => handleConfirmAccount(acc)}
+                        activeOpacity={0.85}
+                      >
+                        <View style={styles.avatarCircle}>
+                          <Text style={styles.avatarInitial}>
+                            {(acc.displayName || acc.email || 'G')[0].toUpperCase()}
+                          </Text>
+                        </View>
+                        <View style={styles.accountInfo}>
+                          <Text style={styles.accountName} numberOfLines={1}>
+                            {acc.displayName}
+                          </Text>
+                          <Text style={styles.accountEmail} numberOfLines={1}>
+                            {acc.email}
+                          </Text>
+                        </View>
+                        <Text style={styles.continueTag}>Continuar →</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={() => handleRemoveDeviceAccount(acc.email)}
+                        disabled={submitting}
+                        style={styles.removeBtn}
+                        accessibilityLabel={`Remover ${acc.email}`}
+                      >
+                        <Text style={styles.removeBtnText}>✕</Text>
+                      </TouchableOpacity>
+                    </View>
+                  ))}
 
-              {!showCustomForm ? (
-                <TouchableOpacity
-                  style={styles.otherAccountBtn}
-                  onPress={() => setShowCustomForm(true)}
-                  disabled={submitting}
-                >
-                  <Text style={styles.otherAccountText}>+ Usar ou criar outra conta Google</Text>
-                </TouchableOpacity>
-              ) : (
+                  {!showCustomForm && (
+                    <TouchableOpacity
+                      style={styles.otherAccountBtn}
+                      onPress={() => setShowCustomForm(true)}
+                      disabled={submitting}
+                    >
+                      <Text style={styles.otherAccountText}>+ Usar outra conta</Text>
+                    </TouchableOpacity>
+                  )}
+                </>
+              )}
+
+              {showCustomForm && (
                 <View style={styles.customForm}>
-                  <Text style={styles.customTitle}>Adicionar conta Google local</Text>
+                  <Text style={styles.customTitle}>Usar sua Conta do Google</Text>
                   <TextInput
                     style={styles.input}
-                    placeholder="Nome (ex: Maria Silva)"
-                    placeholderTextColor={theme.colors.textMuted}
-                    value={customName}
-                    onChangeText={setCustomName}
-                    editable={!submitting}
-                  />
-                  <TextInput
-                    style={styles.input}
-                    placeholder="E-mail (ex: maria@gmail.com)"
+                    placeholder="Seu e-mail (ex: seunome@gmail.com)"
                     placeholderTextColor={theme.colors.textMuted}
                     autoCapitalize="none"
                     keyboardType="email-address"
                     value={customEmail}
                     onChangeText={setCustomEmail}
+                    editable={!submitting}
+                  />
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Seu nome (opcional)"
+                    placeholderTextColor={theme.colors.textMuted}
+                    value={customName}
+                    onChangeText={setCustomName}
                     editable={!submitting}
                   />
                   <TouchableOpacity
@@ -184,7 +228,7 @@ export const GoogleAccountPickerModal: React.FC<GoogleAccountPickerModalProps> =
                     disabled={submitting}
                   >
                     <Text style={styles.confirmBtnText}>
-                      {submitting ? 'Autorizando...' : 'Autorizar e continuar'}
+                      {submitting ? 'Conectando...' : 'Continuar'}
                     </Text>
                   </TouchableOpacity>
                 </View>
@@ -227,19 +271,18 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.md,
   },
   googleLogoBadge: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#EFF6FF',
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: theme.colors.whiteChef,
     borderWidth: 2,
     borderColor: theme.colors.blackContour,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  googleLogoText: {
-    fontSize: 18,
-    fontWeight: theme.typography.weights.black,
-    color: '#4285F4',
+  googleLogoImage: {
+    width: 20,
+    height: 20,
   },
   headerTextWrap: {
     flex: 1,
@@ -298,13 +341,19 @@ const styles = StyleSheet.create({
   accountRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: theme.spacing.sm,
-    padding: theme.spacing.sm + 2,
     marginBottom: theme.spacing.sm,
     backgroundColor: theme.colors.background,
     borderRadius: theme.borderRadius.md,
     borderWidth: 2,
     borderColor: theme.colors.blackContour,
+    overflow: 'hidden',
+  },
+  accountSelectArea: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+    padding: theme.spacing.sm + 2,
   },
   avatarCircle: {
     width: 36,
@@ -333,10 +382,23 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.sizes.xs,
     color: theme.colors.textMuted,
   },
-  authorizeTag: {
+  continueTag: {
     fontSize: theme.typography.sizes.xs,
     fontWeight: theme.typography.weights.black,
     color: '#1E3A8A',
+  },
+  removeBtn: {
+    paddingHorizontal: theme.spacing.sm + 2,
+    paddingVertical: theme.spacing.md,
+    borderLeftWidth: 1.5,
+    borderLeftColor: theme.colors.blackContour,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  removeBtnText: {
+    fontSize: 12,
+    fontWeight: theme.typography.weights.black,
+    color: theme.colors.textMuted,
   },
   otherAccountBtn: {
     paddingVertical: theme.spacing.sm + 2,
@@ -354,7 +416,7 @@ const styles = StyleSheet.create({
     color: theme.colors.blackContour,
   },
   customForm: {
-    marginTop: theme.spacing.sm,
+    marginTop: theme.spacing.xs,
     padding: theme.spacing.md,
     backgroundColor: theme.colors.background,
     borderRadius: theme.borderRadius.md,
