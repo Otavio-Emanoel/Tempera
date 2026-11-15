@@ -4,12 +4,14 @@ import {
   Text,
   StyleSheet,
   ScrollView,
+  FlatList,
   TouchableOpacity,
   Image,
   ActivityIndicator,
   Alert,
   Animated,
   Easing,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../../constants/theme';
@@ -57,7 +59,10 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
   const [reviewsSummary, setReviewsSummary] = useState<ReviewsSummary | null>(null);
   const [myReview, setMyReview] = useState<Review | null>(null);
   const [loadingReviews, setLoadingReviews] = useState(false);
-  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [selectedMediaIndex, setSelectedMediaIndex] = useState(0);
+  const { width: windowWidth } = useWindowDimensions();
+  const [heroWidth, setHeroWidth] = useState(Math.max(280, windowWidth - 32));
+  const mediaListRef = useRef<FlatList<any>>(null);
   const [showChefNanoModal, setShowChefNanoModal] = useState(false);
   const [videoPlayerState, setVideoPlayerState] = useState<{ url: string; title: string } | null>(null);
   const [initialVoiceQuery, setInitialVoiceQuery] = useState('');
@@ -299,6 +304,59 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
     return Array.from(new Set(list));
   }, [recipe]);
 
+  const mediaSlides = useMemo(() => {
+    if (!recipe) return [] as Array<{ type: 'image' | 'video'; url: string; label: string; posterUrl: string | null }>;
+    const seen = new Set<string>();
+    const slides: Array<{ type: 'image' | 'video'; url: string; label: string; posterUrl: string | null }> = [];
+
+    for (const url of allImages) {
+      if (seen.has(url)) continue;
+      seen.add(url);
+      const count = slides.filter((s) => s.type === 'image').length;
+      slides.push({
+        type: 'image',
+        url,
+        label: count === 0 ? 'Foto de Capa' : `Foto ${count + 1}`,
+        posterUrl: url,
+      });
+    }
+
+    const poster = allImages[0] || null;
+    const videoCandidates: Array<{ raw?: string | null; label: string }> = [
+      { raw: recipe.videoUrl, label: 'Vídeo Principal' },
+      ...(recipe.videos || []).map((raw, idx) => ({ raw, label: `Vídeo ${idx + 2}` })),
+      ...(recipe.steps || []).map((step) => ({
+        raw: step.videoUrl,
+        label: `Passo ${step.order}`,
+      })),
+    ];
+
+    for (const candidate of videoCandidates) {
+      const resolved = resolveMediaUrl(candidate.raw);
+      if (!resolved || seen.has(resolved)) continue;
+      seen.add(resolved);
+      slides.push({
+        type: 'video',
+        url: resolved,
+        label: candidate.label,
+        posterUrl: poster,
+      });
+    }
+
+    return slides;
+  }, [recipe, allImages]);
+
+  useEffect(() => {
+    setSelectedMediaIndex(0);
+    mediaListRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [recipe?.id]);
+
+  const scrollToMediaIndex = (targetIdx: number) => {
+    const bounded = Math.max(0, Math.min(mediaSlides.length - 1, targetIdx));
+    setSelectedMediaIndex(bounded);
+    mediaListRef.current?.scrollToIndex({ index: bounded, animated: true });
+  };
+
   const handleOpenVideo = (url?: string | null, label?: string) => {
     const resolved = resolveMediaUrl(url);
     if (!resolved) {
@@ -490,21 +548,140 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* Imagem do Prato com Galeria e Badges */}
-        <View style={styles.imageCard}>
-          {allImages.length > 0 ? (
-            <Image
-              source={{ uri: allImages[selectedImageIndex] || allImages[0] }}
-              style={styles.recipeHeroImage}
-              resizeMode="cover"
-            />
-          ) : (
-            <View style={[styles.recipeHeroImage, styles.imagePlaceholder]}>
-              <ChefHatIcon size={48} color="#0C0A09" />
-            </View>
-          )}
+        {/* Carrossel Deslizável de Fotos e Vídeos + Badges */}
+        <View
+          style={styles.imageCard}
+          onLayout={(e) => {
+            const w = Math.round(e.nativeEvent.layout.width);
+            if (w > 0 && w !== heroWidth) setHeroWidth(w);
+          }}
+        >
+          <View style={styles.carouselWrapper}>
+            {mediaSlides.length > 0 ? (
+              <FlatList
+                ref={mediaListRef}
+                data={mediaSlides}
+                keyExtractor={(item, idx) => `${item.type}-${item.url}-${idx}`}
+                horizontal
+                pagingEnabled
+                bounces={false}
+                decelerationRate="fast"
+                showsHorizontalScrollIndicator={false}
+                snapToInterval={heroWidth}
+                snapToAlignment="start"
+                getItemLayout={(_, index) => ({
+                  length: heroWidth,
+                  offset: heroWidth * index,
+                  index,
+                })}
+                onMomentumScrollEnd={(e) => {
+                  if (heroWidth <= 0) return;
+                  const nextIdx = Math.round(e.nativeEvent.contentOffset.x / heroWidth);
+                  setSelectedMediaIndex(Math.max(0, Math.min(mediaSlides.length - 1, nextIdx)));
+                }}
+                onScrollToIndexFailed={({ index }) => {
+                  mediaListRef.current?.scrollToOffset({ offset: index * heroWidth, animated: true });
+                }}
+                renderItem={({ item }) =>
+                  item.type === 'image' ? (
+                    <Image
+                      source={{ uri: item.url }}
+                      style={{ width: heroWidth, height: 260 }}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <TouchableOpacity
+                      activeOpacity={0.9}
+                      onPress={() => handleOpenVideo(item.url, `${recipe.title} · ${item.label}`)}
+                      style={[styles.videoSlideBox, { width: heroWidth, height: 260 }]}
+                    >
+                      {item.posterUrl ? (
+                        <Image
+                          source={{ uri: item.posterUrl }}
+                          style={styles.videoSlidePoster}
+                          resizeMode="cover"
+                        />
+                      ) : null}
+                      <View style={styles.videoSlideScrim} />
+                      <View style={styles.videoSlideCenter}>
+                        <View style={styles.videoSlidePlayCircle}>
+                          <PlayIcon size={28} color="#0C0A09" />
+                        </View>
+                        <View style={styles.videoSlideBadge}>
+                          <Text style={styles.videoSlideBadgeText}>
+                            {item.label} · Toque para assistir
+                          </Text>
+                        </View>
+                      </View>
+                    </TouchableOpacity>
+                  )
+                }
+              />
+            ) : (
+              <View style={[styles.recipeHeroImage, styles.imagePlaceholder]}>
+                <ChefHatIcon size={48} color="#0C0A09" />
+              </View>
+            )}
 
-          <View style={styles.heroOverlayBadges}>
+            {/* Setas laterais rápidas */}
+            {mediaSlides.length > 1 && selectedMediaIndex > 0 && (
+              <TouchableOpacity
+                style={[styles.carouselArrowBtn, styles.carouselArrowLeft]}
+                onPress={() => scrollToMediaIndex(selectedMediaIndex - 1)}
+                activeOpacity={0.85}
+                accessibilityLabel="Mídia anterior"
+              >
+                <Text style={styles.carouselArrowText}>‹</Text>
+              </TouchableOpacity>
+            )}
+            {mediaSlides.length > 1 && selectedMediaIndex < mediaSlides.length - 1 && (
+              <TouchableOpacity
+                style={[styles.carouselArrowBtn, styles.carouselArrowRight]}
+                onPress={() => scrollToMediaIndex(selectedMediaIndex + 1)}
+                activeOpacity={0.85}
+                accessibilityLabel="Próxima mídia"
+              >
+                <Text style={styles.carouselArrowText}>›</Text>
+              </TouchableOpacity>
+            )}
+
+            {/* Indicador contador no topo direito */}
+            {mediaSlides.length > 1 && (
+              <View style={styles.galleryBadge}>
+                {mediaSlides[selectedMediaIndex]?.type === 'video' ? (
+                  <PlayIcon size={11} color="#FED74C" />
+                ) : (
+                  <CameraIcon size={12} color="#FFFFFF" />
+                )}
+                <Text style={styles.galleryBadgeText}>
+                  {selectedMediaIndex + 1}/{mediaSlides.length} · {mediaSlides[selectedMediaIndex]?.label}
+                </Text>
+              </View>
+            )}
+
+            {/* Bolinhas de paginação na base da mídia */}
+            {mediaSlides.length > 1 && (
+              <View style={styles.dotsRow}>
+                {mediaSlides.map((slide, idx) => {
+                  const isActive = idx === selectedMediaIndex;
+                  return (
+                    <TouchableOpacity
+                      key={`dot-${idx}`}
+                      onPress={() => scrollToMediaIndex(idx)}
+                      style={[
+                        styles.dotItem,
+                        slide.type === 'video' && styles.dotItemVideo,
+                        isActive && styles.dotItemActive,
+                      ]}
+                      hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
+                    />
+                  );
+                })}
+              </View>
+            )}
+          </View>
+
+          <View style={styles.heroMetaFooter}>
             <View style={styles.heroBadge}>
               <ClockIcon size={14} color="#0C0A09" />
               <Text style={styles.heroBadgeText}>{recipe.estimatedTimeMinutes} min</Text>
@@ -518,61 +695,51 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
               <Text style={styles.heroBadgeText}>{formatDifficulty(recipe.difficultyLevel)}</Text>
             </View>
           </View>
-
-          {/* Badge indicador de galeria de fotos */}
-          {allImages.length > 1 && (
-            <View style={styles.galleryBadge}>
-              <CameraIcon size={12} color="#FFFFFF" />
-              <Text style={styles.galleryBadgeText}>
-                {selectedImageIndex + 1}/{allImages.length}
-              </Text>
-            </View>
-          )}
         </View>
 
-        {/* Miniaturas da Galeria de Fotos */}
-        {allImages.length > 1 && (
+        {/* Miniaturas da Galeria (Fotos e Vídeos) */}
+        {mediaSlides.length > 1 && (
           <View style={styles.galleryStripWrapper}>
-            <Text style={styles.galleryTitle}>Galeria de Fotos ({allImages.length})</Text>
+            <Text style={styles.galleryTitle}>Galeria · Fotos e Vídeos ({mediaSlides.length})</Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.galleryStripContent}
             >
-              {allImages.map((imgUrl, idx) => {
-                const isSelected = idx === selectedImageIndex;
+              {mediaSlides.map((slide, idx) => {
+                const isSelected = idx === selectedMediaIndex;
                 return (
                   <TouchableOpacity
                     key={`thumb-${idx}`}
                     style={[styles.galleryThumbCard, isSelected && styles.galleryThumbCardActive]}
-                    onPress={() => setSelectedImageIndex(idx)}
-                    activeOpacity={0.7}
+                    onPress={() => scrollToMediaIndex(idx)}
+                    activeOpacity={0.75}
                   >
-                    <Image source={{ uri: imgUrl }} style={styles.galleryThumbImg} resizeMode="cover" />
+                    {slide.type === 'image' ? (
+                      <Image source={{ uri: slide.url }} style={styles.galleryThumbImg} resizeMode="cover" />
+                    ) : (
+                      <View style={styles.galleryThumbVideoBox}>
+                        {slide.posterUrl ? (
+                          <Image
+                            source={{ uri: slide.posterUrl }}
+                            style={[styles.galleryThumbImg, { opacity: 0.45 }]}
+                            resizeMode="cover"
+                          />
+                        ) : null}
+                        <View style={styles.galleryThumbPlayPill}>
+                          <PlayIcon size={12} color="#0C0A09" />
+                        </View>
+                        <Text style={styles.galleryThumbVideoLabel} numberOfLines={1}>
+                          Vídeo
+                        </Text>
+                      </View>
+                    )}
                     {isSelected && <View style={styles.galleryThumbActiveIndicator} />}
                   </TouchableOpacity>
                 );
               })}
             </ScrollView>
           </View>
-        )}
-
-        {/* Botão de Trailer / Vídeo Geral do Prato (se existir) */}
-        {recipe.videoUrl && (
-          <TouchableOpacity
-            style={styles.videoTrailerBtn}
-            onPress={() => handleOpenVideo(recipe.videoUrl, recipe.title)}
-            activeOpacity={0.8}
-          >
-            <View style={styles.videoPlayCircle}>
-              <PlayIcon size={18} color="#0C0A09" />
-            </View>
-            <View style={styles.videoTrailerTextBox}>
-              <Text style={styles.videoTrailerTitle}>Assistir Vídeo da Receita</Text>
-              <Text style={styles.videoTrailerSub}>Toque para ver a demonstração do preparo</Text>
-            </View>
-            <ArrowRightIcon size={18} color="#0C0A09" />
-          </TouchableOpacity>
         )}
 
         {/* Título & Descrição */}
@@ -824,34 +991,6 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
           ))}
         </View>
 
-        {/* Vídeos Adicionais (se existirem) */}
-        {recipe.videos && recipe.videos.length > 0 && (
-          <View style={styles.additionalVideosCard}>
-            <Text style={styles.additionalVideosTitle}>
-              Mais Vídeos e Demonstrações ({recipe.videos.length})
-            </Text>
-            {recipe.videos.map((vidUrl, vIdx) => (
-              <TouchableOpacity
-                key={`extra-vid-${vIdx}`}
-                style={styles.extraVideoRow}
-                onPress={() => handleOpenVideo(vidUrl, `Vídeo Complementar #${vIdx + 1}`)}
-                activeOpacity={0.7}
-              >
-                <View style={styles.extraVideoIconCircle}>
-                  <PlayIcon size={14} color="#0C0A09" />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.extraVideoTitle}>Vídeo Complementar #{vIdx + 1}</Text>
-                  <Text style={styles.extraVideoSub} numberOfLines={1}>
-                    {vidUrl}
-                  </Text>
-                </View>
-                <ArrowRightIcon size={14} color="#0C0A09" />
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
-
         {/* Seção Completa de Avaliações da Comunidade */}
         <RecipeReviewsSection
           summary={reviewsSummary}
@@ -1028,9 +1167,132 @@ const styles = StyleSheet.create({
     shadowOpacity: 1,
     shadowRadius: 0,
   },
+  carouselWrapper: {
+    position: 'relative',
+    width: '100%',
+    height: 260,
+    backgroundColor: '#0C0A09',
+  },
   recipeHeroImage: {
     width: '100%',
-    height: 220,
+    height: 260,
+  },
+  videoSlideBox: {
+    backgroundColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  videoSlidePoster: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    opacity: 0.48,
+  },
+  videoSlideScrim: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(12, 10, 9, 0.45)',
+  },
+  videoSlideCenter: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    paddingHorizontal: 16,
+  },
+  videoSlidePlayCircle: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: '#FED74C',
+    borderWidth: 3,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  videoSlideBadge: {
+    backgroundColor: 'rgba(12, 10, 9, 0.85)',
+    borderWidth: 1.5,
+    borderColor: '#FED74C',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  videoSlideBadgeText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  carouselArrowBtn: {
+    position: 'absolute',
+    top: '50%',
+    marginTop: -18,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255, 255, 255, 0.94)',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 5,
+  },
+  carouselArrowLeft: {
+    left: 10,
+  },
+  carouselArrowRight: {
+    right: 10,
+  },
+  carouselArrowText: {
+    fontSize: 22,
+    lineHeight: 24,
+    fontWeight: '900',
+    color: '#0C0A09',
+  },
+  dotsRow: {
+    position: 'absolute',
+    bottom: 10,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  dotItem: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: 'rgba(255, 255, 255, 0.85)',
+    borderWidth: 1,
+    borderColor: '#0C0A09',
+  },
+  dotItemVideo: {
+    backgroundColor: '#F57820',
+  },
+  dotItemActive: {
+    width: 22,
+    backgroundColor: '#FED74C',
+  },
+  heroMetaFooter: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    backgroundColor: '#FFF9F2',
+    borderTopWidth: 2,
+    borderTopColor: '#0C0A09',
+    gap: 8,
   },
   imagePlaceholder: {
     backgroundColor: '#FED74C',
@@ -1402,6 +1664,33 @@ const styles = StyleSheet.create({
   galleryThumbImg: {
     width: '100%',
     height: '100%',
+  },
+  galleryThumbVideoBox: {
+    width: '100%',
+    height: '100%',
+    backgroundColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  galleryThumbPlayPill: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: '#FED74C',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  galleryThumbVideoLabel: {
+    marginTop: 2,
+    fontSize: 9,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    backgroundColor: 'rgba(12, 10, 9, 0.7)',
+    paddingHorizontal: 4,
+    borderRadius: 4,
   },
   galleryThumbActiveIndicator: {
     position: 'absolute',

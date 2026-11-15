@@ -48,9 +48,13 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
   const [servings, setServings] = useState('2');
   const [difficulty, setDifficulty] = useState<DifficultyLevel>('BEGINNER');
 
-  // Mídia da receita (Foto de capa e Vídeo principal)
+  // Mídia da receita (Foto de capa, galeria extra, Vídeo principal e vídeos extras)
   const [imageUrl, setImageUrl] = useState('');
+  const [galleryImages, setGalleryImages] = useState<string[]>([]);
+  const [galleryUrlDraft, setGalleryUrlDraft] = useState('');
   const [videoUrl, setVideoUrl] = useState('');
+  const [extraVideos, setExtraVideos] = useState<string[]>([]);
+  const [extraVideoUrlDraft, setExtraVideoUrlDraft] = useState('');
   const [uploadingTarget, setUploadingTarget] = useState<string | null>(null);
   const [previewVideo, setPreviewVideo] = useState<{ url: string; title: string } | null>(null);
 
@@ -208,6 +212,44 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
     }
   };
 
+  const addGalleryImage = (url: string) => {
+    const trimmed = url.trim();
+    if (!trimmed) return;
+    setGalleryImages((prev) => {
+      if (prev.includes(trimmed) || prev.length >= 10) return prev;
+      return [...prev, trimmed];
+    });
+  };
+
+  const handleAddGalleryUrl = () => {
+    if (!galleryUrlDraft.trim()) return;
+    addGalleryImage(galleryUrlDraft);
+    setGalleryUrlDraft('');
+  };
+
+  const removeGalleryImage = (index: number) => {
+    setGalleryImages((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  const addExtraVideo = (url: string) => {
+    const trimmed = url.trim();
+    if (!trimmed) return;
+    setExtraVideos((prev) => {
+      if (prev.includes(trimmed) || prev.length >= 5) return prev;
+      return [...prev, trimmed];
+    });
+  };
+
+  const handleAddExtraVideoUrl = () => {
+    if (!extraVideoUrlDraft.trim()) return;
+    addExtraVideo(extraVideoUrlDraft);
+    setExtraVideoUrlDraft('');
+  };
+
+  const removeExtraVideo = (index: number) => {
+    setExtraVideos((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
   const handleSubmit = async () => {
     if (!title.trim() || title.trim().length < 2) {
       showAlert('Título Obrigatório', 'Informe um nome com pelo menos 2 caracteres para sua receita.');
@@ -250,6 +292,20 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
 
     const normalizedImageUrl = resolveMediaUrl(imageUrl.trim());
     const normalizedVideoUrl = resolveMediaUrl(videoUrl.trim());
+    const resolvedExtraImages = Array.from(
+      new Set(
+        galleryImages
+          .map((item) => resolveMediaUrl(item.trim()) || item.trim())
+          .filter((item): item is string => Boolean(item) && item !== normalizedImageUrl)
+      )
+    ).slice(0, 10);
+    const resolvedExtraVideos = Array.from(
+      new Set(
+        extraVideos
+          .map((item) => resolveMediaUrl(item.trim()) || item.trim())
+          .filter((item): item is string => Boolean(item) && item !== normalizedVideoUrl)
+      )
+    ).slice(0, 5);
 
     try {
       setIsSubmitting(true);
@@ -260,7 +316,9 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
         estimatedTimeMinutes: parsedTime,
         servings: parsedServings,
         imageUrl: normalizedImageUrl,
+        images: resolvedExtraImages,
         videoUrl: normalizedVideoUrl,
+        videos: resolvedExtraVideos,
         tags: selectedTags,
         ingredients: nonEmptyIngredients.map((i) => ({
           name: i.name.trim(),
@@ -467,6 +525,80 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
                 </TouchableOpacity>
               </View>
             )}
+
+            {/* Galeria de Fotos Extras do Carrossel */}
+            <View style={styles.extraMediaBlock}>
+              <View style={styles.mediaHeaderRow}>
+                <Text style={styles.extraMediaTitle}>
+                  Fotos Extras ({galleryImages.length}/10)
+                </Text>
+                <View style={styles.mediaBtnsRow}>
+                  <TouchableOpacity
+                    style={styles.mediaActionBtn}
+                    onPress={() => pickAndUploadMedia('image', 'library', 'recipes', 'gallery-photo', addGalleryImage)}
+                    disabled={uploadingTarget !== null || galleryImages.length >= 10}
+                    activeOpacity={0.8}
+                  >
+                    {uploadingTarget === 'gallery-photo' ? (
+                      <ActivityIndicator size="small" color="#0C0A09" />
+                    ) : (
+                      <Text style={styles.mediaActionBtnText}>+ Galeria</Text>
+                    )}
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.mediaActionBtn}
+                    onPress={() => pickAndUploadMedia('image', 'camera', 'recipes', 'gallery-camera', addGalleryImage)}
+                    disabled={uploadingTarget !== null || galleryImages.length >= 10}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={styles.mediaActionBtnText}>+ Câmera</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              <View style={styles.urlDraftRow}>
+                <TextInput
+                  style={[styles.input, { flex: 1 }]}
+                  placeholder="URL de foto extra (https://...)"
+                  placeholderTextColor="#9CA3AF"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  value={galleryUrlDraft}
+                  onChangeText={setGalleryUrlDraft}
+                />
+                <TouchableOpacity
+                  style={styles.urlDraftAddBtn}
+                  onPress={handleAddGalleryUrl}
+                  activeOpacity={0.8}
+                >
+                  <PlusIcon size={15} color="#0C0A09" />
+                </TouchableOpacity>
+              </View>
+
+              {galleryImages.length > 0 && (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.galleryThumbRow}
+                >
+                  {galleryImages.map((imgUrl, idx) => {
+                    const resolved = resolveMediaUrl(imgUrl) || imgUrl;
+                    return (
+                      <View key={`gallery-${idx}-${imgUrl}`} style={styles.galleryThumbItem}>
+                        <Image source={{ uri: resolved }} style={styles.galleryThumbImg} resizeMode="cover" />
+                        <TouchableOpacity
+                          style={styles.galleryThumbRemove}
+                          onPress={() => removeGalleryImage(idx)}
+                          activeOpacity={0.85}
+                        >
+                          <TrashIcon size={10} color="#FFFFFF" />
+                        </TouchableOpacity>
+                      </View>
+                    );
+                  })}
+                </ScrollView>
+              )}
+            </View>
           </View>
 
           {/* Bloco Vídeo Principal */}
@@ -529,6 +661,78 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
                 </View>
               </View>
             )}
+
+            {/* Vídeos Extras do Carrossel */}
+            <View style={styles.extraMediaBlock}>
+              <View style={styles.mediaHeaderRow}>
+                <Text style={styles.extraMediaTitle}>
+                  Vídeos Extras ({extraVideos.length}/5)
+                </Text>
+                <TouchableOpacity
+                  style={[styles.mediaActionBtn, styles.videoActionBtn]}
+                  onPress={() => pickAndUploadMedia('video', 'library', 'recipes', 'extra-video', addExtraVideo)}
+                  disabled={uploadingTarget !== null || extraVideos.length >= 5}
+                  activeOpacity={0.8}
+                >
+                  {uploadingTarget === 'extra-video' ? (
+                    <ActivityIndicator size="small" color="#1E3A8A" />
+                  ) : (
+                    <Text style={[styles.mediaActionBtnText, { color: '#1E3A8A' }]}>+ Enviar Vídeo</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+
+              <View style={styles.urlDraftRow}>
+                <TextInput
+                  style={[styles.input, { flex: 1 }]}
+                  placeholder="URL de vídeo extra (MP4/YouTube)..."
+                  placeholderTextColor="#9CA3AF"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  value={extraVideoUrlDraft}
+                  onChangeText={setExtraVideoUrlDraft}
+                />
+                <TouchableOpacity
+                  style={styles.urlDraftAddBtn}
+                  onPress={handleAddExtraVideoUrl}
+                  activeOpacity={0.8}
+                >
+                  <PlusIcon size={15} color="#0C0A09" />
+                </TouchableOpacity>
+              </View>
+
+              {extraVideos.map((vidUrl, idx) => (
+                <View key={`extra-video-${idx}-${vidUrl}`} style={styles.videoAttachedBar}>
+                  <View style={[styles.videoStatusPill, { flex: 1 }]}>
+                    <PlayIcon size={11} color="#15803D" />
+                    <Text style={styles.videoStatusText} numberOfLines={1}>
+                      Vídeo extra #{idx + 1}
+                    </Text>
+                  </View>
+
+                  <View style={styles.mediaBtnsRow}>
+                    <TouchableOpacity
+                      style={styles.previewVideoBtn}
+                      onPress={() =>
+                        setPreviewVideo({ url: vidUrl, title: `${title.trim() || 'Receita'} · Vídeo ${idx + 1}` })
+                      }
+                      activeOpacity={0.8}
+                    >
+                      <PlayIcon size={11} color="#0C0A09" />
+                      <Text style={styles.previewVideoBtnText}>Assistir</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={styles.clearMediaBtn}
+                      onPress={() => removeExtraVideo(idx)}
+                      activeOpacity={0.8}
+                    >
+                      <TrashIcon size={12} color="#EF4444" />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ))}
+            </View>
           </View>
         </View>
 
@@ -923,6 +1127,62 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '800',
     color: theme.colors.blackContour,
+  },
+  extraMediaBlock: {
+    marginTop: 4,
+    paddingTop: 10,
+    borderTopWidth: 1.5,
+    borderTopColor: '#E5E7EB',
+    gap: 8,
+  },
+  extraMediaTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#4B5563',
+  },
+  urlDraftRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  urlDraftAddBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 10,
+    backgroundColor: theme.colors.primary,
+    borderWidth: 2,
+    borderColor: theme.colors.blackContour,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  galleryThumbRow: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingVertical: 4,
+  },
+  galleryThumbItem: {
+    position: 'relative',
+    width: 72,
+    height: 54,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: theme.colors.blackContour,
+    overflow: 'hidden',
+  },
+  galleryThumbImg: {
+    width: '100%',
+    height: '100%',
+  },
+  galleryThumbRemove: {
+    position: 'absolute',
+    top: 3,
+    right: 3,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: '#EF4444',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   addMiniBtn: {
     flexDirection: 'row',

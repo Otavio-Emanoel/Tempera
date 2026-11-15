@@ -247,7 +247,9 @@ const adaptedMockRecipes: Recipe[] = MOCK_RECIPES.map((r) => ({
   servings: r.servings,
   tags: r.tags,
   imageUrl: r.imageUrl,
+  images: r.images || [],
   videoUrl: r.videoUrl,
+  videos: r.videos || [],
   ingredients: r.ingredients.map((ing) => ({ name: ing.item, quantity: ing.amount })),
   steps: r.steps.map((st) => ({ order: st.stepNumber, instruction: st.description, estimatedTimeMinutes: 5 })),
   nutrition: {
