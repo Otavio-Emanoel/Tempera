@@ -10,6 +10,21 @@ export interface LoginDTO {
   password: string;
 }
 
+export interface GoogleAuthDTO {
+  idToken?: string;
+  accessToken?: string;
+  email?: string;
+  displayName?: string;
+  photoURL?: string;
+  lgpdConsent?: {
+    termsAccepted: boolean;
+    privacyAccepted: boolean;
+    sensitiveHealthDataConsent?: boolean;
+    aiPersonalizationConsent?: boolean;
+    termsVersion?: string;
+  };
+}
+
 export interface LgpdConsentRegistrationDTO {
   privacyPolicyAccepted: boolean;
   termsOfUseAccepted: boolean;

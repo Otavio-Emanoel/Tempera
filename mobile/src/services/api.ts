@@ -359,6 +359,58 @@ export const api = {
       return { user: res.user, token };
     },
 
+    googleAuth: async (data?: {
+      idToken?: string;
+      accessToken?: string;
+      email?: string;
+      displayName?: string;
+      photoURL?: string;
+      lgpdConsent?: {
+        termsAccepted: boolean;
+        privacyAccepted: boolean;
+        sensitiveHealthDataConsent?: boolean;
+        aiPersonalizationConsent?: boolean;
+        termsVersion?: string;
+      };
+    }): Promise<{ user: UserProfile; token: string }> => {
+      if (DATA_SOURCE === 'mock') {
+        const now = new Date().toISOString();
+        const mockUser: UserProfile = {
+          uid: 'usr_google_mock',
+          email: data?.email || 'chef.google@tempera.dev',
+          displayName: data?.displayName || 'Chef Google',
+          culinaryLiteracyLevel: 'BEGINNER',
+          diseases: [],
+          diets: [],
+          dietaryRestrictions: [],
+          textureAversions: [],
+          preferredCookingTime: '30min',
+          defaultPortions: 2,
+          favoriteIngredients: [],
+          completedRecipesCount: 0,
+          lgpdConsent: buildDefaultMockConsent(now),
+        };
+        tokenStorage.setToken('mock_google_token');
+        tokenStorage.setUser(mockUser);
+        return { user: mockUser, token: 'mock_google_token' };
+      }
+
+      const res = await httpApiRequest<{
+        user: UserProfile;
+        customToken?: string;
+        idToken?: string;
+        refreshToken?: string;
+      }>('/auth/google', {
+        method: 'POST',
+        body: JSON.stringify(data || {}),
+      });
+      const token = res.idToken || res.customToken || '';
+      if (token) tokenStorage.setToken(token);
+      if (res.refreshToken) tokenStorage.setRefreshToken(res.refreshToken);
+      if (res.user) tokenStorage.setUser(res.user);
+      return { user: res.user, token };
+    },
+
     getMe: async (): Promise<UserProfile> => {
       if (DATA_SOURCE === 'mock') {
         const cached = tokenStorage.getUser<UserProfile>();

@@ -419,6 +419,40 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
     }
   };
 
+  const handleGoogleRegister = async () => {
+    if (!acceptTerms) {
+      showAlert(
+        'Termos de Uso',
+        'Por favor, leia e aceite os Termos de Uso e Privacidade antes de cadastrar com o Google.',
+        'confused',
+        'Ler Termos',
+        () => setIsTermsModalVisible(true)
+      );
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      await api.auth.googleAuth({
+        lgpdConsent: {
+          termsAccepted: true,
+          privacyAccepted: true,
+          sensitiveHealthDataConsent: sensitiveHealthConsent,
+          aiPersonalizationConsent: true,
+          termsVersion: '1.0.0',
+        },
+      });
+      setIsLoading(false);
+      if (onRegisterSuccess) {
+        onRegisterSuccess();
+      }
+    } catch (err: any) {
+      setIsLoading(false);
+      const errorMessage = err?.message || 'Não foi possível concluir o cadastro com a conta Google.';
+      showAlert('Falha no Cadastro com Google', errorMessage, 'confused', 'Tentar Novamente');
+    }
+  };
+
   const nanoTiltDeg = nanoTilt.interpolate({
     inputRange: [-1, 0, 1],
     outputRange: ['-12deg', '0deg', '14deg'],
@@ -705,6 +739,28 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
                 </Animated.View>
               </TouchableOpacity>
 
+              {/* DIVISOR OU */}
+              <View style={styles.dividerRow}>
+                <View style={styles.dividerLine} />
+                <Text style={styles.dividerText}>OU</Text>
+                <View style={styles.dividerLine} />
+              </View>
+
+              {/* BOTÃO CADASTRAR COM GOOGLE */}
+              <TouchableOpacity
+                activeOpacity={0.9}
+                onPress={handleGoogleRegister}
+                disabled={isLoading}
+                accessibilityRole="button"
+                accessibilityLabel="Cadastrar com Google"
+                style={styles.googleButton}
+              >
+                <View style={styles.googleBadge}>
+                  <Text style={styles.googleBadgeText}>G</Text>
+                </View>
+                <Text style={styles.googleButtonText}>Cadastrar com Google</Text>
+              </TouchableOpacity>
+
               {/* LINK PARA LOGIN */}
               <View style={styles.switchAuthRow}>
                 <Text style={styles.switchAuthText}>Já tem uma conta? </Text>
@@ -966,6 +1022,62 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.sizes.lg,
     fontWeight: theme.typography.weights.bold,
     marginTop: -2,
+  },
+  dividerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: theme.spacing.md,
+    marginBottom: theme.spacing.xs,
+    gap: theme.spacing.sm,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1.5,
+    backgroundColor: theme.colors.blackContour,
+    opacity: 0.2,
+  },
+  dividerText: {
+    fontSize: theme.typography.sizes.xs,
+    fontWeight: theme.typography.weights.black,
+    color: theme.colors.textMuted,
+  },
+  googleButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: theme.spacing.sm,
+    backgroundColor: theme.colors.whiteChef,
+    paddingVertical: theme.spacing.sm + 4,
+    paddingHorizontal: theme.spacing.lg,
+    borderRadius: theme.borderRadius.md,
+    borderWidth: theme.borders.contour,
+    borderColor: theme.colors.blackContour,
+    shadowColor: theme.colors.blackContour,
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 3,
+    minHeight: 52,
+  },
+  googleBadge: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1.5,
+    borderColor: theme.colors.blackContour,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  googleBadgeText: {
+    fontSize: 13,
+    fontWeight: theme.typography.weights.black,
+    color: '#4285F4',
+  },
+  googleButtonText: {
+    fontSize: theme.typography.sizes.md,
+    fontWeight: theme.typography.weights.black,
+    color: theme.colors.blackContour,
   },
 
   /* SWITCH AUTH LINK */

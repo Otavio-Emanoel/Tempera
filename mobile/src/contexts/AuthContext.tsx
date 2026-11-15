@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import api from '../services/api';
 import { tokenStorage } from '../services/tokenStorage';
 import type { UserProfile } from '../types/api';
-import type { RegisterDTO } from '../types/auth';
+import type { RegisterDTO, GoogleAuthDTO } from '../types/auth';
 
 export type AuthInitialRoute = 'Splash' | 'AuthChoice' | 'Login' | 'Register';
 
@@ -15,6 +15,7 @@ interface AuthContextType {
   enterAsGuest: () => void;
   login: (email: string, pass: string) => Promise<void>;
   register: (data: RegisterDTO) => Promise<void>;
+  googleAuth: (data?: GoogleAuthDTO) => Promise<void>;
   logout: () => void;
   navigateToAuth: (screen: 'Login' | 'Register' | 'AuthChoice') => void;
   finishAuthSuccess: () => void;
@@ -118,6 +119,16 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     setIsAuthenticated(true);
   };
 
+  const googleAuth = async (data?: GoogleAuthDTO) => {
+    const res = await api.auth.googleAuth(data);
+    tokenStorage.setIsGuest(false);
+    setIsGuest(false);
+    if (res?.user) {
+      setUser(res.user);
+    }
+    setIsAuthenticated(true);
+  };
+
   const finishAuthSuccess = () => {
     // Chamado após login ou cadastro bem-sucedido
     const cachedUser = tokenStorage.getUser<UserProfile>();
@@ -163,6 +174,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         enterAsGuest,
         login,
         register,
+        googleAuth,
         logout,
         navigateToAuth,
         finishAuthSuccess,
