@@ -1,11 +1,3 @@
-import { initializeApp, getApps, getApp } from 'firebase/app';
-import {
-  getAuth,
-  GoogleAuthProvider,
-  signInWithPopup,
-  connectAuthEmulator,
-  signOut,
-} from 'firebase/auth';
 import { api } from './api';
 import type { UserProfile } from '../types/api';
 
@@ -17,51 +9,9 @@ export interface GoogleAuthConsentPayload {
   termsVersion?: string;
 }
 
-const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || 'emulator-api-key',
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || 'tempera-b2025.firebaseapp.com',
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'tempera-b2025',
-};
-
-let emulatorConnected = false;
-
-function getFirebaseClientAuth() {
-  const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-  const auth = getAuth(app);
-
-  if (!emulatorConnected && typeof window !== 'undefined') {
-    const explicitUrl = process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL?.trim();
-    const host = window.location.hostname;
-    const isLocalHost =
-      host === 'localhost' ||
-      host === '127.0.0.1' ||
-      /^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[01])\./.test(host);
-
-    const emulatorUrl = explicitUrl || (isLocalHost ? `http://${host}:9099` : '');
-    if (emulatorUrl) {
-      connectAuthEmulator(auth, emulatorUrl, { disableWarnings: true });
-      emulatorConnected = true;
-    }
-  }
-
-  return auth;
-}
-
-function mapFirebasePopupError(err: unknown): Error {
-  const code = (err as { code?: string })?.code;
-  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-    return new Error('A janela de autenticação com o Google foi fechada antes da conclusão.');
-  }
-  if (code === 'auth/popup-blocked') {
-    return new Error('O navegador bloqueou o popup do Google. Libere pop-ups para este site e tente novamente.');
-  }
-  if (err instanceof Error) return err;
-  return new Error('Não foi possível autenticar com sua conta Google.');
-}
-
 /**
- * Abre o popup interativo de autenticação Google (Firebase Auth Emulator local ou Google OAuth real)
- * e envia o firebaseIdToken verificado para o backend criar/carregar o perfil no Firestore.
+ * Abre a tela oficial de autenticação do Google em um popup e autentica o usuário
+ * no backend + emulador local do Firebase/Firestore após o callback OAuth 2.0.
  */
 export async function authenticateWithGoogleWeb(lgpdConsent?: GoogleAuthConsentPayload): Promise<{
   user: UserProfile;
@@ -69,29 +19,131 @@ export async function authenticateWithGoogleWeb(lgpdConsent?: GoogleAuthConsentP
   idToken?: string;
   refreshToken?: string;
 }> {
-  const auth = getFirebaseClientAuth();
-  const provider = new GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: 'select_account' });
-
-  try {
-    // Limpa eventual sessão anterior no SDK web para garantir que o seletor de conta abra sempre
-    if (auth.currentUser) {
-      await signOut(auth).catch(() => {});
-    }
-
-    const credential = await signInWithPopup(auth, provider);
-    const firebaseIdToken = await credential.user.getIdToken();
-    const refreshToken = credential.user.refreshToken;
-
-    return await api.auth.googleAuth({
-      firebaseIdToken,
-      refreshToken,
-      email: credential.user.email || undefined,
-      displayName: credential.user.displayName || undefined,
-      photoURL: credential.user.photoURL || undefined,
-      lgpdConsent,
-    });
-  } catch (err) {
-    throw mapFirebasePopupError(err);
+  if (typeof window === 'undefined') {
+    throw new Error('Autenticação Google disponível apenas no navegador.');
   }
+
+  // Abre o popup de forma síncrona no clique do usuário para evitar bloqueio de pop-ups do navegador
+  const width = 500;
+  const height = 660;
+  const left = Math.max(0, Math.round(window.screenX + (window.outerWidth - width) / 2));
+  const top = Math.max(0, Math.round(window.screenY + (window.outerHeight - height) / 2));
+  const popup = window.open(
+    'about:blank',
+    'tempera-google-oauth',
+    `width=${width},height=${height},left=${left},top=${top},scrollbars=yes,resizable=yes`
+  );
+
+  if (!popup) {
+    throw new Error('O navegador bloqueou o popup do Google. Libere pop-ups para este site e tente novamente.');
+  }
+
+  let started: { state: string; authUrl: string };
+  try {
+    started = await api.auth.startGoogleOAuth({
+      platform: 'web',
+      origin: window.location.origin,
+    });
+    popup.location.replace(started.authUrl);
+  } catch (err) {
+    try {
+      popup.close();
+    } catch {
+      // ignora erro ao fechar janela
+    }
+    throw err instanceof Error
+      ? err
+      : new Error('Não foi possível iniciar o login com o Google.');
+  }
+
+  const completionToken = await new Promise<string>((resolve, reject) => {
+    let settled = false;
+    let closedChecks = 0;
+
+    const cleanup = () => {
+      window.removeEventListener('message', handleMessage);
+      window.clearInterval(pollTimer);
+      window.clearTimeout(timeoutTimer);
+    };
+
+    const finishSuccess = (token: string) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      try {
+        if (!popup.closed) popup.close();
+      } catch {
+        // ignora erro de COOP
+      }
+      resolve(token);
+    };
+
+    const finishError = (message: string) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      try {
+        if (!popup.closed) popup.close();
+      } catch {
+        // ignora erro de COOP
+      }
+      reject(new Error(message));
+    };
+
+    const handleMessage = (event: MessageEvent) => {
+      const data = event.data as {
+        type?: string;
+        success?: boolean;
+        state?: string;
+        completionToken?: string;
+      } | null;
+      if (!data || data.type !== 'tempera-google-oauth' || data.state !== started.state) {
+        return;
+      }
+      if (data.success && data.completionToken) {
+        finishSuccess(data.completionToken);
+      } else if (!data.success) {
+        void checkSession();
+      }
+    };
+
+    const checkSession = async () => {
+      if (settled) return;
+      try {
+        const session = await api.auth.getGoogleOAuthSession(started.state);
+        if (session.status === 'completed' && session.completionToken) {
+          finishSuccess(session.completionToken);
+          return;
+        }
+        if (session.status === 'error' || session.status === 'expired') {
+          finishError(session.error || 'A autenticação com o Google não foi concluída.');
+          return;
+        }
+      } catch {
+        // ignora falha transitória de rede durante polling
+      }
+
+      if (popup.closed) {
+        closedChecks += 1;
+        // Aguarda 2 ciclos para dar tempo de uma eventual resposta do callback antes de acusar fechamento
+        if (closedChecks >= 2) {
+          finishError('A janela de autenticação com o Google foi fechada antes da conclusão.');
+        }
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    const pollTimer = window.setInterval(() => {
+      void checkSession();
+    }, 900);
+
+    const timeoutTimer = window.setTimeout(() => {
+      finishError('Tempo limite excedido aguardando autorização do Google.');
+    }, 5 * 60 * 1000);
+  });
+
+  return api.auth.googleAuth({
+    oauthCompletionToken: completionToken,
+    lgpdConsent,
+  });
 }

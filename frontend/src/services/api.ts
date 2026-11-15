@@ -224,6 +224,7 @@ export const api = {
     },
 
     googleAuth: async (data?: {
+      oauthCompletionToken?: string;
       firebaseIdToken?: string;
       refreshToken?: string;
       idToken?: string;
@@ -260,6 +261,28 @@ export const api = {
       if (res.user) tokenStorage.setUser(res.user);
 
       return res;
+    },
+
+    startGoogleOAuth: async (params?: {
+      platform?: 'web' | 'mobile';
+      appReturnUri?: string;
+      origin?: string;
+    }): Promise<{ state: string; authUrl: string; redirectUri: string }> => {
+      return request('/auth/google/oauth/start', {
+        method: 'POST',
+        body: JSON.stringify(params || { platform: 'web' }),
+      });
+    },
+
+    getGoogleOAuthSession: async (state: string): Promise<{
+      status: 'pending' | 'completed' | 'error' | 'expired';
+      completionToken?: string;
+      email?: string;
+      displayName?: string;
+      photoURL?: string | null;
+      error?: string;
+    }> => {
+      return request(`/auth/google/oauth/session/${encodeURIComponent(state)}`);
     },
 
     getMe: async (): Promise<UserProfile> => {
