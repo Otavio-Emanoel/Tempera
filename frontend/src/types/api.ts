@@ -69,6 +69,75 @@ export interface UserAccessibilitySettings {
   largeFont?: boolean;
 }
 
+export interface UserLgpdConsent {
+  termsAccepted: boolean;
+  privacyAccepted: boolean;
+  sensitiveHealthDataConsent: boolean;
+  aiPersonalizationConsent: boolean;
+  termsVersion: string;
+  acceptedAt: string;
+  updatedAt?: string;
+  revokedAt?: string | null;
+}
+
+export interface UpdateLgpdConsentPayload {
+  sensitiveHealthDataConsent?: boolean;
+  aiPersonalizationConsent?: boolean;
+  termsVersion?: string;
+}
+
+export interface LgpdDataExportPayload {
+  metadata: {
+    exportedAt: string;
+    legalBasis: string;
+    controller: string;
+    formatVersion: string;
+  };
+  profile: UserProfile;
+  lgpdConsent: UserLgpdConsent;
+  collections: {
+    favorites: Record<string, unknown>[];
+    history: Record<string, unknown>[];
+    shoppingList: Record<string, unknown>[];
+    mealPlanner: Record<string, unknown>[];
+    aiRecipes: Record<string, unknown>[];
+    authoredRecipes: Record<string, unknown>[];
+    reviews: Record<string, unknown>[];
+    payments: Record<string, unknown>[];
+  };
+}
+
+export interface LgpdDataExportResponse {
+  success: boolean;
+  data: LgpdDataExportPayload;
+}
+
+export interface DeleteAccountResponse {
+  success: boolean;
+  message: string;
+  deletedAt: string;
+  deletedSubcollections: string[];
+  deletedRecipesCount: number;
+  anonymizedPaymentsCount: number;
+}
+
+export interface UpdateLgpdConsentResponse {
+  lgpdConsent: UserLgpdConsent;
+  profile: UserProfile;
+}
+
+export interface UserSubscriptionData {
+  tier: 'FREE' | 'CHEF_MONTHLY' | 'CHEF_ANNUAL';
+  status: 'active' | 'expired' | 'cancelled';
+  expiresAt?: string | null;
+  lastPaymentId?: string | null;
+  dailyAiUsage?: {
+    date: string;
+    count: number;
+    rewardedAdBonusCount: number;
+  };
+}
+
 export interface UserProfile {
   uid: string;
   email: string;
@@ -87,6 +156,8 @@ export interface UserProfile {
   completedRecipesCount?: number;
   achievements?: string[];
   accessibilitySettings?: UserAccessibilitySettings;
+  subscription?: UserSubscriptionData | null;
+  lgpdConsent?: UserLgpdConsent | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -138,6 +209,7 @@ export interface HistoryItem {
   cookedImageUrl?: string | null;
   notes?: string | null;
   timeSpentMinutes?: number | null;
+  usedHandsFree?: boolean;
   tags?: string[];
   cookedAt: string;
   createdAt?: string;
@@ -210,18 +282,24 @@ export interface SubscriptionPlan {
 export interface SubscriptionStatus {
   tier: 'FREE' | 'CHEF_MONTHLY' | 'CHEF_ANNUAL';
   isActive: boolean;
+  planId?: string | null;
   aiQuotaLimit: number;
   aiQuotaUsed: number;
   aiQuotaRemaining: number;
+  rewardedAdBonusToday?: number;
   expiresAt?: string | null;
 }
 
 export interface PixChargeResponse {
   paymentId: string;
+  planId?: string;
   status: string;
   qrCodeBase64: string;
   qrCodePayload: string;
+  pixQrCodeBase64?: string;
+  pixCopiaECola?: string;
   amountBrl: number;
+  expiresAt?: string;
   expiresInSeconds: number;
 }
 

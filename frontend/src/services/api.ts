@@ -19,6 +19,12 @@ import type {
   SystemMetrics,
   UserRole,
   SavedAiRecipe,
+  UserLgpdConsent,
+  UpdateLgpdConsentPayload,
+  UpdateLgpdConsentResponse,
+  LgpdDataExportPayload,
+  LgpdDataExportResponse,
+  DeleteAccountResponse,
 } from '../types/api';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/api';
@@ -186,6 +192,13 @@ export const api = {
       diets?: string[];
       dietaryRestrictions?: string[];
       textureAversions?: string[];
+      lgpdConsent?: {
+        termsAccepted: boolean;
+        privacyAccepted: boolean;
+        sensitiveHealthDataConsent?: boolean;
+        aiPersonalizationConsent?: boolean;
+        termsVersion?: string;
+      };
     }): Promise<{
       user: UserProfile;
       customToken?: string;
@@ -200,6 +213,43 @@ export const api = {
       }>('/auth/register', {
         method: 'POST',
         body: JSON.stringify(data),
+      });
+
+      const token = res.idToken || res.customToken;
+      if (token) tokenStorage.setToken(token);
+      if (res.refreshToken) tokenStorage.setRefreshToken(res.refreshToken);
+      if (res.user) tokenStorage.setUser(res.user);
+
+      return res;
+    },
+
+    googleAuth: async (data?: {
+      idToken?: string;
+      accessToken?: string;
+      email?: string;
+      displayName?: string;
+      photoURL?: string;
+      lgpdConsent?: {
+        termsAccepted: boolean;
+        privacyAccepted: boolean;
+        sensitiveHealthDataConsent?: boolean;
+        aiPersonalizationConsent?: boolean;
+        termsVersion?: string;
+      };
+    }): Promise<{
+      user: UserProfile;
+      customToken?: string;
+      idToken?: string;
+      refreshToken?: string;
+    }> => {
+      const res = await request<{
+        user: UserProfile;
+        customToken?: string;
+        idToken?: string;
+        refreshToken?: string;
+      }>('/auth/google', {
+        method: 'POST',
+        body: JSON.stringify(data || {}),
       });
 
       const token = res.idToken || res.customToken;
@@ -245,6 +295,32 @@ export const api = {
         method: 'DELETE',
       });
       if (res.user) tokenStorage.setUser(res.user);
+      return res;
+    },
+
+    exportData: async (): Promise<LgpdDataExportPayload> => {
+      const res = await request<LgpdDataExportResponse>('/auth/me/export');
+      return res.data;
+    },
+
+    getConsent: async (): Promise<UserLgpdConsent> => {
+      return request<UserLgpdConsent>('/auth/me/consent');
+    },
+
+    updateConsent: async (payload: UpdateLgpdConsentPayload): Promise<UpdateLgpdConsentResponse> => {
+      const res = await request<UpdateLgpdConsentResponse>('/auth/me/consent', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+      if (res.profile) tokenStorage.setUser(res.profile);
+      return res;
+    },
+
+    deleteAccount: async (): Promise<DeleteAccountResponse> => {
+      const res = await request<DeleteAccountResponse>('/auth/me', {
+        method: 'DELETE',
+      });
+      tokenStorage.removeToken();
       return res;
     },
   },
@@ -574,6 +650,7 @@ export const api = {
       cookedImageUrl?: string;
       notes?: string;
       timeSpentMinutes?: number;
+      usedHandsFree?: boolean;
     }): Promise<{ historyItem: HistoryItem; gamification?: unknown }> => {
       return request('/history', {
         method: 'POST',
@@ -622,14 +699,46 @@ export const api = {
     },
 
     getSubscriptionStatus: async (): Promise<SubscriptionStatus> => {
-      return request<SubscriptionStatus>('/payments/subscription-status');
+      const raw = await request<Record<string, any>>('/payments/subscription-status');
+      const dailyLimit = raw?.aiQuota?.dailyLimit ?? raw?.aiQuotaLimit ?? 3;
+      const bonus = raw?.aiQuota?.rewardedAdBonusToday ?? raw?.rewardedAdBonusToday ?? 0;
+      const totalLimit = dailyLimit + bonus;
+      const used = raw?.aiQuota?.usedToday ?? raw?.aiQuotaUsed ?? 0;
+      const tier = raw?.tier || 'FREE';
+      const isPremium = tier !== 'FREE' && Boolean(raw?.active ?? raw?.isActive ?? true);
+      return {
+        tier,
+        isActive: isPremium,
+        planId: raw?.planId ?? null,
+        aiQuotaLimit: totalLimit,
+        aiQuotaUsed: used,
+        aiQuotaRemaining: raw?.aiQuotaRemaining ?? Math.max(0, totalLimit - used),
+        rewardedAdBonusToday: bonus,
+        expiresAt: raw?.expiresAt ?? null,
+      };
     },
 
     createPix: async (planId: 'tempera-chef-monthly' | 'tempera-chef-annual'): Promise<PixChargeResponse> => {
-      return request<PixChargeResponse>('/payments/create-pix', {
+      const raw = await request<Record<string, any>>('/payments/create-pix', {
         method: 'POST',
         body: JSON.stringify({ planId }),
       });
+      const expiresAtMs = raw?.expiresAt ? new Date(raw.expiresAt).getTime() : Date.now() + 900 * 1000;
+      const expiresInSeconds = Math.max(0, Math.round((expiresAtMs - Date.now()) / 1000));
+      const qrBase64 = raw?.pixQrCodeBase64 || raw?.qrCodeBase64 || '';
+      const payload = raw?.pixCopiaECola || raw?.qrCodePayload || '';
+      return {
+        paymentId: raw.paymentId,
+        planId: raw.planId ?? planId,
+        status: raw.status || 'pending',
+        qrCodeBase64: qrBase64,
+        qrCodePayload: payload,
+        pixQrCodeBase64: qrBase64,
+        pixCopiaECola: payload,
+        amountBrl: raw.amountBrl,
+        expiresAt: raw.expiresAt,
+        expiresInSeconds: Number.isFinite(raw?.expiresInSeconds) ? raw.expiresInSeconds : expiresInSeconds,
+      };
     },
 
     mockApprove: async (paymentId: string): Promise<{ success: boolean; message: string }> => {
@@ -640,9 +749,13 @@ export const api = {
     },
 
     rewardedAdUnlock: async (): Promise<{ success: boolean; bonusRemaining: number }> => {
-      return request('/payments/rewarded-ad-unlock', {
+      const raw = await request<Record<string, any>>('/payments/rewarded-ad-unlock', {
         method: 'POST',
       });
+      return {
+        success: true,
+        bonusRemaining: raw?.newRemainingToday ?? raw?.bonusRemaining ?? 1,
+      };
     },
   },
 
