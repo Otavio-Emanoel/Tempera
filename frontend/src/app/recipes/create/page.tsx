@@ -37,7 +37,9 @@ export default function CreateRecipePage() {
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [isUploadingGalleryImage, setIsUploadingGalleryImage] = useState(false);
   const [isUploadingVideo, setIsUploadingVideo] = useState(false);
+  const [isUploadingExtraVideo, setIsUploadingExtraVideo] = useState(false);
   const [uploadingStepIdx, setUploadingStepIdx] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -50,7 +52,11 @@ export default function CreateRecipePage() {
   const [imageUrl, setImageUrl] = useState(
     'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80'
   );
+  const [galleryImages, setGalleryImages] = useState<string[]>([]);
+  const [galleryUrlDraft, setGalleryUrlDraft] = useState('');
   const [videoUrl, setVideoUrl] = useState('');
+  const [extraVideos, setExtraVideos] = useState<string[]>([]);
+  const [extraVideoUrlDraft, setExtraVideoUrlDraft] = useState('');
   const [tagsInput, setTagsInput] = useState('Sem Glúten, Zero Lactose, Rápido');
 
   // Ingredientes
@@ -114,6 +120,40 @@ export default function CreateRecipePage() {
     }
   };
 
+  const handleUploadGalleryImages = async (files: FileList) => {
+    setErrorMessage('');
+    setIsUploadingGalleryImage(true);
+    try {
+      const added: string[] = [];
+      for (const file of Array.from(files)) {
+        const uploaded = await api.media.upload(file, 'recipes');
+        const resolved = resolveMediaUrl(uploaded.url) || uploaded.url;
+        if (resolved) added.push(resolved);
+      }
+      setGalleryImages((prev) => Array.from(new Set([...prev, ...added])).slice(0, 10));
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Falha ao enviar fotos extras da galeria.');
+    } finally {
+      setIsUploadingGalleryImage(false);
+    }
+  };
+
+  const handleUploadExtraVideoFile = async (file: File) => {
+    setErrorMessage('');
+    setIsUploadingExtraVideo(true);
+    try {
+      const uploaded = await api.media.upload(file, 'recipes');
+      const resolved = resolveMediaUrl(uploaded.url) || uploaded.url;
+      if (resolved) {
+        setExtraVideos((prev) => Array.from(new Set([...prev, resolved])).slice(0, 5));
+      }
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Falha ao enviar vídeo complementar.');
+    } finally {
+      setIsUploadingExtraVideo(false);
+    }
+  };
+
   const handleUploadStepVideoFile = async (index: number, file: File) => {
     setErrorMessage('');
     setUploadingStepIdx(index);
@@ -169,6 +209,20 @@ export default function CreateRecipePage() {
 
       const resolvedCover = imageUrl.trim() ? resolveMediaUrl(imageUrl.trim()) || imageUrl.trim() : undefined;
       const resolvedMainVideo = videoUrl.trim() ? resolveMediaUrl(videoUrl.trim()) || videoUrl.trim() : undefined;
+      const resolvedExtraImages = Array.from(
+        new Set(
+          galleryImages
+            .map((u) => resolveMediaUrl(u.trim()) || u.trim())
+            .filter((u) => Boolean(u) && u !== resolvedCover)
+        )
+      ).slice(0, 10);
+      const resolvedExtraVideos = Array.from(
+        new Set(
+          extraVideos
+            .map((u) => resolveMediaUrl(u.trim()) || u.trim())
+            .filter((u) => Boolean(u) && u !== resolvedMainVideo)
+        )
+      ).slice(0, 5);
 
       const created = await api.recipes.create({
         title,
@@ -177,9 +231,9 @@ export default function CreateRecipePage() {
         estimatedTimeMinutes: Number(estimatedTimeMinutes),
         servings: Number(servings),
         imageUrl: resolvedCover,
-        images: resolvedCover ? [resolvedCover] : [],
+        images: resolvedExtraImages,
         videoUrl: resolvedMainVideo,
-        videos: resolvedMainVideo ? [resolvedMainVideo] : [],
+        videos: resolvedExtraVideos,
         tags: parsedTags,
         ingredients: validIngredients,
         steps: validSteps.map((step) => ({
@@ -380,6 +434,69 @@ export default function CreateRecipePage() {
                       <input id="recipe-image" type="url" placeholder="https://..." value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} className={inputClassName} />
                     </div>
 
+                    {/* Galeria de Fotos Extras */}
+                    <div className="rounded-xl border border-[#0C0A09]/10 bg-[#FFF9F2] p-3.5">
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5 text-xs font-black text-[#0C0A09]">
+                          <ImageIcon className="h-3.5 w-3.5 text-[#F57820]" /> Fotos extras da galeria ({galleryImages.length}/10)
+                        </span>
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-2 border-[#0C0A09] bg-white px-2.5 py-1 text-[11px] font-black text-[#0C0A09] transition hover:bg-[#FED74C]">
+                          <Upload className="h-3.5 w-3.5" />
+                          <span>{isUploadingGalleryImage ? 'Enviando fotos...' : 'Adicionar fotos'}</span>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            multiple
+                            disabled={isUploadingGalleryImage}
+                            className="sr-only"
+                            onChange={(e) => {
+                              const files = e.target.files;
+                              if (files && files.length > 0) void handleUploadGalleryImages(files);
+                              e.target.value = '';
+                            }}
+                          />
+                        </label>
+                      </div>
+                      <div className="flex gap-2">
+                        <input
+                          type="url"
+                          placeholder="Cole URL de outra foto e clique em +"
+                          value={galleryUrlDraft}
+                          onChange={(e) => setGalleryUrlDraft(e.target.value)}
+                          className={`${inputClassName} bg-white`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = resolveMediaUrl(galleryUrlDraft.trim()) || galleryUrlDraft.trim();
+                            if (!next) return;
+                            setGalleryImages((prev) => Array.from(new Set([...prev, next])).slice(0, 10));
+                            setGalleryUrlDraft('');
+                          }}
+                          className="shrink-0 rounded-xl border-2 border-[#0C0A09] bg-[#FED74C] px-3 text-xs font-black text-[#0C0A09] hover:bg-[#FDE047] cursor-pointer"
+                        >
+                          <Plus className="h-4 w-4" />
+                        </button>
+                      </div>
+                      {galleryImages.length > 0 && (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {galleryImages.map((img, idx) => (
+                            <div key={`${img}-${idx}`} className="relative h-16 w-16 overflow-hidden rounded-xl border-2 border-[#0C0A09] bg-white">
+                              <Image src={resolveMediaUrl(img) || img} alt={`Foto extra ${idx + 1}`} fill className="object-cover" unoptimized />
+                              <button
+                                type="button"
+                                onClick={() => setGalleryImages((prev) => prev.filter((_, i) => i !== idx))}
+                                aria-label="Remover foto extra"
+                                className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/80 text-white hover:bg-red-600 cursor-pointer"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
                     <div className="rounded-xl border border-[#0C0A09]/10 bg-[#FFF9F2] p-3.5">
                       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                         <label htmlFor="recipe-video" className="flex items-center gap-1.5 text-xs font-black text-[#0C0A09]">
@@ -438,6 +555,73 @@ export default function CreateRecipePage() {
                         <p className="mt-2 text-[11px] font-bold text-[#416B4D]">
                           Vídeo do YouTube vinculado e pronto para reprodução no detalhe da receita.
                         </p>
+                      )}
+                    </div>
+
+                    {/* Vídeos Extras da Receita */}
+                    <div className="rounded-xl border border-[#0C0A09]/10 bg-[#FFF9F2] p-3.5">
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <span className="flex items-center gap-1.5 text-xs font-black text-[#0C0A09]">
+                          <Video className="h-3.5 w-3.5 text-[#F57820]" /> Vídeos extras no carrossel ({extraVideos.length}/5)
+                        </span>
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-2 border-[#0C0A09] bg-white px-2.5 py-1 text-[11px] font-black text-[#0C0A09] transition hover:bg-[#FED74C]">
+                          <Upload className="h-3.5 w-3.5" />
+                          <span>{isUploadingExtraVideo ? 'Enviando...' : 'Adicionar vídeo'}</span>
+                          <input
+                            type="file"
+                            accept="video/mp4,video/quicktime,video/webm"
+                            disabled={isUploadingExtraVideo}
+                            className="sr-only"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              e.target.value = '';
+                              if (file) void handleUploadExtraVideoFile(file);
+                            }}
+                          />
+                        </label>
+                      </div>
+                      <div className="flex gap-2">
+                        <input
+                          type="url"
+                          placeholder="Cole outro link MP4 ou YouTube e clique em +"
+                          value={extraVideoUrlDraft}
+                          onChange={(e) => setExtraVideoUrlDraft(e.target.value)}
+                          className={`${inputClassName} bg-white`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = resolveMediaUrl(extraVideoUrlDraft.trim()) || extraVideoUrlDraft.trim();
+                            if (!next) return;
+                            setExtraVideos((prev) => Array.from(new Set([...prev, next])).slice(0, 5));
+                            setExtraVideoUrlDraft('');
+                          }}
+                          className="shrink-0 rounded-xl border-2 border-[#0C0A09] bg-[#FED74C] px-3 text-xs font-black text-[#0C0A09] hover:bg-[#FDE047] cursor-pointer"
+                        >
+                          <Plus className="h-4 w-4" />
+                        </button>
+                      </div>
+                      {extraVideos.length > 0 && (
+                        <ul className="mt-2.5 space-y-1.5">
+                          {extraVideos.map((vid, idx) => (
+                            <li
+                              key={`${vid}-${idx}`}
+                              className="flex items-center justify-between gap-2 rounded-lg border border-[#0C0A09]/15 bg-white px-2.5 py-1.5 text-xs"
+                            >
+                              <span className="truncate font-semibold text-[#0C0A09]">
+                                Vídeo extra #{idx + 1}: {vid}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setExtraVideos((prev) => prev.filter((_, i) => i !== idx))}
+                                className="shrink-0 rounded p-1 text-[#9A5147] hover:bg-[#FEE2E2] cursor-pointer"
+                                aria-label="Remover vídeo extra"
+                              >
+                                <X className="h-3.5 w-3.5" />
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
                       )}
                     </div>
                   </div>

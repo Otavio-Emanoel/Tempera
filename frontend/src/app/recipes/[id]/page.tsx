@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useEffect, use, useMemo } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -22,12 +21,12 @@ import {
   Plus,
   Minus,
   Play,
-  Camera,
   Hand,
 } from 'lucide-react';
 import AppHeader from '../../../components/layout/AppHeader';
 import ApiStatusBanner from '../../../components/layout/ApiStatusBanner';
 import RecipeVideoModal from '../../../components/recipes/RecipeVideoModal';
+import RecipeMediaCarousel from '../../../components/recipes/RecipeMediaCarousel';
 import { api } from '../../../services/api';
 import { MOCK_RECIPES } from '../../../data/mockRecipes';
 import type { Recipe, ReviewsSummary } from '../../../types/api';
@@ -47,7 +46,6 @@ export default function RecipeDetailPage({ params }: PageProps) {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isFavorite, setIsFavorite] = useState<boolean>(false);
   const [shoppingListSuccess, setShoppingListSuccess] = useState<boolean>(false);
-  const [activeImageIdx, setActiveImageIdx] = useState<number>(0);
   const [activeVideo, setActiveVideo] = useState<{ url: string; title: string } | null>(null);
 
   const allImages = useMemo(() => {
@@ -104,6 +102,9 @@ export default function RecipeDetailPage({ params }: PageProps) {
           estimatedTimeMinutes: parseInt(mockItem.time) || 25,
           servings: mockItem.servings || 2,
           imageUrl: mockItem.imageUrl,
+          images: mockItem.images || [],
+          videoUrl: mockItem.videoUrl,
+          videos: mockItem.videos || [],
           tags: mockItem.tags,
           isOfficial: true,
           authorName: mockItem.author.name,
@@ -296,81 +297,53 @@ export default function RecipeDetailPage({ params }: PageProps) {
           </div>
         </div>
 
-        {/* HERO CARD DA RECEITA COM GALERIA E VÍDEOS */}
+        {/* HERO CARD DA RECEITA COM CARROSSEL DESLIZÁVEL (FOTOS E VÍDEOS) */}
         <div className="bg-white neo-border neo-shadow-lg rounded-3xl overflow-hidden mb-8">
-          <div className="relative w-full h-72 sm:h-96 bg-[#FFF9F2]">
-            <Image
-              src={allImages[activeImageIdx] || resolveMediaUrl(recipe.imageUrl) || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1200&q=80'}
-              alt={recipe.title}
-              fill
-              className="object-cover"
-              sizes="(max-width: 768px) 100vw, 1200px"
-              priority
-            />
+          <RecipeMediaCarousel
+            title={recipe.title}
+            imageUrl={recipe.imageUrl}
+            images={recipe.images}
+            videoUrl={recipe.videoUrl}
+            videos={recipe.videos}
+            steps={recipe.steps}
+            onOpenVideoModal={(video) => setActiveVideo(video)}
+          />
 
-            {/* Badge indicador de galeria de fotos */}
-            {allImages.length > 1 && (
-              <div className="absolute top-4 right-4 z-10 bg-black/80 text-white neo-border-sm border-[#FED74C] px-3 py-1 rounded-xl text-xs font-black flex items-center gap-1.5 shadow-md">
-                <Camera className="w-3.5 h-3.5 text-[#FED74C]" />
-                <span>Foto {activeImageIdx + 1} de {allImages.length}</span>
-              </div>
-            )}
-
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent flex flex-col justify-end p-6 sm:p-8 text-white">
-              <div className="flex flex-wrap gap-2 mb-2">
-                {(recipe.tags ?? []).map((tag, idx) => (
-                  <span
-                    key={idx}
-                    className="bg-[#FED74C] text-[#0C0A09] neo-border-sm px-2.5 py-0.5 rounded-md text-[11px] font-black font-display"
-                  >
-                    {tag}
-                  </span>
-                ))}
-                {recipe.country && (
-                  <span className="bg-white text-[#0C0A09] neo-border-sm px-2.5 py-0.5 rounded-md text-[11px] font-black font-display">
-                    {recipe.country}
-                  </span>
-                )}
-              </div>
-
-              <h1 className="text-2xl sm:text-4xl font-black font-display leading-tight mb-2">
-                {recipe.title}
-              </h1>
-
-              <p className="text-white/80 text-xs sm:text-sm font-medium line-clamp-2 max-w-3xl">
-                {recipe.description}
-              </p>
-              {recipe.sourceUrl && (
-                <a href={recipe.sourceUrl} target="_blank" rel="noreferrer" className="text-white text-xs font-bold underline underline-offset-2 mt-2 w-fit">
-                  Consultar receita de referência
-                </a>
+          <div className="p-6 sm:p-8 bg-white border-t-2 border-[#0C0A09]">
+            <div className="flex flex-wrap gap-2 mb-3">
+              {(recipe.tags ?? []).map((tag, idx) => (
+                <span
+                  key={idx}
+                  className="bg-[#FED74C] text-[#0C0A09] neo-border-sm px-2.5 py-0.5 rounded-md text-[11px] font-black font-display"
+                >
+                  {tag}
+                </span>
+              ))}
+              {recipe.country && (
+                <span className="bg-[#FFF9F2] text-[#0C0A09] neo-border-sm px-2.5 py-0.5 rounded-md text-[11px] font-black font-display">
+                  {recipe.country}
+                </span>
               )}
             </div>
-          </div>
 
-          {/* FAIXA DE MINIATURAS DA GALERIA (SE TIVER MAIS DE 1 FOTO) */}
-          {allImages.length > 1 && (
-            <div className="p-3 bg-white neo-border-t flex items-center gap-3 overflow-x-auto">
-              <span className="text-xs font-black text-[#0C0A09] font-display flex items-center gap-1 flex-shrink-0">
-                <Camera className="w-3.5 h-3.5 text-[#F57820]" />
-                <span>Galeria:</span>
-              </span>
-              {allImages.map((img, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => setActiveImageIdx(idx)}
-                  className={`relative w-16 h-16 rounded-xl overflow-hidden neo-border-sm flex-shrink-0 cursor-pointer transition-all ${
-                    idx === activeImageIdx
-                      ? 'ring-2 ring-[#F57820] scale-105'
-                      : 'opacity-70 hover:opacity-100'
-                  }`}
-                  title={`Foto ${idx + 1}`}
-                >
-                  <Image src={img} alt="" fill className="object-cover" />
-                </button>
-              ))}
-            </div>
-          )}
+            <h1 className="text-2xl sm:text-4xl font-black font-display text-[#0C0A09] leading-tight mb-2">
+              {recipe.title}
+            </h1>
+
+            <p className="text-[#4A4A4A] text-xs sm:text-sm font-medium max-w-3xl leading-relaxed">
+              {recipe.description}
+            </p>
+            {recipe.sourceUrl && (
+              <a
+                href={recipe.sourceUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-block text-[#F57820] text-xs font-black underline underline-offset-2 mt-2"
+              >
+                Consultar receita de referência
+              </a>
+            )}
+          </div>
 
           {/* BARRA DE METADADOS RÁPIDOS */}
           <div className="p-4 sm:p-6 bg-[#FFF9F2] neo-border-t flex flex-wrap items-center justify-between gap-4">

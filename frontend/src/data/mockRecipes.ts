@@ -33,7 +33,9 @@ export interface RecipeItem {
   tags: string[];
   backgroundColor: string;
   imageUrl: string;
+  images?: string[];
   videoUrl: string;
+  videos?: string[];
   description: string;
   author: {
     name: string;
@@ -59,7 +61,12 @@ export const MOCK_RECIPES: RecipeItem[] = [
     tags: ['Zero Lactose', 'Sem Glúten', 'Proteico', 'Baixo Carbo'],
     backgroundColor: '#FEF3C7',
     imageUrl: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=800&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
+    ],
     videoUrl: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
+    videos: ['https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4'],
     description: 'Filé de frango marinado em ervas aromáticas e limão siciliano, grelhado à perfeição e servido sobre um cremoso purê de mandioquinha rústica.',
     author: {
       name: 'Chef Helena Luz',
@@ -96,7 +103,12 @@ export const MOCK_RECIPES: RecipeItem[] = [
     tags: ['Vegano', 'Anti-inflamatório', 'Sem Glúten', 'Zero Lactose'],
     backgroundColor: '#DCFCE7',
     imageUrl: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=800&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=800&q=80',
+    ],
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+    videos: ['https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4'],
     description: 'Um clássico brasileiro adaptado de forma saudável e aromática, feito em panela de barro com leite de coco natural, pimentões coloridos e dendê.',
     author: {
       name: 'Chef Gabriel Silva',
@@ -132,7 +144,12 @@ export const MOCK_RECIPES: RecipeItem[] = [
     tags: ['Dieta MIND', 'Zero Lactose', 'Energético', 'Vegano'],
     backgroundColor: '#FCE7F3',
     imageUrl: 'https://images.unsplash.com/photo-1590301157890-4810ed352733?auto=format&fit=crop&w=800&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1511690656952-34342bb7c2f2?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=800&q=80',
+    ],
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
+    videos: ['https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4'],
     description: 'Smoothie cremoso e super denso batido com açaí puro, morangos e mirtilos congelados, servido com toppings crocantes de granola e coco.',
     author: {
       name: 'Dra. Camila Nogueira',
@@ -167,7 +184,12 @@ export const MOCK_RECIPES: RecipeItem[] = [
     tags: ['Baixo FODMAP', 'Sem Glúten', 'Chef Special'],
     backgroundColor: '#E0F2FE',
     imageUrl: 'https://images.unsplash.com/photo-1633964913295-ceb43826e7c9?auto=format&fit=crop&w=800&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80',
+    ],
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4',
+    videos: ['https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4'],
     description: 'Um clássico da gastronomia italiana preparado com arroz arbóreo, cogumelos frescos salteados no azeite e o toque dourado da cúrcuma natural.',
     author: {
       name: 'Chef Matheus Serra',
@@ -202,7 +224,12 @@ export const MOCK_RECIPES: RecipeItem[] = [
     tags: ['Proteico', 'Sem Glúten', 'Rápido', 'Sem Açúcar'],
     backgroundColor: '#FEE2E2',
     imageUrl: 'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?auto=format&fit=crop&w=800&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=800&q=80',
+    ],
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerMeltdowns.mp4',
+    videos: ['https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4'],
     description: 'Panquecas fofinhas e chocolatudas enriquecidas com farinha de aveia, cacau 100% alcalino e recheio cremoso de morangos frescos picados.',
     author: {
       name: 'Giovanna Momesso',
@@ -236,7 +263,12 @@ export const MOCK_RECIPES: RecipeItem[] = [
     tags: ['Anti-inflamatório', 'Baixo Carbo', 'Zero Lactose', 'Vegano'],
     backgroundColor: '#FFEDD5',
     imageUrl: 'https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?auto=format&fit=crop&w=800&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80',
+    ],
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4',
+    videos: ['https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4'],
     description: 'Sopa reconfortante e leve feita com abóbora cabotiá assada, toque termo-estimulante de gengibre e sementes de abóbora tostadas.',
     author: {
       name: 'Everton Mancio',
@@ -270,7 +302,12 @@ export const MOCK_RECIPES: RecipeItem[] = [
     tags: ['Proteico', 'Vegano', 'Sem Glúten', 'Rico em Fibras'],
     backgroundColor: '#E9D5FF',
     imageUrl: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1511690656952-34342bb7c2f2?auto=format&fit=crop&w=800&q=80',
+    ],
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/SubaruOutbackOnTheLoose.mp4',
+    videos: ['https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4'],
     description: 'Salada completa e saciante com quinoa real cozida, grão-de-bico crocantinho assado com páprica doce e fatias de abacate macio.',
     author: {
       name: 'Hillary Isabelle',
@@ -305,7 +342,12 @@ export const MOCK_RECIPES: RecipeItem[] = [
     tags: ['Ômega 3', 'Proteico', 'Sem Glúten', 'Zero Lactose'],
     backgroundColor: '#CCFBF1',
     imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1535400255456-984241443b29?auto=format&fit=crop&w=800&q=80',
+    ],
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4',
+    videos: ['https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4'],
     description: 'Inspirado na culinária havaiana, cubos de salmão fresco selados no gergelim tostado com lâminas de manga, pepino japonês e edamame.',
     author: {
       name: 'Chef João Victor Muniz',
@@ -339,7 +381,12 @@ export const MOCK_RECIPES: RecipeItem[] = [
     tags: ['Sem Glúten', 'Zero Lactose', 'Vegetariano'],
     backgroundColor: '#FEF9C3',
     imageUrl: 'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=800&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1541832676-9b763b0239ab?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=800&q=80',
+    ],
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WeAreGoingOnBullrun.mp4',
+    videos: ['https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4'],
     description: 'Massa crocante sem glúten feita com farinha de grão-de-bico, recheada com abobrinha, berinjela e tomate seco assados.',
     author: {
       name: 'Chef Helena Luz',
@@ -373,7 +420,12 @@ export const MOCK_RECIPES: RecipeItem[] = [
     tags: ['Energético', 'Zero Lactose', 'Sem Açúcar'],
     backgroundColor: '#F3E8FF',
     imageUrl: 'https://images.unsplash.com/photo-1590301157890-4810ed352733?auto=format&fit=crop&w=800&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1511690656952-34342bb7c2f2?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1541781774459-bb2af2f05b55?auto=format&fit=crop&w=800&q=80',
+    ],
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WhatCarCanYouGetForAGrand.mp4',
+    videos: ['https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4'],
     description: 'Polpa de açaí 100% pura batida com banana bem madura congelada, servida geladinha com granola artesanal e lascas de amêndoas.',
     author: {
       name: 'Chef Gabriel Silva',
@@ -408,7 +460,12 @@ export const MOCK_RECIPES: RecipeItem[] = [
     tags: ['Vegano', 'Sem Glúten', 'Zero Lactose'],
     backgroundColor: '#DCFCE7',
     imageUrl: 'https://images.immediate.co.uk/production/volatile/sites/30/2019/05/Ratatouille-ea27a5c.jpg?quality=90&webp=true&resize=440,400',
-    videoUrl: '',
+    images: [
+      'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=800&q=80',
+    ],
+    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+    videos: ['https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4'],
     description: 'Prato tradicional da Provença preparado com berinjela, abobrinha, pimentão e tomate cozidos lentamente com ervas e azeite.',
     author: {
       name: 'Tempera',
@@ -446,7 +503,12 @@ export const MOCK_RECIPES: RecipeItem[] = [
     tags: ['Vegano', 'Sem Glúten', 'Proteico'],
     backgroundColor: '#FEF3C7',
     imageUrl: 'https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=800&q=80',
-    videoUrl: '',
+    images: [
+      'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80',
+    ],
+    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+    videos: ['https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4'],
     description: 'Ensopado indiano de grão-de-bico com tomate, gengibre, pimenta e especiarias como cominho, coentro e garam masala.',
     author: {
       name: 'Tempera',
@@ -484,7 +546,12 @@ export const MOCK_RECIPES: RecipeItem[] = [
     tags: ['Vegetariano', 'Sem Glúten', 'Rápido'],
     backgroundColor: '#E0F2FE',
     imageUrl: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80',
-    videoUrl: '',
+    images: [
+      'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=800&q=80',
+    ],
+    videoUrl: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
+    videos: ['https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4'],
     description: 'Salada grega fresca de tomate, pepino, cebola roxa, azeitonas Kalamata, feta, orégano e azeite de oliva.',
     author: {
       name: 'Tempera',
