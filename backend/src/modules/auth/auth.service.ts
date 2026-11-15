@@ -8,6 +8,7 @@ import {
   type UpdateProfileDTO,
   type RegisterDTO,
   type LoginDTO,
+  type GoogleAuthDTO,
   type LgpdConsentInput,
   type LgpdConsentRecord,
   type UpdateLgpdConsentInput,
@@ -330,6 +331,143 @@ export class AuthService {
     }
 
     // 4. Gerar Custom Token assinado do Firebase
+    const auth = getFirebaseAuth();
+    const customToken = await auth.createCustomToken(localId);
+
+    return {
+      user,
+      customToken,
+      idToken,
+      refreshToken,
+    };
+  }
+
+  /**
+   * Realiza autenticação (login ou cadastro automático) com conta Google via Firebase Auth (signInWithIdp).
+   * Suporta idToken/accessToken reais do Google e, em modo Emulador Local, autenticação federada simulada.
+   */
+  async googleAuth(
+    dto: GoogleAuthDTO
+  ): Promise<{ user: UserProfile; customToken: string; idToken?: string; refreshToken?: string }> {
+    const emulatorHost = process.env.FIREBASE_AUTH_EMULATOR_HOST;
+    if (!env.FIREBASE_WEB_API_KEY && !emulatorHost) {
+      throw new AppError(
+        503,
+        ErrorCode.AUTH_SERVICE_UNCONFIGURED,
+        'Serviço de autenticação com Google temporariamente indisponível (FIREBASE_WEB_API_KEY não configurada).'
+      );
+    }
+
+    let postBody: string;
+    if (dto.idToken) {
+      postBody = `id_token=${encodeURIComponent(dto.idToken)}&providerId=google.com`;
+    } else if (dto.accessToken) {
+      postBody = `access_token=${encodeURIComponent(dto.accessToken)}&providerId=google.com`;
+    } else if (emulatorHost) {
+      const emuEmail = dto.email?.trim().toLowerCase() || 'chef.google@tempera.dev';
+      const emuName = dto.displayName?.trim() || 'Chef Google';
+      const emuSub = `google-${Buffer.from(emuEmail).toString('base64url').slice(0, 16)}`;
+      const header = Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64url');
+      const payload = Buffer.from(
+        JSON.stringify({
+          iss: 'https://accounts.google.com',
+          aud: 'tempera',
+          sub: emuSub,
+          email: emuEmail,
+          email_verified: true,
+          name: emuName,
+          ...(dto.photoURL ? { picture: dto.photoURL } : {}),
+        })
+      ).toString('base64url');
+      const emulatorJwt = `${header}.${payload}.`;
+      postBody = `id_token=${encodeURIComponent(emulatorJwt)}&providerId=google.com`;
+    } else {
+      throw AppError.badRequest(
+        'Token de autenticação do Google (idToken ou accessToken) é obrigatório.',
+        ErrorCode.VALIDATION_ERROR
+      );
+    }
+
+    let idToken: string;
+    let refreshToken: string;
+    let localId: string;
+    let resolvedEmail: string;
+    let resolvedName: string | undefined;
+    let resolvedPhoto: string | null;
+
+    try {
+      const response = await fetch(this.getIdentityToolkitUrl('signInWithIdp'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          postBody,
+          requestUri: 'http://localhost:3000',
+          returnIdpCredential: true,
+          returnSecureToken: true,
+        }),
+      });
+
+      const data = (await response.json()) as {
+        idToken?: string;
+        refreshToken?: string;
+        localId?: string;
+        email?: string;
+        displayName?: string;
+        photoUrl?: string;
+        error?: { message: string };
+      };
+
+      if (!response.ok || data.error || !data.idToken || !data.localId) {
+        throw AppError.unauthorized(
+          'Não foi possível autenticar com a conta Google.',
+          ErrorCode.AUTH_INVALID_CREDENTIALS
+        );
+      }
+
+      idToken = data.idToken;
+      refreshToken = data.refreshToken || '';
+      localId = data.localId;
+      resolvedEmail = data.email || dto.email || '';
+      resolvedName = data.displayName || dto.displayName;
+      resolvedPhoto = data.photoUrl || dto.photoURL || null;
+    } catch (err) {
+      if (err instanceof AppError) throw err;
+      throw AppError.unauthorized(
+        'Não foi possível autenticar com a conta Google.',
+        ErrorCode.AUTH_INVALID_CREDENTIALS
+      );
+    }
+
+    const db = getDb();
+    const doc = await db.collection(this.collectionName).doc(localId).get();
+
+    let user: UserProfile;
+    if (doc.exists) {
+      user = doc.data() as UserProfile;
+      const updates: Partial<UserProfile> = {};
+      if (!user.displayName && resolvedName) updates.displayName = resolvedName;
+      if (!user.photoURL && resolvedPhoto) updates.photoURL = resolvedPhoto;
+      if (!user.lgpdConsent && dto.lgpdConsent) {
+        updates.lgpdConsent = this.buildDefaultLgpdConsent(new Date().toISOString(), dto.lgpdConsent);
+      }
+      if (Object.keys(updates).length > 0) {
+        updates.updatedAt = new Date().toISOString();
+        await db.collection(this.collectionName).doc(localId).update(updates);
+        user = { ...user, ...updates };
+      }
+    } else {
+      const now = new Date().toISOString();
+      user = this.buildDefaultProfile({
+        uid: localId,
+        email: resolvedEmail,
+        displayName: resolvedName || 'Chef Tempera',
+        photoURL: resolvedPhoto,
+        now,
+        lgpdConsent: dto.lgpdConsent,
+      });
+      await db.collection(this.collectionName).doc(localId).set(user);
+    }
+
     const auth = getFirebaseAuth();
     const customToken = await auth.createCustomToken(localId);
 

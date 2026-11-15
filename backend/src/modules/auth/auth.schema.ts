@@ -154,3 +154,15 @@ export const loginSchema = z.object({
 });
 
 export type LoginDTO = z.input<typeof loginSchema>;
+
+// Schema de Autenticação com Google (idToken / accessToken ou Emulador Local)
+export const googleAuthSchema = z.object({
+  idToken: z.string().min(10, 'idToken do Google inválido').optional(),
+  accessToken: z.string().min(10, 'accessToken do Google inválido').optional(),
+  email: z.string().email('E-mail inválido').max(100).optional(),
+  displayName: z.string().min(1).max(60).transform(sanitizeText).optional(),
+  photoURL: z.string().url('URL da foto inválida').optional(),
+  lgpdConsent: lgpdConsentInputSchema.optional(),
+});
+
+export type GoogleAuthDTO = z.input<typeof googleAuthSchema>;

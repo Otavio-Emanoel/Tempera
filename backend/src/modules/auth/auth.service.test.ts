@@ -446,4 +446,58 @@ describe('AuthService', () => {
       expect(deleteAuthUser).toHaveBeenCalledWith('user-uid-123');
     });
   });
+
+  describe('googleAuth', () => {
+    it('deve autenticar via signInWithIdp, criar perfil no Firestore com lgpdConsent e retornar tokens', async () => {
+      const prevFetch = globalThis.fetch;
+      globalThis.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          idToken: 'google-firebase-id-token',
+          refreshToken: 'google-firebase-refresh-token',
+          localId: 'google-uid-123',
+          email: 'google@tempera.dev',
+          displayName: 'Chef Google',
+          photoUrl: 'https://example.com/avatar.png',
+        }),
+      } as Response);
+
+      mockDocRef.get.mockResolvedValue({ exists: false });
+      mockDocRef.set.mockResolvedValue(undefined);
+      mockFirebaseAuth.createCustomToken.mockResolvedValue('custom-token-google');
+
+      try {
+        const res = await authService.googleAuth({
+          idToken: 'fake-google-id-token-123456',
+          lgpdConsent: {
+            termsAccepted: true,
+            privacyAccepted: true,
+            sensitiveHealthDataConsent: true,
+            aiPersonalizationConsent: true,
+            termsVersion: '1.0.0',
+          },
+        });
+
+        expect(res.idToken).toBe('google-firebase-id-token');
+        expect(res.refreshToken).toBe('google-firebase-refresh-token');
+        expect(res.customToken).toBe('custom-token-google');
+        expect(res.user.email).toBe('google@tempera.dev');
+        expect(res.user.lgpdConsent?.termsAccepted).toBe(true);
+        expect(mockDocRef.set).toHaveBeenCalled();
+      } finally {
+        globalThis.fetch = prevFetch;
+      }
+    });
+
+    it('deve rejeitar requisição sem token em produção (sem emulador)', async () => {
+      const prevEmu = process.env.FIREBASE_AUTH_EMULATOR_HOST;
+      delete process.env.FIREBASE_AUTH_EMULATOR_HOST;
+
+      try {
+        await expect(authService.googleAuth({})).rejects.toThrow(AppError);
+      } finally {
+        if (prevEmu !== undefined) process.env.FIREBASE_AUTH_EMULATOR_HOST = prevEmu;
+      }
+    });
+  });
 });

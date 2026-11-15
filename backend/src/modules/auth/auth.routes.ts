@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import {
   registerHandler,
   loginHandler,
+  googleAuthHandler,
   refreshTokenHandler,
   getMeHandler,
   updateMeHandler,
@@ -176,6 +177,46 @@ export async function authRoutes(app: FastifyInstance) {
       },
     },
   }, loginHandler);
+
+  app.post('/google', {
+    config: authRateLimitConfig,
+    schema: {
+      tags: ['Auth'],
+      summary: 'Realiza login ou cadastro automático com Google Auth (idToken/accessToken ou Emulador Local)',
+      body: {
+        type: 'object',
+        properties: {
+          idToken: { type: 'string' },
+          accessToken: { type: 'string' },
+          email: { type: 'string', format: 'email' },
+          displayName: { type: 'string' },
+          photoURL: { type: 'string' },
+          lgpdConsent: {
+            type: 'object',
+            properties: {
+              termsAccepted: { type: 'boolean' },
+              privacyAccepted: { type: 'boolean' },
+              sensitiveHealthDataConsent: { type: 'boolean' },
+              aiPersonalizationConsent: { type: 'boolean' },
+              termsVersion: { type: 'string' },
+            },
+          },
+        },
+      },
+      response: {
+        200: {
+          description: 'Autenticação com Google realizada com sucesso',
+          type: 'object',
+          properties: {
+            user: userProfileJsonSchema,
+            customToken: { type: 'string' },
+            idToken: { type: 'string' },
+            refreshToken: { type: 'string' },
+          },
+        },
+      },
+    },
+  }, googleAuthHandler);
 
   app.post('/refresh', {
     schema: {

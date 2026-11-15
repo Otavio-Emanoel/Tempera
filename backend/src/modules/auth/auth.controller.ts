@@ -1,6 +1,6 @@
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import { authService } from './auth.service.js';
-import { updateProfileSchema, registerSchema, loginSchema, updateLgpdConsentSchema } from './auth.schema.js';
+import { updateProfileSchema, registerSchema, loginSchema, googleAuthSchema, updateLgpdConsentSchema } from './auth.schema.js';
 import { AppError } from '../../errors/AppError.js';
 import { ErrorCode } from '../../errors/errorCodes.js';
 import { inferMimeTypeFromMagicBytes } from '../media/media.validator.js';
@@ -47,6 +47,24 @@ export async function loginHandler(request: FastifyRequest, reply: FastifyReply)
   }
 
   const result = await authService.login(bodyValidation.data);
+  const baseUrl = getBaseUrl(request);
+  result.user = authService.normalizeUserProfile(result.user, baseUrl);
+  return reply.status(200).send(result);
+}
+
+export async function googleAuthHandler(request: FastifyRequest, reply: FastifyReply) {
+  const bodyValidation = googleAuthSchema.safeParse(request.body ?? {});
+
+  if (!bodyValidation.success) {
+    const error = AppError.badRequest(
+      'Dados de autenticação com Google inválidos.',
+      ErrorCode.VALIDATION_ERROR,
+      bodyValidation.error.format()
+    );
+    return reply.status(400).send(error.toJSON());
+  }
+
+  const result = await authService.googleAuth(bodyValidation.data);
   const baseUrl = getBaseUrl(request);
   result.user = authService.normalizeUserProfile(result.user, baseUrl);
   return reply.status(200).send(result);
