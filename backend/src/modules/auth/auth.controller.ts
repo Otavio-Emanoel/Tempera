@@ -70,6 +70,11 @@ export async function googleAuthHandler(request: FastifyRequest, reply: FastifyR
   return reply.status(200).send(result);
 }
 
+export async function listGoogleEmulatorAccountsHandler(_request: FastifyRequest, reply: FastifyReply) {
+  const result = await authService.listEmulatorGoogleAccounts();
+  return reply.status(200).send(result);
+}
+
 export async function getMeHandler(request: FastifyRequest, reply: FastifyReply) {
   const baseUrl = getBaseUrl(request);
   const profile = await authService.getOrCreateProfile(request.user);

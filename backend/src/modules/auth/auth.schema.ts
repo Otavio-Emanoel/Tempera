@@ -155,8 +155,10 @@ export const loginSchema = z.object({
 
 export type LoginDTO = z.input<typeof loginSchema>;
 
-// Schema de Autenticação com Google (idToken / accessToken ou Emulador Local)
+// Schema de Autenticação com Google (Firebase idToken, Google idToken/accessToken ou Emulador Local)
 export const googleAuthSchema = z.object({
+  firebaseIdToken: z.string().min(10, 'firebaseIdToken inválido').optional(),
+  refreshToken: z.string().optional(),
   idToken: z.string().min(10, 'idToken do Google inválido').optional(),
   accessToken: z.string().min(10, 'accessToken do Google inválido').optional(),
   email: z.string().email('E-mail inválido').max(100).optional(),

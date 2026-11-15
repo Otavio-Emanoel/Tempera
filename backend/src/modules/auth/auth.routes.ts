@@ -3,6 +3,7 @@ import {
   registerHandler,
   loginHandler,
   googleAuthHandler,
+  listGoogleEmulatorAccountsHandler,
   refreshTokenHandler,
   getMeHandler,
   updateMeHandler,
@@ -186,6 +187,8 @@ export async function authRoutes(app: FastifyInstance) {
       body: {
         type: 'object',
         properties: {
+          firebaseIdToken: { type: 'string' },
+          refreshToken: { type: 'string' },
           idToken: { type: 'string' },
           accessToken: { type: 'string' },
           email: { type: 'string', format: 'email' },
@@ -217,6 +220,34 @@ export async function authRoutes(app: FastifyInstance) {
       },
     },
   }, googleAuthHandler);
+
+  app.get('/google/emulator-accounts', {
+    schema: {
+      tags: ['Auth'],
+      summary: 'Lista contas disponíveis no Firebase Auth Emulator local para seletor interativo',
+      response: {
+        200: {
+          description: 'Contas do emulador local',
+          type: 'object',
+          properties: {
+            emulatorActive: { type: 'boolean' },
+            accounts: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  uid: { type: 'string' },
+                  email: { type: 'string' },
+                  displayName: { type: 'string' },
+                  photoURL: { type: 'string', nullable: true },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  }, listGoogleEmulatorAccountsHandler);
 
   app.post('/refresh', {
     schema: {
