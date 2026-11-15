@@ -6,7 +6,8 @@ import { LawyerNanoMascot } from '../mascot/LawyerNanoMascot';
 export interface TermsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAccept: () => void;
+  onAccept?: () => void;
+  readOnly?: boolean;
 }
 
 const LAWYER_QUOTES = [
@@ -20,6 +21,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({
   isOpen,
   onClose,
   onAccept,
+  readOnly = false,
 }) => {
   const [quoteIndex, setQuoteIndex] = useState(0);
   const [isAgreeHovered, setIsAgreeHovered] = useState(false);
@@ -100,7 +102,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({
           <div className="flex flex-col text-center sm:text-left">
             <div className="inline-flex items-center justify-center sm:justify-start gap-1.5 mb-1">
               <span className="bg-[#1E3A8A] text-[#FED74C] font-black text-[11px] px-2.5 py-0.5 rounded-full neo-border-sm uppercase tracking-wider">
-                Assessoria do Nano
+                Assessoria do Nano • v1.0.0
               </span>
             </div>
             <h2 id="terms-modal-title" className="text-xl sm:text-2xl font-black text-[#0C0A09] font-display leading-tight">
@@ -168,10 +170,10 @@ export const TermsModal: React.FC<TermsModalProps> = ({
 
           <div>
             <h3 className="font-black text-sm text-[#0C0A09] font-display flex items-center gap-1.5">
-              <span>6.</span> Seus Direitos e Exclusão de Conta
+              <span>6.</span> Seus Direitos LGPD (Art. 18) e Exclusão de Conta
             </h3>
             <p className="mt-1 text-[#4A4A4A]">
-              Você tem total autonomia para editar suas preferências, dietas cadastradas ou solicitar a exclusão definitiva da sua conta e de todos os dados a qualquer momento pelo menu de perfil.
+              Em conformidade com os arts. 7º, 11, 16 e 18 da LGPD (Lei nº 13.709/2018), você pode a qualquer momento pelo menu de Perfil: <strong>confirmar e acessar</strong> seus dados, <strong>retificar</strong> preferências e restrições, <strong>revogar o consentimento</strong> para dados sensíveis de saúde ou personalização por IA, <strong>exportar</strong> seus dados em formato JSON (portabilidade) ou solicitar a <strong>eliminação definitiva</strong> da conta e dados pessoais (mantidos apenas registros fiscais de pagamento anonimizados pelo prazo legal).
             </p>
           </div>
         </div>
@@ -181,23 +183,25 @@ export const TermsModal: React.FC<TermsModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-full sm:w-1/3 bg-[#FFFFFF] hover:bg-zinc-100 text-[#0C0A09] font-black text-sm py-2.5 px-4 rounded-xl neo-border neo-shadow-sm transition-transform active:scale-95 cursor-pointer font-display"
+            className={`${readOnly ? 'w-full' : 'w-full sm:w-1/3'} bg-[#FFFFFF] hover:bg-zinc-100 text-[#0C0A09] font-black text-sm py-2.5 px-4 rounded-xl neo-border neo-shadow-sm transition-transform active:scale-95 cursor-pointer font-display`}
           >
             Fechar
           </button>
 
-          <button
-            type="button"
-            onMouseEnter={() => setIsAgreeHovered(true)}
-            onMouseLeave={() => setIsAgreeHovered(false)}
-            onClick={() => {
-              onAccept();
-              onClose();
-            }}
-            className="w-full sm:w-2/3 bg-[#FED74C] hover:bg-[#E5C038] text-[#0C0A09] font-black text-sm sm:text-base py-2.5 px-4 rounded-xl neo-border neo-shadow transition-transform active:scale-95 cursor-pointer font-display flex items-center justify-center gap-2"
-          >
-            <span>Li e Concordo com os Termos ✓</span>
-          </button>
+          {!readOnly && onAccept && (
+            <button
+              type="button"
+              onMouseEnter={() => setIsAgreeHovered(true)}
+              onMouseLeave={() => setIsAgreeHovered(false)}
+              onClick={() => {
+                onAccept();
+                onClose();
+              }}
+              className="w-full sm:w-2/3 bg-[#FED74C] hover:bg-[#E5C038] text-[#0C0A09] font-black text-sm sm:text-base py-2.5 px-4 rounded-xl neo-border neo-shadow transition-transform active:scale-95 cursor-pointer font-display flex items-center justify-center gap-2"
+            >
+              <span>Li e Concordo com os Termos ✓</span>
+            </button>
+          )}
         </div>
       </div>
     </div>

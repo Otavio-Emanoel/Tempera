@@ -7,6 +7,7 @@ import { NanoMascot } from '../mascot/NanoMascot';
 import { AlertModal } from '../common/AlertModal';
 import { TermsModal } from './TermsModal';
 import { api } from '../../services/api';
+import { authenticateWithGoogleWeb } from '../../services/googleAuth';
 
 interface RegisterScreenProps {
   onBack?: () => void;
@@ -27,6 +28,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [acceptTerms, setAcceptTerms] = useState(false);
+  const [sensitiveHealthConsent, setSensitiveHealthConsent] = useState(false);
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -155,6 +157,13 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
         displayName: normalizedName,
         email: normalizedEmail,
         password,
+        lgpdConsent: {
+          termsAccepted: true,
+          privacyAccepted: true,
+          sensitiveHealthDataConsent: sensitiveHealthConsent,
+          aiPersonalizationConsent: true,
+          termsVersion: '1.0.0',
+        },
       });
 
       setIsLoading(false);
@@ -172,6 +181,47 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
       setIsLoading(false);
       const errorMessage = err instanceof Error ? err.message : 'Não foi possível criar sua conta. Por favor, tente novamente.';
       showAlert('Falha no Cadastro', errorMessage, 'Corrigir Dados', 'confused');
+    }
+  };
+
+  const handleGoogleRegister = async () => {
+    if (!acceptTerms) {
+      showAlert(
+        'Termos Obrigatórios',
+        'Leia e aceite os Termos de Uso e Privacidade antes de cadastrar com sua conta Google.',
+        'Ler os Termos',
+        'confused',
+        () => setIsTermsModalOpen(true)
+      );
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      await authenticateWithGoogleWeb({
+        termsAccepted: true,
+        privacyAccepted: true,
+        sensitiveHealthDataConsent: sensitiveHealthConsent,
+        aiPersonalizationConsent: true,
+        termsVersion: '1.0.0',
+      });
+
+      setIsLoading(false);
+      if (onRegisterSuccess) {
+        onRegisterSuccess();
+      } else {
+        showAlert(
+          'Conta Criada com Google!',
+          'Bem-vindo ao Tempera! Sua conta Google foi vinculada com sucesso.',
+          'Começar Culinária',
+          'success'
+        );
+      }
+    } catch (err: unknown) {
+      setIsLoading(false);
+      const errorMessage =
+        err instanceof Error ? err.message : 'Não foi possível concluir o cadastro com o Google.';
+      showAlert('Falha no Cadastro com Google', errorMessage, 'Entendi!', 'confused');
     }
   };
 
@@ -435,6 +485,23 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
               </label>
             </div>
 
+            {/* CONSENTIMENTO ESPECÍFICO LGPD ART. 11 (DADOS SENSÍVEIS DE SAÚDE) */}
+            <div className="flex items-start gap-2.5 px-1">
+              <input
+                type="checkbox"
+                id="sensitiveHealthConsent"
+                checked={sensitiveHealthConsent}
+                onChange={(e) => setSensitiveHealthConsent(e.target.checked)}
+                className="w-4 h-4 mt-0.5 border-2 border-[#0C0A09] rounded accent-[#FED74C] cursor-pointer flex-shrink-0"
+              />
+              <label
+                htmlFor="sensitiveHealthConsent"
+                className="text-[11px] font-semibold text-[#4A4A4A] cursor-pointer leading-snug select-none"
+              >
+                Autorizo o uso de minhas restrições alimentares, condições de saúde e aversões sensoriais para personalizar receitas (LGPD Art. 11 — opcional).
+              </label>
+            </div>
+
             {/* BOTÃO PRINCIPAL DE SUBMIT */}
             <button
               type="submit"
@@ -446,6 +513,41 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
               ) : (
                 <span>Criar Minha Conta Grátis →</span>
               )}
+            </button>
+
+            {/* DIVISOR DA OPÇÃO SOCIAL */}
+            <div className="flex items-center my-1">
+              <div className="flex-1 border-b-2 border-[#0C0A09] opacity-20" />
+              <span className="px-3 text-xs font-bold text-[#787878] uppercase">ou</span>
+              <div className="flex-1 border-b-2 border-[#0C0A09] opacity-20" />
+            </div>
+
+            {/* BOTÃO CADASTRAR COM GOOGLE */}
+            <button
+              type="button"
+              disabled={isLoading}
+              onClick={handleGoogleRegister}
+              className="w-full bg-[#FFFFFF] hover:bg-zinc-100 disabled:opacity-60 disabled:cursor-not-allowed text-[#0C0A09] font-black text-sm sm:text-base py-2.5 px-4 rounded-xl neo-border neo-shadow-sm transition-all duration-200 cursor-pointer flex items-center justify-center gap-3 font-display"
+            >
+              <svg className="w-5 h-5" viewBox="0 0 24 24">
+                <path
+                  fill="#4285F4"
+                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                />
+                <path
+                  fill="#FBBC05"
+                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+                />
+                <path
+                  fill="#EA4335"
+                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+                />
+              </svg>
+              <span>Cadastrar com Google</span>
             </button>
           </form>
 
