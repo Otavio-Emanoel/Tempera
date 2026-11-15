@@ -32,6 +32,7 @@ import {
   Filter,
 } from 'lucide-react';
 import { NanoMascot } from '../mascot/NanoMascot';
+import TemperaVideoPlayer from '../recipes/TemperaVideoPlayer';
 import { MOCK_RECIPES, RecipeItem } from '../../data/mockRecipes';
 import { resolveMediaUrl } from '../../utils/mediaUrl';
 
@@ -1221,15 +1222,11 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
             <div className="p-5 sm:p-6 overflow-y-auto flex-1 flex flex-col gap-6">
               <div className="w-full h-56 sm:h-72 bg-black rounded-2xl neo-border relative overflow-hidden group">
                 {isPlayingVideo ? (
-                  <video
-                    controls
+                  <TemperaVideoPlayer
+                    src={selectedRecipe.videoUrl}
+                    poster={selectedRecipe.imageUrl}
+                    title={selectedRecipe.title}
                     autoPlay
-                    playsInline
-                    width={1280}
-                    height={720}
-                    src={resolveMediaUrl(selectedRecipe.videoUrl)}
-                    poster={resolveMediaUrl(selectedRecipe.imageUrl)}
-                    className="w-full h-full object-cover"
                   />
                 ) : (
                   <div className="relative w-full h-full">

@@ -3,8 +3,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import { Camera, ChevronLeft, ChevronRight, Maximize2, Play, Video } from 'lucide-react';
-import { extractYouTubeVideoId, resolveMediaUrl } from '../../utils/mediaUrl';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
 import type { CookingStep } from '../../types/api';
+import TemperaVideoPlayer from './TemperaVideoPlayer';
 
 export interface RecipeMediaSlide {
   type: 'image' | 'video';
@@ -93,7 +94,6 @@ export default function RecipeMediaCarousel({
   onOpenVideoModal,
 }: RecipeMediaCarouselProps) {
   const trackRef = useRef<HTMLDivElement>(null);
-  const videoRefs = useRef<Record<number, HTMLVideoElement | null>>({});
   const dragStateRef = useRef<{ active: boolean; startX: number; startScrollLeft: number }>({
     active: false,
     startX: 0,
@@ -113,14 +113,6 @@ export default function RecipeMediaCarousel({
       trackRef.current.scrollTo({ left: 0, behavior: 'auto' });
     }
   }, [title, imageUrl, images?.length, videoUrl, videos?.length]);
-
-  useEffect(() => {
-    Object.entries(videoRefs.current).forEach(([idxStr, el]) => {
-      if (el && Number(idxStr) !== activeIndex && !el.paused) {
-        el.pause();
-      }
-    });
-  }, [activeIndex]);
 
   const scrollToSlide = (targetIndex: number) => {
     const bounded = Math.max(0, Math.min(slides.length - 1, targetIndex));
@@ -197,48 +189,31 @@ export default function RecipeMediaCarousel({
           onPointerLeave={finishDrag}
           className="flex w-full h-full overflow-x-auto snap-x snap-mandatory scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden cursor-grab active:cursor-grabbing"
         >
-          {slides.map((slide, idx) => {
-            const youtubeId = slide.type === 'video' ? extractYouTubeVideoId(slide.url) : null;
-
-            return (
-              <div
-                key={`${slide.type}-${slide.url}-${idx}`}
-                className="relative w-full h-full shrink-0 snap-center bg-[#0C0A09] flex items-center justify-center"
-              >
-                {slide.type === 'image' ? (
-                  <Image
-                    src={slide.url}
-                    alt={`${title} - ${slide.label}`}
-                    fill
-                    className="object-cover select-none"
-                    sizes="(max-width: 768px) 100vw, 1200px"
-                    priority={idx === 0}
-                    draggable={false}
-                  />
-                ) : youtubeId ? (
-                  <iframe
-                    src={`https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0&playsinline=1`}
-                    title={`${title} — ${slide.label}`}
-                    className="w-full h-full border-0"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                  />
-                ) : (
-                  <video
-                    ref={(el) => {
-                      videoRefs.current[idx] = el;
-                    }}
-                    src={slide.url}
-                    poster={slide.posterUrl || undefined}
-                    controls
-                    playsInline
-                    preload="metadata"
-                    className="w-full h-full object-contain bg-black"
-                  />
-                )}
-              </div>
-            );
-          })}
+          {slides.map((slide, idx) => (
+            <div
+              key={`${slide.type}-${slide.url}-${idx}`}
+              className="relative w-full h-full shrink-0 snap-center bg-[#0C0A09] flex items-center justify-center"
+            >
+              {slide.type === 'image' ? (
+                <Image
+                  src={slide.url}
+                  alt={`${title} - ${slide.label}`}
+                  fill
+                  className="object-cover select-none"
+                  sizes="(max-width: 768px) 100vw, 1200px"
+                  priority={idx === 0}
+                  draggable={false}
+                />
+              ) : (
+                <TemperaVideoPlayer
+                  src={slide.url}
+                  poster={slide.posterUrl}
+                  title={`${title} — ${slide.label}`}
+                  isActive={idx === activeIndex}
+                />
+              )}
+            </div>
+          ))}
         </div>
 
         {/* Badge superior direito com tipo e contador */}
@@ -294,8 +269,8 @@ export default function RecipeMediaCarousel({
           </>
         )}
 
-        {/* Indicadores em bolinhas na base */}
-        {slides.length > 1 && (
+        {/* Indicadores em bolinhas na base (ocultos em slide de vídeo para não colidir com a barra de controles) */}
+        {slides.length > 1 && activeSlide?.type !== 'video' && (
           <div className="pointer-events-none absolute bottom-3 left-0 right-0 z-10 flex items-center justify-center gap-1.5">
             {slides.map((slide, idx) => {
               const isCurrent = idx === activeIndex;

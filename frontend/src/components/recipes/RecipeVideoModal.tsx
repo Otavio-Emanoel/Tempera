@@ -2,7 +2,8 @@
 
 import React, { useEffect, useId, useRef } from 'react';
 import { ExternalLink, Play, X } from 'lucide-react';
-import { extractYouTubeVideoId, resolveMediaUrl } from '../../utils/mediaUrl';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
+import TemperaVideoPlayer from './TemperaVideoPlayer';
 
 interface RecipeVideoModalProps {
   isOpen: boolean;
@@ -27,7 +28,6 @@ export default function RecipeVideoModal({
   const titleId = useId();
   const resolvedUrl = resolveMediaUrl(videoUrl);
   const resolvedPoster = resolveMediaUrl(posterUrl);
-  const youtubeId = extractYouTubeVideoId(resolvedUrl);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -116,30 +116,15 @@ export default function RecipeVideoModal({
 
         <div className="bg-[#0C0A09]">
           {isOpen && resolvedUrl ? (
-            youtubeId ? (
-              <div className="aspect-video w-full">
-                <iframe
-                  src={`https://www.youtube-nocookie.com/embed/${youtubeId}?rel=0&playsinline=1`}
-                  title={title}
-                  className="h-full w-full border-0"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                />
-              </div>
-            ) : (
-              <video
+            <div className="aspect-video max-h-[70vh] w-full">
+              <TemperaVideoPlayer
                 key={resolvedUrl}
                 src={resolvedUrl}
-                poster={resolvedPoster || undefined}
-                controls
+                poster={resolvedPoster}
+                title={title}
                 autoPlay
-                playsInline
-                preload="metadata"
-                width={1280}
-                height={720}
-                className="aspect-video max-h-[70vh] w-full bg-black object-contain"
               />
-            )
+            </div>
           ) : (
             <div className="flex aspect-video items-center justify-center text-xs font-bold text-white/70">
               Nenhum vídeo disponível.

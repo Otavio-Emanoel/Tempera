@@ -24,6 +24,7 @@ import ApiStatusBanner from '../../../components/layout/ApiStatusBanner';
 import { api } from '../../../services/api';
 import type { DifficultyLevel } from '../../../types/api';
 import { extractYouTubeVideoId, resolveMediaUrl } from '../../../utils/mediaUrl';
+import TemperaVideoPlayer from '../../../components/recipes/TemperaVideoPlayer';
 
 interface StepDraft {
   order: number;
@@ -539,15 +540,11 @@ export default function CreateRecipePage() {
                         className={`${inputClassName} bg-white`}
                       />
                       {resolvedPreviewVideo && !previewYouTubeId && (
-                        <div className="mt-3 overflow-hidden rounded-xl border-2 border-[#0C0A09] bg-black">
-                          <video
+                        <div className="mt-3 aspect-video max-h-48 w-full overflow-hidden rounded-xl border-2 border-[#0C0A09] bg-black">
+                          <TemperaVideoPlayer
                             src={resolvedPreviewVideo}
-                            controls
-                            playsInline
-                            preload="metadata"
-                            width={640}
-                            height={360}
-                            className="aspect-video max-h-48 w-full object-contain"
+                            title={title || 'Pré-visualização do vídeo'}
+                            compact
                           />
                         </div>
                       )}
