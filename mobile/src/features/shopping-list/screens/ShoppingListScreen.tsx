@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -23,57 +23,22 @@ import type { ShoppingListSummary, ShoppingItem, ShoppingCategory } from '../../
 import { useAuth } from '../../../contexts/AuthContext';
 import { GuestLockView } from '../../../components/common/GuestLockView';
 import { AlertModal } from '../../../components/common/AlertModal';
+import {
+  autoCategorizeIngredient,
+  CATEGORY_SHORT_LABELS,
+  getItemSuggestions,
+  getRecentSavedItems,
+  loadSavedCatalog,
+  normalizeIngredientKey,
+  recordSavedItem,
+  removeSavedItem,
+  sumOrCombineQuantities,
+  syncCatalogFromItems,
+  type ItemSuggestion,
+  type SavedItemEntry,
+} from '../../../utils/itemCatalog';
 
-export function sumOrCombineQuantities(q1: string, q2: string): string {
-  const norm1 = (q1 || '').trim();
-  const norm2 = (q2 || '').trim();
-
-  if (!norm1) return norm2 || '1 un';
-  if (!norm2) return norm1 || '1 un';
-
-  const parseQty = (str: string) => {
-    const normalized = str.replace(',', '.');
-    const match = normalized.match(/^([\d.]+)\s*(.*)$/);
-    if (!match) return null;
-    const val = parseFloat(match[1]);
-    if (isNaN(val)) return null;
-    const unit = match[2].trim().toLowerCase();
-    return { val, unit, originalUnit: match[2].trim() };
-  };
-
-  const p1 = parseQty(norm1);
-  const p2 = parseQty(norm2);
-
-  if (p1 && p2) {
-    if (p1.unit === p2.unit) {
-      const sum = Math.round((p1.val + p2.val) * 100) / 100;
-      const unitStr = p1.originalUnit ? ` ${p1.originalUnit}` : '';
-      return `${sum}${unitStr}`.replace(/\s+/g, ' ').trim();
-    }
-
-    if ((p1.unit === 'kg' && p2.unit === 'g') || (p1.unit === 'g' && p2.unit === 'kg')) {
-      const g1 = p1.unit === 'kg' ? p1.val * 1000 : p1.val;
-      const g2 = p2.unit === 'kg' ? p2.val * 1000 : p2.val;
-      const totalG = g1 + g2;
-      if (totalG >= 1000) {
-        return `${Math.round((totalG / 1000) * 100) / 100} kg`;
-      }
-      return `${totalG}g`;
-    }
-
-    if ((p1.unit === 'l' && p2.unit === 'ml') || (p1.unit === 'ml' && p2.unit === 'l')) {
-      const ml1 = p1.unit === 'l' ? p1.val * 1000 : p1.val;
-      const ml2 = p2.unit === 'ml' ? p2.val * 1000 : p2.val;
-      const totalMl = ml1 + ml2;
-      if (totalMl >= 1000) {
-        return `${Math.round((totalMl / 1000) * 100) / 100} L`;
-      }
-      return `${totalMl}ml`;
-    }
-  }
-
-  return `${norm1} + ${norm2}`;
-}
+export { sumOrCombineQuantities };
 
 const CATEGORY_META: Record<ShoppingCategory, { label: string; color: string }> = {
   produce: { label: 'Hortifrúti', color: '#DCFCE7' },
@@ -91,7 +56,16 @@ export const ShoppingListScreen: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [newItemName, setNewItemName] = useState('');
   const [newItemQty, setNewItemQty] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<ShoppingCategory>('produce');
+  const [categoryManual, setCategoryManual] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
+
+  const [catalog, setCatalog] = useState<SavedItemEntry[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [mergeNotice, setMergeNotice] = useState<{
+    message: string;
+    previousItem?: ShoppingItem;
+  } | null>(null);
 
   const [alertConfig, setAlertConfig] = useState<{
     visible: boolean;
@@ -105,23 +79,25 @@ export const ShoppingListScreen: React.FC = () => {
     variant: 'angry',
   });
 
-  const [duplicateModal, setDuplicateModal] = useState<{
-    visible: boolean;
-    existingItem: ShoppingItem | null;
-    newQty: string;
-    newName: string;
-  }>({
-    visible: false,
-    existingItem: null,
-    newQty: '',
-    newName: '',
-  });
+  useEffect(() => {
+    loadSavedCatalog().then(setCatalog).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!mergeNotice) return;
+    const timer = setTimeout(() => setMergeNotice(null), 5000);
+    return () => clearTimeout(timer);
+  }, [mergeNotice]);
 
   const fetchShoppingList = async () => {
     try {
       setLoading(true);
       const data = await api.shoppingList.getSummary();
       setSummary(data);
+      if (Array.isArray(data.items) && data.items.length > 0) {
+        const nextCat = await syncCatalogFromItems(data.items);
+        setCatalog(nextCat);
+      }
     } catch (err: any) {
       setAlertConfig({
         visible: true,
@@ -168,36 +144,87 @@ export const ShoppingListScreen: React.FC = () => {
     }
   };
 
-  const handleAddItem = async () => {
-    const trimmedName = newItemName.trim();
+  const suggestions = useMemo(
+    () => getItemSuggestions(newItemName, catalog, summary?.items || [], 6),
+    [newItemName, catalog, summary?.items]
+  );
+
+  const recentSavedItems = useMemo(() => getRecentSavedItems(catalog, 8), [catalog]);
+
+  const handleNameChange = (text: string) => {
+    setNewItemName(text);
+    setShowSuggestions(true);
+    if (!categoryManual && text.trim()) {
+      setSelectedCategory(autoCategorizeIngredient(text));
+    }
+  };
+
+  const submitShoppingItem = async (
+    rawName: string,
+    rawQty: string,
+    chosenCategory?: ShoppingCategory
+  ) => {
+    const trimmedName = rawName.trim();
     if (!trimmedName) return;
 
-    const trimmedQty = newItemQty.trim() || '1 un';
-
-    // Verificar se o item já existe na lista (comparação case-insensitive)
-    const existingItem = summary?.items.find(
-      (item) => item.name.trim().toLowerCase() === trimmedName.toLowerCase()
+    const trimmedQty = rawQty.trim() || '1 un';
+    const targetKey = normalizeIngredientKey(trimmedName);
+    const existingItem = summary?.items.find((item) =>
+      targetKey
+        ? normalizeIngredientKey(item.name) === targetKey
+        : item.name.trim().toLowerCase() === trimmedName.toLowerCase()
     );
 
-    if (existingItem) {
-      setDuplicateModal({
-        visible: true,
-        existingItem,
-        newQty: trimmedQty,
-        newName: trimmedName,
-      });
-      return;
-    }
+    const resolvedCategory =
+      chosenCategory ||
+      (categoryManual ? selectedCategory : autoCategorizeIngredient(trimmedName));
+
+    setShowSuggestions(false);
 
     try {
       setIsAdding(true);
-      await api.shoppingList.addItem({
-        name: trimmedName,
-        quantity: trimmedQty,
-        category: 'pantry',
-      });
+
+      if (existingItem) {
+        const nextQty = existingItem.checked
+          ? trimmedQty
+          : sumOrCombineQuantities(existingItem.quantity, trimmedQty);
+        setMergeNotice({
+          message: existingItem.checked
+            ? `"${existingItem.name}" reativado com ${nextQty}.`
+            : `"${existingItem.name}" já estava na lista — somado para ${nextQty}!`,
+          previousItem: existingItem,
+        });
+
+        await api.shoppingList.addItem({
+          name: trimmedName,
+          quantity: trimmedQty,
+          category: existingItem.category || resolvedCategory,
+        });
+
+        const nextCat = await recordSavedItem({
+          name: existingItem.name,
+          quantity: trimmedQty,
+          category: existingItem.category || resolvedCategory,
+        });
+        setCatalog(nextCat);
+      } else {
+        await api.shoppingList.addItem({
+          name: trimmedName,
+          quantity: trimmedQty,
+          category: resolvedCategory,
+        });
+
+        const nextCat = await recordSavedItem({
+          name: trimmedName,
+          quantity: trimmedQty,
+          category: resolvedCategory,
+        });
+        setCatalog(nextCat);
+      }
+
       setNewItemName('');
       setNewItemQty('');
+      setCategoryManual(false);
       await fetchShoppingList();
     } catch (err: any) {
       setAlertConfig({
@@ -211,55 +238,37 @@ export const ShoppingListScreen: React.FC = () => {
     }
   };
 
-  const handleSumDuplicate = async () => {
-    if (!duplicateModal.existingItem) return;
-    const existing = duplicateModal.existingItem;
-    const summedQty = sumOrCombineQuantities(existing.quantity, duplicateModal.newQty);
-
-    try {
-      setDuplicateModal((prev) => ({ ...prev, visible: false }));
-      setIsAdding(true);
-      await api.shoppingList.updateItem(existing.id, { quantity: summedQty });
-      setNewItemName('');
-      setNewItemQty('');
-      await fetchShoppingList();
-    } catch (err: any) {
-      setAlertConfig({
-        visible: true,
-        title: 'Opa! Não consegui somar',
-        message: err?.message || 'Falha ao atualizar a quantidade do item.',
-        variant: 'angry',
-      });
-    } finally {
-      setIsAdding(false);
-    }
+  const handleAddItem = async () => {
+    await submitShoppingItem(newItemName, newItemQty, selectedCategory);
   };
 
-  const handleReplaceDuplicate = async () => {
-    if (!duplicateModal.existingItem) return;
-    const existing = duplicateModal.existingItem;
-
-    try {
-      setDuplicateModal((prev) => ({ ...prev, visible: false }));
-      setIsAdding(true);
-      await api.shoppingList.updateItem(existing.id, { quantity: duplicateModal.newQty });
-      setNewItemName('');
-      setNewItemQty('');
-      await fetchShoppingList();
-    } catch (err: any) {
-      setAlertConfig({
-        visible: true,
-        title: 'Opa! Não consegui editar',
-        message: err?.message || 'Falha ao atualizar o item da lista.',
-        variant: 'angry',
-      });
-    } finally {
-      setIsAdding(false);
+  const handleSelectSuggestion = (suggestion: ItemSuggestion) => {
+    setNewItemName(suggestion.name);
+    if (!newItemQty.trim()) {
+      setNewItemQty(suggestion.lastQuantity || '1 un');
     }
+    setSelectedCategory(suggestion.category);
+    setCategoryManual(true);
+    setShowSuggestions(false);
   };
 
-  const handleCancelDuplicate = () => {
-    setDuplicateModal((prev) => ({ ...prev, visible: false }));
+  const handleUndoMerge = async () => {
+    if (!mergeNotice?.previousItem) {
+      setMergeNotice(null);
+      return;
+    }
+    const prev = mergeNotice.previousItem;
+    setMergeNotice(null);
+    try {
+      await api.shoppingList.updateItem(prev.id, {
+        quantity: prev.quantity,
+        checked: prev.checked,
+        category: prev.category,
+      });
+      await fetchShoppingList();
+    } catch {
+      // ignore rollback error
+    }
   };
 
   const handleDeleteItem = async (id: string) => {
@@ -386,7 +395,11 @@ export const ShoppingListScreen: React.FC = () => {
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Barra de Progresso e Métricas */}
         {summary && summary.totalItems > 0 && (
           <View style={styles.progressCard}>
@@ -410,16 +423,36 @@ export const ShoppingListScreen: React.FC = () => {
           </View>
         )}
 
-        {/* Input de Adição Rápida */}
+        {/* Toast de Soma Automática */}
+        {mergeNotice && (
+          <View style={styles.mergeToast}>
+            <Text style={styles.mergeToastText}>{mergeNotice.message}</Text>
+            <View style={styles.mergeToastActions}>
+              {mergeNotice.previousItem && (
+                <TouchableOpacity onPress={handleUndoMerge} style={styles.undoButton} activeOpacity={0.8}>
+                  <Text style={styles.undoButtonText}>Desfazer</Text>
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity onPress={() => setMergeNotice(null)} hitSlop={8}>
+                <Text style={styles.toastCloseText}>✕</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+
+        {/* Input de Adição Rápida + Sugestões Locais */}
         <View style={styles.addCard}>
           <Text style={styles.addCardTitle}>Adicionar Novo Item</Text>
           <View style={styles.addRow}>
             <TextInput
               style={styles.nameInput}
-              placeholder="Ex: Leite sem lactose, Ovos..."
+              placeholder="Ex: Tomate, Leite sem lactose, Ovos..."
               placeholderTextColor="#9CA3AF"
               value={newItemName}
-              onChangeText={setNewItemName}
+              onFocus={() => setShowSuggestions(true)}
+              onChangeText={handleNameChange}
+              onSubmitEditing={handleAddItem}
+              returnKeyType="done"
             />
             <TextInput
               style={styles.qtyInput}
@@ -427,6 +460,8 @@ export const ShoppingListScreen: React.FC = () => {
               placeholderTextColor="#9CA3AF"
               value={newItemQty}
               onChangeText={setNewItemQty}
+              onSubmitEditing={handleAddItem}
+              returnKeyType="done"
             />
             <TouchableOpacity
               style={[styles.addButton, isAdding && styles.buttonDisabled]}
@@ -437,6 +472,140 @@ export const ShoppingListScreen: React.FC = () => {
               {isAdding ? <ActivityIndicator size="small" color="#0C0A09" /> : <PlusIcon size={18} color="#0C0A09" />}
             </TouchableOpacity>
           </View>
+
+          {/* Corredor / Categoria detectado automaticamente */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.categoryChipsRow}
+            keyboardShouldPersistTaps="handled"
+          >
+            {(Object.keys(CATEGORY_SHORT_LABELS) as ShoppingCategory[]).map((catKey) => {
+              const active = selectedCategory === catKey;
+              return (
+                <TouchableOpacity
+                  key={catKey}
+                  style={[styles.catChip, active && styles.catChipActive]}
+                  onPress={() => {
+                    setCategoryManual(true);
+                    setSelectedCategory(catKey);
+                  }}
+                  activeOpacity={0.75}
+                >
+                  <Text style={[styles.catChipText, active && styles.catChipTextActive]}>
+                    {CATEGORY_SHORT_LABELS[catKey]}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+
+          {/* Dropdown de Sugestões enquanto digita */}
+          {showSuggestions && newItemName.trim().length > 0 && suggestions.length > 0 && (
+            <View style={styles.suggestionsBox}>
+              <View style={styles.suggestionsHeader}>
+                <Text style={styles.suggestionsHeaderText}>Sugestões ao digitar</Text>
+                <Text style={styles.suggestionsHeaderCount}>{suggestions.length}</Text>
+              </View>
+              {suggestions.map((suggestion) => (
+                <View key={suggestion.key} style={styles.suggestionRow}>
+                  <TouchableOpacity
+                    style={styles.suggestionInfoTouch}
+                    onPress={() => handleSelectSuggestion(suggestion)}
+                    activeOpacity={0.75}
+                  >
+                    <View style={styles.suggestionTitleRow}>
+                      <Text style={styles.suggestionName}>{suggestion.name}</Text>
+                      <View style={styles.suggestionQtyBadge}>
+                        <Text style={styles.suggestionQtyText}>{suggestion.lastQuantity}</Text>
+                      </View>
+                      {suggestion.source === 'user' && (
+                        <View style={styles.savedBadge}>
+                          <Text style={styles.savedBadgeText}>Salvo ({suggestion.usageCount}x)</Text>
+                        </View>
+                      )}
+                    </View>
+                    {suggestion.inCurrentList && (
+                      <Text style={styles.inListHintText}>
+                        {suggestion.inCurrentList.checked
+                          ? 'Já comprado · tocar para reativar'
+                          : `Na lista (${suggestion.inCurrentList.quantity}) · vai somar`}
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+
+                  <View style={styles.suggestionActions}>
+                    <TouchableOpacity
+                      style={styles.quickAddBadge}
+                      onPress={() =>
+                        submitShoppingItem(
+                          suggestion.name,
+                          newItemQty.trim() || suggestion.lastQuantity || '1 un',
+                          suggestion.category
+                        )
+                      }
+                      activeOpacity={0.8}
+                    >
+                      <Text style={styles.quickAddBadgeText}>
+                        {suggestion.inCurrentList && !suggestion.inCurrentList.checked ? '+ Somar' : '+ Add'}
+                      </Text>
+                    </TouchableOpacity>
+                    {suggestion.source === 'user' && (
+                      <TouchableOpacity
+                        onPress={() => removeSavedItem(suggestion.key).then(setCatalog)}
+                        hitSlop={6}
+                        style={styles.removeSavedBtn}
+                      >
+                        <Text style={styles.removeSavedText}>✕</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </View>
+              ))}
+            </View>
+          )}
+
+          {/* Chips rápidos de itens salvos no celular */}
+          {recentSavedItems.length > 0 && (
+            <View style={styles.savedSection}>
+              <Text style={styles.savedSectionLabel}>Salvos no aparelho (toque para somar):</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.savedChipsRow}
+                keyboardShouldPersistTaps="handled"
+              >
+                {recentSavedItems.map((saved) => {
+                  const inList = (summary?.items || []).find(
+                    (it) => normalizeIngredientKey(it.name) === saved.key
+                  );
+                  return (
+                    <TouchableOpacity
+                      key={saved.key}
+                      style={[
+                        styles.savedQuickChip,
+                        inList && !inList.checked && styles.savedQuickChipInList,
+                      ]}
+                      onPress={() =>
+                        submitShoppingItem(
+                          saved.name,
+                          saved.lastQuantity || '1 un',
+                          saved.category
+                        )
+                      }
+                      activeOpacity={0.8}
+                    >
+                      <Text style={styles.savedQuickChipText}>
+                        {inList && !inList.checked
+                          ? `+ ${saved.name} (${inList.quantity})`
+                          : `+ ${saved.name}`}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          )}
         </View>
 
         {loading ? (
@@ -504,32 +673,6 @@ export const ShoppingListScreen: React.FC = () => {
           </View>
         )}
       </ScrollView>
-
-      {/* Modal de Item Duplicado */}
-      <AlertModal
-        visible={duplicateModal.visible}
-        variant="confused"
-        title="Ingrediente já na lista!"
-        message={`Você já possui "${duplicateModal.existingItem?.name}" (${duplicateModal.existingItem?.quantity}) na sua lista de compras.\n\nO que deseja fazer com a nova quantidade (${duplicateModal.newQty})?`}
-        actions={[
-          {
-            text: `Somar Quantidades (${sumOrCombineQuantities(duplicateModal.existingItem?.quantity || '', duplicateModal.newQty)})`,
-            style: 'primary',
-            onPress: handleSumDuplicate,
-          },
-          {
-            text: `Editar / Substituir por "${duplicateModal.newQty}"`,
-            style: 'secondary',
-            onPress: handleReplaceDuplicate,
-          },
-          {
-            text: 'Cancelar',
-            style: 'cancel',
-            onPress: handleCancelDuplicate,
-          },
-        ]}
-        onClose={handleCancelDuplicate}
-      />
 
       {/* Modal de Alertas Gerais */}
       <AlertModal
@@ -843,5 +986,210 @@ const styles = StyleSheet.create({
   },
   deleteButton: {
     padding: 6,
+  },
+  mergeToast: {
+    backgroundColor: '#DCFCE7',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  mergeToastText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  mergeToastActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  undoButton: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  undoButtonText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  toastCloseText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#4B5563',
+    paddingHorizontal: 2,
+  },
+  categoryChipsRow: {
+    gap: 6,
+    paddingTop: 10,
+  },
+  catChip: {
+    backgroundColor: '#FAFAF9',
+    borderWidth: 1.5,
+    borderColor: '#D6D3D1',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  catChipActive: {
+    backgroundColor: '#0C0A09',
+    borderColor: '#0C0A09',
+  },
+  catChipText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#57534E',
+  },
+  catChipTextActive: {
+    color: '#FED74C',
+  },
+  suggestionsBox: {
+    marginTop: 10,
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 12,
+    backgroundColor: '#FFFDF9',
+    overflow: 'hidden',
+  },
+  suggestionsHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    backgroundColor: '#FFF9F2',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E7E5E4',
+  },
+  suggestionsHeaderText: {
+    fontSize: 10,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    color: '#78716C',
+  },
+  suggestionsHeaderCount: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#F57820',
+  },
+  suggestionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F3F4F6',
+    gap: 8,
+  },
+  suggestionInfoTouch: {
+    flex: 1,
+  },
+  suggestionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  suggestionName: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  suggestionQtyBadge: {
+    backgroundColor: '#F5F5F4',
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  suggestionQtyText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#57534E',
+  },
+  savedBadge: {
+    backgroundColor: '#FED74C',
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  savedBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  inListHintText: {
+    marginTop: 2,
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#B45309',
+  },
+  suggestionActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  quickAddBadge: {
+    backgroundColor: '#DCFCE7',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  quickAddBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#15803D',
+  },
+  removeSavedBtn: {
+    padding: 4,
+  },
+  removeSavedText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#78716C',
+  },
+  savedSection: {
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#F3F4F6',
+  },
+  savedSectionLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#78716C',
+    marginBottom: 6,
+  },
+  savedChipsRow: {
+    gap: 6,
+  },
+  savedQuickChip: {
+    backgroundColor: '#FFF9F2',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  savedQuickChipInList: {
+    backgroundColor: '#FED74C',
+  },
+  savedQuickChipText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#0C0A09',
   },
 });

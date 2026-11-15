@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -28,6 +28,15 @@ import type { Recipe, SavedAiRecipe } from '../../../types/api';
 import { useAuth } from '../../../contexts/AuthContext';
 import { GuestLockView } from '../../../components/common/GuestLockView';
 import { AlertModal } from '../../../components/common/AlertModal';
+import {
+  getItemSuggestions,
+  getRecentSavedItems,
+  loadSavedCatalog,
+  normalizeIngredientKey,
+  recordSavedItem,
+  removeSavedItem,
+  type SavedItemEntry,
+} from '../../../utils/itemCatalog';
 import { formatDifficulty } from '../../../utils/formatters';
 
 interface AiFridgeScreenProps {
@@ -53,6 +62,19 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
   const [customInput, setCustomInput] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedRecipe, setGeneratedRecipe] = useState<SavedAiRecipe | null>(null);
+  const [catalog, setCatalog] = useState<SavedItemEntry[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [duplicateNotice, setDuplicateNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadSavedCatalog().then(setCatalog).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!duplicateNotice) return;
+    const timer = setTimeout(() => setDuplicateNotice(null), 3500);
+    return () => clearTimeout(timer);
+  }, [duplicateNotice]);
 
   // Histórico de IA & Refinamento
   const [historyVisible, setHistoryVisible] = useState(false);
@@ -176,17 +198,59 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
     }
   };
 
+  const fridgeSuggestions = useMemo(
+    () =>
+      getItemSuggestions(
+        customInput,
+        catalog,
+        selectedIngredients.map((name) => ({ name })),
+        6
+      ),
+    [customInput, catalog, selectedIngredients]
+  );
+
+  const recentSavedFridge = useMemo(() => getRecentSavedItems(catalog, 8), [catalog]);
+
   const toggleIngredient = (ing: string) => {
     const trimmed = ing.trim();
     if (!trimmed) return;
-    const lower = trimmed.toLowerCase();
-    const exists = selectedIngredients.some((i) => i.toLowerCase() === lower);
+    const targetKey = normalizeIngredientKey(trimmed);
+    const exists = selectedIngredients.some((i) =>
+      targetKey ? normalizeIngredientKey(i) === targetKey : i.toLowerCase() === trimmed.toLowerCase()
+    );
     if (exists) {
-      setSelectedIngredients(selectedIngredients.filter((i) => i.toLowerCase() !== lower));
+      setSelectedIngredients(
+        selectedIngredients.filter((i) =>
+          targetKey ? normalizeIngredientKey(i) !== targetKey : i.toLowerCase() !== trimmed.toLowerCase()
+        )
+      );
     } else {
+      setDuplicateNotice(null);
       const formatted = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
       setSelectedIngredients([...selectedIngredients, formatted]);
+      recordSavedItem({ name: formatted }).then(setCatalog).catch(() => {});
     }
+  };
+
+  const addIngredientFromSuggestion = (rawName: string) => {
+    const trimmed = rawName.trim();
+    if (!trimmed) return;
+    const targetKey = normalizeIngredientKey(trimmed);
+    const existing = selectedIngredients.find((i) =>
+      targetKey ? normalizeIngredientKey(i) === targetKey : i.toLowerCase() === trimmed.toLowerCase()
+    );
+    if (existing) {
+      setDuplicateNotice(`"${existing}" já está na geladeira!`);
+      setCustomInput('');
+      setShowSuggestions(false);
+      return;
+    }
+    const formatted = trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+    setDuplicateNotice(null);
+    setSelectedIngredients((prev) => [...prev, formatted]);
+    recordSavedItem({ name: formatted }).then(setCatalog).catch(() => {});
+    setCustomInput('');
+    setShowSuggestions(false);
   };
 
   const addCustomIngredient = () => {
@@ -194,6 +258,8 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
     if (!raw) return;
 
     const parts = raw.split(/[,;\n]+/).map((p) => p.trim()).filter((p) => p.length > 0);
+    const duplicatesSkipped: string[] = [];
+    const addedFormatted: string[] = [];
 
     setSelectedIngredients((prev) => {
       const updated = [...prev];
@@ -201,14 +267,37 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
         const sanitized = part.replace(/[<>{}\\]/g, '').trim();
         if (sanitized.length < 2) continue;
         const formatted = sanitized.charAt(0).toUpperCase() + sanitized.slice(1);
-        if (!updated.some((i) => i.toLowerCase() === formatted.toLowerCase())) {
+        const key = normalizeIngredientKey(formatted);
+        const existingMatch = updated.find((i) =>
+          key ? normalizeIngredientKey(i) === key : i.toLowerCase() === formatted.toLowerCase()
+        );
+        if (existingMatch) {
+          duplicatesSkipped.push(existingMatch);
+        } else {
           updated.push(formatted);
+          addedFormatted.push(formatted);
         }
       }
       return updated;
     });
 
+    if (addedFormatted.length > 0) {
+      Promise.all(addedFormatted.map((name) => recordSavedItem({ name })))
+        .then((results) => {
+          const last = results[results.length - 1];
+          if (last) setCatalog(last);
+        })
+        .catch(() => {});
+    }
+
+    if (duplicatesSkipped.length > 0 && addedFormatted.length === 0) {
+      setDuplicateNotice(`"${duplicatesSkipped[0]}" já está na sua geladeira!`);
+    } else {
+      setDuplicateNotice(null);
+    }
+
     setCustomInput('');
+    setShowSuggestions(false);
   };
 
   const handleGenerate = async () => {
@@ -351,7 +440,11 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         {/* Banner do Nano */}
         <View style={styles.nanoCard}>
           <Text style={styles.nanoTitle}>O que você tem em mãos hoje?</Text>
@@ -360,7 +453,7 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
           </Text>
         </View>
 
-        {/* Input Customizado */}
+        {/* Input Customizado + Sugestões ao Digitar */}
         <View style={styles.inputCard}>
           <Text style={styles.cardLabel}>Adicionar Ingrediente:</Text>
           <View style={styles.inputRow}>
@@ -369,13 +462,94 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
               placeholder="Ex: Mandioquinha, Salmão, Espinafre..."
               placeholderTextColor="#9CA3AF"
               value={customInput}
-              onChangeText={setCustomInput}
+              onFocus={() => setShowSuggestions(true)}
+              onChangeText={(txt) => {
+                setCustomInput(txt);
+                setShowSuggestions(true);
+              }}
               onSubmitEditing={addCustomIngredient}
             />
             <TouchableOpacity style={styles.addBtn} onPress={addCustomIngredient} activeOpacity={0.8}>
               <PlusIcon size={18} color="#0C0A09" />
             </TouchableOpacity>
           </View>
+
+          {duplicateNotice && (
+            <View style={styles.duplicateToast}>
+              <Text style={styles.duplicateToastText}>{duplicateNotice}</Text>
+              <TouchableOpacity onPress={() => setDuplicateNotice(null)} hitSlop={8}>
+                <Text style={styles.duplicateToastClose}>✕</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {showSuggestions && customInput.trim().length > 0 && fridgeSuggestions.length > 0 && (
+            <View style={styles.autocompleteBox}>
+              {fridgeSuggestions.map((sug) => (
+                <View key={sug.key} style={styles.autocompleteRow}>
+                  <TouchableOpacity
+                    style={styles.autocompleteTouch}
+                    onPress={() => addIngredientFromSuggestion(sug.name)}
+                    activeOpacity={0.75}
+                  >
+                    <Text style={styles.autocompleteName}>{sug.name}</Text>
+                    {sug.source === 'user' && (
+                      <View style={styles.autocompleteSavedBadge}>
+                        <Text style={styles.autocompleteSavedText}>Salvo</Text>
+                      </View>
+                    )}
+                    <Text
+                      style={[
+                        styles.autocompleteHint,
+                        sug.inCurrentList && styles.autocompleteHintPresent,
+                      ]}
+                    >
+                      {sug.inCurrentList ? '✓ Já selecionado' : '+ Adicionar'}
+                    </Text>
+                  </TouchableOpacity>
+                  {sug.source === 'user' && (
+                    <TouchableOpacity
+                      onPress={() => removeSavedItem(sug.key).then(setCatalog)}
+                      hitSlop={6}
+                      style={{ paddingHorizontal: 4 }}
+                    >
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#78716C' }}>✕</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              ))}
+            </View>
+          )}
+
+          {recentSavedFridge.length > 0 && (
+            <View style={styles.recentSavedWrap}>
+              <Text style={styles.recentSavedLabel}>Salvos no aparelho:</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 6 }}
+                keyboardShouldPersistTaps="handled"
+              >
+                {recentSavedFridge.map((saved) => {
+                  const isAdded = selectedIngredients.some(
+                    (sel) => normalizeIngredientKey(sel) === saved.key
+                  );
+                  return (
+                    <TouchableOpacity
+                      key={saved.key}
+                      style={[styles.recentChip, isAdded && styles.recentChipActive]}
+                      onPress={() => toggleIngredient(saved.name)}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={styles.recentChipText}>
+                        {isAdded ? `✓ ${saved.name}` : `+ ${saved.name}`}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          )}
         </View>
 
         {/* Chips de Ingredientes Selecionados */}
@@ -404,7 +578,10 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
           <Text style={styles.cardLabel}>Sugestões Rápidas da Cozinha:</Text>
           <View style={styles.chipsWrap}>
             {QUICK_INGREDIENTS.map((ing) => {
-              const isSelected = selectedIngredients.some((i) => i.toLowerCase() === ing.toLowerCase());
+              const ingKey = normalizeIngredientKey(ing);
+              const isSelected = selectedIngredients.some((i) =>
+                ingKey ? normalizeIngredientKey(i) === ingKey : i.toLowerCase() === ing.toLowerCase()
+              );
               return (
                 <TouchableOpacity
                   key={ing}
@@ -1408,5 +1585,105 @@ const styles = StyleSheet.create({
     color: '#374151',
     flex: 1,
     lineHeight: 18,
+  },
+  duplicateToast: {
+    marginTop: 8,
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  duplicateToastText: {
+    flex: 1,
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#92400E',
+  },
+  duplicateToastClose: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#92400E',
+  },
+  autocompleteBox: {
+    marginTop: 8,
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 12,
+    backgroundColor: '#FFFDF9',
+    overflow: 'hidden',
+  },
+  autocompleteRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F3F4F6',
+  },
+  autocompleteTouch: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  autocompleteName: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  autocompleteSavedBadge: {
+    backgroundColor: '#FED74C',
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+  },
+  autocompleteSavedText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  autocompleteHint: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#6B7280',
+  },
+  autocompleteHintPresent: {
+    color: '#15803D',
+  },
+  recentSavedWrap: {
+    marginTop: 10,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#F3F4F6',
+    gap: 6,
+  },
+  recentSavedLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#78716C',
+  },
+  recentChip: {
+    backgroundColor: '#FFF9F2',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  recentChipActive: {
+    backgroundColor: '#FED74C',
+  },
+  recentChipText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#0C0A09',
   },
 });

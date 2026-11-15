@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ShoppingListService } from './shopping-list.service.js';
 import { autoCategorizeIngredient } from './shopping-list.categorizer.js';
+import { normalizeShoppingItemKey, sumOrCombineQuantities } from './shopping-list.utils.js';
 import { ShoppingCategory } from './shopping-list.schema.js';
 import * as firebaseConfig from '../../config/firebase.js';
 import { AppError } from '../../errors/AppError.js';
@@ -274,6 +275,89 @@ describe('ShoppingList (Lista de Compras Inteligente)', () => {
       expect(result.deletedCount).toBe(1);
       expect(mockBatch.delete).toHaveBeenCalled();
       expect(mockBatch.commit).toHaveBeenCalled();
+    });
+  });
+
+  describe('normalizeShoppingItemKey & sumOrCombineQuantities', () => {
+    it('deve normalizar variações de acento, maiúsculas e plural em português', () => {
+      expect(normalizeShoppingItemKey('Tomate')).toBe(normalizeShoppingItemKey('tomates '));
+      expect(normalizeShoppingItemKey('Pão')).toBe(normalizeShoppingItemKey('pães'));
+      expect(normalizeShoppingItemKey('Limão')).toBe(normalizeShoppingItemKey('limoes'));
+      expect(normalizeShoppingItemKey('Ovos')).toBe(normalizeShoppingItemKey('ovo'));
+      expect(normalizeShoppingItemKey('Brócolis')).toBe(normalizeShoppingItemKey('brocolis'));
+      expect(normalizeShoppingItemKey('Leite sem lactose')).not.toBe(
+        normalizeShoppingItemKey('Leite integral')
+      );
+    });
+
+    it('deve somar quantidades compatíveis (unidades, kg/g, L/ml e medidas)', () => {
+      expect(sumOrCombineQuantities('2 un', '3')).toBe('5 un');
+      expect(sumOrCombineQuantities('500g', '1 kg')).toBe('1.5 kg');
+      expect(sumOrCombineQuantities('500ml', '500 ml')).toBe('1 L');
+      expect(sumOrCombineQuantities('1 pacote', '2 pacotes')).toBe('3 pacotes');
+      expect(sumOrCombineQuantities('500g', '2 bandejas')).toBe('500g + 2 bandejas');
+    });
+
+    it('deve somar quantidade no mesmo item ao adicionar variação equivalente em addItem', async () => {
+      const merged = await shoppingListService.addItem('u1', {
+        name: 'tomates',
+        quantity: '2',
+      });
+
+      expect(merged.id).toBe('item-1');
+      expect(merged.name).toBe('Tomate');
+      expect(merged.quantity).toBe('5 un');
+      expect(mockDoc.set).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'item-1', quantity: '5 un', checked: false }),
+        { merge: true }
+      );
+    });
+
+    it('deve desmarcar e renovar a quantidade se o item equivalente já estava comprado', async () => {
+      mockDoc.data.mockReturnValueOnce({
+        id: 'item-1',
+        name: 'Tomate',
+        quantity: '3 unidades',
+        category: ShoppingCategory.PRODUCE,
+        checked: true,
+        sourceRecipeId: null,
+        sourceRecipeTitle: null,
+        createdAt: '2026-08-20T00:00:00Z',
+        updatedAt: '2026-08-20T00:00:00Z',
+      });
+
+      const updated = await shoppingListService.addItem('u1', {
+        name: 'TOMÁTE',
+        quantity: '4 un',
+      });
+
+      expect(updated.id).toBe('item-1');
+      expect(updated.checked).toBe(false);
+      expect(updated.quantity).toBe('4 un');
+    });
+
+    it('deve mesclar ingrediente equivalente já existente ao importar receita', async () => {
+      mockRecipesCollection.doc.mockReturnValueOnce({
+        get: vi.fn().mockResolvedValue({
+          exists: true,
+          data: () => ({
+            id: 'recipe-dup',
+            title: 'Molho Fresco',
+            ingredients: [
+              { name: 'tomates', quantity: '2 un' },
+              { name: 'Tomate ', quantity: '1 un' },
+            ],
+          }),
+        }),
+      });
+
+      const items = await shoppingListService.addRecipeIngredients('u1', {
+        recipeId: 'recipe-dup',
+      });
+
+      expect(items).toHaveLength(1);
+      expect(items[0].id).toBe('item-1');
+      expect(items[0].quantity).toBe('6 un');
     });
   });
 });

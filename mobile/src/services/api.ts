@@ -1,6 +1,11 @@
 import { DATA_SOURCE, API_BASE_URL } from '../constants/env';
 import { tokenStorage } from './tokenStorage';
 import { MOCK_RECIPES } from '../data/mockRecipes';
+import {
+  autoCategorizeIngredient,
+  normalizeIngredientKey,
+  sumOrCombineQuantities,
+} from '../utils/itemCatalog';
 import type {
   Recipe,
   UserProfile,
@@ -779,11 +784,32 @@ export const api = {
 
     exportToShoppingList: async (): Promise<{ addedItemsCount: number }> => {
       if (DATA_SOURCE === 'mock') {
-        mockShoppingItems.push(
-          { id: `gen_${Date.now()}_1`, name: 'Espinafre fresco', quantity: '1 maço', category: 'produce', checked: false, createdAt: new Date().toISOString() },
-          { id: `gen_${Date.now()}_2`, name: 'Filezinho de Salmão', quantity: '400g', category: 'butchery', checked: false, createdAt: new Date().toISOString() }
-        );
-        return { addedItemsCount: 2 };
+        const additions = [
+          { name: 'Espinafre fresco', quantity: '1 maço', category: 'produce' as const },
+          { name: 'Filezinho de Salmão', quantity: '400g', category: 'butchery' as const },
+        ];
+        for (const addition of additions) {
+          const key = normalizeIngredientKey(addition.name);
+          const existing = mockShoppingItems.find(
+            (i) => normalizeIngredientKey(i.name) === key
+          );
+          if (existing) {
+            existing.quantity = existing.checked
+              ? addition.quantity
+              : sumOrCombineQuantities(existing.quantity, addition.quantity);
+            existing.checked = false;
+          } else {
+            mockShoppingItems.unshift({
+              id: `gen_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              name: addition.name,
+              quantity: addition.quantity,
+              category: addition.category,
+              checked: false,
+              createdAt: new Date().toISOString(),
+            });
+          }
+        }
+        return { addedItemsCount: additions.length };
       }
       return httpApiRequest('/meal-planner/to-shopping-list', {
         method: 'POST',
@@ -818,11 +844,25 @@ export const api = {
 
     addItem: async (item: { name: string; quantity: string; category?: any }): Promise<ShoppingItem> => {
       if (DATA_SOURCE === 'mock') {
+        const targetKey = normalizeIngredientKey(item.name);
+        const existing = mockShoppingItems.find((i) =>
+          targetKey
+            ? normalizeIngredientKey(i.name) === targetKey
+            : i.name.trim().toLowerCase() === item.name.trim().toLowerCase()
+        );
+        if (existing) {
+          existing.quantity = existing.checked
+            ? item.quantity
+            : sumOrCombineQuantities(existing.quantity, item.quantity);
+          existing.category = item.category || existing.category;
+          existing.checked = false;
+          return { ...existing };
+        }
         const newItem: ShoppingItem = {
           id: `item_${Date.now()}`,
           name: item.name,
           quantity: item.quantity,
-          category: item.category || 'pantry',
+          category: item.category || autoCategorizeIngredient(item.name),
           checked: false,
           createdAt: new Date().toISOString(),
         };

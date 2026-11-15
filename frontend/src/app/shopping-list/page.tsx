@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import {
   ShoppingCart,
@@ -12,11 +12,27 @@ import {
   RefreshCw,
   Tag,
   CheckCircle2,
+  History,
+  X,
+  Undo2,
 } from 'lucide-react';
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import { api } from '../../services/api';
 import type { ShoppingListSummary, ShoppingItem, ShoppingCategory } from '../../types/api';
+import {
+  autoCategorizeIngredient,
+  getItemSuggestions,
+  getRecentSavedItems,
+  loadSavedCatalog,
+  normalizeIngredientKey,
+  recordSavedItem,
+  removeSavedItem,
+  sumOrCombineQuantities,
+  syncCatalogFromItems,
+  type ItemSuggestion,
+  type SavedItemEntry,
+} from '../../utils/itemCatalog';
 
 const CATEGORY_MAP: Record<ShoppingCategory, { label: string; color: string }> = {
   produce: { label: 'Hortifrúti (Frutas & Legumes)', color: 'bg-[#DCFCE7]' },
@@ -28,6 +44,32 @@ const CATEGORY_MAP: Record<ShoppingCategory, { label: string; color: string }> =
   other: { label: 'Outros Itens', color: 'bg-[#F3F4F6]' },
 };
 
+function buildSummaryFromItems(items: ShoppingItem[]): ShoppingListSummary {
+  const grouped: Record<ShoppingCategory, ShoppingItem[]> = {
+    produce: [],
+    butchery: [],
+    dairy: [],
+    pantry: [],
+    spices: [],
+    bakery: [],
+    other: [],
+  };
+
+  for (const item of items) {
+    const cat = item.category || 'other';
+    if (!grouped[cat]) grouped[cat] = [];
+    grouped[cat].push(item);
+  }
+
+  return {
+    totalItems: items.length,
+    checkedItems: items.filter((i) => i.checked).length,
+    pendingItems: items.filter((i) => !i.checked).length,
+    items,
+    groupedByCategory: grouped,
+  };
+}
+
 export default function ShoppingListPage() {
   const [summary, setSummary] = useState<ShoppingListSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -36,7 +78,38 @@ export default function ShoppingListPage() {
   const [newItemName, setNewItemName] = useState('');
   const [newItemQuantity, setNewItemQuantity] = useState('1 un');
   const [newItemCategory, setNewItemCategory] = useState<ShoppingCategory>('produce');
+  const [categoryManuallyPicked, setCategoryManuallyPicked] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
+
+  // Catálogo local salvo + sugestões ao digitar
+  const [catalog, setCatalog] = useState<SavedItemEntry[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [mergeNotice, setMergeNotice] = useState<{
+    message: string;
+    previousItem?: ShoppingItem;
+    currentId: string;
+  } | null>(null);
+  const autocompleteRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setCatalog(loadSavedCatalog());
+  }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (autocompleteRef.current && !autocompleteRef.current.contains(event.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    if (!mergeNotice) return;
+    const timer = window.setTimeout(() => setMergeNotice(null), 5500);
+    return () => window.clearTimeout(timer);
+  }, [mergeNotice]);
 
   // Carregar lista de compras
   const fetchShoppingList = async () => {
@@ -44,6 +117,9 @@ export default function ShoppingListPage() {
     try {
       const data = await api.shoppingList.getSummary();
       setSummary(data);
+      if (Array.isArray(data.items) && data.items.length > 0) {
+        setCatalog(syncCatalogFromItems(data.items));
+      }
     } catch {
       // Mock inicial caso a API esteja offline
       const mockItems: ShoppingItem[] = [
@@ -55,23 +131,8 @@ export default function ShoppingListPage() {
         { id: '6', name: 'Gengibre fresco', quantity: '1 raiz', category: 'spices', checked: false },
       ];
 
-      const grouped: Record<ShoppingCategory, ShoppingItem[]> = {
-        produce: mockItems.filter((i) => i.category === 'produce'),
-        butchery: mockItems.filter((i) => i.category === 'butchery'),
-        dairy: mockItems.filter((i) => i.category === 'dairy'),
-        pantry: mockItems.filter((i) => i.category === 'pantry'),
-        spices: mockItems.filter((i) => i.category === 'spices'),
-        bakery: [],
-        other: [],
-      };
-
-      setSummary({
-        totalItems: mockItems.length,
-        checkedItems: mockItems.filter((i) => i.checked).length,
-        pendingItems: mockItems.filter((i) => !i.checked).length,
-        items: mockItems,
-        groupedByCategory: grouped,
-      });
+      setSummary(buildSummaryFromItems(mockItems));
+      setCatalog(syncCatalogFromItems(mockItems));
     } finally {
       setIsLoading(false);
     }
@@ -152,45 +213,142 @@ export default function ShoppingListPage() {
     }
   };
 
-  // Adicionar item avulso
-  const handleAddItem = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmedName = newItemName.trim();
+  const suggestions = useMemo(
+    () => getItemSuggestions(newItemName, catalog, summary?.items || [], 7),
+    [newItemName, catalog, summary?.items]
+  );
+
+  const recentSavedItems = useMemo(() => getRecentSavedItems(catalog, 8), [catalog]);
+
+  const handleNameInputChange = (val: string) => {
+    setNewItemName(val);
+    setShowSuggestions(true);
+    if (!categoryManuallyPicked && val.trim()) {
+      setNewItemCategory(autoCategorizeIngredient(val));
+    }
+  };
+
+  const submitShoppingItem = async (
+    rawName: string,
+    rawQty: string,
+    chosenCategory: ShoppingCategory
+  ) => {
+    const trimmedName = rawName.trim();
     if (!trimmedName) {
       setNewItemName('');
       return;
     }
 
+    const qty = rawQty.trim() || '1 un';
+    const targetKey = normalizeIngredientKey(trimmedName);
+    const existing = summary?.items.find((item) => {
+      if (targetKey) return normalizeIngredientKey(item.name) === targetKey;
+      return item.name.trim().toLowerCase() === trimmedName.toLowerCase();
+    });
+
     setIsAdding(true);
-    const tempId = Date.now().toString();
+    setShowSuggestions(false);
+
+    if (existing) {
+      const mergedQuantity = existing.checked
+        ? qty
+        : sumOrCombineQuantities(existing.quantity, qty);
+      const updatedCategory = chosenCategory || existing.category;
+      const mergedItem: ShoppingItem = {
+        ...existing,
+        quantity: mergedQuantity,
+        category: updatedCategory,
+        checked: false,
+      };
+
+      setSummary((prev) => {
+        if (!prev) return buildSummaryFromItems([mergedItem]);
+        return buildSummaryFromItems(
+          prev.items.map((item) => (item.id === existing.id ? mergedItem : item))
+        );
+      });
+
+      setCatalog(
+        recordSavedItem({
+          name: existing.name,
+          quantity: qty,
+          category: updatedCategory,
+        })
+      );
+
+      setMergeNotice({
+        message: existing.checked
+          ? `"${existing.name}" reativado na lista com ${mergedQuantity}.`
+          : `"${existing.name}" já estava na lista — somado para ${mergedQuantity}!`,
+        previousItem: existing,
+        currentId: existing.id,
+      });
+
+      try {
+        const saved = await api.shoppingList.addItem({
+          name: trimmedName,
+          quantity: qty,
+          category: updatedCategory,
+        });
+        setSummary((prev) => {
+          if (!prev) return prev;
+          return buildSummaryFromItems(
+            prev.items.map((item) => (item.id === existing.id ? saved : item))
+          );
+        });
+      } catch {
+        // Fallback local já aplicado
+      } finally {
+        setIsAdding(false);
+        setNewItemName('');
+        setNewItemQuantity('1 un');
+        setCategoryManuallyPicked(false);
+      }
+      return;
+    }
+
+    const tempId = `temp-${Date.now()}`;
+    const resolvedCategory = categoryManuallyPicked
+      ? chosenCategory
+      : autoCategorizeIngredient(trimmedName);
+
     const newItem: ShoppingItem = {
       id: tempId,
       name: trimmedName,
-      quantity: newItemQuantity.trim() || '1 un',
-      category: newItemCategory,
+      quantity: qty,
+      category: resolvedCategory,
       checked: false,
     };
 
     setSummary((prev) => {
-      if (!prev) return null;
-      const updatedItems = [...prev.items, newItem];
-      const grouped = { ...prev.groupedByCategory };
-      grouped[newItemCategory] = [...(grouped[newItemCategory] || []), newItem];
-
-      return {
-        ...prev,
-        totalItems: updatedItems.length,
-        pendingItems: prev.pendingItems + 1,
-        items: updatedItems,
-        groupedByCategory: grouped,
-      };
+      if (!prev) return buildSummaryFromItems([newItem]);
+      return buildSummaryFromItems([...prev.items, newItem]);
     });
 
+    setCatalog(
+      recordSavedItem({
+        name: trimmedName,
+        quantity: qty,
+        category: resolvedCategory,
+      })
+    );
+
     try {
-      await api.shoppingList.addItem({
+      const saved = await api.shoppingList.addItem({
         name: newItem.name,
         quantity: newItem.quantity,
         category: newItem.category,
+      });
+
+      setSummary((prev) => {
+        if (!prev) return prev;
+        const alreadyExists = prev.items.some((item) => item.id === saved.id);
+        const reconciled = alreadyExists
+          ? prev.items
+              .filter((item) => item.id !== tempId)
+              .map((item) => (item.id === saved.id ? saved : item))
+          : prev.items.map((item) => (item.id === tempId ? saved : item));
+        return buildSummaryFromItems(reconciled);
       });
     } catch {
       // Local
@@ -198,6 +356,47 @@ export default function ShoppingListPage() {
       setIsAdding(false);
       setNewItemName('');
       setNewItemQuantity('1 un');
+      setCategoryManuallyPicked(false);
+    }
+  };
+
+  // Adicionar item avulso
+  const handleAddItem = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitShoppingItem(newItemName, newItemQuantity, newItemCategory);
+  };
+
+  const handleSelectSuggestion = (suggestion: ItemSuggestion) => {
+    setNewItemName(suggestion.name);
+    if (!newItemQuantity.trim() || newItemQuantity.trim() === '1 un') {
+      setNewItemQuantity(suggestion.lastQuantity || '1 un');
+    }
+    setNewItemCategory(suggestion.category);
+    setCategoryManuallyPicked(true);
+    setShowSuggestions(false);
+  };
+
+  const handleUndoMerge = async () => {
+    if (!mergeNotice?.previousItem) {
+      setMergeNotice(null);
+      return;
+    }
+    const previous = mergeNotice.previousItem;
+    setSummary((prev) => {
+      if (!prev) return prev;
+      return buildSummaryFromItems(
+        prev.items.map((item) => (item.id === mergeNotice.currentId ? previous : item))
+      );
+    });
+    setMergeNotice(null);
+    try {
+      await api.shoppingList.updateItem(previous.id, {
+        quantity: previous.quantity,
+        checked: previous.checked,
+        category: previous.category,
+      });
+    } catch {
+      // Local
     }
   };
 
@@ -311,53 +510,200 @@ export default function ShoppingListPage() {
           </div>
         )}
 
-        {/* INPUT DE ADIÇÃO RÁPIDA */}
-        <form
-          onSubmit={handleAddItem}
-          className="bg-white neo-border neo-shadow-sm rounded-2xl p-3 sm:p-4 mb-8 flex flex-col sm:flex-row items-center gap-2"
-        >
-          <input
-            type="text"
-            aria-label="Nome do item para lista de compras"
-            placeholder="Adicionar item (ex: Abacate, Castanhas, Farinha sem glúten)..."
-            value={newItemName}
-            onChange={(e) => setNewItemName(e.target.value)}
-            className="sm:flex-[3] w-full min-w-0 bg-[#FFF9F2] neo-border-sm px-3 py-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
-          />
+        {/* TOAST DE SOMA / MESCLAGEM */}
+        {mergeNotice && (
+          <div className="bg-[#DCFCE7] neo-border-sm rounded-2xl px-4 py-3 mb-4 flex items-center justify-between gap-3">
+            <p className="text-xs font-black text-[#0C0A09] font-display">
+              {mergeNotice.message}
+            </p>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              {mergeNotice.previousItem && (
+                <button
+                  type="button"
+                  onClick={handleUndoMerge}
+                  className="bg-white hover:bg-[#FED74C] text-[#0C0A09] px-2.5 py-1 rounded-lg neo-border-sm text-[11px] font-black font-display flex items-center gap-1 cursor-pointer"
+                >
+                  <Undo2 className="w-3.5 h-3.5" />
+                  <span>Desfazer</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setMergeNotice(null)}
+                aria-label="Fechar aviso"
+                className="text-[#787878] hover:text-[#0C0A09] p-1 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
 
-          <input
-            type="text"
-            aria-label="Quantidade do item"
-            placeholder="Qtd (ex: 2 un)"
-            value={newItemQuantity}
-            onChange={(e) => setNewItemQuantity(e.target.value)}
-            className="sm:flex-1 w-full min-w-0 bg-[#FFF9F2] neo-border-sm px-3 py-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
-          />
-
-          <select
-            aria-label="Categoria do produto"
-            value={newItemCategory}
-            onChange={(e) => setNewItemCategory(e.target.value as ShoppingCategory)}
-            className="sm:flex-[2] w-full min-w-0 bg-[#FFF9F2] neo-border-sm px-3 py-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
+        {/* INPUT DE ADIÇÃO RÁPIDA COM AUTOCOMPLETE LOCAL */}
+        <div ref={autocompleteRef} className="relative mb-8 space-y-3">
+          <form
+            onSubmit={handleAddItem}
+            className="bg-white neo-border neo-shadow-sm rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row items-center gap-2"
           >
-            <option value="produce">Hortifrúti</option>
-            <option value="butchery">Carnes & Aves</option>
-            <option value="dairy">Laticínios</option>
-            <option value="pantry">Mercearia</option>
-            <option value="spices">Temperos</option>
-            <option value="bakery">Padaria</option>
-            <option value="other">Outros</option>
-          </select>
+            <div className="sm:flex-[3] w-full min-w-0 relative">
+              <input
+                type="text"
+                aria-label="Nome do item para lista de compras"
+                placeholder="Adicionar item (ex: Abacate, Castanhas, Farinha sem glúten)..."
+                value={newItemName}
+                onFocus={() => setShowSuggestions(true)}
+                onChange={(e) => handleNameInputChange(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setShowSuggestions(false);
+                }}
+                autoComplete="off"
+                className="w-full min-w-0 bg-[#FFF9F2] neo-border-sm px-3 py-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
+              />
+            </div>
 
-          <button
-            type="submit"
-            disabled={isAdding || !newItemName.trim()}
-            className="w-full sm:w-auto bg-[#F57820] hover:bg-[#D8620D] text-white px-5 py-2.5 rounded-xl neo-border-sm font-display text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform disabled:opacity-50 flex-shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Adicionar</span>
-          </button>
-        </form>
+            <input
+              type="text"
+              aria-label="Quantidade do item"
+              placeholder="Qtd (ex: 2 un)"
+              value={newItemQuantity}
+              onChange={(e) => setNewItemQuantity(e.target.value)}
+              className="sm:flex-1 w-full min-w-0 bg-[#FFF9F2] neo-border-sm px-3 py-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
+            />
+
+            <select
+              aria-label="Categoria do produto"
+              value={newItemCategory}
+              onChange={(e) => {
+                setCategoryManuallyPicked(true);
+                setNewItemCategory(e.target.value as ShoppingCategory);
+              }}
+              className="sm:flex-[2] w-full min-w-0 bg-[#FFF9F2] neo-border-sm px-3 py-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
+            >
+              <option value="produce">Hortifrúti</option>
+              <option value="butchery">Carnes & Aves</option>
+              <option value="dairy">Laticínios</option>
+              <option value="pantry">Mercearia</option>
+              <option value="spices">Temperos</option>
+              <option value="bakery">Padaria</option>
+              <option value="other">Outros</option>
+            </select>
+
+            <button
+              type="submit"
+              disabled={isAdding || !newItemName.trim()}
+              className="w-full sm:w-auto bg-[#F57820] hover:bg-[#D8620D] text-white px-5 py-2.5 rounded-xl neo-border-sm font-display text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-transform disabled:opacity-50 flex-shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Adicionar</span>
+            </button>
+          </form>
+
+          {/* DROPDOWN DE SUGESTÕES AO DIGITAR */}
+          {showSuggestions && newItemName.trim().length > 0 && suggestions.length > 0 && (
+            <div className="bg-white neo-border neo-shadow rounded-2xl overflow-hidden divide-y-2 divide-[#0C0A09]/10">
+              <div className="px-3.5 py-2 bg-[#FFF9F2] flex items-center justify-between text-[10px] font-black uppercase tracking-wider text-[#787878]">
+                <span>Sugestões salvas e do catálogo</span>
+                <span>{suggestions.length} encontradas</span>
+              </div>
+              {suggestions.map((suggestion) => (
+                <div
+                  key={suggestion.key}
+                  className="px-3.5 py-2.5 flex items-center justify-between gap-2 hover:bg-[#FFF9F2] transition-colors"
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleSelectSuggestion(suggestion)}
+                    className="flex-1 min-w-0 text-left flex flex-wrap items-center gap-2 cursor-pointer"
+                  >
+                    <span className="text-xs font-black text-[#0C0A09] font-display">
+                      {suggestion.name}
+                    </span>
+                    <span className="text-[10px] font-bold text-[#787878] bg-[#FFF9F2] px-2 py-0.5 rounded-md border border-[#0C0A09]/20">
+                      {suggestion.lastQuantity}
+                    </span>
+                    {suggestion.source === 'user' && (
+                      <span className="text-[10px] font-black text-[#0C0A09] bg-[#FED74C] px-2 py-0.5 rounded-md">
+                        Salvo ({suggestion.usageCount}x)
+                      </span>
+                    )}
+                    {suggestion.inCurrentList && (
+                      <span className="text-[10px] font-black text-[#9A3412] bg-[#FFEDD5] px-2 py-0.5 rounded-md">
+                        {suggestion.inCurrentList.checked
+                          ? 'Comprado · reativar'
+                          : `Na lista (${suggestion.inCurrentList.quantity}) · somar`}
+                      </span>
+                    )}
+                  </button>
+
+                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        submitShoppingItem(
+                          suggestion.name,
+                          newItemQuantity.trim() !== '1 un' && newItemQuantity.trim()
+                            ? newItemQuantity
+                            : suggestion.lastQuantity || '1 un',
+                          suggestion.category
+                        )
+                      }
+                      className="bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#15803D] px-2.5 py-1 rounded-lg neo-border-sm text-[11px] font-black font-display cursor-pointer"
+                    >
+                      {suggestion.inCurrentList && !suggestion.inCurrentList.checked ? '+ Somar' : '+ Add'}
+                    </button>
+                    {suggestion.source === 'user' && (
+                      <button
+                        type="button"
+                        onClick={() => setCatalog(removeSavedItem(suggestion.key))}
+                        title="Remover dos itens salvos localmente"
+                        className="p-1 text-[#787878] hover:text-[#DC2626] cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* CHIPS DE ITENS SALVOS LOCALMENTE */}
+          {recentSavedItems.length > 0 && (
+            <div className="flex items-center gap-2 flex-wrap px-1">
+              <span className="inline-flex items-center gap-1 text-[11px] font-black text-[#787878] uppercase tracking-wider">
+                <History className="w-3.5 h-3.5 text-[#F57820]" />
+                <span>Salvos:</span>
+              </span>
+              {recentSavedItems.map((savedItem) => {
+                const inList = (summary?.items || []).find(
+                  (it) => normalizeIngredientKey(it.name) === savedItem.key
+                );
+                return (
+                  <button
+                    key={savedItem.key}
+                    type="button"
+                    onClick={() =>
+                      submitShoppingItem(
+                        savedItem.name,
+                        savedItem.lastQuantity || '1 un',
+                        savedItem.category
+                      )
+                    }
+                    className={`px-2.5 py-1 rounded-xl neo-border-sm text-[11px] font-black font-display transition-colors cursor-pointer flex items-center gap-1.5 ${
+                      inList && !inList.checked
+                        ? 'bg-[#FED74C] text-[#0C0A09] hover:bg-[#F57820] hover:text-white'
+                        : 'bg-white text-[#0C0A09] hover:bg-[#FED74C]'
+                    }`}
+                  >
+                    <span>
+                      {inList && !inList.checked ? `+ ${savedItem.name} (${inList.quantity})` : `+ ${savedItem.name}`}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
         {/* LISTAGEM POR CORREDORES DE MERCADO */}
         {isLoading || !summary ? (

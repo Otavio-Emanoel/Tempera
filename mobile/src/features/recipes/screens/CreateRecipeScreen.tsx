@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -24,6 +24,14 @@ import {
 import { AlertModal } from '../../../components/common/AlertModal';
 import { RecipeVideoModal } from '../../../components/common/RecipeVideoModal';
 import { resolveMediaUrl } from '../../../utils/mediaUrl';
+import {
+  getItemSuggestions,
+  loadSavedCatalog,
+  normalizeIngredientKey,
+  recordSavedItem,
+  sumOrCombineQuantities,
+  type SavedItemEntry,
+} from '../../../utils/itemCatalog';
 import api from '../../../services/api';
 import type { DifficultyLevel } from '../../../types/api';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -62,6 +70,12 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
   const [ingredients, setIngredients] = useState<{ name: string; quantity: string }[]>([
     { name: '', quantity: '' },
   ]);
+  const [catalog, setCatalog] = useState<SavedItemEntry[]>([]);
+  const [focusedIngredientIdx, setFocusedIngredientIdx] = useState<number | null>(null);
+
+  useEffect(() => {
+    loadSavedCatalog().then(setCatalog).catch(() => {});
+  }, []);
 
   // Passos com suporte opcional a vídeo demonstrativo por passo
   const [steps, setSteps] = useState<StepDraft[]>([
@@ -309,6 +323,32 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
 
     try {
       setIsSubmitting(true);
+
+      const consolidatedMap = new Map<string, { name: string; quantity: string }>();
+      for (const ing of nonEmptyIngredients) {
+        const cleanName = ing.name.trim();
+        const cleanQty = ing.quantity.trim();
+        const key = normalizeIngredientKey(cleanName) || cleanName.toLowerCase();
+        const prev = consolidatedMap.get(key);
+        if (prev) {
+          prev.quantity = sumOrCombineQuantities(prev.quantity, cleanQty);
+        } else {
+          consolidatedMap.set(key, { name: cleanName, quantity: cleanQty });
+        }
+      }
+      const normalizedIngredients = Array.from(consolidatedMap.values());
+
+      await Promise.all(
+        normalizedIngredients.map((ing) =>
+          recordSavedItem({ name: ing.name, quantity: ing.quantity })
+        )
+      )
+        .then((res) => {
+          const last = res[res.length - 1];
+          if (last) setCatalog(last);
+        })
+        .catch(() => {});
+
       const created = await api.recipes.create({
         title: title.trim(),
         description: description.trim() || 'Receita inclusiva compartilhada pela comunidade Tempera.',
@@ -320,10 +360,7 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
         videoUrl: normalizedVideoUrl,
         videos: resolvedExtraVideos,
         tags: selectedTags,
-        ingredients: nonEmptyIngredients.map((i) => ({
-          name: i.name.trim(),
-          quantity: i.quantity.trim(),
-        })),
+        ingredients: normalizedIngredients,
         steps: validSteps.map((st, idx) => ({
           order: idx + 1,
           instruction: st.instruction.trim(),
@@ -792,37 +829,96 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
             </TouchableOpacity>
           </View>
 
-          {ingredients.map((ing, idx) => (
-            <View key={idx} style={styles.builderRow}>
-              <TextInput
-                style={[styles.input, { flex: 2 }]}
-                placeholder="Ingrediente (ex: Farinha de Arroz)"
-                placeholderTextColor="#9CA3AF"
-                value={ing.name}
-                onChangeText={(v) => updateIngredient(idx, 'name', v)}
-              />
-              <TextInput
-                style={[styles.input, { flex: 1 }]}
-                placeholder="Qtd (ex: 200g)"
-                placeholderTextColor="#9CA3AF"
-                value={ing.quantity}
-                onChangeText={(v) => updateIngredient(idx, 'quantity', v)}
-              />
-              {ingredients.length > 1 ? (
-                <TouchableOpacity
-                  style={styles.removeRowBtn}
-                  onPress={() => removeIngredient(idx)}
-                  activeOpacity={0.7}
-                >
-                  <TrashIcon size={14} color="#EF4444" />
-                </TouchableOpacity>
-              ) : (
-                <View style={[styles.removeRowBtn, { opacity: 0 }]} pointerEvents="none">
-                  <TrashIcon size={14} color="transparent" />
+          {ingredients.map((ing, idx) => {
+            const rowSuggestions =
+              focusedIngredientIdx === idx && ing.name.trim().length > 0
+                ? getItemSuggestions(
+                    ing.name,
+                    catalog,
+                    ingredients
+                      .filter((_, otherIdx) => otherIdx !== idx && Boolean(_.name.trim()))
+                      .map((item) => ({ name: item.name, quantity: item.quantity })),
+                    5
+                  )
+                : [];
+
+            return (
+              <View key={idx} style={{ gap: 6 }}>
+                <View style={styles.builderRow}>
+                  <TextInput
+                    style={[styles.input, { flex: 2 }]}
+                    placeholder="Ingrediente (ex: Farinha de Arroz)"
+                    placeholderTextColor="#9CA3AF"
+                    value={ing.name}
+                    onFocus={() => setFocusedIngredientIdx(idx)}
+                    onChangeText={(v) => {
+                      setFocusedIngredientIdx(idx);
+                      updateIngredient(idx, 'name', v);
+                    }}
+                  />
+                  <TextInput
+                    style={[styles.input, { flex: 1 }]}
+                    placeholder="Qtd (ex: 200g)"
+                    placeholderTextColor="#9CA3AF"
+                    value={ing.quantity}
+                    onChangeText={(v) => updateIngredient(idx, 'quantity', v)}
+                  />
+                  {ingredients.length > 1 ? (
+                    <TouchableOpacity
+                      style={styles.removeRowBtn}
+                      onPress={() => removeIngredient(idx)}
+                      activeOpacity={0.7}
+                    >
+                      <TrashIcon size={14} color="#EF4444" />
+                    </TouchableOpacity>
+                  ) : (
+                    <View style={[styles.removeRowBtn, { opacity: 0 }]} pointerEvents="none">
+                      <TrashIcon size={14} color="transparent" />
+                    </View>
+                  )}
                 </View>
-              )}
-            </View>
-          ))}
+
+                {rowSuggestions.length > 0 && (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.ingSuggestionsRow}
+                    keyboardShouldPersistTaps="handled"
+                  >
+                    {rowSuggestions.map((sug) => (
+                      <TouchableOpacity
+                        key={sug.key}
+                        style={[
+                          styles.ingSuggestionChip,
+                          sug.inCurrentList && styles.ingSuggestionChipPresent,
+                        ]}
+                        onPress={() => {
+                          setIngredients((prev) =>
+                            prev.map((row, rowIdx) =>
+                              rowIdx === idx
+                                ? {
+                                    name: sug.name,
+                                    quantity: row.quantity.trim() ? row.quantity : sug.lastQuantity,
+                                  }
+                                : row
+                            )
+                          );
+                          setFocusedIngredientIdx(null);
+                        }}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={styles.ingSuggestionText}>
+                          {sug.inCurrentList
+                            ? `${sug.name} (já na receita · vai somar)`
+                            : sug.name}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                )}
+              </View>
+            );
+          })}
         </View>
 
         {/* Passos do Modo de Preparo (com vídeo opcional por passo) */}
@@ -1348,6 +1444,26 @@ const styles = StyleSheet.create({
   },
   removeRowBtn: {
     padding: 6,
+  },
+  ingSuggestionsRow: {
+    gap: 6,
+    paddingBottom: 2,
+  },
+  ingSuggestionChip: {
+    backgroundColor: '#FFF9F2',
+    borderWidth: 1.5,
+    borderColor: theme.colors.blackContour,
+    borderRadius: 8,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+  },
+  ingSuggestionChipPresent: {
+    backgroundColor: '#FFEDD5',
+  },
+  ingSuggestionText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: theme.colors.blackContour,
   },
   submitBtn: {
     backgroundColor: theme.colors.primary,

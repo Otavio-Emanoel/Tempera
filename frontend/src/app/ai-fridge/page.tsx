@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import {
   Sparkles,
@@ -14,6 +14,7 @@ import {
   Trash2,
   Wand2,
   Refrigerator,
+  History,
 } from 'lucide-react';
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
@@ -22,6 +23,15 @@ import type { SubscriptionStatus, SavedAiRecipe } from '../../types/api';
 import { useVoiceControl } from '../../services/voice/useVoiceControl';
 import { VoiceFeedbackToast } from '../../components/voice/VoiceFeedbackToast';
 import { askAiChef } from '../../services/ai/localAiChef';
+import {
+  getItemSuggestions,
+  getRecentSavedItems,
+  loadSavedCatalog,
+  normalizeIngredientKey,
+  recordSavedItem,
+  removeSavedItem,
+  type SavedItemEntry,
+} from '../../utils/itemCatalog';
 
 const QUICK_INGREDIENTS = [
   'Ovos',
@@ -46,6 +56,30 @@ export default function AiFridgePage() {
   const [quotaStatus, setQuotaStatus] = useState<SubscriptionStatus | null>(null);
   const [isUnlockingBonus, setIsUnlockingBonus] = useState(false);
   const [bonusSuccess, setBonusSuccess] = useState('');
+  const [catalog, setCatalog] = useState<SavedItemEntry[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [duplicateNotice, setDuplicateNotice] = useState<string | null>(null);
+  const autocompleteRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setCatalog(loadSavedCatalog());
+  }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (autocompleteRef.current && !autocompleteRef.current.contains(event.target as Node)) {
+        setShowSuggestions(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    if (!duplicateNotice) return;
+    const timer = window.setTimeout(() => setDuplicateNotice(null), 3500);
+    return () => window.clearTimeout(timer);
+  }, [duplicateNotice]);
 
   // Controle por Voz Hands-Free na Geladeira
   const [voiceEnabled, setVoiceEnabled] = useState(false);
@@ -61,8 +95,15 @@ export default function AiFridgePage() {
     continuous: true,
     onAddIngredient: (ing) => {
       const clean = ing.trim();
-      if (clean && !selectedIngredients.some((i) => i.toLowerCase() === clean.toLowerCase())) {
-        setSelectedIngredients((prev) => [...prev, clean.charAt(0).toUpperCase() + clean.slice(1)]);
+      const targetKey = normalizeIngredientKey(clean);
+      if (!clean) return;
+      const alreadyExists = selectedIngredients.some(
+        (i) => normalizeIngredientKey(i) === targetKey
+      );
+      if (!alreadyExists) {
+        const formatted = clean.charAt(0).toUpperCase() + clean.slice(1);
+        setSelectedIngredients((prev) => [...prev, formatted]);
+        setCatalog(recordSavedItem({ name: formatted }));
       }
     },
     onGenerateRecipe: () => {
@@ -142,24 +183,60 @@ export default function AiFridgePage() {
     }
   };
 
+  const fridgeSuggestions = useMemo(
+    () =>
+      getItemSuggestions(
+        customInput,
+        catalog,
+        selectedIngredients.map((name) => ({ name })),
+        6
+      ),
+    [customInput, catalog, selectedIngredients]
+  );
+
+  const recentFridgeItems = useMemo(() => getRecentSavedItems(catalog, 8), [catalog]);
+
+  const addIngredientByName = (rawName: string) => {
+    const item = rawName.trim();
+    if (!item) return;
+    const targetKey = normalizeIngredientKey(item);
+    const existingItem = selectedIngredients.find(
+      (i) => (targetKey ? normalizeIngredientKey(i) === targetKey : i.toLowerCase() === item.toLowerCase())
+    );
+    if (existingItem) {
+      setDuplicateNotice(`"${existingItem}" já está na sua bancada (evitamos duplicar)!`);
+      setCustomInput('');
+      setShowSuggestions(false);
+      return;
+    }
+    setDuplicateNotice(null);
+    setSelectedIngredients((prev) => [...prev, item]);
+    setCatalog(recordSavedItem({ name: item }));
+    setCustomInput('');
+    setShowSuggestions(false);
+  };
+
   const handleToggleQuickIngredient = (item: string) => {
-    const exists = selectedIngredients.some((i) => i.toLowerCase() === item.toLowerCase());
+    const targetKey = normalizeIngredientKey(item);
+    const exists = selectedIngredients.some((i) =>
+      targetKey ? normalizeIngredientKey(i) === targetKey : i.toLowerCase() === item.toLowerCase()
+    );
     if (exists) {
-      setSelectedIngredients(selectedIngredients.filter((i) => i.toLowerCase() !== item.toLowerCase()));
+      setSelectedIngredients(
+        selectedIngredients.filter((i) =>
+          targetKey ? normalizeIngredientKey(i) !== targetKey : i.toLowerCase() !== item.toLowerCase()
+        )
+      );
     } else {
+      setDuplicateNotice(null);
       setSelectedIngredients([...selectedIngredients, item]);
+      setCatalog(recordSavedItem({ name: item }));
     }
   };
 
   const handleAddCustom = (e: { preventDefault(): void }) => {
     e.preventDefault();
-    const item = customInput.trim();
-    if (!item) return;
-    const exists = selectedIngredients.some((i) => i.toLowerCase() === item.toLowerCase());
-    if (!exists) {
-      setSelectedIngredients([...selectedIngredients, item]);
-    }
-    setCustomInput('');
+    addIngredientByName(customInput);
   };
 
   // Encontrar receita no app usando IA
@@ -426,7 +503,10 @@ export default function AiFridgePage() {
           {/* CHIPS RÁPIDOS */}
           <div className="flex flex-wrap gap-2">
             {QUICK_INGREDIENTS.map((item) => {
-              const isSelected = selectedIngredients.includes(item);
+              const itemKey = normalizeIngredientKey(item);
+              const isSelected = selectedIngredients.some((sel) =>
+                itemKey ? normalizeIngredientKey(sel) === itemKey : sel.toLowerCase() === item.toLowerCase()
+              );
               return (
                 <button
                   key={item}
@@ -443,22 +523,112 @@ export default function AiFridgePage() {
             })}
           </div>
 
-          {/* INPUT PARA INGREDIENTE PERSONALIZADO */}
-          <form onSubmit={handleAddCustom} className="flex gap-2">
-            <input
-              type="text"
-              placeholder="Outro ingrediente (ex: Cogumelos, Alcaparras, Abóbora)..."
-              value={customInput}
-              onChange={(e) => setCustomInput(e.target.value)}
-              className="flex-1 bg-[#FFF9F2] neo-border-sm px-4 py-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
-            />
-            <button
-              type="submit"
-              className="bg-white hover:bg-[#FED74C] text-[#0C0A09] px-4 py-2.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer transition-transform active:scale-95"
-            >
-              Adicionar
-            </button>
-          </form>
+          {/* INPUT PARA INGREDIENTE PERSONALIZADO + AUTOCOMPLETE LOCAL */}
+          <div ref={autocompleteRef} className="space-y-2.5">
+            <form onSubmit={handleAddCustom} className="flex gap-2">
+              <input
+                type="text"
+                placeholder="Outro ingrediente (ex: Cogumelos, Alcaparras, Abóbora)..."
+                value={customInput}
+                onFocus={() => setShowSuggestions(true)}
+                onChange={(e) => {
+                  setCustomInput(e.target.value);
+                  setShowSuggestions(true);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setShowSuggestions(false);
+                }}
+                autoComplete="off"
+                className="flex-1 bg-[#FFF9F2] neo-border-sm px-4 py-2.5 rounded-xl text-xs font-bold text-[#0C0A09] focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="bg-white hover:bg-[#FED74C] text-[#0C0A09] px-4 py-2.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer transition-transform active:scale-95"
+              >
+                Adicionar
+              </button>
+            </form>
+
+            {duplicateNotice && (
+              <div className="bg-[#FEF3C7] neo-border-sm rounded-xl px-3.5 py-2 text-xs font-black text-[#92400E] flex items-center justify-between gap-2">
+                <span>{duplicateNotice}</span>
+                <button type="button" onClick={() => setDuplicateNotice(null)} className="cursor-pointer">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
+            {showSuggestions && customInput.trim().length > 0 && fridgeSuggestions.length > 0 && (
+              <div className="bg-white neo-border neo-shadow-sm rounded-2xl overflow-hidden divide-y divide-[#0C0A09]/10">
+                {fridgeSuggestions.map((suggestion) => (
+                  <div
+                    key={suggestion.key}
+                    className="px-3.5 py-2 flex items-center justify-between gap-2 hover:bg-[#FFF9F2]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => addIngredientByName(suggestion.name)}
+                      className="flex-1 text-left flex flex-wrap items-center gap-2 cursor-pointer"
+                    >
+                      <span className="text-xs font-black text-[#0C0A09] font-display">
+                        {suggestion.name}
+                      </span>
+                      {suggestion.source === 'user' && (
+                        <span className="text-[10px] font-black bg-[#FED74C] text-[#0C0A09] px-1.5 py-0.5 rounded">
+                          Salvo
+                        </span>
+                      )}
+                      {suggestion.inCurrentList ? (
+                        <span className="text-[10px] font-black bg-[#DCFCE7] text-[#15803D] px-1.5 py-0.5 rounded">
+                          ✓ Já na bancada
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-bold text-[#787878]">+ Adicionar</span>
+                      )}
+                    </button>
+                    {suggestion.source === 'user' && (
+                      <button
+                        type="button"
+                        onClick={() => setCatalog(removeSavedItem(suggestion.key))}
+                        title="Remover das sugestões salvas"
+                        className="p-1 text-[#787878] hover:text-[#DC2626] cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {recentFridgeItems.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase text-[#787878]">
+                  <History className="w-3 h-3 text-[#F57820]" />
+                  <span>Salvos:</span>
+                </span>
+                {recentFridgeItems.map((saved) => {
+                  const isAdded = selectedIngredients.some(
+                    (sel) => normalizeIngredientKey(sel) === saved.key
+                  );
+                  return (
+                    <button
+                      key={saved.key}
+                      type="button"
+                      onClick={() => handleToggleQuickIngredient(saved.name)}
+                      className={`px-2.5 py-1 rounded-lg neo-border-sm text-[11px] font-black font-display cursor-pointer transition-colors ${
+                        isAdded
+                          ? 'bg-[#FED74C] text-[#0C0A09]'
+                          : 'bg-white text-[#4A4A4A] hover:bg-[#FFF9F2]'
+                      }`}
+                    >
+                      {isAdded ? `✓ ${saved.name}` : `+ ${saved.name}`}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
           {/* BANCA DE INGREDIENTES ESCOLHIDOS */}
           <div className="bg-[#FFF9F2] neo-border-sm p-4 rounded-2xl">

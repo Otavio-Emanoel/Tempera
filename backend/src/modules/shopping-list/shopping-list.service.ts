@@ -12,6 +12,7 @@ import {
 } from './shopping-list.schema.js';
 import { autoCategorizeIngredient } from './shopping-list.categorizer.js';
 import { recipesService } from '../recipes/recipes.service.js';
+import { normalizeShoppingItemKey, sumOrCombineQuantities } from './shopping-list.utils.js';
 
 export class ShoppingListService {
   private getUserShoppingCollection(uid: string) {
@@ -58,11 +59,42 @@ export class ShoppingListService {
   }
 
   /**
-   * Adiciona um item avulso na lista de compras do usuário.
+   * Adiciona um item avulso na lista de compras do usuário, somando quantidades caso um item equivalente já exista.
    */
   async addItem(uid: string, dto: CreateShoppingItemDTO): Promise<ShoppingListItem> {
-    const id = randomUUID();
+    const collection = this.getUserShoppingCollection(uid);
     const now = new Date().toISOString();
+    const targetKey = normalizeShoppingItemKey(dto.name);
+
+    if (targetKey) {
+      const existingSnap = await collection.get();
+      let existing: ShoppingListItem | null = null;
+      for (const doc of existingSnap.docs) {
+        const data = doc.data() as ShoppingListItem;
+        if (normalizeShoppingItemKey(data.name) === targetKey) {
+          existing = data;
+          break;
+        }
+      }
+
+      if (existing) {
+        const mergedQuantity = existing.checked
+          ? dto.quantity
+          : sumOrCombineQuantities(existing.quantity, dto.quantity);
+        const updated: ShoppingListItem = {
+          ...existing,
+          quantity: mergedQuantity,
+          category: dto.category || existing.category || autoCategorizeIngredient(existing.name),
+          checked: false,
+          updatedAt: now,
+        };
+
+        await collection.doc(existing.id).set(updated, { merge: true });
+        return updated;
+      }
+    }
+
+    const id = randomUUID();
     const category = dto.category || autoCategorizeIngredient(dto.name);
 
     const item: ShoppingListItem = {
@@ -77,12 +109,13 @@ export class ShoppingListService {
       updatedAt: now,
     };
 
-    await this.getUserShoppingCollection(uid).doc(id).set(item);
+    await collection.doc(id).set(item);
     return item;
   }
 
   /**
-   * Adiciona os ingredientes de uma receita inteira na lista de compras (inclusive receitas geradas por IA).
+   * Adiciona os ingredientes de uma receita inteira na lista de compras (inclusive receitas geradas por IA),
+   * mesclando e somando quantidades de ingredientes equivalentes já existentes na lista.
    */
   async addRecipeIngredients(uid: string, dto: AddRecipeToShoppingListDTO): Promise<ShoppingListItem[]> {
     const recipe = await recipesService.getById(dto.recipeId, uid);
@@ -97,33 +130,76 @@ export class ShoppingListService {
     const allIngredients = Array.isArray(recipe.ingredients) ? recipe.ingredients : [];
     let targetIngredients = allIngredients;
     if (dto.selectedIngredients?.length) {
-      const selectedSet = new Set(dto.selectedIngredients.map((i) => i.toLowerCase().trim()));
+      const selectedSet = new Set(dto.selectedIngredients.map((i) => normalizeShoppingItemKey(i)));
       targetIngredients = allIngredients.filter((ing) =>
-        Boolean(ing?.name && selectedSet.has(ing.name.toLowerCase().trim()))
+        Boolean(ing?.name && selectedSet.has(normalizeShoppingItemKey(ing.name)))
       );
+    }
+
+    // Mesclar ingredientes repetidos dentro da própria receita antes de salvar
+    const consolidatedIngredients = new Map<string, { name: string; quantity: string }>();
+    for (const ing of targetIngredients) {
+      if (!ing?.name) continue;
+      const key = normalizeShoppingItemKey(ing.name) || ing.name.toLowerCase().trim();
+      const prev = consolidatedIngredients.get(key);
+      if (prev) {
+        prev.quantity = sumOrCombineQuantities(prev.quantity, ing.quantity);
+      } else {
+        consolidatedIngredients.set(key, { name: ing.name, quantity: ing.quantity });
+      }
+    }
+
+    // Mapear itens já existentes na lista do usuário para evitar duplicatas
+    const existingSnap = await collection.get();
+    const existingByKey = new Map<string, ShoppingListItem>();
+    for (const doc of existingSnap.docs) {
+      const data = doc.data() as ShoppingListItem;
+      const key = normalizeShoppingItemKey(data.name);
+      if (key && !existingByKey.has(key)) {
+        existingByKey.set(key, data);
+      }
     }
 
     const addedItems: ShoppingListItem[] = [];
     const batch = getDb().batch();
 
-    for (const ing of targetIngredients) {
-      const id = randomUUID();
-      const category = autoCategorizeIngredient(ing.name);
+    for (const [key, ing] of consolidatedIngredients.entries()) {
+      const existing = existingByKey.get(key);
+      if (existing) {
+        const mergedQuantity = existing.checked
+          ? ing.quantity
+          : sumOrCombineQuantities(existing.quantity, ing.quantity);
+        const updated: ShoppingListItem = {
+          ...existing,
+          quantity: mergedQuantity,
+          checked: false,
+          sourceRecipeId: recipe.id,
+          sourceRecipeTitle: recipe.title,
+          updatedAt: now,
+        };
+        batch.set(collection.doc(existing.id), updated, { merge: true });
+        existingByKey.set(key, updated);
+        addedItems.push(updated);
+      } else {
+        const id = randomUUID();
+        const category = autoCategorizeIngredient(ing.name);
 
-      const item: ShoppingListItem = {
-        id,
-        name: ing.name,
-        quantity: ing.quantity,
-        category,
-        checked: false,
-        sourceRecipeId: recipe.id,
-        sourceRecipeTitle: recipe.title,
-        createdAt: now,
-        updatedAt: now,
-      };
+        const item: ShoppingListItem = {
+          id,
+          name: ing.name,
+          quantity: ing.quantity,
+          category,
+          checked: false,
+          sourceRecipeId: recipe.id,
+          sourceRecipeTitle: recipe.title,
+          createdAt: now,
+          updatedAt: now,
+        };
 
-      batch.set(collection.doc(id), item);
-      addedItems.push(item);
+        batch.set(collection.doc(id), item);
+        existingByKey.set(key, item);
+        addedItems.push(item);
+      }
     }
 
     await batch.commit();
