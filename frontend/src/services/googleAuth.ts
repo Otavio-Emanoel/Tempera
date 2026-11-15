@@ -1,3 +1,11 @@
+import { initializeApp, getApps, getApp } from 'firebase/app';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  connectAuthEmulator,
+  signOut,
+} from 'firebase/auth';
 import { api } from './api';
 import type { UserProfile } from '../types/api';
 
@@ -9,79 +17,51 @@ export interface GoogleAuthConsentPayload {
   termsVersion?: string;
 }
 
-function requestGoogleAccessTokenPopup(clientId: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    if (typeof window === 'undefined') {
-      reject(new Error('Autenticação com Google disponível apenas no navegador.'));
-      return;
+const firebaseConfig = {
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || 'emulator-api-key',
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || 'tempera-b2025.firebaseapp.com',
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID || 'tempera-b2025',
+};
+
+let emulatorConnected = false;
+
+function getFirebaseClientAuth() {
+  const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+
+  if (!emulatorConnected && typeof window !== 'undefined') {
+    const explicitUrl = process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_URL?.trim();
+    const host = window.location.hostname;
+    const isLocalHost =
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      /^192\.168\.|^10\.|^172\.(1[6-9]|2\d|3[01])\./.test(host);
+
+    const emulatorUrl = explicitUrl || (isLocalHost ? `http://${host}:9099` : '');
+    if (emulatorUrl) {
+      connectAuthEmulator(auth, emulatorUrl, { disableWarnings: true });
+      emulatorConnected = true;
     }
+  }
 
-    const redirectUri = `${window.location.origin}/login`;
-    const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-    authUrl.searchParams.set('client_id', clientId);
-    authUrl.searchParams.set('redirect_uri', redirectUri);
-    authUrl.searchParams.set('response_type', 'token');
-    authUrl.searchParams.set('scope', 'openid email profile');
-    authUrl.searchParams.set('prompt', 'select_account');
+  return auth;
+}
 
-    const width = 500;
-    const height = 620;
-    const left = window.screenX + (window.outerWidth - width) / 2;
-    const top = window.screenY + (window.outerHeight - height) / 2;
-
-    const popup = window.open(
-      authUrl.toString(),
-      'tempera-google-auth',
-      `width=${width},height=${height},left=${left},top=${top},menubar=no,toolbar=no,status=no`
-    );
-
-    if (!popup) {
-      reject(new Error('Permita pop-ups no navegador para entrar com sua conta Google.'));
-      return;
-    }
-
-    const timeout = window.setTimeout(() => {
-      window.clearInterval(interval);
-      if (!popup.closed) popup.close();
-      reject(new Error('Tempo limite excedido ao autenticar com o Google.'));
-    }, 120_000);
-
-    const interval = window.setInterval(() => {
-      try {
-        if (popup.closed) {
-          window.clearInterval(interval);
-          window.clearTimeout(timeout);
-          reject(new Error('Autenticação com o Google cancelada.'));
-          return;
-        }
-
-        if (popup.location.origin === window.location.origin && popup.location.hash) {
-          const hashParams = new URLSearchParams(popup.location.hash.replace(/^#/, ''));
-          const accessToken = hashParams.get('access_token');
-          const oauthError = hashParams.get('error');
-
-          window.clearInterval(interval);
-          window.clearTimeout(timeout);
-          popup.close();
-
-          if (oauthError || !accessToken) {
-            reject(new Error('Não foi possível obter autorização da conta Google.'));
-            return;
-          }
-
-          resolve(accessToken);
-        }
-      } catch {
-        // Enquanto o popup estiver no domínio accounts.google.com, o acesso a location lança SecurityError esperado.
-      }
-    }, 250);
-  });
+function mapFirebasePopupError(err: unknown): Error {
+  const code = (err as { code?: string })?.code;
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+    return new Error('A janela de autenticação com o Google foi fechada antes da conclusão.');
+  }
+  if (code === 'auth/popup-blocked') {
+    return new Error('O navegador bloqueou o popup do Google. Libere pop-ups para este site e tente novamente.');
+  }
+  if (err instanceof Error) return err;
+  return new Error('Não foi possível autenticar com sua conta Google.');
 }
 
 /**
- * Executa login/cadastro com Google na Web:
- * - Se NEXT_PUBLIC_GOOGLE_CLIENT_ID estiver definido, abre OAuth 2.0 real do Google e envia accessToken.
- * - Caso contrário (ambiente local com Firebase Auth Emulator), autentica diretamente via /api/auth/google.
+ * Abre o popup interativo de autenticação Google (Firebase Auth Emulator local ou Google OAuth real)
+ * e envia o firebaseIdToken verificado para o backend criar/carregar o perfil no Firestore.
  */
 export async function authenticateWithGoogleWeb(lgpdConsent?: GoogleAuthConsentPayload): Promise<{
   user: UserProfile;
@@ -89,10 +69,29 @@ export async function authenticateWithGoogleWeb(lgpdConsent?: GoogleAuthConsentP
   idToken?: string;
   refreshToken?: string;
 }> {
-  const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim();
-  if (clientId) {
-    const accessToken = await requestGoogleAccessTokenPopup(clientId);
-    return api.auth.googleAuth({ accessToken, lgpdConsent });
+  const auth = getFirebaseClientAuth();
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+
+  try {
+    // Limpa eventual sessão anterior no SDK web para garantir que o seletor de conta abra sempre
+    if (auth.currentUser) {
+      await signOut(auth).catch(() => {});
+    }
+
+    const credential = await signInWithPopup(auth, provider);
+    const firebaseIdToken = await credential.user.getIdToken();
+    const refreshToken = credential.user.refreshToken;
+
+    return await api.auth.googleAuth({
+      firebaseIdToken,
+      refreshToken,
+      email: credential.user.email || undefined,
+      displayName: credential.user.displayName || undefined,
+      photoURL: credential.user.photoURL || undefined,
+      lgpdConsent,
+    });
+  } catch (err) {
+    throw mapFirebasePopupError(err);
   }
-  return api.auth.googleAuth({ lgpdConsent });
 }

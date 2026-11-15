@@ -224,6 +224,8 @@ export const api = {
     },
 
     googleAuth: async (data?: {
+      firebaseIdToken?: string;
+      refreshToken?: string;
       idToken?: string;
       accessToken?: string;
       email?: string;
