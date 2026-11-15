@@ -72,6 +72,10 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 32,
     servings: 4,
     imageUrl: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=600&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80',
+    ],
     videoUrl: DEMO_MAIN_VIDEO_URL,
     videos: [DEMO_STEP_VIDEO_URL],
     nutrition: {
@@ -110,6 +114,12 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 60,
     servings: 8,
     imageUrl: 'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?auto=format&fit=crop&w=600&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=800&q=80',
+    ],
+    videoUrl: DEMO_MAIN_VIDEO_URL,
+    videos: [DEMO_STEP_VIDEO_URL],
     nutrition: {
       calories: '340 kcal',
       carbs: '52g',
@@ -143,6 +153,12 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 10,
     servings: 2,
     imageUrl: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=600&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
+    ],
+    videoUrl: DEMO_MAIN_VIDEO_URL,
+    videos: [PUBLIC_SAMPLE_VIDEO_URL],
     nutrition: {
       calories: '240 kcal',
       carbs: '30g',
@@ -176,6 +192,12 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 28,
     servings: 3,
     imageUrl: 'https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?auto=format&fit=crop&w=600&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=800&q=80',
+    ],
+    videoUrl: DEMO_MAIN_VIDEO_URL,
+    videos: [DEMO_STEP_VIDEO_URL],
     nutrition: {
       calories: '210 kcal',
       carbs: '34g',
@@ -209,6 +231,12 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 17,
     servings: 2,
     imageUrl: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=600&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
+    ],
+    videoUrl: DEMO_MAIN_VIDEO_URL,
+    videos: [PUBLIC_SAMPLE_VIDEO_URL],
     nutrition: {
       calories: '290 kcal',
       carbs: '2g',
@@ -242,6 +270,12 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 5,
     servings: 1,
     imageUrl: 'https://images.unsplash.com/photo-1590301157890-4810ed352733?auto=format&fit=crop&w=600&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1511690656952-34342bb7c2f2?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=800&q=80',
+    ],
+    videoUrl: DEMO_MAIN_VIDEO_URL,
+    videos: [DEMO_STEP_VIDEO_URL],
     nutrition: {
       calories: '180 kcal',
       carbs: '32g',
@@ -279,6 +313,12 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 30,
     servings: 4,
     imageUrl: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=600&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1565557623262-b51c2513a641?auto=format&fit=crop&w=800&q=80',
+    ],
+    videoUrl: DEMO_MAIN_VIDEO_URL,
+    videos: [PUBLIC_SAMPLE_VIDEO_URL],
     nutrition: {
       calories: '310 kcal',
       carbs: '44g',
@@ -315,6 +355,12 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 43,
     servings: 12,
     imageUrl: 'https://images.unsplash.com/photo-1598373182133-52452f7691ef?auto=format&fit=crop&w=600&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=800&q=80',
+    ],
+    videoUrl: DEMO_MAIN_VIDEO_URL,
+    videos: [DEMO_STEP_VIDEO_URL],
     nutrition: {
       calories: '135 kcal',
       carbs: '24g',
@@ -351,6 +397,12 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 35,
     servings: 3,
     imageUrl: 'https://images.unsplash.com/photo-1633964913295-ceb43826e7c9?auto=format&fit=crop&w=600&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80',
+    ],
+    videoUrl: DEMO_MAIN_VIDEO_URL,
+    videos: [PUBLIC_SAMPLE_VIDEO_URL],
     nutrition: {
       calories: '360 kcal',
       carbs: '54g',
@@ -387,6 +439,12 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 29,
     servings: 4,
     imageUrl: 'https://images.unsplash.com/photo-1520072959219-c595dc870360?auto=format&fit=crop&w=600&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80',
+    ],
+    videoUrl: DEMO_MAIN_VIDEO_URL,
+    videos: [DEMO_STEP_VIDEO_URL],
     nutrition: {
       calories: '220 kcal',
       carbs: '36g',
@@ -422,6 +480,12 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 19,
     servings: 2,
     imageUrl: 'https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=600&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1535400255456-984241443b29?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
+    ],
+    videoUrl: DEMO_MAIN_VIDEO_URL,
+    videos: [PUBLIC_SAMPLE_VIDEO_URL],
     nutrition: {
       calories: '390 kcal',
       carbs: '14g',
@@ -458,6 +522,12 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 24,
     servings: 3,
     imageUrl: 'https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?auto=format&fit=crop&w=600&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80',
+    ],
+    videoUrl: DEMO_MAIN_VIDEO_URL,
+    videos: [DEMO_STEP_VIDEO_URL],
     nutrition: {
       calories: '160 kcal',
       carbs: '28g',
@@ -494,6 +564,12 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 43,
     servings: 6,
     imageUrl: 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=600&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1541832676-9b763b0239ab?auto=format&fit=crop&w=800&q=80',
+    ],
+    videoUrl: DEMO_MAIN_VIDEO_URL,
+    videos: [PUBLIC_SAMPLE_VIDEO_URL],
     nutrition: {
       calories: '290 kcal',
       carbs: '22g',
@@ -528,6 +604,12 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 10,
     servings: 1,
     imageUrl: 'https://images.unsplash.com/photo-1590301157890-4810ed352733?auto=format&fit=crop&w=600&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1511690656952-34342bb7c2f2?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1541781774459-bb2af2f05b55?auto=format&fit=crop&w=800&q=80',
+    ],
+    videoUrl: DEMO_MAIN_VIDEO_URL,
+    videos: [DEMO_STEP_VIDEO_URL],
     nutrition: {
       calories: '270 kcal',
       carbs: '44g',
@@ -562,6 +644,12 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 20,
     servings: 2,
     imageUrl: 'https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=600&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1482049016688-2d3e1b311543?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
+    ],
+    videoUrl: DEMO_MAIN_VIDEO_URL,
+    videos: [PUBLIC_SAMPLE_VIDEO_URL],
     nutrition: {
       calories: '190 kcal',
       carbs: '4g',
@@ -596,6 +684,12 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 11,
     servings: 2,
     imageUrl: 'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?auto=format&fit=crop&w=600&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1511690656952-34342bb7c2f2?auto=format&fit=crop&w=800&q=80',
+    ],
+    videoUrl: DEMO_MAIN_VIDEO_URL,
+    videos: [DEMO_STEP_VIDEO_URL],
     nutrition: {
       calories: '230 kcal',
       carbs: '36g',
@@ -632,6 +726,12 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 19,
     servings: 4,
     imageUrl: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=600&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1633964913295-ceb43826e7c9?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80',
+    ],
+    videoUrl: DEMO_MAIN_VIDEO_URL,
+    videos: [PUBLIC_SAMPLE_VIDEO_URL],
     nutrition: {
       calories: '320 kcal',
       carbs: '12g',
@@ -667,6 +767,12 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 12,
     servings: 2,
     imageUrl: 'https://images.unsplash.com/photo-1535400255456-984241443b29?auto=format&fit=crop&w=600&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=800&q=80',
+    ],
+    videoUrl: DEMO_MAIN_VIDEO_URL,
+    videos: [DEMO_STEP_VIDEO_URL],
     nutrition: {
       calories: '210 kcal',
       carbs: '19g',
@@ -701,6 +807,12 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 10,
     servings: 3,
     imageUrl: 'https://images.unsplash.com/photo-1541781774459-bb2af2f05b55?auto=format&fit=crop&w=600&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1590301157890-4810ed352733?auto=format&fit=crop&w=800&q=80',
+    ],
+    videoUrl: DEMO_MAIN_VIDEO_URL,
+    videos: [PUBLIC_SAMPLE_VIDEO_URL],
     nutrition: {
       calories: '195 kcal',
       carbs: '21g',
@@ -737,6 +849,12 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 45,
     servings: 4,
     imageUrl: 'https://images.unsplash.com/photo-1541832676-9b763b0239ab?auto=format&fit=crop&w=600&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=800&q=80',
+    ],
+    videoUrl: DEMO_MAIN_VIDEO_URL,
+    videos: [DEMO_STEP_VIDEO_URL],
     nutrition: {
       calories: '340 kcal',
       carbs: '8g',
@@ -771,6 +889,10 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 12,
     servings: 1,
     imageUrl: 'https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=800&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1511690656952-34342bb7c2f2?auto=format&fit=crop&w=800&q=80',
+    ],
     videoUrl: DEMO_MAIN_VIDEO_URL,
     videos: [DEMO_STEP_VIDEO_URL],
     nutrition: {
@@ -807,6 +929,10 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 15,
     servings: 1,
     imageUrl: 'https://images.unsplash.com/photo-1482049016688-2d3e1b311543?auto=format&fit=crop&w=800&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1525351484163-7529414344d8?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80',
+    ],
     videoUrl: PUBLIC_SAMPLE_VIDEO_URL,
     videos: [DEMO_MAIN_VIDEO_URL],
     nutrition: {
@@ -843,6 +969,10 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 30,
     servings: 3,
     imageUrl: 'https://images.unsplash.com/photo-1551183053-bf91a1d81141?auto=format&fit=crop&w=800&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1633964913295-ceb43826e7c9?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80',
+    ],
     videoUrl: DEMO_MAIN_VIDEO_URL,
     videos: [DEMO_STEP_VIDEO_URL],
     nutrition: {
@@ -878,6 +1008,10 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 18,
     servings: 8,
     imageUrl: 'https://images.unsplash.com/photo-1499636136210-6f4ee915583e?auto=format&fit=crop&w=800&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1541781774459-bb2af2f05b55?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1528207776546-365bb710ee93?auto=format&fit=crop&w=800&q=80',
+    ],
     videoUrl: DEMO_MAIN_VIDEO_URL,
     videos: [DEMO_STEP_VIDEO_URL],
     nutrition: {
@@ -914,6 +1048,10 @@ const sampleRecipes: CreateRecipeDTO[] = [
     estimatedTimeMinutes: 35,
     servings: 4,
     imageUrl: 'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=800&q=80',
+    images: [
+      'https://images.unsplash.com/photo-1633964913295-ceb43826e7c9?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=800&q=80',
+    ],
     videoUrl: DEMO_MAIN_VIDEO_URL,
     videos: [DEMO_STEP_VIDEO_URL, PUBLIC_SAMPLE_VIDEO_URL],
     nutrition: {
@@ -954,18 +1092,23 @@ async function runSeed() {
     } else {
       const doc = existingSnap.docs[0];
       const existingData = doc.data() as Record<string, any>;
-      if ((!existingData.videoUrl && recipe.videoUrl) || (!existingData.videos?.length && recipe.videos?.length)) {
+      if (
+        (!existingData.images?.length && recipe.images?.length) ||
+        (!existingData.videoUrl && recipe.videoUrl) ||
+        (!existingData.videos?.length && recipe.videos?.length)
+      ) {
         await doc.ref.set(
           {
-            videoUrl: recipe.videoUrl ?? null,
-            videos: recipe.videos ?? [],
+            images: recipe.images ?? existingData.images ?? [],
+            videoUrl: recipe.videoUrl ?? existingData.videoUrl ?? null,
+            videos: recipe.videos ?? existingData.videos ?? [],
             steps: recipe.steps,
             updatedAt: new Date().toISOString(),
           },
           { merge: true }
         );
         updatedCount++;
-        console.log(`🔄 [Atualizada com vídeo] "${recipe.title}"`);
+        console.log(`🔄 [Atualizada com mídia] "${recipe.title}"`);
       }
     }
   }
