@@ -1,0 +1,178 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import {
+  ArrowLeft,
+  Clock,
+  Flame,
+  Star,
+  Utensils,
+  ChefHat,
+  Heart,
+  Share2,
+  Play,
+} from 'lucide-react';
+import RecipeMediaCarousel from '../RecipeMediaCarousel';
+import type { Recipe } from '../../../types/api';
+
+interface RecipeDetailHeroProps {
+  recipe: Recipe;
+  ratingLabel: string;
+  onOpenVideoModal: (video: { url: string; title: string }) => void;
+}
+
+export default function RecipeDetailHero({
+  recipe,
+  ratingLabel,
+  onOpenVideoModal,
+}: RecipeDetailHeroProps) {
+  const router = useRouter();
+  const [isFavorite, setIsFavorite] = useState<boolean>(false);
+
+  const primaryVideoUrl = recipe.videoUrl || recipe.videos?.[0] || null;
+
+  const handleBack = () => {
+    if (typeof window !== 'undefined' && window.history.length > 1) {
+      router.back();
+    } else {
+      router.push('/feed');
+    }
+  };
+
+  return (
+    <>
+      {/* BOTÃO VOLTAR & AÇÕES */}
+      <div className="flex items-center justify-between mb-5">
+        <button
+          onClick={handleBack}
+          className="inline-flex items-center gap-2 bg-white hover:bg-[#FED74C] text-[#0C0A09] px-4 py-2 rounded-xl neo-border-sm neo-shadow-sm font-display text-xs font-black transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Voltar ao Feed</span>
+        </button>
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setIsFavorite(!isFavorite)}
+            className="w-10 h-10 rounded-xl bg-white hover:bg-[#FFF9F2] neo-border-sm neo-shadow-sm flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+            title="Favoritar"
+          >
+            <Heart
+              className={`w-4 h-4 ${
+                isFavorite ? 'text-[#DC2626] fill-[#DC2626]' : 'text-[#0C0A09]'
+              }`}
+            />
+          </button>
+          <button
+            onClick={() => {
+              if (navigator.share) {
+                navigator.share({ title: recipe.title, url: window.location.href });
+              }
+            }}
+            className="w-10 h-10 rounded-xl bg-white hover:bg-[#FFF9F2] neo-border-sm neo-shadow-sm flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
+            title="Compartilhar"
+          >
+            <Share2 className="w-4 h-4 text-[#0C0A09]" />
+          </button>
+        </div>
+      </div>
+
+      {/* HERO CARD DA RECEITA COM CARROSSEL DESLIZÁVEL (FOTOS E VÍDEOS) */}
+      <div className="bg-white neo-border neo-shadow-lg rounded-3xl overflow-hidden mb-8">
+        <RecipeMediaCarousel
+          title={recipe.title}
+          imageUrl={recipe.imageUrl}
+          images={recipe.images}
+          videoUrl={recipe.videoUrl}
+          videos={recipe.videos}
+          steps={recipe.steps}
+          onOpenVideoModal={onOpenVideoModal}
+        />
+
+        <div className="p-6 sm:p-8 bg-white border-t-2 border-[#0C0A09]">
+          <div className="flex flex-wrap gap-2 mb-3">
+            {(recipe.tags ?? []).map((tag, idx) => (
+              <span
+                key={idx}
+                className="bg-[#FED74C] text-[#0C0A09] neo-border-sm px-2.5 py-0.5 rounded-md text-[11px] font-black font-display"
+              >
+                {tag}
+              </span>
+            ))}
+            {recipe.country && (
+              <span className="bg-[#FFF9F2] text-[#0C0A09] neo-border-sm px-2.5 py-0.5 rounded-md text-[11px] font-black font-display">
+                {recipe.country}
+              </span>
+            )}
+          </div>
+
+          <h1 className="text-2xl sm:text-4xl font-black font-display text-[#0C0A09] leading-tight mb-2">
+            {recipe.title}
+          </h1>
+
+          <p className="text-[#4A4A4A] text-xs sm:text-sm font-medium max-w-3xl leading-relaxed">
+            {recipe.description}
+          </p>
+          {recipe.sourceUrl && (
+            <a
+              href={recipe.sourceUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-block text-[#F57820] text-xs font-black underline underline-offset-2 mt-2"
+            >
+              Consultar receita de referência
+            </a>
+          )}
+        </div>
+
+        {/* BARRA DE METADADOS RÁPIDOS */}
+        <div className="p-4 sm:p-6 bg-[#FFF9F2] neo-border-t flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-4 text-xs font-black text-[#0C0A09]">
+            <span className="flex items-center gap-1.5 bg-white neo-border-sm px-3 py-1.5 rounded-xl">
+              <Clock className="w-4 h-4 text-[#F57820]" />
+              <span>{recipe.estimatedTimeMinutes} minutos</span>
+            </span>
+
+            <span className="flex items-center gap-1.5 bg-white neo-border-sm px-3 py-1.5 rounded-xl">
+              <Flame className="w-4 h-4 text-[#DC2626]" />
+              <span>{recipe.nutrition?.calories || '350 kcal'}</span>
+            </span>
+
+            <span className="flex items-center gap-1.5 bg-white neo-border-sm px-3 py-1.5 rounded-xl">
+              <Star className="w-4 h-4 text-[#EAB308] fill-[#EAB308]" />
+              <span>{ratingLabel}</span>
+            </span>
+
+            <span className="flex items-center gap-1.5 bg-white neo-border-sm px-3 py-1.5 rounded-xl">
+              <Utensils className="w-4 h-4 text-[#16A34A]" />
+              <span>Nível: {recipe.difficultyLevel === 'BEGINNER' ? 'Iniciante' : 'Intermediário'}</span>
+            </span>
+
+            {/* BOTÃO ASSISTIR VÍDEO DO PRATO */}
+            {primaryVideoUrl && (
+              <button
+                type="button"
+                onClick={() => onOpenVideoModal({ url: primaryVideoUrl, title: recipe.title })}
+                className="flex items-center gap-1.5 bg-[#FED74C] hover:bg-[#FDE047] text-[#0C0A09] neo-border-sm px-3 py-1.5 rounded-xl transition-colors cursor-pointer"
+              >
+                <Play className="w-4 h-4 fill-[#0C0A09]" />
+                <span>Assistir Vídeo</span>
+              </button>
+            )}
+          </div>
+
+          {/* CTA DIRETO PARA MODO COZINHA */}
+          <Link
+            href={`/recipes/${recipe.id}/cook`}
+            className="bg-[#F57820] hover:bg-[#D8620D] text-white px-6 py-3.5 rounded-2xl neo-border neo-shadow-sm font-display text-sm font-black flex items-center gap-2 active:scale-95 transition-transform"
+          >
+            <ChefHat className="w-5 h-5" />
+            <span>Cozinhar no Modo Hands-Free</span>
+          </Link>
+        </div>
+      </div>
+    </>
+  );
+}

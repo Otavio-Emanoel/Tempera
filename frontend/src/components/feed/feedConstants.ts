@@ -1,0 +1,115 @@
+import type { RecipeItem } from '../../data/mockRecipes';
+import type { Recipe } from '../../types/api';
+
+export type NavTab = 'home' | 'search' | 'aiFridge' | 'handsFree' | 'profile';
+
+export interface CategoryItem {
+  name: string;
+  tag: string;
+  description: string;
+  color: string;
+  border?: string;
+  img: string;
+}
+
+export const CATEGORIES: CategoryItem[] = [
+  { name: 'Aves & Grelhados', tag: 'Proteico', description: 'Proteínas saudáveis e suculentas com temperos naturais.', color: 'bg-[#FEF3C7]', img: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=600&q=80' },
+  { name: 'Especiais Brasileiros', tag: 'Anti-inflamatório', description: 'Pratos brasileiros adaptados para digestão leve.', color: 'bg-[#DCFCE7]', img: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=600&q=80' },
+  { name: 'Massas & Risotos', tag: 'Sem Glúten', description: 'Massas aveludadas 100% livres de glúten e lactose.', color: 'bg-[#E0F2FE]', img: 'https://images.unsplash.com/photo-1633964913295-ceb43826e7c9?auto=format&fit=crop&w=600&q=80' },
+  { name: 'Lanches & FIT', tag: 'Rápido', description: 'Lanches nutritivos prontos em menos de 15 minutos.', color: 'bg-[#FEE2E2]', img: 'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?auto=format&fit=crop&w=600&q=80' },
+  { name: 'Sopas & Cremes', tag: 'Zero Lactose', description: 'Caldos restauradores para noites confortáveis.', color: 'bg-[#FFEDD5]', img: 'https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?auto=format&fit=crop&w=600&q=80' },
+  { name: 'Saladas & Fresh', tag: 'Vegano', description: 'Folhas verdes crocantes e molhos funcionais.', color: 'bg-[#E9D5FF]', img: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=600&q=80' },
+  { name: 'Asiáticos & Poke', tag: 'Ômega 3', description: 'Bowls de peixes nobres e sementes selecionadas.', color: 'bg-[#CCFBF1]', img: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80' },
+  { name: 'Bowls & Açaí', tag: 'Energético', description: 'Superalimentos energéticos e frutas tropicais.', color: 'bg-[#FCE7F3]', img: 'https://images.unsplash.com/photo-1590301157890-4810ed352733?auto=format&fit=crop&w=600&q=80' },
+];
+
+export const FILTER_TAGS = [
+  'Todas',
+  'Rápidas',
+  'Sem Glúten',
+  'Zero Lactose',
+  'Vegano',
+  'Proteico',
+  'Anti-inflamatório',
+];
+
+// Categorias visuais no estilo iFood com descrições ricas (FeedScreen)
+export const FEED_SCREEN_CATEGORIES: CategoryItem[] = [
+  { name: 'Aves & Grelhados', tag: 'Proteico', description: 'Proteínas grelhadas e suculentas com temperos naturais e vegetais no vapor.', color: 'bg-[#FEF3C7]', border: 'border-[#F57820]', img: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=800&q=80' },
+  { name: 'Especiais Brasileiros', tag: 'Anti-inflamatório', description: 'Pratos com alma brasileira e ingredientes adaptados para fácil digestão.', color: 'bg-[#DCFCE7]', border: 'border-[#16A34A]', img: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=800&q=80' },
+  { name: 'Bowls & Açaí', tag: 'Energético', description: 'Superalimentos energéticos com frutas tropicais, grãos e sementes selecionadas.', color: 'bg-[#FCE7F3]', border: 'border-[#EC4899]', img: 'https://images.unsplash.com/photo-1590301157890-4810ed352733?auto=format&fit=crop&w=800&q=80' },
+  { name: 'Massas & Risotos', tag: 'Sem Glúten', description: 'Massas italianas e risotos aveludados 100% livres de glúten e lactose.', color: 'bg-[#E0F2FE]', border: 'border-[#0284C7]', img: 'https://images.unsplash.com/photo-1633964913295-ceb43826e7c9?auto=format&fit=crop&w=800&q=80' },
+  { name: 'Lanches & FIT', tag: 'Rápido', description: 'Panquecas, crepes e lanches nutritivos prontos em menos de 15 minutos.', color: 'bg-[#FEE2E2]', border: 'border-[#EF4444]', img: 'https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?auto=format&fit=crop&w=800&q=80' },
+  { name: 'Sopas & Cremes', tag: 'Zero Lactose', description: 'Sopas quentinhas e caldos restauradores ideais para uma digestão leve.', color: 'bg-[#FFEDD5]', border: 'border-[#EA580C]', img: 'https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?auto=format&fit=crop&w=800&q=80' },
+  { name: 'Saladas & Fresh', tag: 'Vegano', description: 'Saladas crocantes, folhas verdes organicas e molhos funcionais proteicos.', color: 'bg-[#E9D5FF]', border: 'border-[#9333EA]', img: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80' },
+  { name: 'Asiáticos & Poke', tag: 'Ômega 3', description: 'Poke bowls frescos de salmão marinados e sementes de gergelim tostadas.', color: 'bg-[#CCFBF1]', border: 'border-[#14B8A6]', img: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80' },
+];
+
+export const FEED_SCREEN_FILTER_OPTIONS = [
+  'Todas',
+  'Rápidas',
+  'Sem Glúten',
+  'Zero Lactose',
+  'Veganas',
+  'Anti-inflamatórias',
+  'Proteicas',
+];
+
+export const DEFAULT_RECENT_SEARCHES = [
+  'Frango Grelhado',
+  'Risoto',
+  'Sem Glúten',
+  'Açaí Bowl',
+];
+
+export function hasRecipeVideo(recipe: Recipe): boolean {
+  return Boolean(
+    recipe.videoUrl ||
+      (recipe.videos && recipe.videos.length > 0) ||
+      (recipe.steps ?? []).some((step) => Boolean(step.videoUrl))
+  );
+}
+
+export const toRecipe = (recipe: RecipeItem): Recipe => ({
+  id: recipe.id,
+  title: recipe.title,
+  description: recipe.description,
+  country: recipe.country,
+  sourceUrl: recipe.sourceUrl,
+  difficultyLevel: recipe.difficulty === 'Fácil' ? 'BEGINNER' : recipe.difficulty === 'Intermediário' ? 'INTERMEDIATE' : 'ADVANCED',
+  estimatedTimeMinutes: parseInt(recipe.time) || 20,
+  servings: recipe.servings,
+  imageUrl: recipe.imageUrl,
+  videoUrl: recipe.videoUrl,
+  tags: recipe.tags,
+  isOfficial: true,
+  authorName: recipe.author.name,
+  averageRating: recipe.rating > 0 ? recipe.rating : undefined,
+  totalReviews: recipe.reviewsCount,
+  nutrition: {
+    calories: recipe.calories,
+    carbs: recipe.nutrition.carbs,
+    protein: recipe.nutrition.protein,
+    fat: recipe.nutrition.fat,
+    fiber: recipe.nutrition.fiber,
+  },
+  ingredients: recipe.ingredients.map((ingredient) => ({ name: ingredient.item, quantity: ingredient.amount })),
+  steps: recipe.steps.map((step) => ({ order: step.stepNumber, instruction: step.description, estimatedTimeMinutes: 5 })),
+});
+
+export const formatCalories = (val?: string | number | null, fallback = 320): string => {
+  if (val === undefined || val === null || val === '') return `${fallback} kcal`;
+  const str = String(val).trim();
+  if (str.toLowerCase().includes('kcal')) return str;
+  return `${str} kcal`;
+};
+
+export const getCountryFlag = (country: string): string => {
+  if (country === 'Brasil') return '🇧🇷';
+  if (country === 'Itália') return '🇮🇹';
+  if (country.startsWith('Estados Unidos') || country === 'EUA') return '🇺🇸';
+  if (country === 'França') return '🇫🇷';
+  if (country === 'Índia') return '🇮🇳';
+  if (country === 'Grécia') return '🇬🇷';
+  return '🌍';
+};
