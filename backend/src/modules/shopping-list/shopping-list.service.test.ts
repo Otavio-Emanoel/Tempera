@@ -359,5 +359,66 @@ describe('ShoppingList (Lista de Compras Inteligente)', () => {
       expect(items[0].id).toBe('item-1');
       expect(items[0].quantity).toBe('6 un');
     });
+
+    it('deve atualizar nome e quantidade de um item existente em updateItem', async () => {
+      const updated = await shoppingListService.updateItem('u1', 'item-1', {
+        name: 'Tomate Italiano',
+        quantity: '6 un',
+      });
+
+      expect(updated.name).toBe('Tomate Italiano');
+      expect(updated.quantity).toBe('6 un');
+      expect(mockDoc.set).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'item-1', name: 'Tomate Italiano', quantity: '6 un' }),
+        { merge: true }
+      );
+    });
+
+    it('deve mesclar quantidades e remover duplicata ao renomear item para outro equivalente em updateItem', async () => {
+      const tomatoDoc = {
+        data: () => ({
+          id: 'item-1',
+          name: 'Tomate',
+          quantity: '3 un',
+          category: ShoppingCategory.PRODUCE,
+          checked: false,
+        }),
+      };
+      const otherDocRef = {
+        exists: true,
+        data: () => ({
+          id: 'item-2',
+          name: 'Cebola',
+          quantity: '2 un',
+          category: ShoppingCategory.PRODUCE,
+          checked: false,
+        }),
+        delete: vi.fn().mockResolvedValue(undefined),
+      };
+
+      mockShoppingCollection.doc.mockImplementation((id: string) => {
+        if (id === 'item-2') {
+          return {
+            get: vi.fn().mockResolvedValue(otherDocRef),
+            delete: otherDocRef.delete,
+          };
+        }
+        return mockDoc;
+      });
+
+      mockShoppingCollection.get.mockResolvedValueOnce({
+        docs: [tomatoDoc, otherDocRef],
+      });
+
+      const merged = await shoppingListService.updateItem('u1', 'item-2', {
+        name: 'Tomates',
+        quantity: '2 un',
+      });
+
+      expect(merged.id).toBe('item-1');
+      expect(merged.name).toBe('Tomate');
+      expect(merged.quantity).toBe('5 un');
+      expect(otherDocRef.delete).toHaveBeenCalledTimes(1);
+    });
   });
 });

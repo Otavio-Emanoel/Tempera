@@ -15,6 +15,7 @@ import {
   History,
   X,
   Undo2,
+  Pencil,
 } from 'lucide-react';
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
@@ -89,6 +90,10 @@ export default function ShoppingListPage() {
     previousItem?: ShoppingItem;
     currentId: string;
   } | null>(null);
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  const [editItemName, setEditItemName] = useState('');
+  const [editItemQuantity, setEditItemQuantity] = useState('');
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
   const autocompleteRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -397,6 +402,125 @@ export default function ShoppingListPage() {
       });
     } catch {
       // Local
+    }
+  };
+
+  const startEditingItem = (item: ShoppingItem) => {
+    setEditingItemId(item.id);
+    setEditItemName(item.name);
+    setEditItemQuantity(item.quantity);
+  };
+
+  const cancelEditingItem = () => {
+    setEditingItemId(null);
+    setEditItemName('');
+    setEditItemQuantity('');
+  };
+
+  const handleSaveEditItem = async (item: ShoppingItem) => {
+    const nextName = editItemName.trim();
+    const nextQty = editItemQuantity.trim();
+    if (!nextName || !nextQty) return;
+
+    const nextKey = normalizeIngredientKey(nextName);
+    const collidingItem = summary?.items.find((other) => {
+      if (other.id === item.id) return false;
+      if (nextKey) return normalizeIngredientKey(other.name) === nextKey;
+      return other.name.trim().toLowerCase() === nextName.toLowerCase();
+    });
+
+    setIsSavingEdit(true);
+    setEditingItemId(null);
+
+    if (collidingItem) {
+      const mergedQuantity = collidingItem.checked
+        ? nextQty
+        : sumOrCombineQuantities(collidingItem.quantity, nextQty);
+      const mergedItem: ShoppingItem = {
+        ...collidingItem,
+        quantity: mergedQuantity,
+        checked: false,
+      };
+
+      setSummary((prev) => {
+        if (!prev) return prev;
+        return buildSummaryFromItems(
+          prev.items
+            .filter((i) => i.id !== item.id)
+            .map((i) => (i.id === collidingItem.id ? mergedItem : i))
+        );
+      });
+
+      setCatalog(
+        recordSavedItem({
+          name: collidingItem.name,
+          quantity: nextQty,
+          category: collidingItem.category,
+        })
+      );
+
+      setMergeNotice({
+        message: `"${collidingItem.name}" já estava na lista — quantidades somadas para ${mergedQuantity}!`,
+        currentId: collidingItem.id,
+      });
+
+      try {
+        const saved = await api.shoppingList.updateItem(item.id, {
+          name: nextName,
+          quantity: nextQty,
+        });
+        setSummary((prev) => {
+          if (!prev) return prev;
+          return buildSummaryFromItems(
+            prev.items
+              .filter((i) => i.id !== item.id)
+              .map((i) => (i.id === saved.id || i.id === collidingItem.id ? saved : i))
+          );
+        });
+      } catch {
+        // Fallback local
+      } finally {
+        setIsSavingEdit(false);
+      }
+      return;
+    }
+
+    const updatedLocal: ShoppingItem = {
+      ...item,
+      name: nextName,
+      quantity: nextQty,
+    };
+
+    setSummary((prev) => {
+      if (!prev) return prev;
+      return buildSummaryFromItems(
+        prev.items.map((i) => (i.id === item.id ? updatedLocal : i))
+      );
+    });
+
+    setCatalog(
+      recordSavedItem({
+        name: nextName,
+        quantity: nextQty,
+        category: item.category,
+      })
+    );
+
+    try {
+      const saved = await api.shoppingList.updateItem(item.id, {
+        name: nextName,
+        quantity: nextQty,
+      });
+      setSummary((prev) => {
+        if (!prev) return prev;
+        return buildSummaryFromItems(
+          prev.items.map((i) => (i.id === item.id ? saved : i))
+        );
+      });
+    } catch {
+      // Fallback local
+    } finally {
+      setIsSavingEdit(false);
     }
   };
 
@@ -754,61 +878,145 @@ export default function ShoppingListPage() {
                   </div>
 
                   <div className="space-y-2">
-                    {categoryItems.map((item) => (
-                      <div
-                        key={item.id}
-                        role="checkbox"
-                        aria-checked={item.checked}
-                        tabIndex={0}
-                        onClick={() => handleToggleItem(item)}
-                        onKeyDown={(e) => {
-                          if (e.key === ' ' || e.key === 'Enter') {
-                            e.preventDefault();
-                            handleToggleItem(item);
-                          }
-                        }}
-                        className={`p-3 rounded-xl neo-border-sm flex items-center justify-between gap-3 cursor-pointer transition-all ${
-                          item.checked
-                            ? 'bg-gray-100 opacity-60'
-                            : 'bg-[#FFF9F2] hover:bg-white'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3 flex-1">
-                          <div
-                            className={`w-5 h-5 rounded-md neo-border-sm flex items-center justify-center flex-shrink-0 transition-colors ${
-                              item.checked ? 'bg-[#16A34A] text-white' : 'bg-white'
-                            }`}
+                    {categoryItems.map((item) => {
+                      const isEditing = editingItemId === item.id;
+
+                      if (isEditing) {
+                        return (
+                          <form
+                            key={item.id}
+                            onSubmit={(e) => {
+                              e.preventDefault();
+                              handleSaveEditItem(item);
+                            }}
+                            onClick={(e) => e.stopPropagation()}
+                            className="p-3 rounded-xl neo-border-sm bg-white flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
                           >
-                            {item.checked && <Check className="w-3.5 h-3.5" />}
+                            <input
+                              type="text"
+                              aria-label="Editar nome do item"
+                              value={editItemName}
+                              onChange={(e) => setEditItemName(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Escape') cancelEditingItem();
+                              }}
+                              autoFocus
+                              placeholder="Nome do item"
+                              className="flex-[2] min-w-0 bg-[#FFF9F2] neo-border-sm px-2.5 py-1.5 rounded-lg text-xs font-bold text-[#0C0A09] focus:outline-none"
+                            />
+                            <input
+                              type="text"
+                              aria-label="Editar quantidade do item"
+                              value={editItemQuantity}
+                              onChange={(e) => setEditItemQuantity(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Escape') cancelEditingItem();
+                              }}
+                              placeholder="Qtd (ex: 500g)"
+                              className="sm:w-32 min-w-0 bg-[#FFF9F2] neo-border-sm px-2.5 py-1.5 rounded-lg text-xs font-bold text-[#0C0A09] focus:outline-none"
+                            />
+                            <div className="flex items-center justify-end gap-1.5 flex-shrink-0">
+                              <button
+                                type="submit"
+                                disabled={isSavingEdit || !editItemName.trim() || !editItemQuantity.trim()}
+                                className="bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#15803D] px-2.5 py-1.5 rounded-lg neo-border-sm text-[11px] font-black font-display flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                title="Salvar alterações"
+                              >
+                                <Check className="w-3.5 h-3.5" />
+                                <span>Salvar</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={cancelEditingItem}
+                                className="bg-[#FFF9F2] hover:bg-gray-100 text-[#0C0A09] p-1.5 rounded-lg neo-border-sm cursor-pointer"
+                                title="Cancelar edição"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </form>
+                        );
+                      }
+
+                      return (
+                        <div
+                          key={item.id}
+                          role="checkbox"
+                          aria-checked={item.checked}
+                          tabIndex={0}
+                          onClick={() => handleToggleItem(item)}
+                          onKeyDown={(e) => {
+                            if (e.key === ' ' || e.key === 'Enter') {
+                              e.preventDefault();
+                              handleToggleItem(item);
+                            }
+                          }}
+                          className={`p-3 rounded-xl neo-border-sm flex items-center justify-between gap-3 cursor-pointer transition-all ${
+                            item.checked
+                              ? 'bg-gray-100 opacity-60'
+                              : 'bg-[#FFF9F2] hover:bg-white'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 flex-1 min-w-0">
+                            <div
+                              className={`w-5 h-5 rounded-md neo-border-sm flex items-center justify-center flex-shrink-0 transition-colors ${
+                                item.checked ? 'bg-[#16A34A] text-white' : 'bg-white'
+                              }`}
+                            >
+                              {item.checked && <Check className="w-3.5 h-3.5" />}
+                            </div>
+
+                            <span
+                              className={`text-xs font-bold text-[#0C0A09] truncate ${
+                                item.checked ? 'line-through text-gray-500' : ''
+                              }`}
+                            >
+                              {item.name}
+                            </span>
                           </div>
 
-                          <span
-                            className={`text-xs font-bold text-[#0C0A09] ${
-                              item.checked ? 'line-through text-gray-500' : ''
-                            }`}
-                          >
-                            {item.name}
-                          </span>
-                        </div>
+                          <div className="flex items-center gap-2 flex-shrink-0">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                startEditingItem(item);
+                              }}
+                              title="Clique para editar quantidade ou nome"
+                              className="text-xs font-black text-[#F57820] bg-white hover:bg-[#FED74C]/40 px-2 py-0.5 rounded-lg border border-[#0C0A09]/15 cursor-pointer transition-colors"
+                            >
+                              {item.quantity}
+                            </button>
 
-                        <div className="flex items-center gap-3">
-                          <span className="text-xs font-black text-[#F57820]">
-                            {item.quantity}
-                          </span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                startEditingItem(item);
+                              }}
+                              className="text-gray-500 hover:text-[#0C0A09] p-1 cursor-pointer"
+                              title="Editar nome ou quantidade"
+                              aria-label={`Editar ${item.name}`}
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
 
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDeleteItem(item.id, categoryKey);
-                            }}
-                            className="text-gray-400 hover:text-[#DC2626] p-1 cursor-pointer"
-                            title="Remover item"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteItem(item.id, categoryKey);
+                              }}
+                              className="text-gray-400 hover:text-[#DC2626] p-1 cursor-pointer"
+                              title="Remover item"
+                              aria-label={`Remover ${item.name}`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               );

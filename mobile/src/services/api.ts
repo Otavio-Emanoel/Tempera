@@ -880,7 +880,31 @@ export const api = {
       data: { name?: string; quantity?: string; category?: any; checked?: boolean }
     ): Promise<ShoppingItem> => {
       if (DATA_SOURCE === 'mock') {
-        mockShoppingItems = mockShoppingItems.map((i) => (i.id === id ? { ...i, ...data } : i));
+        const existing = mockShoppingItems.find((i) => i.id === id);
+        if (!existing) throw new Error('Item não encontrado.');
+
+        const nextName = data.name !== undefined ? data.name : existing.name;
+        const nextQty = data.quantity !== undefined ? data.quantity : existing.quantity;
+        const targetKey = data.name !== undefined ? normalizeIngredientKey(nextName) : '';
+
+        if (targetKey && targetKey !== normalizeIngredientKey(existing.name)) {
+          const duplicate = mockShoppingItems.find(
+            (i) => i.id !== id && normalizeIngredientKey(i.name) === targetKey
+          );
+          if (duplicate) {
+            duplicate.quantity = duplicate.checked
+              ? nextQty
+              : sumOrCombineQuantities(duplicate.quantity, nextQty);
+            duplicate.checked = data.checked !== undefined ? data.checked : false;
+            duplicate.category = data.category || duplicate.category;
+            mockShoppingItems = mockShoppingItems.filter((i) => i.id !== id);
+            return { ...duplicate };
+          }
+        }
+
+        mockShoppingItems = mockShoppingItems.map((i) =>
+          i.id === id ? { ...i, ...data, name: nextName, quantity: nextQty } : i
+        );
         const updated = mockShoppingItems.find((i) => i.id === id);
         return updated!;
       }

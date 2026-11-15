@@ -17,6 +17,7 @@ import {
   CheckIcon,
   TrashIcon,
   RefreshIcon,
+  EditIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import type { ShoppingListSummary, ShoppingItem, ShoppingCategory } from '../../../types/api';
@@ -66,6 +67,10 @@ export const ShoppingListScreen: React.FC = () => {
     message: string;
     previousItem?: ShoppingItem;
   } | null>(null);
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  const [editItemName, setEditItemName] = useState('');
+  const [editItemQty, setEditItemQty] = useState('');
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
 
   const [alertConfig, setAlertConfig] = useState<{
     visible: boolean;
@@ -268,6 +273,67 @@ export const ShoppingListScreen: React.FC = () => {
       await fetchShoppingList();
     } catch {
       // ignore rollback error
+    }
+  };
+
+  const startEditingItem = (item: ShoppingItem) => {
+    setEditingItemId(item.id);
+    setEditItemName(item.name);
+    setEditItemQty(item.quantity);
+  };
+
+  const cancelEditingItem = () => {
+    setEditingItemId(null);
+    setEditItemName('');
+    setEditItemQty('');
+  };
+
+  const handleSaveEditItem = async (item: ShoppingItem) => {
+    const nextName = editItemName.trim();
+    const nextQty = editItemQty.trim();
+    if (!nextName || !nextQty) return;
+
+    const nextKey = normalizeIngredientKey(nextName);
+    const collidingItem = summary?.items.find((other) => {
+      if (other.id === item.id) return false;
+      if (nextKey) return normalizeIngredientKey(other.name) === nextKey;
+      return other.name.trim().toLowerCase() === nextName.toLowerCase();
+    });
+
+    try {
+      setIsSavingEdit(true);
+      setEditingItemId(null);
+
+      if (collidingItem) {
+        const mergedQty = collidingItem.checked
+          ? nextQty
+          : sumOrCombineQuantities(collidingItem.quantity, nextQty);
+        setMergeNotice({
+          message: `"${collidingItem.name}" já estava na lista — quantidades somadas para ${mergedQty}!`,
+        });
+      }
+
+      const saved = await api.shoppingList.updateItem(item.id, {
+        name: nextName,
+        quantity: nextQty,
+      });
+
+      const nextCat = await recordSavedItem({
+        name: saved.name || nextName,
+        quantity: nextQty,
+        category: saved.category || item.category,
+      });
+      setCatalog(nextCat);
+      await fetchShoppingList();
+    } catch (err: any) {
+      setAlertConfig({
+        visible: true,
+        title: 'Erro ao atualizar',
+        message: err?.message || 'Não foi possível salvar a edição do item.',
+        variant: 'angry',
+      });
+    } finally {
+      setIsSavingEdit(false);
     }
   };
 
@@ -635,38 +701,107 @@ export const ShoppingListScreen: React.FC = () => {
                 </View>
 
                 <View style={styles.itemsList}>
-                  {items.map((item) => (
-                    <View key={item.id} style={[styles.itemCard, item.checked && styles.itemCardChecked]}>
-                      <TouchableOpacity
-                        style={styles.itemCheckTouch}
-                        onPress={() => handleToggleCheck(item)}
-                        activeOpacity={0.7}
-                      >
-                        <View style={[styles.checkbox, item.checked && styles.checkboxChecked]}>
-                          {item.checked && <CheckIcon size={14} color="#0C0A09" />}
-                        </View>
-                        <View style={styles.itemTextContainer}>
-                          <Text
-                            style={[styles.itemName, item.checked && styles.itemNameChecked]}
-                            numberOfLines={2}
-                          >
-                            {item.name}
-                          </Text>
-                          <Text style={styles.itemQuantity} numberOfLines={1}>
-                            {item.quantity}
-                          </Text>
-                        </View>
-                      </TouchableOpacity>
+                  {items.map((item) => {
+                    const isEditing = editingItemId === item.id;
 
-                      <TouchableOpacity
-                        style={styles.deleteButton}
-                        onPress={() => handleDeleteItem(item.id)}
-                        activeOpacity={0.7}
-                      >
-                        <TrashIcon size={14} color="#9CA3AF" />
-                      </TouchableOpacity>
-                    </View>
-                  ))}
+                    if (isEditing) {
+                      return (
+                        <View key={item.id} style={styles.editItemCard}>
+                          <View style={styles.editInputsRow}>
+                            <TextInput
+                              style={[styles.editInput, { flex: 2 }]}
+                              value={editItemName}
+                              onChangeText={setEditItemName}
+                              placeholder="Nome do item"
+                              placeholderTextColor="#9CA3AF"
+                              autoFocus
+                              returnKeyType="done"
+                              onSubmitEditing={() => handleSaveEditItem(item)}
+                            />
+                            <TextInput
+                              style={[styles.editInput, { flex: 1 }]}
+                              value={editItemQty}
+                              onChangeText={setEditItemQty}
+                              placeholder="Qtd"
+                              placeholderTextColor="#9CA3AF"
+                              returnKeyType="done"
+                              onSubmitEditing={() => handleSaveEditItem(item)}
+                            />
+                          </View>
+                          <View style={styles.editActionsRow}>
+                            <TouchableOpacity
+                              style={styles.cancelEditBtn}
+                              onPress={cancelEditingItem}
+                              activeOpacity={0.8}
+                            >
+                              <Text style={styles.cancelEditText}>Cancelar</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                              style={[
+                                styles.saveEditBtn,
+                                (isSavingEdit || !editItemName.trim() || !editItemQty.trim()) &&
+                                  styles.buttonDisabled,
+                              ]}
+                              disabled={isSavingEdit || !editItemName.trim() || !editItemQty.trim()}
+                              onPress={() => handleSaveEditItem(item)}
+                              activeOpacity={0.8}
+                            >
+                              <CheckIcon size={13} color="#15803D" />
+                              <Text style={styles.saveEditText}>Salvar</Text>
+                            </TouchableOpacity>
+                          </View>
+                        </View>
+                      );
+                    }
+
+                    return (
+                      <View key={item.id} style={[styles.itemCard, item.checked && styles.itemCardChecked]}>
+                        <TouchableOpacity
+                          style={styles.itemCheckTouch}
+                          onPress={() => handleToggleCheck(item)}
+                          activeOpacity={0.7}
+                        >
+                          <View style={[styles.checkbox, item.checked && styles.checkboxChecked]}>
+                            {item.checked && <CheckIcon size={14} color="#0C0A09" />}
+                          </View>
+                          <View style={styles.itemTextContainer}>
+                            <Text
+                              style={[styles.itemName, item.checked && styles.itemNameChecked]}
+                              numberOfLines={2}
+                            >
+                              {item.name}
+                            </Text>
+                            <TouchableOpacity
+                              onPress={() => startEditingItem(item)}
+                              activeOpacity={0.7}
+                              style={styles.itemQtyPill}
+                            >
+                              <Text style={styles.itemQuantity} numberOfLines={1}>
+                                {item.quantity}
+                              </Text>
+                            </TouchableOpacity>
+                          </View>
+                        </TouchableOpacity>
+
+                        <View style={styles.itemRowActions}>
+                          <TouchableOpacity
+                            style={styles.editButton}
+                            onPress={() => startEditingItem(item)}
+                            activeOpacity={0.7}
+                          >
+                            <EditIcon size={15} color="#4B5563" />
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            style={styles.deleteButton}
+                            onPress={() => handleDeleteItem(item.id)}
+                            activeOpacity={0.7}
+                          >
+                            <TrashIcon size={14} color="#9CA3AF" />
+                          </TouchableOpacity>
+                        </View>
+                      </View>
+                    );
+                  })}
                 </View>
               </View>
             ))}
@@ -1191,5 +1326,80 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '800',
     color: '#0C0A09',
+  },
+  itemQtyPill: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#FFF9F2',
+    borderWidth: 1,
+    borderColor: '#E7E5E4',
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    marginTop: 2,
+  },
+  itemRowActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  editButton: {
+    padding: 6,
+  },
+  editItemCard: {
+    backgroundColor: '#FFFDF9',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 12,
+    padding: 10,
+    gap: 8,
+  },
+  editInputsRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  editInput: {
+    height: 38,
+    borderWidth: 1.8,
+    borderColor: '#0C0A09',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#0C0A09',
+    backgroundColor: '#FFFFFF',
+  },
+  editActionsRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 8,
+  },
+  cancelEditBtn: {
+    backgroundColor: '#F5F5F4',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  cancelEditText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  saveEditBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#DCFCE7',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  saveEditText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#15803D',
   },
 });

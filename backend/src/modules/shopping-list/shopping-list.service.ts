@@ -207,10 +207,12 @@ export class ShoppingListService {
   }
 
   /**
-   * Atualiza um item da lista de compras.
+   * Atualiza nome, quantidade, categoria ou status de um item da lista.
+   * Caso o novo nome coincida com outro item equivalente já existente, mescla e soma as quantidades.
    */
   async updateItem(uid: string, itemId: string, dto: UpdateShoppingItemDTO): Promise<ShoppingListItem> {
-    const docRef = this.getUserShoppingCollection(uid).doc(itemId);
+    const collection = this.getUserShoppingCollection(uid);
+    const docRef = collection.doc(itemId);
     const doc = await docRef.get();
 
     if (!doc.exists) {
@@ -219,11 +221,43 @@ export class ShoppingListService {
 
     const existing = doc.data() as ShoppingListItem;
     const now = new Date().toISOString();
+    const nextName = dto.name !== undefined ? dto.name : existing.name;
+    const nextQuantity = dto.quantity !== undefined ? dto.quantity : existing.quantity;
+    const targetKey = dto.name !== undefined ? normalizeShoppingItemKey(nextName) : '';
+
+    if (targetKey && targetKey !== normalizeShoppingItemKey(existing.name)) {
+      const snap = await collection.get();
+      let duplicateItem: ShoppingListItem | null = null;
+      for (const otherDoc of snap.docs) {
+        const data = otherDoc.data() as ShoppingListItem;
+        if (data.id !== existing.id && normalizeShoppingItemKey(data.name) === targetKey) {
+          duplicateItem = data;
+          break;
+        }
+      }
+
+      if (duplicateItem) {
+        const mergedQuantity = duplicateItem.checked
+          ? nextQuantity
+          : sumOrCombineQuantities(duplicateItem.quantity, nextQuantity);
+        const merged: ShoppingListItem = {
+          ...duplicateItem,
+          quantity: mergedQuantity,
+          category: dto.category !== undefined ? dto.category : duplicateItem.category,
+          checked: dto.checked !== undefined ? dto.checked : false,
+          updatedAt: now,
+        };
+
+        await collection.doc(duplicateItem.id).set(merged, { merge: true });
+        await docRef.delete();
+        return merged;
+      }
+    }
 
     const updated: ShoppingListItem = {
       ...existing,
-      name: dto.name !== undefined ? dto.name : existing.name,
-      quantity: dto.quantity !== undefined ? dto.quantity : existing.quantity,
+      name: nextName,
+      quantity: nextQuantity,
       category: dto.category !== undefined ? dto.category : existing.category,
       checked: dto.checked !== undefined ? dto.checked : existing.checked,
       updatedAt: now,

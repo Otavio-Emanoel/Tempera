@@ -1553,5 +1553,44 @@ export const ImageIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' })
   );
 };
 
+// 54. Ícone de Edição / Lápis
+export const EditIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => {
+  const stroke = Math.max(1.5, Math.round(size * 0.1));
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          transform: [{ rotate: '-40deg' }],
+          flexDirection: 'row',
+          alignItems: 'center',
+        }}
+      >
+        <View
+          style={{
+            width: 0,
+            height: 0,
+            borderTopWidth: size * 0.14,
+            borderBottomWidth: size * 0.14,
+            borderRightWidth: size * 0.22,
+            borderTopColor: 'transparent',
+            borderBottomColor: 'transparent',
+            borderRightColor: color,
+          }}
+        />
+        <View
+          style={{
+            width: size * 0.56,
+            height: size * 0.26,
+            borderWidth: stroke,
+            borderColor: color,
+            borderTopRightRadius: 2,
+            borderBottomRightRadius: 2,
+          }}
+        />
+      </View>
+    </View>
+  );
+};
+
 
 
