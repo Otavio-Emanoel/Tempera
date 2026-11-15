@@ -627,6 +627,42 @@ export const PlayIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) 
   </View>
 );
 
+// 28b. Ícone Pause (Vídeo)
+export const PauseIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => {
+  const barWidth = Math.max(2.5, size * 0.2);
+  const barHeight = size * 0.62;
+  const gap = Math.max(2.5, size * 0.16);
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap,
+      }}
+    >
+      <View
+        style={{
+          width: barWidth,
+          height: barHeight,
+          borderRadius: 1.5,
+          backgroundColor: color,
+        }}
+      />
+      <View
+        style={{
+          width: barWidth,
+          height: barHeight,
+          borderRadius: 1.5,
+          backgroundColor: color,
+        }}
+      />
+    </View>
+  );
+};
+
 // 29. Ícone de Colher de Cozinha / Receita (Cooking Spoon)
 export const CookingSpoonIcon: React.FC<IconProps> = ({ size = 24, color = '#0C0A09' }) => (
   <View

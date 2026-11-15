@@ -1069,6 +1069,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
         visible={Boolean(videoPlayerState)}
         videoUrl={videoPlayerState?.url ?? null}
         title={videoPlayerState?.title || recipe.title}
+        posterUrl={allImages[0] || recipe.imageUrl}
         onClose={() => setVideoPlayerState(null)}
       />
 
