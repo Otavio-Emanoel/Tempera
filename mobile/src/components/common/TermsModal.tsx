@@ -23,8 +23,10 @@ const LAWYER_QUOTES = [
 export interface TermsModalProps {
   visible: boolean;
   onClose: () => void;
-  onAccept?: () => void;
+  onAccept?: (sensitiveHealthConsent?: boolean) => void;
   readOnly?: boolean;
+  sensitiveHealthConsent?: boolean;
+  onChangeSensitiveHealthConsent?: (value: boolean) => void;
 }
 
 export const TermsModal: React.FC<TermsModalProps> = ({
@@ -32,9 +34,14 @@ export const TermsModal: React.FC<TermsModalProps> = ({
   onClose,
   onAccept,
   readOnly = false,
+  sensitiveHealthConsent = true,
+  onChangeSensitiveHealthConsent,
 }) => {
   const [modalVisible, setModalVisible] = useState(visible);
   const [quoteIndex, setQuoteIndex] = useState(0);
+  const [localSensitiveConsent, setLocalSensitiveConsent] = useState(
+    sensitiveHealthConsent
+  );
 
   const backdropFade = useRef(new Animated.Value(0)).current;
   const modalScale = useRef(new Animated.Value(0.75)).current;
@@ -42,6 +49,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({
 
   useEffect(() => {
     if (visible) {
+      setLocalSensitiveConsent(sensitiveHealthConsent);
       setModalVisible(true);
       backdropFade.setValue(0);
       modalScale.setValue(0.75);
@@ -88,6 +96,12 @@ export const TermsModal: React.FC<TermsModalProps> = ({
       });
     }
   }, [visible]);
+
+  const handleToggleSensitiveConsent = () => {
+    const next = !localSensitiveConsent;
+    setLocalSensitiveConsent(next);
+    onChangeSensitiveHealthConsent?.(next);
+  };
 
   if (!modalVisible) return null;
 
@@ -200,6 +214,32 @@ export const TermsModal: React.FC<TermsModalProps> = ({
                 </View>
               </ScrollView>
 
+              {/* CONSENTIMENTO ESPECÍFICO LGPD ART. 11 (OPCIONAL) */}
+              {!readOnly && (
+                <TouchableOpacity
+                  style={styles.consentContainer}
+                  activeOpacity={0.8}
+                  onPress={handleToggleSensitiveConsent}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: localSensitiveConsent }}
+                  accessibilityLabel="Permitir uso de restrições alimentares e texturas para personalização (LGPD Art. 11)"
+                >
+                  <View
+                    style={[
+                      styles.checkboxBox,
+                      localSensitiveConsent && styles.checkboxBoxChecked,
+                    ]}
+                  >
+                    {localSensitiveConsent && (
+                      <Text style={styles.checkboxCheckmark}>✓</Text>
+                    )}
+                  </View>
+                  <Text style={styles.consentLabel}>
+                    Autorizo o uso de restrições alimentares, condições e texturas para filtragem segura de receitas (LGPD Art. 11 — opcional)
+                  </Text>
+                </TouchableOpacity>
+              )}
+
               {/* BOTÕES DE AÇÃO */}
               <View style={styles.actionsRow}>
                 <TouchableOpacity
@@ -214,7 +254,8 @@ export const TermsModal: React.FC<TermsModalProps> = ({
                   <TouchableOpacity
                     style={styles.acceptButton}
                     onPress={() => {
-                      onAccept();
+                      onChangeSensitiveHealthConsent?.(localSensitiveConsent);
+                      onAccept(localSensitiveConsent);
                       onClose();
                     }}
                     activeOpacity={0.8}
@@ -350,16 +391,55 @@ const styles = StyleSheet.create({
     color: '#1E3A8A',
   },
   scrollArea: {
-    maxHeight: 260,
+    maxHeight: 220,
+    flexShrink: 1,
     backgroundColor: '#FAF9F6',
     borderWidth: 1.5,
     borderColor: '#E5E5E5',
     borderRadius: theme.borderRadius.md,
     paddingHorizontal: theme.spacing.sm,
-    marginBottom: theme.spacing.md,
+    marginBottom: theme.spacing.sm,
   },
   scrollContent: {
     paddingVertical: theme.spacing.sm,
+  },
+  consentContainer: {
+    backgroundColor: theme.colors.background,
+    borderWidth: 1.5,
+    borderColor: theme.colors.blackContour,
+    borderRadius: theme.borderRadius.md,
+    padding: theme.spacing.sm,
+    marginBottom: theme.spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: theme.spacing.sm,
+  },
+  checkboxBox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: theme.colors.blackContour,
+    backgroundColor: theme.colors.whiteChef,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkboxBoxChecked: {
+    backgroundColor: theme.colors.primary,
+  },
+  checkboxCheckmark: {
+    fontSize: 13,
+    fontWeight: theme.typography.weights.black,
+    color: theme.colors.blackContour,
+    lineHeight: 16,
+  },
+  consentLabel: {
+    fontSize: 11,
+    fontWeight: theme.typography.weights.bold,
+    color: theme.colors.blackContour,
+    flex: 1,
+    flexShrink: 1,
+    lineHeight: 15,
   },
   termSection: {
     marginBottom: theme.spacing.sm,

@@ -499,7 +499,14 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
       <TermsModal
         visible={isTermsModalVisible}
         onClose={() => setIsTermsModalVisible(false)}
-        onAccept={() => setAcceptTerms(true)}
+        sensitiveHealthConsent={sensitiveHealthConsent}
+        onChangeSensitiveHealthConsent={setSensitiveHealthConsent}
+        onAccept={(agreedSensitiveConsent) => {
+          setAcceptTerms(true);
+          if (typeof agreedSensitiveConsent === 'boolean') {
+            setSensitiveHealthConsent(agreedSensitiveConsent);
+          }
+        }}
       />
 
       <KeyboardAvoidingView
@@ -716,23 +723,6 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
                 <Text style={styles.termsLabel}>
                   Li e concordo com os{' '}
                   <Text style={styles.termsLinkText}>Termos de Uso e Privacidade</Text>
-                </Text>
-              </TouchableOpacity>
-
-              {/* CONSENTIMENTO ESPECÍFICO LGPD ART. 11 (DADOS DE SAÚDE / SENSORIAIS) */}
-              <TouchableOpacity
-                style={[styles.termsContainer, { marginTop: -theme.spacing.xs }]}
-                activeOpacity={0.8}
-                onPress={() => setSensitiveHealthConsent((prev) => !prev)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: sensitiveHealthConsent }}
-                accessibilityLabel="Permitir uso de restrições alimentares e texturas para personalização (LGPD Art. 11)"
-              >
-                <View style={[styles.checkboxBox, sensitiveHealthConsent && styles.checkboxBoxChecked]}>
-                  {sensitiveHealthConsent && <Text style={styles.checkboxCheckmark}>✓</Text>}
-                </View>
-                <Text style={styles.termsLabel}>
-                  Autorizo o uso de restrições alimentares, condições e texturas para filtragem segura de receitas (LGPD Art. 11 — opcional)
                 </Text>
               </TouchableOpacity>
 
