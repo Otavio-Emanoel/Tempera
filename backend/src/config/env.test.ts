@@ -17,6 +17,7 @@ describe('Configuração de Variáveis de Ambiente (envSchema)', () => {
     expect(result.data.OLLAMA_BASE_URL).toBe('http://localhost:11434/v1');
     expect(result.data.PAYMENT_ENABLED).toBe(true);
     expect(result.data.PAYMENT_PROVIDER).toBe('mock');
+    expect(result.data.ASAAS_ENVIRONMENT).toBe('sandbox');
   });
 
   it('deve converter corretamente tipos como PORT numérico a partir de strings', () => {
@@ -55,11 +56,20 @@ describe('Configuração de Variáveis de Ambiente (envSchema)', () => {
   });
 
   it('deve validar os provedores de pagamento suportados', () => {
-    const providers = ['mock', 'mercadopago', 'stripe', 'revenuecat'] as const;
+    const providers = ['mock', 'asaas', 'mercadopago', 'stripe', 'revenuecat'] as const;
     for (const provider of providers) {
       const res = envSchema.safeParse({ PAYMENT_PROVIDER: provider });
       expect(res.success).toBe(true);
     }
+
+    const emptyAsaasPlaceholders = envSchema.safeParse({
+      PAYMENT_PROVIDER: 'asaas',
+      ASAAS_ENVIRONMENT: 'sandbox',
+      ASAAS_API_KEY: '',
+      ASAAS_BASE_URL: '',
+      ASAAS_WEBHOOK_TOKEN: '',
+    });
+    expect(emptyAsaasPlaceholders.success).toBe(true);
 
     const invalid = envSchema.safeParse({ PAYMENT_PROVIDER: 'paypal' });
     expect(invalid.success).toBe(false);
