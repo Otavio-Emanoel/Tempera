@@ -20,10 +20,22 @@ import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import { api } from '../../services/api';
 import type { Achievement } from '../../types/api';
 
+const CATEGORY_LABELS: Record<string, string> = {
+  milestone: 'Marcos',
+  handsFree: 'Hands-Free',
+  nutrition: 'Inclusão',
+  speed: 'Agilidade',
+};
+
 export default function AchievementsPage() {
   const [achievements, setAchievements] = useState<Achievement[]>([]);
   const [unlockedCount, setUnlockedCount] = useState<number>(0);
   const [total, setTotal] = useState<number>(0);
+  const [points, setPoints] = useState<number>(0);
+  const [level, setLevel] = useState<number>(1);
+  const [levelTitle, setLevelTitle] = useState<string>('Aprendiz da Cozinha');
+  const [nextLevelPoints, setNextLevelPoints] = useState<number | null>(100);
+  const [levelProgressPercent, setLevelProgressPercent] = useState<number>(0);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [filter, setFilter] = useState<'ALL' | 'UNLOCKED' | 'LOCKED'>('ALL');
 
@@ -41,55 +53,67 @@ export default function AchievementsPage() {
         setAchievements(res.achievements);
         setUnlockedCount(res.unlockedCount);
         setTotal(res.total);
+        const computedPoints =
+          typeof res.points === 'number'
+            ? res.points
+            : res.achievements.reduce((sum, a) => (a.unlocked ? sum + (a.points ?? 100) : sum), 0);
+        setPoints(computedPoints);
+        setLevel(res.level ?? 1);
+        setLevelTitle(res.levelTitle ?? 'Aprendiz da Cozinha');
+        setNextLevelPoints(res.nextLevelPoints === undefined ? 100 : res.nextLevelPoints);
+        setLevelProgressPercent(
+          typeof res.levelProgressPercent === 'number'
+            ? res.levelProgressPercent
+            : res.total > 0
+              ? Math.round((res.unlockedCount / res.total) * 100)
+              : 0
+        );
       } catch {
         // Mock se API offline
         const mockList: Achievement[] = [
           {
-            id: 'FIRST_RECIPE',
+            id: 'FIRST_DISH',
             title: 'Primeiro Prato',
             description: 'Concluiu com sucesso sua primeira receita no Tempera.',
             icon: 'chef-hat',
             category: 'Marcos',
+            points: 100,
             unlocked: true,
           },
           {
             id: 'HANDS_FREE_MASTER',
-            title: 'Mestre Sem Mãos',
-            description: 'Preparou 3 pratos utilizando navegação por voz e gestos.',
+            title: 'Mestre dos Gestos',
+            description: 'Preparou pratos utilizando navegação por voz e gestos.',
             icon: 'hand',
-            category: 'Acessibilidade',
+            category: 'Hands-Free',
+            points: 150,
             unlocked: true,
           },
           {
-            id: 'GLUTEN_FREE_HERO',
-            title: 'Guardião Sem Glúten',
-            description: 'Preparou 5 receitas sem glúten adaptadas.',
+            id: 'INCLUSIVE_CHEF',
+            title: 'Chef Inclusivo',
+            description: 'Preparou receitas adaptadas sem glúten ou sem lactose.',
             icon: 'heart',
             category: 'Inclusão',
+            points: 100,
             unlocked: true,
           },
           {
-            id: 'FRIDGE_SAVER',
-            title: 'Despensa Zero Desperdício',
-            description: 'Gerou e cozinhou uma receita com a Geladeira Inteligente.',
-            icon: 'sparkles',
-            category: 'Inovação',
-            unlocked: false,
-          },
-          {
-            id: 'CHEF_SPEEDY',
-            title: 'Chef Relâmpago',
-            description: 'Concluiu um prato saudável em menos de 15 minutos.',
+            id: 'SPEEDY_CHEF',
+            title: 'Cozinheiro Ágil',
+            description: 'Concluiu um prato saudável em menos de 20 minutos.',
             icon: 'flame',
             category: 'Agilidade',
+            points: 100,
             unlocked: false,
           },
           {
-            id: 'FIVE_STAR_REVIEWER',
-            title: 'Crítico Acolhedor',
-            description: 'Avaliou 3 receitas destacando texturas e digestão.',
-            icon: 'star',
-            category: 'Comunidade',
+            id: 'MASTER_CHEF',
+            title: 'Mestre da Cozinha',
+            description: 'Concluiu 5 receitas com sucesso no Tempera!',
+            icon: 'crown',
+            category: 'Marcos',
+            points: 250,
             unlocked: false,
           },
         ];
@@ -97,6 +121,11 @@ export default function AchievementsPage() {
         setAchievements(mockList);
         setUnlockedCount(3);
         setTotal(mockList.length);
+        setPoints(350);
+        setLevel(3);
+        setLevelTitle('Chef Inclusivo');
+        setNextLevelPoints(500);
+        setLevelProgressPercent(40);
       } finally {
         setIsLoading(false);
       }
@@ -105,7 +134,7 @@ export default function AchievementsPage() {
     fetchAchievements();
   }, []);
 
-  const progressPercent = total > 0 ? Math.round((unlockedCount / total) * 100) : 0;
+  const progressPercent = levelProgressPercent;
 
   const renderAchievementIcon = (item: Achievement) => {
     switch (item.icon) {
@@ -116,6 +145,7 @@ export default function AchievementsPage() {
       case '🖐️':
         return <Hand className="w-7 h-7 text-[#0C0A09]" />;
       case 'heart':
+      case '🌿':
       case '🌾':
         return <Heart className="w-7 h-7 text-[#0C0A09]" />;
       case 'sparkles':
@@ -124,6 +154,9 @@ export default function AchievementsPage() {
       case 'flame':
       case '⚡':
         return <Flame className="w-7 h-7 text-[#0C0A09]" />;
+      case 'crown':
+      case '👑':
+        return <Trophy className="w-7 h-7 text-[#0C0A09]" />;
       case 'star':
       case '⭐':
         return <Star className="w-7 h-7 text-[#0C0A09]" />;
@@ -141,14 +174,19 @@ export default function AchievementsPage() {
         {/* HEADER & NÍVEL DO USUÁRIO */}
         <div className="bg-[#FED74C] neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8 mb-8 relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="space-y-2 z-10 text-center md:text-left">
-            <span className="bg-white neo-border-sm px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider font-display inline-block">
-              Central de Troféus do Nano
-            </span>
+            <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
+              <span className="bg-white neo-border-sm px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider font-display inline-block">
+                Central de Troféus do Nano
+              </span>
+              <span className="bg-[#0C0A09] text-[#FED74C] neo-border-sm px-3 py-1 rounded-full text-xs font-black font-display inline-block">
+                {points} pts
+              </span>
+            </div>
             <h1 className="text-2xl sm:text-4xl font-black text-[#0C0A09] font-display">
-              Nível 3: Mestre Culinário
+              Nível {level}: {levelTitle}
             </h1>
             <p className="text-xs sm:text-sm font-bold text-[#0C0A09]/80 max-w-md">
-              Você já desbloqueou <strong>{unlockedCount} de {total}</strong> troféus especiais na sua jornada gastronômica!
+              Você soma <strong>{points} pontos</strong> e já desbloqueou <strong>{unlockedCount} de {total}</strong> troféus especiais na sua jornada gastronômica!
             </p>
 
             {/* BARRA DE PROGRESSO XP */}
@@ -167,16 +205,19 @@ export default function AchievementsPage() {
                 />
               </div>
               <span className="text-[10px] font-black text-[#0C0A09] font-display block mt-1">
-                {progressPercent}% do Nível 4 concluído {total > 0 ? (total > unlockedCount ? `(Faltam ${total - unlockedCount} troféus)` : '• Todos os troféus conquistados!') : ''}
+                {nextLevelPoints !== null
+                  ? `${progressPercent}% para o Nível ${level + 1} (${points} / ${nextLevelPoints} pts)`
+                  : `Nível máximo atingido • ${points} pts acumulados!`}
               </span>
             </div>
           </div>
 
           {/* MASCOTE NANO COMEMORANDO */}
-          <div className="w-32 h-32 relative bg-white rounded-3xl neo-border neo-shadow-sm flex items-center justify-center flex-shrink-0">
-            <Trophy className="w-14 h-14 text-[#F57820]" />
+          <div className="w-32 h-32 relative bg-white rounded-3xl neo-border neo-shadow-sm flex flex-col items-center justify-center flex-shrink-0">
+            <Trophy className="w-12 h-12 text-[#F57820]" />
+            <span className="text-xs font-black text-[#0C0A09] font-display mt-1">{points} pts</span>
             <span className="absolute -bottom-2 -right-2 bg-[#F57820] text-white neo-border-sm text-[10px] font-black px-2 py-0.5 rounded-md">
-              Chef!
+              Nível {level}
             </span>
           </div>
         </div>
@@ -244,15 +285,22 @@ export default function AchievementsPage() {
                   </div>
 
                   <div className="flex-1 space-y-1">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-[10px] font-black uppercase text-[#F57820] font-display">
-                        {item.category}
+                        {CATEGORY_LABELS[item.category] || item.category}
                       </span>
-                      {item.unlocked && (
-                        <span className="text-[10px] font-black bg-[#DCFCE7] text-[#16A34A] px-2 py-0.2 rounded-md">
-                          ✓ Desbloqueado
-                        </span>
-                      )}
+                      <div className="flex items-center gap-1.5">
+                        {typeof item.points === 'number' && (
+                          <span className="text-[10px] font-black bg-[#FFF9F2] border border-[#0C0A09]/20 text-[#0C0A09] px-1.5 py-0.5 rounded-md">
+                            +{item.points} pts
+                          </span>
+                        )}
+                        {item.unlocked && (
+                          <span className="text-[10px] font-black bg-[#DCFCE7] text-[#16A34A] px-2 py-0.5 rounded-md">
+                            ✓ Desbloqueado
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     <h3 className="text-sm font-black text-[#0C0A09] font-display">

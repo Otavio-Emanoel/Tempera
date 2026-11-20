@@ -188,32 +188,40 @@ export function useCookingSession(recipeId: string) {
     });
   }, []);
 
-  // Concluir Receita
+  // Concluir Receita (chamada única ao histórico que dispara gamificação sem duplicar)
   const handleFinishCooking = async () => {
     if (!recipe) return;
     setIsLoading(true);
+    const usedHandsFree = voiceControlEnabled || gesturesEnabled;
 
     try {
-      // 1. Gamificação: registrar conclusão e avaliar conquistas
-      const reward = await api.gamification.completeRecipe(recipe.id, {
-        usedHandsFree: true,
-      });
-
-      // 2. Histórico: salvar preparo
-      await api.history.recordCooking({
+      const recorded = await api.history.recordCooking({
         recipeId: recipe.id,
         cookedImageUrl: recipe.imageUrl || undefined,
-        notes: 'Preparado no Modo Hands-Free do Tempera',
+        timeSpentMinutes: recipe.estimatedTimeMinutes || undefined,
+        usedHandsFree,
+        notes: usedHandsFree ? 'Preparado no Modo Hands-Free do Tempera' : undefined,
       });
 
+      const reward = recorded.gamification;
       setGamificationReward({
-        message: reward.nanoFeedbackMessage || 'Parabéns! Você arrasou na cozinha!',
-        recipesCount: reward.completedRecipesCount || 1,
+        message: reward?.nanoFeedbackMessage || 'Parabéns! Você arrasou na cozinha!',
+        recipesCount: reward?.completedRecipesCount || 1,
+        pointsEarned: reward?.pointsEarned ?? (usedHandsFree ? 70 : 50),
+        totalPoints: reward?.totalPoints,
+        level: reward?.level,
+        levelTitle: reward?.levelTitle,
+        unlockedAchievements: (reward?.newAchievementsUnlocked || []).map((a) => ({
+          id: a.id,
+          title: a.title,
+          points: a.points,
+        })),
       });
     } catch {
       setGamificationReward({
         message: 'Sensacional! Você completou a receita no Modo Hands-Free!',
         recipesCount: 1,
+        pointsEarned: usedHandsFree ? 70 : 50,
       });
     } finally {
       setIsLoading(false);

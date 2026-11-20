@@ -154,6 +154,7 @@ export interface UserProfile {
   defaultPortions: number;
   favoriteIngredients: string[];
   completedRecipesCount?: number;
+  points?: number;
   achievements?: string[];
   accessibilitySettings?: UserAccessibilitySettings;
   subscription?: UserSubscriptionData | null;
@@ -233,12 +234,20 @@ export interface Achievement {
   description: string;
   icon: string;
   category: string;
+  points?: number;
   unlocked: boolean;
 }
 
 export interface AchievementsResponse {
   total: number;
   unlockedCount: number;
+  points?: number;
+  level?: number;
+  levelTitle?: string;
+  currentLevelMinPoints?: number;
+  nextLevelPoints?: number | null;
+  levelProgressPercent?: number;
+  completedRecipesCount?: number;
   achievements: Achievement[];
 }
 

@@ -7,6 +7,11 @@ import { Trophy } from 'lucide-react';
 export interface GamificationReward {
   message: string;
   recipesCount: number;
+  pointsEarned?: number;
+  totalPoints?: number;
+  level?: number;
+  levelTitle?: string;
+  unlockedAchievements?: { id: string; title: string; points?: number }[];
 }
 
 interface CookingCompletionScreenProps {
@@ -40,19 +45,45 @@ export default function CookingCompletionScreen({
           </p>
         </div>
 
-        <div className="bg-[#FFF9F2] neo-border-sm p-4 rounded-2xl text-left space-y-1">
+        <div className="bg-[#FFF9F2] neo-border-sm p-4 rounded-2xl text-left space-y-1.5">
           <span className="text-xs font-black text-[#0C0A09] font-display block">
             Estatísticas do Preparo:
           </span>
+          {typeof gamificationReward?.pointsEarned === 'number' && (
+            <p className="text-xs font-black text-[#F57820]">
+              • +{gamificationReward.pointsEarned} pontos conquistados
+              {typeof gamificationReward.totalPoints === 'number'
+                ? ` (Total: ${gamificationReward.totalPoints} pts${gamificationReward.level ? ` · Nível ${gamificationReward.level}` : ''})`
+                : ''}
+            </p>
+          )}
           <p className="text-xs text-[#787878]">
             • Modo Hands-Free Utilizado (Gestos & Voz)
           </p>
           <p className="text-xs text-[#787878]">
             • Salvo automaticamente em <strong>Meus Pratos</strong>
           </p>
+          {gamificationReward?.unlockedAchievements && gamificationReward.unlockedAchievements.length > 0 && (
+            <div className="pt-1.5 flex flex-wrap gap-1.5">
+              {gamificationReward.unlockedAchievements.map((ach) => (
+                <span
+                  key={ach.id}
+                  className="bg-[#FED74C] text-[#0C0A09] neo-border-sm px-2 py-0.5 rounded-lg text-[10px] font-black font-display"
+                >
+                  🏆 {ach.title}{ach.points ? ` (+${ach.points} pts)` : ''}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="flex flex-col gap-3">
+          <Link
+            href="/achievements"
+            className="w-full bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#15803D] py-3 rounded-2xl neo-border-sm font-display text-xs font-black text-center cursor-pointer"
+          >
+            Ver Pontos & Conquistas
+          </Link>
           <Link
             href={`/recipes/${recipeId}`}
             replace

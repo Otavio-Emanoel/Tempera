@@ -80,6 +80,7 @@ export interface UserProfile {
   defaultPortions?: number; // Número de porções padrão (ex: 2)
   favoriteIngredients: string[]; // Ingredientes favoritos (ex: ['frango', 'massas', 'cogumelos'])
   completedRecipesCount: number; // Quantidade de receitas concluídas
+  points?: number; // Pontuação acumulada de gamificação (XP)
   achievements: string[]; // IDs das conquistas/troféus desbloqueados
   accessibilitySettings: {
     voiceControlEnabled: boolean;

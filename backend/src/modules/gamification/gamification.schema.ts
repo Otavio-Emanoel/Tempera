@@ -7,6 +7,7 @@ export interface AchievementDefinition {
   description: string;
   icon: string;
   category: 'milestone' | 'handsFree' | 'nutrition' | 'speed';
+  points: number;
 }
 
 export interface UserAchievementStatus extends AchievementDefinition {
@@ -27,6 +28,10 @@ export const completeRecipeSchema = z.object({
 export interface CompleteRecipeResponse {
   recipeId: string;
   completedRecipesCount: number;
+  pointsEarned: number;
+  totalPoints: number;
+  level: number;
+  levelTitle: string;
   newAchievementsUnlocked: AchievementDefinition[];
   totalAchievementsUnlocked: number;
   nanoFeedbackMessage: string;
@@ -35,5 +40,12 @@ export interface CompleteRecipeResponse {
 export interface ListAchievementsResponse {
   total: number;
   unlockedCount: number;
+  points: number;
+  level: number;
+  levelTitle: string;
+  currentLevelMinPoints: number;
+  nextLevelPoints: number | null;
+  levelProgressPercent: number;
+  completedRecipesCount: number;
   achievements: UserAchievementStatus[];
 }

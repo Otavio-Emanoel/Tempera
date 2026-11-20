@@ -69,25 +69,61 @@ describe('GamificationService', () => {
       });
 
       expect(result.completedRecipesCount).toBe(1);
+      expect(result.pointsEarned).toBe(520); // 50 base + 20 hands-free + (100+150+100+100) troféus
+      expect(result.totalPoints).toBe(520);
+      expect(result.level).toBe(4);
+      expect(result.levelTitle).toBe('Mestre Culinário');
       expect(result.newAchievementsUnlocked).toHaveLength(4); // FIRST_DISH, HANDS_FREE_MASTER, INCLUSIVE_CHEF, SPEEDY_CHEF
       expect(result.nanoFeedbackMessage).toContain('Incrível');
+      expect(result.nanoFeedbackMessage).toContain('+520 pts');
       expect(mockHistoryDoc.set).toHaveBeenCalled();
       expect(mockUserDoc.set).toHaveBeenCalledWith(
         expect.objectContaining({
           completedRecipesCount: 1,
+          points: 520,
           achievements: expect.arrayContaining(['FIRST_DISH', 'HANDS_FREE_MASTER', 'INCLUSIVE_CHEF', 'SPEEDY_CHEF']),
         }),
         { merge: true }
       );
     });
+
+    it('deve reconhecer tags acentuadas como "Sem Glúten" e lidar com allergens ausentes sem falhar', async () => {
+      vi.mocked(recipesService.getById).mockResolvedValue({
+        id: 'ai-recipe-1',
+        title: 'Omelete Inclusiva',
+        tags: ['Sem Glúten', 'Zero Lactose'],
+        estimatedTimeMinutes: 30,
+      } as any);
+
+      mockUserDoc.get.mockResolvedValue({
+        exists: true,
+        data: () => ({
+          uid: 'user-123',
+          completedRecipesCount: 1,
+          points: 150,
+          achievements: ['FIRST_DISH'],
+        }),
+      });
+
+      const result = await gamificationService.completeRecipe('user-123', 'ai-recipe-1', {
+        usedHandsFree: false,
+      });
+
+      expect(result.pointsEarned).toBe(150); // 50 base + 100 INCLUSIVE_CHEF
+      expect(result.totalPoints).toBe(300);
+      expect(result.level).toBe(3);
+      expect(result.newAchievementsUnlocked.map((a) => a.id)).toEqual(['INCLUSIVE_CHEF']);
+    });
   });
 
   describe('listAchievements', () => {
-    it('deve retornar a lista de conquistas com status de desbloqueio correto', async () => {
+    it('deve retornar a lista de conquistas com pontos, nível e progresso corretos', async () => {
       mockUserDoc.get.mockResolvedValue({
         exists: true,
         data: () => ({
           achievements: ['FIRST_DISH'],
+          completedRecipesCount: 1,
+          points: 150,
         }),
       });
 
@@ -95,8 +131,13 @@ describe('GamificationService', () => {
 
       expect(result.total).toBe(5);
       expect(result.unlockedCount).toBe(1);
+      expect(result.points).toBe(150);
+      expect(result.level).toBe(2);
+      expect(result.levelTitle).toBe('Cozinheiro Criativo');
+      expect(result.nextLevelPoints).toBe(250);
       const firstDish = result.achievements.find((a) => a.id === 'FIRST_DISH');
       expect(firstDish?.unlocked).toBe(true);
+      expect(firstDish?.points).toBe(100);
       const masterChef = result.achievements.find((a) => a.id === 'MASTER_CHEF');
       expect(masterChef?.unlocked).toBe(false);
     });

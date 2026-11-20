@@ -676,7 +676,20 @@ export const api = {
       notes?: string;
       timeSpentMinutes?: number;
       usedHandsFree?: boolean;
-    }): Promise<{ historyItem: HistoryItem; gamification?: unknown }> => {
+    }): Promise<{
+      historyItem: HistoryItem;
+      gamification?: {
+        recipeId: string;
+        completedRecipesCount: number;
+        pointsEarned?: number;
+        totalPoints?: number;
+        level?: number;
+        levelTitle?: string;
+        newAchievementsUnlocked?: { id: string; title: string; icon?: string; points?: number }[];
+        totalAchievementsUnlocked?: number;
+        nanoFeedbackMessage?: string;
+      };
+    }> => {
       return request('/history', {
         method: 'POST',
         body: JSON.stringify(data),
@@ -704,7 +717,11 @@ export const api = {
     ): Promise<{
       recipeId: string;
       completedRecipesCount: number;
-      newAchievementsUnlocked: unknown[];
+      pointsEarned?: number;
+      totalPoints?: number;
+      level?: number;
+      levelTitle?: string;
+      newAchievementsUnlocked: { id: string; title: string; icon?: string; points?: number }[];
       totalAchievementsUnlocked: number;
       nanoFeedbackMessage: string;
     }> => {

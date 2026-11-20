@@ -157,29 +157,48 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
   const currentStep = steps[currentStepIdx] || null;
   const currentStepVideoUrl = resolveMediaUrl(currentStep?.videoUrl);
 
-  const finishCookingSession = (message: string) => {
-    Alert.alert('Prato Finalizado!', message, [
+  const finishCookingSession = async (message: string) => {
+    let rewardDetails = '';
+    if (!isGuest) {
+      try {
+        const elapsedMinutes = Math.max(
+          1,
+          Math.round((Date.now() - cookingStartTimeRef.current) / 60000)
+        );
+        const usedHandsFree =
+          usedHandsFreeSessionRef.current || handsFreeEnabled || voiceControlEnabled;
+        const recorded = await api.history.recordCooking({
+          recipeId,
+          timeSpentMinutes: elapsedMinutes,
+          usedHandsFree,
+        });
+        const reward = recorded?.gamification;
+        if (reward?.pointsEarned) {
+          rewardDetails += `\n\n+${reward.pointsEarned} pontos ganhos`;
+          if (typeof reward.totalPoints === 'number') {
+            rewardDetails += ` (Total: ${reward.totalPoints} pts${reward.level ? ` · Nível ${reward.level}` : ''})`;
+          }
+        }
+        if (reward?.newAchievementsUnlocked?.length) {
+          rewardDetails += `\n🏆 Troféus desbloqueados: ${reward.newAchievementsUnlocked
+            .map((a) => a.title)
+            .join(', ')}`;
+        }
+      } catch {
+        // segue exibição mesmo em modo offline
+      }
+    }
+
+    Alert.alert('Prato Finalizado!', `${message}${rewardDetails}`, [
       {
         text: 'Concluir',
         onPress: () => {
-          if (!isGuest) {
-            const elapsedMinutes = Math.max(
-              1,
-              Math.round((Date.now() - cookingStartTimeRef.current) / 60000)
-            );
-            const usedHandsFree =
-              usedHandsFreeSessionRef.current || handsFreeEnabled || voiceControlEnabled;
-            api.history
-              .recordCooking({
-                recipeId,
-                timeSpentMinutes: elapsedMinutes,
-                usedHandsFree,
-              })
-              .catch(() => {});
-          }
-          if (typeof (navigation as any).popToTop === 'function' && navigation.canGoBack()) {
+          const routes = navigation.getState?.()?.routes;
+          const prevRoute =
+            Array.isArray(routes) && routes.length >= 2 ? routes[routes.length - 2] : null;
+          if (typeof (navigation as any).popToTop === 'function' && navigation.canGoBack() && prevRoute?.name !== 'CookingMode') {
             (navigation as any).popToTop();
-          } else if (navigation.canGoBack()) {
+          } else if (navigation.canGoBack() && prevRoute?.name !== 'CookingMode') {
             navigation.goBack();
           } else {
             navigation.navigate('Main', { screen: 'FeedTab' });

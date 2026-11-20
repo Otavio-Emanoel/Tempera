@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { theme } from '../../../constants/theme';
 import {
   TrophyIcon,
@@ -75,20 +76,26 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        setLoading(true);
-        const res = await api.gamification.getAchievements();
-        setData(res);
-      } catch (err: any) {
-        Alert.alert('Erro', err?.message || 'Falha ao carregar conquistas.');
-      } finally {
-        setLoading(false);
-      }
-    };
-    load();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      const load = async () => {
+        try {
+          setLoading(true);
+          const res = await api.gamification.getAchievements();
+          if (active) setData(res);
+        } catch (err: any) {
+          if (active) Alert.alert('Erro', err?.message || 'Falha ao carregar conquistas.');
+        } finally {
+          if (active) setLoading(false);
+        }
+      };
+      load();
+      return () => {
+        active = false;
+      };
+    }, [])
+  );
 
   const achievements = data?.achievements || [];
   const activeFilterDef = ACHIEVEMENT_CATEGORIES.find((c) => c.key === selectedCategory);
@@ -101,7 +108,19 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
 
   const totalTrophies = typeof data?.total === 'number' && data.total > 0 ? data.total : 0;
   const unlockedTrophies = typeof data?.unlockedCount === 'number' && data.unlockedCount > 0 ? data.unlockedCount : 0;
-  const rawPercent = totalTrophies > 0 ? (unlockedTrophies / totalTrophies) * 100 : 0;
+  const points =
+    typeof data?.points === 'number'
+      ? data.points
+      : achievements.reduce((sum, item) => (item.unlocked ? sum + (item.points ?? 100) : sum), 0);
+  const level = data?.level ?? 1;
+  const levelTitle = data?.levelTitle ?? 'Aprendiz da Cozinha';
+  const nextLevelPoints = data?.nextLevelPoints === undefined ? 100 : data.nextLevelPoints;
+  const rawPercent =
+    typeof data?.levelProgressPercent === 'number'
+      ? data.levelProgressPercent
+      : totalTrophies > 0
+      ? (unlockedTrophies / totalTrophies) * 100
+      : 0;
   const progressPercent = Math.min(100, Math.max(0, Math.round(rawPercent)));
 
   const handleBack = () => {
@@ -126,21 +145,30 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Banner do Mascote Nano */}
         <View style={styles.nanoBanner}>
-          <View style={styles.nanoBadge}>
-            <TrophyIcon size={14} color="#0C0A09" />
-            <Text style={styles.nanoBadgeText}>CONQUISTAS E METAS</Text>
+          <View style={styles.bannerTopBadges}>
+            <View style={styles.nanoBadge}>
+              <TrophyIcon size={14} color="#0C0A09" />
+              <Text style={styles.nanoBadgeText}>NÍVEL {level} · {levelTitle.toUpperCase()}</Text>
+            </View>
+            <View style={styles.pointsBadge}>
+              <Text style={styles.pointsBadgeText}>{points} pts</Text>
+            </View>
           </View>
           <Text style={styles.nanoBannerTitle}>Celebre cada vitória culinária!</Text>
           <Text style={styles.nanoBannerSub}>
-            Cozinhe novas receitas, experimente texturas seguras e use gestos hands-free para destravar novos troféus.
+            Você acumulou {points} pontos e {unlockedTrophies} de {totalTrophies} troféus preparando receitas no Tempera.
           </Text>
 
           {data && (
             <View style={styles.progressBox}>
               <View style={styles.progressHeader}>
-                <Text style={styles.progressLabel}>Progresso Geral</Text>
+                <Text style={styles.progressLabel}>
+                  {nextLevelPoints !== null ? `Rumo ao Nível ${level + 1}` : 'Nível Máximo'}
+                </Text>
                 <Text style={styles.progressCount}>
-                  {unlockedTrophies} de {totalTrophies} troféus ({progressPercent}%)
+                  {nextLevelPoints !== null
+                    ? `${points} / ${nextLevelPoints} pts (${progressPercent}%)`
+                    : `${points} pts (100%)`}
                 </Text>
               </View>
               <View style={styles.progressTrack}>
@@ -204,8 +232,15 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
                     <Text style={[styles.achievementTitle, !item.unlocked && styles.textLocked]}>
                       {item.title}
                     </Text>
-                    <View style={styles.categoryPill}>
-                      <Text style={styles.categoryPillText}>{formatCategoryLabel(item.category)}</Text>
+                    <View style={styles.pillGroup}>
+                      {typeof item.points === 'number' && (
+                        <View style={styles.trophyPointsPill}>
+                          <Text style={styles.trophyPointsText}>+{item.points} pts</Text>
+                        </View>
+                      )}
+                      <View style={styles.categoryPill}>
+                        <Text style={styles.categoryPillText}>{formatCategoryLabel(item.category)}</Text>
+                      </View>
                     </View>
                   </View>
                   <Text style={styles.achievementDesc}>{item.description}</Text>
@@ -277,7 +312,43 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     gap: 4,
+  },
+  bannerTopBadges: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 8,
     marginBottom: 8,
+  },
+  pointsBadge: {
+    backgroundColor: '#0C0A09',
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  pointsBadgeText: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: '#FED74C',
+  },
+  pillGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  trophyPointsPill: {
+    backgroundColor: '#DCFCE7',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    borderRadius: 8,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  trophyPointsText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#15803D',
   },
   nanoBadgeText: {
     fontSize: 10,

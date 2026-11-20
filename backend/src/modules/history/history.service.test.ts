@@ -96,6 +96,10 @@ describe('HistoryService (Histórico de Preparos e Galeria Meus Pratos)', () => 
       vi.mocked(gamificationService.completeRecipe).mockResolvedValue({
         recipeId: 'recipe-123',
         completedRecipesCount: 1,
+        pointsEarned: 50,
+        totalPoints: 50,
+        level: 1,
+        levelTitle: 'Aprendiz da Cozinha',
         newAchievementsUnlocked: [],
         totalAchievementsUnlocked: 1,
         nanoFeedbackMessage: 'Parabéns!',
@@ -128,6 +132,10 @@ describe('HistoryService (Histórico de Preparos e Galeria Meus Pratos)', () => 
       vi.mocked(gamificationService.completeRecipe).mockResolvedValue({
         recipeId: 'recipe-123',
         completedRecipesCount: 1,
+        pointsEarned: 70,
+        totalPoints: 120,
+        level: 2,
+        levelTitle: 'Cozinheiro Criativo',
         newAchievementsUnlocked: [],
         totalAchievementsUnlocked: 2,
         nanoFeedbackMessage: 'Incrível!',

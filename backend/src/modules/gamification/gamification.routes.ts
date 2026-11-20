@@ -13,11 +13,18 @@ export async function gamificationRoutes(app: FastifyInstance) {
       security: [{ bearerAuth: [] }],
       response: {
         200: {
-          description: 'Lista de conquistas',
+          description: 'Lista de conquistas e pontuação',
           type: 'object',
           properties: {
             total: { type: 'number' },
             unlockedCount: { type: 'number' },
+            points: { type: 'number' },
+            level: { type: 'number' },
+            levelTitle: { type: 'string' },
+            currentLevelMinPoints: { type: 'number' },
+            nextLevelPoints: { type: 'number', nullable: true },
+            levelProgressPercent: { type: 'number' },
+            completedRecipesCount: { type: 'number' },
             achievements: {
               type: 'array',
               items: {
@@ -28,6 +35,7 @@ export async function gamificationRoutes(app: FastifyInstance) {
                   description: { type: 'string' },
                   icon: { type: 'string' },
                   category: { type: 'string' },
+                  points: { type: 'number' },
                   unlocked: { type: 'boolean' },
                 },
               },
@@ -65,6 +73,10 @@ export async function gamificationRoutes(app: FastifyInstance) {
           properties: {
             recipeId: { type: 'string' },
             completedRecipesCount: { type: 'number' },
+            pointsEarned: { type: 'number' },
+            totalPoints: { type: 'number' },
+            level: { type: 'number' },
+            levelTitle: { type: 'string' },
             newAchievementsUnlocked: { type: 'array', items: { type: 'object', additionalProperties: true } },
             totalAchievementsUnlocked: { type: 'number' },
             nanoFeedbackMessage: { type: 'string' },

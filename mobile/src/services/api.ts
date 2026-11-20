@@ -269,6 +269,55 @@ const adaptedMockRecipes: Recipe[] = MOCK_RECIPES.map((r) => ({
 }));
 
 let mockFavoriteIds: string[] = [];
+const mockUnlockedAchievementIds = new Set<string>(['FIRST_DISH', 'HANDS_FREE_MASTER']);
+let mockHandsFreeBonusPoints = 40;
+
+const MOCK_ACHIEVEMENTS_CATALOG = [
+  { id: 'FIRST_DISH', title: 'Primeiro Prato', description: 'Parabéns! Você preparou sua primeira receita com o Tempera!', icon: '🍳', category: 'milestone', points: 100 },
+  { id: 'HANDS_FREE_MASTER', title: 'Mestre dos Gestos', description: 'Completou uma receita inteira usando controle por gestos e voz!', icon: '🖐️', category: 'handsFree', points: 150 },
+  { id: 'INCLUSIVE_CHEF', title: 'Chef Inclusivo', description: 'Preparou uma receita deliciosa adaptada sem glúten ou sem lactose!', icon: '🌿', category: 'nutrition', points: 100 },
+  { id: 'SPEEDY_CHEF', title: 'Cozinheiro Ágil', description: 'Preparou uma receita rápida em menos de 20 minutos!', icon: '⚡', category: 'speed', points: 100 },
+  { id: 'MASTER_CHEF', title: 'Mestre da Cozinha', description: 'Concluiu 5 receitas com sucesso no Tempera!', icon: '👑', category: 'milestone', points: 250 },
+];
+
+function computeMockGamificationSummary() {
+  const achievements = MOCK_ACHIEVEMENTS_CATALOG.map((item) => ({
+    ...item,
+    unlocked: mockUnlockedAchievementIds.has(item.id),
+  }));
+  const unlockedCount = achievements.filter((a) => a.unlocked).length;
+  const trophyPoints = achievements.reduce((sum, a) => (a.unlocked ? sum + a.points : sum), 0);
+  const points = mockHistoryItems.length * 50 + mockHandsFreeBonusPoints + trophyPoints;
+  const levels = [
+    { level: 1, min: 0, title: 'Aprendiz da Cozinha' },
+    { level: 2, min: 100, title: 'Cozinheiro Criativo' },
+    { level: 3, min: 250, title: 'Chef Inclusivo' },
+    { level: 4, min: 500, title: 'Mestre Culinário' },
+    { level: 5, min: 900, title: 'Lenda do Tempera' },
+  ];
+  let idx = 0;
+  for (let i = 0; i < levels.length; i++) {
+    if (points >= levels[i].min) idx = i;
+  }
+  const cur = levels[idx];
+  const nxt = levels[idx + 1] ?? null;
+  const levelProgressPercent = nxt
+    ? Math.min(100, Math.max(0, Math.round(((points - cur.min) / (nxt.min - cur.min)) * 100)))
+    : 100;
+
+  return {
+    total: achievements.length,
+    unlockedCount,
+    points,
+    level: cur.level,
+    levelTitle: cur.title,
+    currentLevelMinPoints: cur.min,
+    nextLevelPoints: nxt ? nxt.min : null,
+    levelProgressPercent,
+    completedRecipesCount: mockHistoryItems.length,
+    achievements,
+  };
+}
 
 // ==========================================
 // 3. FACHADA UNIFICADA DE SERVIÇOS
@@ -1331,10 +1380,22 @@ export const api = {
       timeSpentMinutes?: number;
       cookedImageUrl?: string;
       usedHandsFree?: boolean;
-    }): Promise<void> => {
+    }): Promise<{
+      historyItem: HistoryItem;
+      gamification?: {
+        recipeId: string;
+        completedRecipesCount: number;
+        pointsEarned?: number;
+        totalPoints?: number;
+        level?: number;
+        levelTitle?: string;
+        newAchievementsUnlocked?: { id: string; title: string; points?: number }[];
+        nanoFeedbackMessage?: string;
+      };
+    }> => {
       if (DATA_SOURCE === 'mock' || tokenStorage.isGuest() || !tokenStorage.getToken()) {
         const recipe = adaptedMockRecipes.find((r) => r.id === data.recipeId) || adaptedMockRecipes[0];
-        mockHistoryItems.unshift({
+        const historyItem: HistoryItem = {
           id: `hist_${Date.now()}`,
           recipeId: data.recipeId,
           recipeTitle: recipe.title,
@@ -1345,8 +1406,46 @@ export const api = {
           usedHandsFree: Boolean(data.usedHandsFree),
           tags: recipe.tags,
           cookedAt: new Date().toISOString(),
-        });
-        return;
+        };
+        mockHistoryItems.unshift(historyItem);
+        if (data.usedHandsFree) mockHandsFreeBonusPoints += 20;
+
+        const newlyUnlocked: { id: string; title: string; points?: number }[] = [];
+        const unlock = (id: string) => {
+          if (!mockUnlockedAchievementIds.has(id)) {
+            mockUnlockedAchievementIds.add(id);
+            const found = MOCK_ACHIEVEMENTS_CATALOG.find((a) => a.id === id);
+            if (found) newlyUnlocked.push({ id: found.id, title: found.title, points: found.points });
+          }
+        };
+
+        if (mockHistoryItems.length >= 1) unlock('FIRST_DISH');
+        if (data.usedHandsFree) unlock('HANDS_FREE_MASTER');
+        if ((recipe.tags || []).some((t) => /gluten|glúten|lactose|vegan/i.test(t))) {
+          unlock('INCLUSIVE_CHEF');
+        }
+        if ((recipe.estimatedTimeMinutes ?? 30) <= 20) unlock('SPEEDY_CHEF');
+        if (mockHistoryItems.length >= 5) unlock('MASTER_CHEF');
+
+        const summary = computeMockGamificationSummary();
+        const pointsEarned =
+          50 +
+          (data.usedHandsFree ? 20 : 0) +
+          newlyUnlocked.reduce((sum, a) => sum + (a.points || 0), 0);
+
+        return {
+          historyItem,
+          gamification: {
+            recipeId: data.recipeId,
+            completedRecipesCount: summary.completedRecipesCount,
+            pointsEarned,
+            totalPoints: summary.points,
+            level: summary.level,
+            levelTitle: summary.levelTitle,
+            newAchievementsUnlocked: newlyUnlocked,
+            nanoFeedbackMessage: `Incrível! Você preparou ${recipe.title}! (+${pointsEarned} pts)`,
+          },
+        };
       }
       return httpApiRequest('/history', { method: 'POST', body: JSON.stringify(data) });
     },
@@ -1364,17 +1463,7 @@ export const api = {
   gamification: {
     getAchievements: async (): Promise<AchievementsResponse> => {
       if (DATA_SOURCE === 'mock') {
-        return {
-          total: 5,
-          unlockedCount: 2,
-          achievements: [
-            { id: 'FIRST_DISH', title: 'Primeiro Prato', description: 'Parabéns! Você preparou sua primeira receita com o Tempera!', icon: '🍳', category: 'milestone', unlocked: true },
-            { id: 'HANDS_FREE_MASTER', title: 'Mestre dos Gestos', description: 'Completou uma receita inteira usando controle por gestos e voz!', icon: '🖐️', category: 'handsFree', unlocked: true },
-            { id: 'INCLUSIVE_CHEF', title: 'Chef Inclusivo', description: 'Preparou uma receita deliciosa adaptada sem glúten ou sem lactose!', icon: '🌿', category: 'nutrition', unlocked: false },
-            { id: 'SPEEDY_CHEF', title: 'Cozinheiro Ágil', description: 'Preparou uma receita rápida em menos de 20 minutos!', icon: '⚡', category: 'speed', unlocked: false },
-            { id: 'MASTER_CHEF', title: 'Mestre da Cozinha', description: 'Concluiu 5 receitas com sucesso no Tempera!', icon: '👑', category: 'milestone', unlocked: false },
-          ],
-        };
+        return computeMockGamificationSummary();
       }
       return httpApiRequest<AchievementsResponse>('/gamification/achievements');
     },
