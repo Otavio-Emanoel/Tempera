@@ -289,7 +289,7 @@ export interface SubscriptionPlan {
 }
 
 export interface SubscriptionStatus {
-  tier: 'FREE' | 'CHEF_MONTHLY' | 'CHEF_ANNUAL';
+  tier: 'FREE' | 'PREMIUM' | 'CHEF_MONTHLY' | 'CHEF_ANNUAL';
   isActive: boolean;
   planId?: string | null;
   aiQuotaLimit: number;
@@ -297,6 +297,9 @@ export interface SubscriptionStatus {
   aiQuotaRemaining: number;
   rewardedAdBonusToday?: number;
   expiresAt?: string | null;
+  hasCpfCnpj?: boolean;
+  paymentProvider?: string;
+  sandboxMode?: boolean;
 }
 
 export interface PixChargeResponse {
@@ -307,9 +310,21 @@ export interface PixChargeResponse {
   qrCodePayload: string;
   pixQrCodeBase64?: string;
   pixCopiaECola?: string;
+  invoiceUrl?: string | null;
+  provider?: string;
+  sandboxMode?: boolean;
   amountBrl: number;
   expiresAt?: string;
   expiresInSeconds: number;
+}
+
+export interface PaymentStatusResponse {
+  paymentId: string;
+  status: 'pending' | 'approved' | 'expired' | 'cancelled';
+  provider?: string;
+  providerStatus?: string;
+  approvedAt?: string;
+  subscription?: Record<string, any>;
 }
 
 export interface SystemMetrics {

@@ -757,13 +757,23 @@ export const api = {
         aiQuotaRemaining: raw?.aiQuotaRemaining ?? Math.max(0, totalLimit - used),
         rewardedAdBonusToday: bonus,
         expiresAt: raw?.expiresAt ?? null,
+        hasCpfCnpj: Boolean(raw?.hasCpfCnpj),
+        paymentProvider: raw?.paymentProvider,
+        sandboxMode: raw?.sandboxMode,
       };
     },
 
-    createPix: async (planId: 'tempera-chef-monthly' | 'tempera-chef-annual'): Promise<PixChargeResponse> => {
+    createPix: async (
+      planId: 'tempera-chef-monthly' | 'tempera-chef-annual',
+      cpfCnpj?: string
+    ): Promise<PixChargeResponse> => {
+      const cleanCpf = cpfCnpj?.replace(/\D/g, '');
       const raw = await request<Record<string, any>>('/payments/create-pix', {
         method: 'POST',
-        body: JSON.stringify({ planId }),
+        body: JSON.stringify({
+          planId,
+          ...(cleanCpf ? { cpfCnpj: cleanCpf } : {}),
+        }),
       });
       const expiresAtMs = raw?.expiresAt ? new Date(raw.expiresAt).getTime() : Date.now() + 900 * 1000;
       const expiresInSeconds = Math.max(0, Math.round((expiresAtMs - Date.now()) / 1000));
@@ -777,10 +787,17 @@ export const api = {
         qrCodePayload: payload,
         pixQrCodeBase64: qrBase64,
         pixCopiaECola: payload,
+        invoiceUrl: raw?.invoiceUrl ?? null,
+        provider: raw?.provider,
+        sandboxMode: Boolean(raw?.sandboxMode),
         amountBrl: raw.amountBrl,
         expiresAt: raw.expiresAt,
         expiresInSeconds: Number.isFinite(raw?.expiresInSeconds) ? raw.expiresInSeconds : expiresInSeconds,
       };
+    },
+
+    getPaymentStatus: async (paymentId: string): Promise<import('../types/api').PaymentStatusResponse> => {
+      return request(`/payments/${encodeURIComponent(paymentId)}/status`);
     },
 
     mockApprove: async (paymentId: string): Promise<{ success: boolean; message: string }> => {

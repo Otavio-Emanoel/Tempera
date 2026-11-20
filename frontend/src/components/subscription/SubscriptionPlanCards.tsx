@@ -9,13 +9,33 @@ import {
   Zap,
   ShieldCheck,
 } from 'lucide-react';
-import type { SubscriptionStatus } from '../../types/api';
+import type { SubscriptionPlan, SubscriptionStatus } from '../../types/api';
 
 interface SubscriptionPlanCardsProps {
   billingPeriod: 'monthly' | 'annual';
+  plans?: SubscriptionPlan[];
   subscriptionStatus: SubscriptionStatus | null;
   isGeneratingPix: boolean;
+  cpfCnpj?: string;
+  onCpfCnpjChange?: (value: string) => void;
+  needsCpfCnpj?: boolean;
+  checkoutError?: string | null;
   onGeneratePix: () => void;
+}
+
+export function formatCpfCnpjInput(value: string): string {
+  const digits = value.replace(/\D/g, '').slice(0, 14);
+  if (digits.length <= 11) {
+    return digits
+      .replace(/(\d{3})(\d)/, '$1.$2')
+      .replace(/(\d{3})(\d)/, '$1.$2')
+      .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+  }
+  return digits
+    .replace(/^(\d{2})(\d)/, '$1.$2')
+    .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+    .replace(/\.(\d{3})(\d)/, '.$1/$2')
+    .replace(/(\d{4})(\d{1,2})$/, '$1-$2');
 }
 
 /**
@@ -23,10 +43,21 @@ interface SubscriptionPlanCardsProps {
  */
 export default function SubscriptionPlanCards({
   billingPeriod,
+  plans,
   subscriptionStatus,
   isGeneratingPix,
+  cpfCnpj = '',
+  onCpfCnpjChange,
+  needsCpfCnpj = false,
+  checkoutError = null,
   onGeneratePix,
 }: SubscriptionPlanCardsProps) {
+  const targetPlanId = billingPeriod === 'monthly' ? 'tempera-chef-monthly' : 'tempera-chef-annual';
+  const selectedPlan = plans?.find((p) => p.id === targetPlanId || p.period === billingPeriod);
+  const priceBrl = selectedPlan?.priceBrl ?? (billingPeriod === 'monthly' ? 9.9 : 79.9);
+  const formattedPrice = `R$ ${priceBrl.toFixed(2).replace('.', ',')}`;
+  const isAlreadyPremium = Boolean(subscriptionStatus?.isActive && subscriptionStatus.tier !== 'FREE');
+
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
       {/* PLANO GRATUITO */}
@@ -76,8 +107,12 @@ export default function SubscriptionPlanCards({
 
       {/* PLANO TEMPERA CHEF */}
       <div className="bg-[#FED74C] neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
-        <div className="absolute top-4 right-4 bg-[#F57820] text-white neo-border-sm text-[10px] font-black px-2.5 py-1 rounded-lg font-display uppercase tracking-wider">
-          Recomendado
+        <div
+          className={`absolute top-4 right-4 ${
+            isAlreadyPremium ? 'bg-[#16A34A]' : 'bg-[#F57820]'
+          } text-white neo-border-sm text-[10px] font-black px-2.5 py-1 rounded-lg font-display uppercase tracking-wider`}
+        >
+          {isAlreadyPremium ? 'Assinatura Ativa' : 'Recomendado'}
         </div>
 
         <div>
@@ -93,7 +128,7 @@ export default function SubscriptionPlanCards({
             </div>
             <div>
               <span className="text-2xl sm:text-3xl font-black text-[#0C0A09] font-display">
-                {billingPeriod === 'monthly' ? 'R$ 14,90' : 'R$ 119,90'}
+                {formattedPrice}
               </span>
               <span className="text-xs text-[#0C0A09]/80 block text-right">
                 /{billingPeriod === 'monthly' ? 'mês' : 'ano'}
@@ -121,16 +156,49 @@ export default function SubscriptionPlanCards({
           </ul>
         </div>
 
-        <button
-          onClick={onGeneratePix}
-          disabled={isGeneratingPix}
-          className="w-full bg-[#0C0A09] hover:bg-[#2A2725] text-white py-4 rounded-2xl neo-border font-display text-sm font-black flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition-transform"
-        >
-          <QrCode className="w-4 h-4" />
-          <span>
-            {isGeneratingPix ? 'Gerando QR Code...' : 'Assinar com PIX Instantâneo'}
-          </span>
-        </button>
+        <div className="space-y-3">
+          {needsCpfCnpj && onCpfCnpjChange && (
+            <div className="text-left space-y-1.5">
+              <label
+                htmlFor="asaas-cpf-cnpj"
+                className="block text-[11px] font-black text-[#0C0A09] font-display"
+              >
+                CPF ou CNPJ (exigido pelo Asaas para emitir PIX)
+              </label>
+              <input
+                id="asaas-cpf-cnpj"
+                type="text"
+                inputMode="numeric"
+                value={cpfCnpj}
+                onChange={(e) => onCpfCnpjChange(formatCpfCnpjInput(e.target.value))}
+                placeholder="000.000.000-00"
+                maxLength={18}
+                className="w-full bg-white text-[#0C0A09] placeholder:text-[#9CA3AF] px-3.5 py-2.5 rounded-xl neo-border-sm font-mono text-xs font-bold focus:outline-none"
+              />
+            </div>
+          )}
+
+          {checkoutError && (
+            <div className="bg-[#FEE2E2] text-[#991B1B] neo-border-sm p-2.5 rounded-xl text-[11px] font-bold text-left">
+              {checkoutError}
+            </div>
+          )}
+
+          <button
+            onClick={onGeneratePix}
+            disabled={isGeneratingPix}
+            className="w-full bg-[#0C0A09] hover:bg-[#2A2725] text-white py-4 rounded-2xl neo-border font-display text-sm font-black flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition-transform disabled:opacity-60"
+          >
+            <QrCode className="w-4 h-4" />
+            <span>
+              {isGeneratingPix
+                ? 'Gerando QR Code...'
+                : isAlreadyPremium
+                ? 'Renovar / Estender com PIX'
+                : 'Assinar com PIX Instantâneo'}
+            </span>
+          </button>
+        </div>
       </div>
     </div>
   );

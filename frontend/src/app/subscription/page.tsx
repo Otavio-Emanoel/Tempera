@@ -1,85 +1,101 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { ChefHat } from 'lucide-react';
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import SubscriptionPlanCards from '../../components/subscription/SubscriptionPlanCards';
 import PixCheckoutModal from '../../components/subscription/PixCheckoutModal';
 import { api } from '../../services/api';
-import type { PixChargeResponse, SubscriptionStatus } from '../../types/api';
+import type { PixChargeResponse, SubscriptionPlan, SubscriptionStatus } from '../../types/api';
 
 export default function SubscriptionPage() {
   const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'annual'>('monthly');
+  const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [subscriptionStatus, setSubscriptionStatus] = useState<SubscriptionStatus | null>(null);
+  const [cpfCnpj, setCpfCnpj] = useState('');
 
   // Modal do PIX
   const [pixModalData, setPixModalData] = useState<PixChargeResponse | null>(null);
   const [isGeneratingPix, setIsGeneratingPix] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
 
-  useEffect(() => {
-    const loadData = async () => {
-      try {
-        const [, statusRes] = await Promise.all([
-          api.payments.getPlans(),
-          api.payments.getSubscriptionStatus(),
-        ]);
-        setSubscriptionStatus(statusRes);
-      } catch {
-        // Mock se backend offline
-        setSubscriptionStatus({
+  const loadSubscriptionData = useCallback(async () => {
+    try {
+      const [plansRes, statusRes] = await Promise.all([
+        api.payments.getPlans(),
+        api.payments.getSubscriptionStatus(),
+      ]);
+      setPlans(plansRes.plans || []);
+      setSubscriptionStatus(statusRes);
+    } catch {
+      setSubscriptionStatus((prev) =>
+        prev ?? {
           tier: 'FREE',
-          isActive: true,
+          isActive: false,
           aiQuotaLimit: 3,
-          aiQuotaUsed: 1,
-          aiQuotaRemaining: 2,
-        });
-      }
-    };
-
-    loadData();
+          aiQuotaUsed: 0,
+          aiQuotaRemaining: 3,
+        }
+      );
+    }
   }, []);
+
+  useEffect(() => {
+    loadSubscriptionData();
+  }, [loadSubscriptionData]);
+
+  const monthlyPlan = plans.find((p) => p.id === 'tempera-chef-monthly' || p.period === 'monthly');
+  const annualPlan = plans.find((p) => p.id === 'tempera-chef-annual' || p.period === 'annual');
+  const monthlyPriceLabel = `R$ ${(monthlyPlan?.priceBrl ?? 9.9).toFixed(2).replace('.', ',')}`;
+  const annualPriceLabel = `R$ ${(annualPlan?.priceBrl ?? 79.9).toFixed(2).replace('.', ',')}`;
+
+  const needsCpfCnpj = Boolean(
+    subscriptionStatus?.paymentProvider === 'asaas' && !subscriptionStatus?.hasCpfCnpj
+  );
 
   // Gerar cobrança PIX
   const handleGeneratePix = async () => {
-    setIsGeneratingPix(true);
+    setCheckoutError(null);
     setCheckoutNotice(null);
+
+    const digits = cpfCnpj.replace(/\D/g, '');
+    if (needsCpfCnpj && digits.length !== 11 && digits.length !== 14) {
+      setCheckoutError('Informe um CPF (11 dígitos) ou CNPJ (14 dígitos) válido para emitir o PIX.');
+      return;
+    }
+
+    setIsGeneratingPix(true);
     const planId = billingPeriod === 'monthly' ? 'tempera-chef-monthly' : 'tempera-chef-annual';
 
     try {
       const pix = await Promise.race([
-        api.payments.createPix(planId),
+        api.payments.createPix(planId, digits || undefined),
         new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('TIMEOUT')), 10000)
+          setTimeout(() => reject(new Error('Tempo limite ao gerar cobrança PIX. Tente novamente.')), 15000)
         ),
       ]);
+      if (pix.sandboxMode) {
+        setCheckoutNotice(
+          pix.provider === 'asaas'
+            ? 'Ambiente Asaas Sandbox: use "Simular Pagamento" abaixo ou pague na fatura de testes.'
+            : 'Modo de Demonstração (Sandbox): Gateway simulado para testes locais.'
+        );
+      }
       setPixModalData(pix);
-    } catch {
-      // Mock de PIX para demonstração segura no TCC quando gateway estiver indisponível
-      setCheckoutNotice('Modo de Demonstração (Sandbox): Gateway simulado para testes rápidos no ambiente acadêmico.');
-      setPixModalData({
-        paymentId: 'pix_mock_' + Date.now(),
-        status: 'PENDING',
-        qrCodeBase64: '',
-        qrCodePayload: '00020126580014br.gov.bcb.pix0136tempera-tcc-etec-2025@tempera.app520400005303986540514.905802BR5916Tempera Gastronomia6009Sao Paulo62070503***6304ABCD',
-        amountBrl: billingPeriod === 'monthly' ? 14.9 : 119.9,
-        expiresInSeconds: 1800,
-      });
+    } catch (err: any) {
+      setCheckoutError(
+        err?.message || 'Não foi possível gerar a cobrança PIX agora. Verifique seu login e tente novamente.'
+      );
     } finally {
       setIsGeneratingPix(false);
     }
   };
 
-  const handleSandboxApproved = () => {
-    setSubscriptionStatus({
-      tier: billingPeriod === 'monthly' ? 'CHEF_MONTHLY' : 'CHEF_ANNUAL',
-      isActive: true,
-      aiQuotaLimit: 9999,
-      aiQuotaUsed: 0,
-      aiQuotaRemaining: 9999,
-    });
-  };
+  const handlePaymentApproved = useCallback(() => {
+    loadSubscriptionData();
+  }, [loadSubscriptionData]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FFF9F2] pb-24 lg:pb-12 animate-page-enter">
@@ -111,7 +127,7 @@ export default function SubscriptionPage() {
                   : 'text-[#787878] hover:text-[#0C0A09]'
               }`}
             >
-              Mensal (R$ 14,90/mês)
+              Mensal ({monthlyPriceLabel}/mês)
             </button>
             <button
               onClick={() => setBillingPeriod('annual')}
@@ -121,7 +137,7 @@ export default function SubscriptionPage() {
                   : 'text-[#787878] hover:text-[#0C0A09]'
               }`}
             >
-              <span>Anual (R$ 119,90)</span>
+              <span>Anual ({annualPriceLabel})</span>
               <span className="bg-[#DCFCE7] text-[#16A34A] text-[10px] px-1.5 py-0.2 rounded-md font-black">
                 -33%
               </span>
@@ -132,8 +148,13 @@ export default function SubscriptionPage() {
         {/* TABELA COMPARATIVA */}
         <SubscriptionPlanCards
           billingPeriod={billingPeriod}
+          plans={plans}
           subscriptionStatus={subscriptionStatus}
           isGeneratingPix={isGeneratingPix}
+          cpfCnpj={cpfCnpj}
+          onCpfCnpjChange={setCpfCnpj}
+          needsCpfCnpj={needsCpfCnpj}
+          checkoutError={checkoutError}
           onGeneratePix={handleGeneratePix}
         />
 
@@ -143,7 +164,7 @@ export default function SubscriptionPage() {
             pixModalData={pixModalData}
             checkoutNotice={checkoutNotice}
             onClose={() => setPixModalData(null)}
-            onSandboxApproved={handleSandboxApproved}
+            onPaymentApproved={handlePaymentApproved}
           />
         )}
       </main>
