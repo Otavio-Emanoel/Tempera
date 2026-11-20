@@ -760,6 +760,18 @@ export const api = {
         body: JSON.stringify(data),
       });
     },
+
+    delete: async (id: string): Promise<void> => {
+      if (DATA_SOURCE === 'mock') {
+        const idx = adaptedMockRecipes.findIndex((r) => r.id === id);
+        if (idx !== -1) adaptedMockRecipes.splice(idx, 1);
+        mockFavoriteIds = mockFavoriteIds.filter((favId) => favId !== id);
+        return;
+      }
+      await httpApiRequest<void>(`/recipes/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+    },
   },
 
   // 3.5 Receitas Salvas / Favoritas

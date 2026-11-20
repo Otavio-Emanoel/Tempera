@@ -13,11 +13,13 @@ import {
   Heart,
   Share2,
   Play,
+  Trash2,
 } from 'lucide-react';
+import AlertModal from '../../common/AlertModal';
 import RecipeMediaCarousel from '../RecipeMediaCarousel';
 import { api } from '../../../services/api';
 import { tokenStorage } from '../../../services/tokenStorage';
-import type { Recipe } from '../../../types/api';
+import type { Recipe, UserProfile } from '../../../types/api';
 
 interface RecipeDetailHeroProps {
   recipe: Recipe;
@@ -34,6 +36,10 @@ export default function RecipeDetailHero({
   const [isFavorite, setIsFavorite] = useState<boolean>(false);
   const [isTogglingFavorite, setIsTogglingFavorite] = useState<boolean>(false);
   const [favoriteFeedback, setFavoriteFeedback] = useState<string>('');
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState<boolean>(false);
+  const [isDeleting, setIsDeleting] = useState<boolean>(false);
+  const [deleteError, setDeleteError] = useState<string>('');
 
   const primaryVideoUrl = recipe.videoUrl || recipe.videos?.[0] || null;
 
@@ -42,7 +48,20 @@ export default function RecipeDetailHero({
     const token = tokenStorage.getToken();
     if (!token) {
       setIsFavorite(false);
+      setCurrentUser(null);
       return;
+    }
+
+    const cached = tokenStorage.getUser<UserProfile>();
+    if (cached) {
+      setCurrentUser(cached);
+    } else {
+      api.auth
+        .getMe()
+        .then((u) => {
+          if (active) setCurrentUser(u);
+        })
+        .catch(() => {});
     }
 
     api.favorites
@@ -91,6 +110,28 @@ export default function RecipeDetailHero({
     router.push('/feed');
   };
 
+  const canDelete = Boolean(
+    currentUser &&
+      (currentUser.role === 'ADMIN' ||
+        (recipe.createdBy && recipe.createdBy === currentUser.uid))
+  );
+
+  const handleConfirmDelete = async () => {
+    if (isDeleting) return;
+    setIsDeleting(true);
+    setDeleteError('');
+    try {
+      await api.recipes.delete(recipe.id);
+      setShowDeleteConfirm(false);
+      router.replace('/feed');
+    } catch (err: any) {
+      setShowDeleteConfirm(false);
+      setDeleteError(err?.message || 'Não foi possível apagar esta receita agora.');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   return (
     <>
       {/* BOTÃO VOLTAR & AÇÕES */}
@@ -130,6 +171,18 @@ export default function RecipeDetailHero({
           >
             <Share2 className="w-4 h-4 text-[#0C0A09]" />
           </button>
+          {canDelete && (
+            <button
+              type="button"
+              onClick={() => setShowDeleteConfirm(true)}
+              disabled={isDeleting}
+              aria-label="Apagar receita"
+              title="Apagar receita"
+              className="w-10 h-10 rounded-xl bg-[#FEE2E2] hover:bg-[#FECACA] neo-border-sm neo-shadow-sm flex items-center justify-center cursor-pointer active:scale-95 transition-transform disabled:opacity-60"
+            >
+              <Trash2 className="w-4 h-4 text-[#DC2626]" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -139,6 +192,19 @@ export default function RecipeDetailHero({
           <Link href="/history" className="underline underline-offset-2 text-[#0C0A09]">
             Ver Pratos Salvos
           </Link>
+        </div>
+      )}
+
+      {deleteError && (
+        <div className="mb-4 bg-[#FEE2E2] text-[#991B1B] neo-border-sm px-4 py-2 rounded-xl text-xs font-black font-display flex items-center justify-between gap-3">
+          <span>{deleteError}</span>
+          <button
+            type="button"
+            onClick={() => setDeleteError('')}
+            className="underline underline-offset-2 text-[#991B1B] cursor-pointer"
+          >
+            Fechar
+          </button>
         </div>
       )}
 
@@ -236,6 +302,22 @@ export default function RecipeDetailHero({
           </Link>
         </div>
       </div>
+
+      <AlertModal
+        isOpen={showDeleteConfirm}
+        variant="confused"
+        title="Apagar receita?"
+        message={`Tem certeza que deseja apagar "${recipe.title}"? Essa ação não pode ser desfeita.`}
+        secondaryButtonText="Cancelar"
+        onSecondaryPress={() => {
+          if (!isDeleting) setShowDeleteConfirm(false);
+        }}
+        buttonText={isDeleting ? 'Apagando...' : 'Sim, apagar'}
+        onConfirm={handleConfirmDelete}
+        onClose={() => {
+          if (!isDeleting) setShowDeleteConfirm(false);
+        }}
+      />
     </>
   );
 }

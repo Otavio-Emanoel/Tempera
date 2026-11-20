@@ -93,6 +93,28 @@ describe('RecipesService', () => {
       expect(result.authorName).toBe('Chef Maria');
       expect(result.createdBy).toBe('user-uid-789');
     });
+
+    it('deve persistir imageUrl: null e omitir nutrition quando não informados', async () => {
+      mockDocRef.set.mockResolvedValue(undefined);
+
+      const result = await recipesService.create(
+        {
+          title: 'Arroz Simples',
+          description: 'Sem foto de capa',
+          ingredients: [{ name: 'Arroz', quantity: '1 xícara' }],
+          steps: [{ order: 0, instruction: 'Cozinhe o arroz' }],
+          imageUrl: null,
+        },
+        'user-uid-1',
+        false,
+        'Chef Ana'
+      );
+
+      const savedPayload = mockDocRef.set.mock.calls[0][0];
+      expect(savedPayload.imageUrl).toBeNull();
+      expect('nutrition' in savedPayload).toBe(false);
+      expect(result.imageUrl).toBeNull();
+    });
   });
 
   describe('update & delete authorization', () => {
@@ -327,6 +349,56 @@ describe('RecipesService', () => {
       // Deve ter excluído a receita 1 (que contém amendoim) e mantido apenas a receita 2
       expect(result.items).toHaveLength(1);
       expect(result.items[0].id).toBe('2');
+    });
+  });
+
+  describe('delete', () => {
+    it('deve permitir que o autor exclua sua própria receita', async () => {
+      mockDocRef.get.mockResolvedValue({
+        exists: true,
+        data: () => ({
+          id: 'recipe-doc-123',
+          title: 'Minha Receita',
+          createdBy: 'author-uid-1',
+        }),
+      });
+      mockDocRef.delete.mockResolvedValue(undefined);
+
+      await recipesService.delete('recipe-doc-123', 'author-uid-1', false);
+
+      expect(mockDocRef.delete).toHaveBeenCalledTimes(1);
+    });
+
+    it('deve bloquear usuário não-admin tentando excluir receita de outro autor', async () => {
+      mockDocRef.get.mockResolvedValue({
+        exists: true,
+        data: () => ({
+          id: 'recipe-doc-123',
+          title: 'Receita de Outro Autor',
+          createdBy: 'author-uid-1',
+        }),
+      });
+
+      await expect(
+        recipesService.delete('recipe-doc-123', 'outro-usuario', false)
+      ).rejects.toThrow(AppError);
+      expect(mockDocRef.delete).not.toHaveBeenCalled();
+    });
+
+    it('deve permitir que ADMIN exclua receita de qualquer autor', async () => {
+      mockDocRef.get.mockResolvedValue({
+        exists: true,
+        data: () => ({
+          id: 'recipe-doc-123',
+          title: 'Receita Moderação',
+          createdBy: 'author-uid-1',
+        }),
+      });
+      mockDocRef.delete.mockResolvedValue(undefined);
+
+      await recipesService.delete('recipe-doc-123', 'admin-uid-99', true);
+
+      expect(mockDocRef.delete).toHaveBeenCalledTimes(1);
     });
   });
 });

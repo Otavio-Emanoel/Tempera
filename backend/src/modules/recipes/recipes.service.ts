@@ -214,6 +214,22 @@ export class RecipesService {
     return updated;
   }
 
+  private async cleanupUserRecipeRefs(uid: string, recipeId: string): Promise<void> {
+    try {
+      const db = getDb();
+      if (!db || typeof db.collection !== 'function') return;
+      const userDocRef = db.collection('users').doc(uid);
+      if (typeof (userDocRef as any)?.collection !== 'function') return;
+
+      await Promise.all([
+        (userDocRef as any).collection('favorites').doc(recipeId).delete().catch(() => {}),
+        (userDocRef as any).collection('ai_recipes').doc(recipeId).delete().catch(() => {}),
+      ]);
+    } catch {
+      // Limpeza best-effort de referências auxiliares do usuário
+    }
+  }
+
   /**
    * Remove uma receita do sistema.
    * Regra de segurança: Apenas o criador da receita ou administradores podem excluí-la.
@@ -223,6 +239,22 @@ export class RecipesService {
     const doc = await docRef.get();
 
     if (!doc.exists) {
+      try {
+        const db = getDb();
+        if (db && typeof db.collection === 'function') {
+          const userDocRef = db.collection('users').doc(requesterUid);
+          if (typeof (userDocRef as any)?.collection === 'function') {
+            const aiDocRef = (userDocRef as any).collection('ai_recipes').doc(id);
+            const aiDoc = await aiDocRef.get();
+            if (aiDoc.exists) {
+              await this.cleanupUserRecipeRefs(requesterUid, id);
+              return;
+            }
+          }
+        }
+      } catch {
+        // Segue para erro 404 padrão
+      }
       throw AppError.notFound('Receita não encontrada.', ErrorCode.RECIPE_NOT_FOUND);
     }
 
@@ -251,6 +283,11 @@ export class RecipesService {
     }
 
     await docRef.delete();
+
+    const uidsToClean = Array.from(
+      new Set([requesterUid, existing.createdBy].filter((uid): uid is string => Boolean(uid)))
+    );
+    await Promise.all(uidsToClean.map((uid) => this.cleanupUserRecipeRefs(uid, id)));
   }
 
   /**

@@ -33,6 +33,7 @@ import {
   SparklesIcon,
   MicrophoneIcon,
   HeartIcon,
+  TrashIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import type { Recipe, Review, ReviewsSummary, SubstitutionOption } from '../../../types/api';
@@ -51,7 +52,7 @@ interface RecipeDetailScreenProps {
 
 export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, navigation }) => {
   const recipeId = route?.params?.recipeId || '1';
-  const { isGuest, isAuthenticated, navigateToAuth } = useAuth();
+  const { isGuest, isAuthenticated, user, navigateToAuth } = useAuth();
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'ingredients' | 'nutrition'>('ingredients');
@@ -62,6 +63,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
   const [loadingReviews, setLoadingReviews] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
   const [togglingFavorite, setTogglingFavorite] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [selectedMediaIndex, setSelectedMediaIndex] = useState(0);
   const { width: windowWidth } = useWindowDimensions();
   const [heroWidth, setHeroWidth] = useState(Math.max(280, windowWidth - 32));
@@ -541,6 +543,49 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
     }
   };
 
+  const canDelete = Boolean(
+    !isGuest &&
+      isAuthenticated &&
+      user &&
+      recipe &&
+      (user.role === 'ADMIN' ||
+        (recipe.createdBy && recipe.createdBy === user.uid))
+  );
+
+  const handleDeleteRecipe = () => {
+    if (!recipe || isDeleting) return;
+    Alert.alert(
+      'Apagar receita?',
+      `Tem certeza que deseja apagar "${recipe.title}"? Essa ação não pode ser desfeita.`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Apagar',
+          style: 'destructive',
+          onPress: async () => {
+            setIsDeleting(true);
+            try {
+              await api.recipes.delete(recipe.id);
+              navigation.navigate('Main', { screen: 'FeedTab' });
+            } catch (err: any) {
+              const friendly = getFriendlyErrorMessage(err, 'remover');
+              setAlertConfig({
+                visible: true,
+                title: friendly.title,
+                message: friendly.message,
+                buttonText: friendly.buttonText,
+                variant: 'angry',
+                onClose: closeAlert,
+              });
+            } finally {
+              setIsDeleting(false);
+            }
+          },
+        },
+      ]
+    );
+  };
+
   const toggleIngredientCheck = (idx: number) => {
     setCheckedIngredients((prev) => ({ ...prev, [idx]: !prev[idx] }));
   };
@@ -586,6 +631,17 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
           {recipe.title}
         </Text>
         <View style={styles.topBarActions}>
+          {canDelete && (
+            <TouchableOpacity
+              style={[styles.circleBtn, styles.circleBtnDelete]}
+              onPress={handleDeleteRecipe}
+              disabled={isDeleting}
+              activeOpacity={0.7}
+              accessibilityLabel="Apagar receita"
+            >
+              <TrashIcon size={17} color="#DC2626" />
+            </TouchableOpacity>
+          )}
           <TouchableOpacity
             style={[styles.circleBtn, isFavorite && styles.circleBtnFavorite]}
             onPress={handleToggleFavorite}
@@ -1138,6 +1194,8 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
         message={alertConfig.message}
         buttonText={alertConfig.buttonText}
         variant={alertConfig.variant}
+        secondaryButtonText={alertConfig.secondaryButtonText}
+        onSecondaryPress={alertConfig.onSecondaryPress}
         onClose={alertConfig.onClose || closeAlert}
       />
     </SafeAreaView>
@@ -1216,6 +1274,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   circleBtnFavorite: {
+    backgroundColor: '#FEE2E2',
+    borderColor: '#DC2626',
+  },
+  circleBtnDelete: {
     backgroundColor: '#FEE2E2',
     borderColor: '#DC2626',
   },
