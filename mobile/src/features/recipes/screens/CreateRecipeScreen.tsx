@@ -37,6 +37,14 @@ import type { DifficultyLevel } from '../../../types/api';
 import { useAuth } from '../../../contexts/AuthContext';
 import { GuestLockView } from '../../../components/common/GuestLockView';
 
+const MOBILE_COVER_TEMPLATES = [
+  { id: 'salgado', label: 'Prato Salgado', url: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=900&q=80' },
+  { id: 'massa', label: 'Massa & Risoto', url: 'https://images.unsplash.com/photo-1633964913295-ceb43826e7c9?auto=format&fit=crop&w=900&q=80' },
+  { id: 'bowl', label: 'Bowl & Salada', url: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80' },
+  { id: 'sopa', label: 'Sopa & Caldo', url: 'https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?auto=format&fit=crop&w=900&q=80' },
+  { id: 'doce', label: 'Doce & Bolo', url: 'https://images.unsplash.com/photo-1511690656952-34342bb7c2f2?auto=format&fit=crop&w=900&q=80' },
+];
+
 interface CreateRecipeScreenProps {
   navigation: any;
 }
@@ -548,6 +556,31 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
               value={imageUrl}
               onChangeText={setImageUrl}
             />
+
+            <View style={styles.templatesWrap}>
+              <Text style={styles.templatesLabel}>Ou escolher foto de modelo (opcional):</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.templatesRow}
+                keyboardShouldPersistTaps="handled"
+              >
+                {MOBILE_COVER_TEMPLATES.map((tpl) => {
+                  const selected = imageUrl.trim() === tpl.url;
+                  return (
+                    <TouchableOpacity
+                      key={tpl.id}
+                      style={[styles.templateChip, selected && styles.templateChipActive]}
+                      onPress={() => setImageUrl(selected ? '' : tpl.url)}
+                      activeOpacity={0.8}
+                    >
+                      <Image source={{ uri: tpl.url }} style={styles.templateThumb} />
+                      <Text style={styles.templateChipText}>{tpl.label}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            </View>
 
             {resolvedCoverPreview && (
               <View style={styles.coverPreviewBox}>
@@ -1180,6 +1213,42 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 8,
     paddingVertical: 5,
+  },
+  templatesWrap: {
+    gap: 6,
+  },
+  templatesLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#6B7280',
+  },
+  templatesRow: {
+    gap: 8,
+  },
+  templateChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#D6D3D1',
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  templateChipActive: {
+    backgroundColor: '#FED74C',
+    borderColor: theme.colors.blackContour,
+  },
+  templateThumb: {
+    width: 22,
+    height: 22,
+    borderRadius: 5,
+  },
+  templateChipText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: theme.colors.blackContour,
   },
   clearMediaBtnText: {
     fontSize: 11,

@@ -113,7 +113,7 @@ export default function CreateRecipePage() {
     setIsSubmitting(true);
     try {
       const parsedTags = form.tagsInput.split(',').map((t) => t.trim()).filter(Boolean);
-      const resolvedCover = form.imageUrl.trim() ? resolveMediaUrl(form.imageUrl.trim()) || form.imageUrl.trim() : undefined;
+      const resolvedCover = form.imageUrl.trim() ? resolveMediaUrl(form.imageUrl.trim()) || form.imageUrl.trim() : null;
       const resolvedMainVideo = form.videoUrl.trim() ? resolveMediaUrl(form.videoUrl.trim()) || form.videoUrl.trim() : undefined;
 
       const created = await api.recipes.create({
@@ -123,7 +123,7 @@ export default function CreateRecipePage() {
         estimatedTimeMinutes: Number(form.estimatedTimeMinutes),
         servings: Number(form.servings),
         imageUrl: resolvedCover,
-        images: resolveUniqueMedia(form.galleryImages, resolvedCover, 10),
+        images: resolveUniqueMedia(form.galleryImages, resolvedCover || undefined, 10),
         videoUrl: resolvedMainVideo,
         videos: resolveUniqueMedia(form.extraVideos, resolvedMainVideo, 5),
         tags: parsedTags,

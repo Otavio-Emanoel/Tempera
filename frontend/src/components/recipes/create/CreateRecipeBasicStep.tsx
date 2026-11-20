@@ -15,7 +15,7 @@ import { api } from '../../../services/api';
 import type { DifficultyLevel } from '../../../types/api';
 import { extractYouTubeVideoId, resolveMediaUrl } from '../../../utils/mediaUrl';
 import TemperaVideoPlayer from '../TemperaVideoPlayer';
-import { DEFAULT_RECIPE_COVER_IMAGE } from './CreateRecipeLivePreview';
+import { RECIPE_COVER_TEMPLATES } from './CreateRecipeLivePreview';
 
 export interface BasicRecipeFormState {
   title: string;
@@ -38,7 +38,7 @@ export const INITIAL_BASIC_FORM: BasicRecipeFormState = {
   difficultyLevel: 'BEGINNER',
   estimatedTimeMinutes: 25,
   servings: 2,
-  imageUrl: DEFAULT_RECIPE_COVER_IMAGE,
+  imageUrl: '',
   galleryImages: [],
   galleryUrlDraft: '',
   videoUrl: '',
@@ -184,7 +184,51 @@ export default function CreateRecipeBasicStep({
               />
             </label>
           </div>
-          <input id="recipe-image" type="url" placeholder="https://..." value={form.imageUrl} onChange={(e) => updateField('imageUrl', e.target.value)} className={inputClassName} />
+          <div className="flex gap-2">
+            <input id="recipe-image" type="url" placeholder="https://... ou escolha um modelo abaixo" value={form.imageUrl} onChange={(e) => updateField('imageUrl', e.target.value)} className={inputClassName} />
+            {form.imageUrl.trim() && (
+              <button
+                type="button"
+                onClick={() => updateField('imageUrl', '')}
+                className="shrink-0 rounded-lg border border-[#0C0A09]/20 bg-[#FEE2E2] px-3 py-2 text-xs font-black text-[#9A5147] hover:bg-[#FECACA] cursor-pointer"
+              >
+                Limpar
+              </button>
+            )}
+          </div>
+
+          <div className="mt-2.5">
+            <span className="mb-1.5 block text-[11px] font-bold text-[#787878]">
+              Ou escolher uma foto de modelo (opcional):
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {RECIPE_COVER_TEMPLATES.map((tpl) => {
+                const isSelected = form.imageUrl.trim() === tpl.url;
+                return (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => updateField('imageUrl', isSelected ? '' : tpl.url)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-black transition cursor-pointer ${
+                      isSelected
+                        ? 'border-[#0C0A09] bg-[#FED74C] text-[#0C0A09] shadow-xs'
+                        : 'border-[#0C0A09]/15 bg-[#FFF9F2] text-[#4A4640] hover:bg-white'
+                    }`}
+                  >
+                    <Image
+                      src={tpl.url}
+                      alt={tpl.label}
+                      width={20}
+                      height={20}
+                      className="h-5 w-5 rounded object-cover"
+                      unoptimized
+                    />
+                    <span>{tpl.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
         {/* Galeria de Fotos Extras */}

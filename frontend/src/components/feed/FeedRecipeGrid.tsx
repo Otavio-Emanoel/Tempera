@@ -78,13 +78,22 @@ export default function FeedRecipeGrid({
             >
               {/* IMAGEM DO CARD COM BADGES */}
               <div className="relative w-full h-48 bg-[#FFF9F2] overflow-hidden">
-                <Image
-                  src={resolveMediaUrl(recipe.imageUrl) || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80'}
-                  alt={recipe.title}
-                  fill
-                  className="object-cover"
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                />
+                {resolveMediaUrl(recipe.imageUrl) ? (
+                  <Image
+                    src={resolveMediaUrl(recipe.imageUrl)!}
+                    alt={recipe.title}
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                  />
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center bg-[#FED74C]/40 gap-1.5 px-4 text-center">
+                    <ChefHat className="w-10 h-10 text-[#F57820]" />
+                    <span className="text-[11px] font-black text-[#0C0A09]/70 font-display line-clamp-1">
+                      {recipe.title}
+                    </span>
+                  </div>
+                )}
 
                 {/* BADGE DE VÍDEO DISPONÍVEL */}
                 {hasRecipeVideo(recipe) && (

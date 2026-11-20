@@ -14,8 +14,35 @@ import {
 } from 'lucide-react';
 import { resolveMediaUrl } from '../../../utils/mediaUrl';
 
-export const DEFAULT_RECIPE_COVER_IMAGE =
-  'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80';
+export const RECIPE_COVER_TEMPLATES = [
+  {
+    id: 'salgado',
+    label: 'Prato Salgado',
+    url: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=900&q=80',
+  },
+  {
+    id: 'massa',
+    label: 'Massa & Risoto',
+    url: 'https://images.unsplash.com/photo-1633964913295-ceb43826e7c9?auto=format&fit=crop&w=900&q=80',
+  },
+  {
+    id: 'bowl',
+    label: 'Bowl & Salada',
+    url: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80',
+  },
+  {
+    id: 'sopa',
+    label: 'Sopa & Caldo',
+    url: 'https://images.unsplash.com/photo-1476718406336-bb5a9690ee2a?auto=format&fit=crop&w=900&q=80',
+  },
+  {
+    id: 'doce',
+    label: 'Doce & Bolo',
+    url: 'https://images.unsplash.com/photo-1511690656952-34342bb7c2f2?auto=format&fit=crop&w=900&q=80',
+  },
+] as const;
+
+export const DEFAULT_RECIPE_COVER_IMAGE = RECIPE_COVER_TEMPLATES[2].url;
 
 export const CREATION_STEPS = [
   { title: 'Receita', detail: 'O essencial', icon: ChefHat },
@@ -132,14 +159,22 @@ export default function CreateRecipeLivePreview({
   ingredientsCount,
   stepsCount,
 }: CreateRecipeLivePreviewProps) {
-  const previewImage = resolveMediaUrl(imageUrl.trim()) || DEFAULT_RECIPE_COVER_IMAGE;
+  const previewImage = resolveMediaUrl(imageUrl.trim());
   const resolvedPreviewVideo = resolveMediaUrl(videoUrl.trim());
 
   return (
     <aside className="space-y-4 lg:sticky lg:top-24">
       <section className="overflow-hidden rounded-2xl border-2 border-[#0C0A09] bg-white shadow-[4px_4px_0_#0C0A09]">
-        <div className="relative aspect-4/3 bg-[#E7F0E8]">
-          <Image src={previewImage} alt={title ? `Prévia de ${title}` : 'Prévia da receita'} fill sizes="(max-width: 1024px) 100vw, 300px" className="object-cover" unoptimized />
+        <div className="relative aspect-4/3 bg-[#FED74C]/35 flex flex-col items-center justify-center">
+          {previewImage ? (
+            <Image src={previewImage} alt={title ? `Prévia de ${title}` : 'Prévia da receita'} fill sizes="(max-width: 1024px) 100vw, 300px" className="object-cover" unoptimized />
+          ) : (
+            <div className="flex flex-col items-center justify-center gap-1.5 text-[#0C0A09]/70 px-4 text-center">
+              <ChefHat className="h-9 w-9 text-[#F57820]" />
+              <span className="text-[11px] font-black font-display">Sem foto de capa</span>
+              <span className="text-[10px] font-medium text-[#787878]">Envie uma foto ou escolha um modelo</span>
+            </div>
+          )}
           <span className="absolute left-3 top-3 rounded-md border border-white/70 bg-white/90 px-2 py-1 text-[9px] font-black uppercase tracking-widest text-[#0C0A09]">Prévia</span>
         </div>
         <div className="p-4">

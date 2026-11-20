@@ -2,13 +2,13 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
-import { Camera, ChevronLeft, ChevronRight, Maximize2, Play, Video } from 'lucide-react';
+import { Camera, ChefHat, ChevronLeft, ChevronRight, Maximize2, Play, Video } from 'lucide-react';
 import { resolveMediaUrl } from '../../utils/mediaUrl';
 import type { CookingStep } from '../../types/api';
 import TemperaVideoPlayer from './TemperaVideoPlayer';
 
 export interface RecipeMediaSlide {
-  type: 'image' | 'video';
+  type: 'image' | 'video' | 'placeholder';
   url: string;
   label: string;
   posterUrl?: string | null;
@@ -23,9 +23,6 @@ interface RecipeMediaCarouselProps {
   steps?: CookingStep[];
   onOpenVideoModal?: (video: { url: string; title: string }) => void;
 }
-
-const DEFAULT_FALLBACK_IMAGE =
-  'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=1200&q=80';
 
 export function buildRecipeMediaSlides(params: {
   imageUrl?: string | null;
@@ -75,9 +72,9 @@ export function buildRecipeMediaSlides(params: {
 
   if (slides.length === 0) {
     slides.push({
-      type: 'image',
-      url: DEFAULT_FALLBACK_IMAGE,
-      label: 'Foto de Capa',
+      type: 'placeholder',
+      url: 'placeholder-cover',
+      label: 'Sem foto de capa',
     });
   }
 
@@ -204,6 +201,12 @@ export default function RecipeMediaCarousel({
                   priority={idx === 0}
                   draggable={false}
                 />
+              ) : slide.type === 'placeholder' ? (
+                <div className="w-full h-full bg-[#FFF9F2] flex flex-col items-center justify-center gap-2 text-center px-6">
+                  <ChefHat className="w-14 h-14 text-[#F57820]" />
+                  <p className="text-sm font-black text-[#0C0A09] font-display">{title}</p>
+                  <span className="text-xs font-bold text-[#787878]">Receita sem foto de capa cadastrada</span>
+                </div>
               ) : (
                 <TemperaVideoPlayer
                   src={slide.url}
