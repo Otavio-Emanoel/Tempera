@@ -1594,3 +1594,61 @@ export const EditIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) 
 
 
 
+// 55. Ícone de Coração (Salvar / Favoritar Receita)
+export const HeartIcon: React.FC<IconProps & { filled?: boolean }> = ({
+  size = 18,
+  color = '#0C0A09',
+  filled = false,
+}) => {
+  const unit = size * 0.44;
+  const stroke = Math.max(1.8, Math.round(size * 0.1));
+  return (
+    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+      <View
+        style={{
+          width: unit,
+          height: unit,
+          marginTop: size * 0.12,
+          transform: [{ rotate: '-45deg' }],
+          backgroundColor: filled ? color : 'transparent',
+          borderLeftWidth: filled ? 0 : stroke,
+          borderBottomWidth: filled ? 0 : stroke,
+          borderColor: color,
+        }}
+      >
+        <View
+          style={{
+            position: 'absolute',
+            top: -(unit / 2),
+            left: filled ? 0 : -stroke,
+            width: unit,
+            height: unit / 2,
+            borderTopLeftRadius: unit / 2,
+            borderTopRightRadius: unit / 2,
+            backgroundColor: filled ? color : 'transparent',
+            borderTopWidth: filled ? 0 : stroke,
+            borderLeftWidth: filled ? 0 : stroke,
+            borderRightWidth: filled ? 0 : stroke,
+            borderColor: color,
+          }}
+        />
+        <View
+          style={{
+            position: 'absolute',
+            top: filled ? 0 : -stroke,
+            right: -(unit / 2),
+            width: unit / 2,
+            height: unit,
+            borderTopRightRadius: unit / 2,
+            borderBottomRightRadius: unit / 2,
+            backgroundColor: filled ? color : 'transparent',
+            borderTopWidth: filled ? 0 : stroke,
+            borderRightWidth: filled ? 0 : stroke,
+            borderBottomWidth: filled ? 0 : stroke,
+            borderColor: color,
+          }}
+        />
+      </View>
+    </View>
+  );
+};

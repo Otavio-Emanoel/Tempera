@@ -268,6 +268,8 @@ const adaptedMockRecipes: Recipe[] = MOCK_RECIPES.map((r) => ({
   authorName: r.author.name,
 }));
 
+let mockFavoriteIds: string[] = [];
+
 // ==========================================
 // 3. FACHADA UNIFICADA DE SERVIÇOS
 // ==========================================
@@ -708,6 +710,46 @@ export const api = {
         method: 'POST',
         body: JSON.stringify(data),
       });
+    },
+  },
+
+  // 3.5 Receitas Salvas / Favoritas
+  favorites: {
+    list: async (): Promise<{ total: number; items: Recipe[] }> => {
+      if (DATA_SOURCE === 'mock') {
+        const items = adaptedMockRecipes.filter((r) => mockFavoriteIds.includes(r.id));
+        return { total: items.length, items };
+      }
+      return httpApiRequest<{ total: number; items: Recipe[] }>('/recipes/favorites');
+    },
+
+    toggle: async (recipeId: string): Promise<{
+      recipeId: string;
+      isFavorite: boolean;
+      message: string;
+    }> => {
+      if (DATA_SOURCE === 'mock') {
+        const exists = mockFavoriteIds.includes(recipeId);
+        if (exists) {
+          mockFavoriteIds = mockFavoriteIds.filter((id) => id !== recipeId);
+          return { recipeId, isFavorite: false, message: 'Receita removida dos favoritos.' };
+        }
+        mockFavoriteIds = [recipeId, ...mockFavoriteIds];
+        return { recipeId, isFavorite: true, message: 'Receita adicionada aos favoritos!' };
+      }
+      return httpApiRequest<{ recipeId: string; isFavorite: boolean; message: string }>(
+        `/recipes/favorites/${encodeURIComponent(recipeId)}`,
+        { method: 'POST' }
+      );
+    },
+
+    getStatus: async (recipeId: string): Promise<{ recipeId: string; isFavorite: boolean }> => {
+      if (DATA_SOURCE === 'mock') {
+        return { recipeId, isFavorite: mockFavoriteIds.includes(recipeId) };
+      }
+      return httpApiRequest<{ recipeId: string; isFavorite: boolean }>(
+        `/recipes/favorites/${encodeURIComponent(recipeId)}/status`
+      );
     },
   },
 

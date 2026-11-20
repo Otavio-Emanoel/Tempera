@@ -7,23 +7,22 @@ import {
   History as HistoryIcon,
   ChefHat,
   Camera,
-  Calendar,
   Clock,
-  CheckCircle2,
   Trophy,
   ArrowRight,
-  TrendingUp,
-  Tag,
+  Heart,
   Hand,
   Sparkles,
 } from 'lucide-react';
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import { api } from '../../services/api';
-import type { HistoryItem, HistoryStats } from '../../types/api';
+import type { HistoryItem, HistoryStats, Recipe } from '../../types/api';
+import { resolveMediaUrl } from '../../utils/mediaUrl';
 
 export default function HistoryPage() {
   const [historyItems, setHistoryItems] = useState<HistoryItem[]>([]);
+  const [savedRecipes, setSavedRecipes] = useState<Recipe[]>([]);
   const [stats, setStats] = useState<HistoryStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -31,12 +30,25 @@ export default function HistoryPage() {
     const loadHistory = async () => {
       setIsLoading(true);
       try {
-        const [historyRes, statsRes] = await Promise.all([
+        const [historyRes, statsRes, favoritesRes] = await Promise.allSettled([
           api.history.list(),
           api.history.getStats(),
+          api.favorites.list(),
         ]);
-        setHistoryItems(historyRes.items);
-        setStats(statsRes);
+
+        if (historyRes.status === 'fulfilled') {
+          setHistoryItems(historyRes.value.items);
+        }
+        if (statsRes.status === 'fulfilled') {
+          setStats(statsRes.value);
+        }
+        if (favoritesRes.status === 'fulfilled') {
+          setSavedRecipes(favoritesRes.value.items || []);
+        }
+
+        if (historyRes.status === 'rejected' && statsRes.status === 'rejected') {
+          throw new Error('Offline');
+        }
       } catch {
         // Mock se backend estiver offline
         const mockHistory: HistoryItem[] = [
@@ -89,6 +101,16 @@ export default function HistoryPage() {
 
     loadHistory();
   }, []);
+
+  const handleUnsaveRecipe = async (recipeId: string) => {
+    const previous = savedRecipes;
+    setSavedRecipes((prev) => prev.filter((item) => item.id !== recipeId));
+    try {
+      await api.favorites.toggle(recipeId);
+    } catch {
+      setSavedRecipes(previous);
+    }
+  };
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FFF9F2] pb-24 lg:pb-12 animate-page-enter">
@@ -151,8 +173,124 @@ export default function HistoryPage() {
                 </span>
               </div>
             </div>
+
+            <div className="bg-white neo-border neo-shadow-sm rounded-3xl p-5 flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-[#FEE2E2] neo-border-sm flex items-center justify-center text-[#DC2626] flex-shrink-0">
+                <Heart className="w-6 h-6 fill-[#DC2626]" />
+              </div>
+              <div>
+                <span className="text-[10px] font-black uppercase text-[#787878] font-display block">
+                  Pratos Salvos
+                </span>
+                <span className="text-2xl font-black text-[#0C0A09] font-display">
+                  {savedRecipes.length} receitas
+                </span>
+              </div>
+            </div>
           </div>
         )}
+
+        {/* SEÇÃO PRATOS SALVOS (FAVORITOS) */}
+        <section className="mb-10">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-black text-[#0C0A09] font-display flex items-center gap-2">
+              <Heart className="w-5 h-5 text-[#DC2626] fill-[#DC2626]" />
+              <span>Pratos Salvos ({savedRecipes.length})</span>
+            </h2>
+          </div>
+
+          {isLoading ? (
+            <div className="bg-white neo-border neo-shadow-sm rounded-3xl p-8 text-center">
+              <p className="font-display font-black text-xs text-[#787878]">
+                Carregando pratos salvos...
+              </p>
+            </div>
+          ) : savedRecipes.length === 0 ? (
+            <div className="bg-white neo-border neo-shadow-sm rounded-3xl p-8 text-center space-y-2">
+              <Heart className="w-8 h-8 text-[#DC2626] mx-auto" />
+              <h3 className="text-sm font-black text-[#0C0A09] font-display">
+                Nenhum prato salvo ainda
+              </h3>
+              <p className="text-xs text-[#787878] max-w-md mx-auto">
+                Toque no coração em qualquer receita do feed ou dos detalhes para salvá-la aqui.
+              </p>
+              <Link
+                href="/feed"
+                className="inline-flex items-center gap-1.5 bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-4 py-2 rounded-xl neo-border-sm font-display text-xs font-black mt-2"
+              >
+                <span>Explorar Receitas</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {savedRecipes.map((recipe) => {
+                const thumbUrl = resolveMediaUrl(recipe.imageUrl);
+                return (
+                  <div
+                    key={recipe.id}
+                    className="bg-white neo-border neo-shadow-sm rounded-3xl overflow-hidden flex flex-col justify-between"
+                  >
+                    <Link href={`/recipes/${recipe.id}`} className="block group">
+                      <div className="relative h-40 w-full bg-[#FFF9F2] overflow-hidden">
+                        {thumbUrl ? (
+                          <Image
+                            src={thumbUrl}
+                            alt={recipe.title}
+                            fill
+                            className="object-cover group-hover:scale-105 transition-transform duration-300"
+                            unoptimized
+                          />
+                        ) : (
+                          <div className="w-full h-full flex flex-col items-center justify-center bg-[#FED74C]/40 gap-1">
+                            <ChefHat className="w-8 h-8 text-[#0C0A09]" />
+                            <span className="text-[10px] font-black text-[#0C0A09]/70 font-display">
+                              Sem foto de capa
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                      <div className="p-4 space-y-1.5">
+                        <h3 className="text-sm font-black text-[#0C0A09] font-display line-clamp-1">
+                          {recipe.title}
+                        </h3>
+                        <p className="text-xs text-[#787878] line-clamp-2">
+                          {recipe.description}
+                        </p>
+                      </div>
+                    </Link>
+
+                    <div className="px-4 pb-4 pt-1 flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-black text-[#4A4A4A]">
+                        <Clock className="w-3.5 h-3.5 text-[#F57820]" />
+                        <span>{recipe.estimatedTimeMinutes || 25} min</span>
+                      </span>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleUnsaveRecipe(recipe.id)}
+                          aria-label={`Remover ${recipe.title} dos Pratos Salvos`}
+                          title="Remover dos Pratos Salvos"
+                          className="p-1.5 rounded-lg bg-[#FEE2E2] hover:bg-[#FECACA] text-[#DC2626] neo-border-sm cursor-pointer"
+                        >
+                          <Heart className="w-3.5 h-3.5 fill-[#DC2626]" />
+                        </button>
+                        <Link
+                          href={`/recipes/${recipe.id}`}
+                          className="bg-[#FFF9F2] hover:bg-[#FED74C] text-[#0C0A09] px-3 py-1.5 rounded-lg neo-border-sm font-display text-[11px] font-black flex items-center gap-1 transition-colors"
+                        >
+                          <span>Abrir</span>
+                          <ArrowRight className="w-3 h-3" />
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
 
         {/* GALERIA VISUAL "MEUS PRATOS" */}
         {stats && (stats.recentPhotos?.length ?? 0) > 0 && (

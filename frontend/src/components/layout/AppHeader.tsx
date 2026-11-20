@@ -135,16 +135,16 @@ export const AppHeader: React.FC = () => {
 
         {/* ACTIONS & USER PROFILE */}
         <div className="flex items-center gap-2.5">
-          {/* HISTÓRICO IA BUTTON */}
+          {/* MEUS PRATOS (SALVOS & HISTÓRICO) */}
           <Link
             href="/history"
             className={`hidden sm:flex items-center gap-1.5 text-[#0C0A09] px-3 py-1.5 rounded-xl neo-border-sm neo-shadow-sm font-display text-xs font-black transition-transform active:scale-95 ${
               pathname === '/history' ? 'bg-[#FED74C]' : 'bg-white hover:bg-[#FED74C]'
             }`}
-            title="Histórico de Receitas Geradas por IA"
+            title="Pratos Salvos & Histórico de Preparos"
           >
             <RotateCcwClock className="w-3.5 h-3.5 text-[#F57820]" />
-            <span className="hidden xl:inline">Histórico</span>
+            <span className="hidden xl:inline">Meus Pratos</span>
           </Link>
 
           {/* NOVA RECEITA (CTA) */}
@@ -220,12 +220,12 @@ export const AppHeader: React.FC = () => {
 
           <div className="pt-2 flex flex-col sm:flex-row items-stretch justify-between gap-2">
             <Link
-              href="/ai-fridge?history=true"
+              href="/history"
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center justify-center gap-2 bg-[#FED74C] text-[#0C0A09] p-2.5 rounded-xl neo-border-sm font-display text-xs font-black"
             >
               <RotateCcwClock className="w-4 h-4 text-[#F57820]" />
-              <span>Histórico de Receitas IA</span>
+              <span>Pratos Salvos & Histórico</span>
             </Link>
             <Link
               href="/recipes/create"

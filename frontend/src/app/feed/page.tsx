@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import { api } from '../../services/api';
+import { tokenStorage } from '../../services/tokenStorage';
 import { MOCK_RECIPES } from '../../data/mockRecipes';
 import type { Recipe } from '../../types/api';
 import { toRecipe } from '../../components/feed/feedConstants';
@@ -55,6 +56,19 @@ export default function FeedPage() {
       } else {
         setFeaturedRecipe(loadedItems[0] || null);
       }
+
+      if (tokenStorage.getToken()) {
+        try {
+          const favRes = await api.favorites.list();
+          const favMap: Record<string, boolean> = {};
+          for (const favItem of favRes.items || []) {
+            favMap[favItem.id] = true;
+          }
+          setFavorites(favMap);
+        } catch {
+          // Ignora falha ao hidratar favoritos
+        }
+      }
     } catch {
       // Fallback gracioso com os dados locais
       const mockAsRecipe = MOCK_RECIPES.map(toRecipe);
@@ -74,13 +88,15 @@ export default function FeedPage() {
     e.preventDefault();
     e.stopPropagation();
 
-    const isFav = !favorites[recipeId];
+    const prevFav = Boolean(favorites[recipeId]);
+    const isFav = !prevFav;
     setFavorites((prev) => ({ ...prev, [recipeId]: isFav }));
 
     try {
-      await api.favorites.toggle(recipeId);
+      const res = await api.favorites.toggle(recipeId);
+      setFavorites((prev) => ({ ...prev, [recipeId]: Boolean(res.isFavorite) }));
     } catch {
-      // Continua com estado local otimista
+      setFavorites((prev) => ({ ...prev, [recipeId]: prevFav }));
     }
   };
 

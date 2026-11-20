@@ -21,6 +21,7 @@ import {
   PlusIcon,
   ArrowRightIcon,
   PlayIcon,
+  HeartIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import type { Recipe } from '../../../types/api';
@@ -62,6 +63,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
   const [forYouRecipe, setForYouRecipe] = useState<Recipe | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [favorites, setFavorites] = useState<Record<string, boolean>>({});
   const [isGuestCreateModalVisible, setIsGuestCreateModalVisible] = useState(false);
 
   const handleCreatePress = () => {
@@ -90,6 +92,21 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
       } else if (items.length > 0) {
         setForYouRecipe(items[0]);
       }
+
+      if (!isGuest) {
+        try {
+          const favRes = await api.favorites.list();
+          const favMap: Record<string, boolean> = {};
+          for (const fav of favRes.items || []) {
+            favMap[fav.id] = true;
+          }
+          setFavorites(favMap);
+        } catch {
+          // Ignora falha silenciosa
+        }
+      } else {
+        setFavorites({});
+      }
     } catch (err: any) {
       console.warn('Erro ao buscar receitas online, usando receitas padrão:', err?.message);
       setRecipes((prev) => (prev.length > 0 ? prev : (MOCK_RECIPES as any)));
@@ -105,6 +122,22 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
       loadData(false);
     }, [loadData]),
   );
+
+  const handleToggleFavorite = async (recipeId: string) => {
+    if (isGuest) {
+      setIsGuestCreateModalVisible(true);
+      return;
+    }
+
+    const prev = Boolean(favorites[recipeId]);
+    setFavorites((cur) => ({ ...cur, [recipeId]: !prev }));
+    try {
+      const res = await api.favorites.toggle(recipeId);
+      setFavorites((cur) => ({ ...cur, [recipeId]: Boolean(res.isFavorite) }));
+    } catch {
+      setFavorites((cur) => ({ ...cur, [recipeId]: prev }));
+    }
+  };
 
   const filteredRecipes = recipes.filter((r) => {
     const matchesSearch =
@@ -284,9 +317,23 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
                   )}
 
                   <View style={styles.cardContent}>
-                    <Text style={styles.cardTitle} numberOfLines={2}>
-                      {item.title}
-                    </Text>
+                    <View style={styles.cardTitleRow}>
+                      <Text style={styles.cardTitle} numberOfLines={2}>
+                        {item.title}
+                      </Text>
+                      <TouchableOpacity
+                        style={[styles.favMiniBtn, favorites[item.id] && styles.favMiniBtnActive]}
+                        onPress={() => handleToggleFavorite(item.id)}
+                        activeOpacity={0.75}
+                        accessibilityLabel={favorites[item.id] ? 'Remover dos Pratos Salvos' : 'Salvar receita'}
+                      >
+                        <HeartIcon
+                          size={14}
+                          color={favorites[item.id] ? '#DC2626' : '#4B5563'}
+                          filled={Boolean(favorites[item.id])}
+                        />
+                      </TouchableOpacity>
+                    </View>
 
                     <View style={styles.cardBadgesRow}>
                       <View style={styles.miniBadge}>
@@ -627,6 +674,27 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '800',
     color: '#0C0A09',
+    flex: 1,
+  },
+  cardTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  favMiniBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: '#FFF9F2',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  favMiniBtnActive: {
+    backgroundColor: '#FEE2E2',
+    borderColor: '#DC2626',
   },
   cardBadgesRow: {
     flexDirection: 'row',

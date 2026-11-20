@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -15,6 +15,8 @@ import {
   Play,
 } from 'lucide-react';
 import RecipeMediaCarousel from '../RecipeMediaCarousel';
+import { api } from '../../../services/api';
+import { tokenStorage } from '../../../services/tokenStorage';
 import type { Recipe } from '../../../types/api';
 
 interface RecipeDetailHeroProps {
@@ -30,8 +32,60 @@ export default function RecipeDetailHero({
 }: RecipeDetailHeroProps) {
   const router = useRouter();
   const [isFavorite, setIsFavorite] = useState<boolean>(false);
+  const [isTogglingFavorite, setIsTogglingFavorite] = useState<boolean>(false);
+  const [favoriteFeedback, setFavoriteFeedback] = useState<string>('');
 
   const primaryVideoUrl = recipe.videoUrl || recipe.videos?.[0] || null;
+
+  useEffect(() => {
+    let active = true;
+    const token = tokenStorage.getToken();
+    if (!token) {
+      setIsFavorite(false);
+      return;
+    }
+
+    api.favorites
+      .getStatus(recipe.id)
+      .then((res) => {
+        if (active) setIsFavorite(Boolean(res.isFavorite));
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [recipe.id]);
+
+  const handleToggleFavorite = async () => {
+    if (isTogglingFavorite) return;
+
+    const token = tokenStorage.getToken();
+    if (!token) {
+      setFavoriteFeedback('Entre na sua conta para salvar receitas em Pratos Salvos.');
+      setTimeout(() => setFavoriteFeedback(''), 3500);
+      return;
+    }
+
+    const previousState = isFavorite;
+    const optimisticNext = !previousState;
+    setIsFavorite(optimisticNext);
+    setIsTogglingFavorite(true);
+
+    try {
+      const res = await api.favorites.toggle(recipe.id);
+      setIsFavorite(Boolean(res.isFavorite));
+      setFavoriteFeedback(
+        res.isFavorite ? 'Salvo em Pratos Salvos!' : 'Removido de Pratos Salvos.'
+      );
+    } catch {
+      setIsFavorite(previousState);
+      setFavoriteFeedback('Não foi possível atualizar os favoritos agora.');
+    } finally {
+      setIsTogglingFavorite(false);
+      setTimeout(() => setFavoriteFeedback(''), 3000);
+    }
+  };
 
   const handleBack = () => {
     router.push('/feed');
@@ -51,9 +105,13 @@ export default function RecipeDetailHero({
 
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setIsFavorite(!isFavorite)}
-            className="w-10 h-10 rounded-xl bg-white hover:bg-[#FFF9F2] neo-border-sm neo-shadow-sm flex items-center justify-center cursor-pointer active:scale-95 transition-transform"
-            title="Favoritar"
+            type="button"
+            onClick={handleToggleFavorite}
+            disabled={isTogglingFavorite}
+            aria-pressed={isFavorite}
+            aria-label={isFavorite ? 'Remover dos Pratos Salvos' : 'Salvar receita'}
+            className="w-10 h-10 rounded-xl bg-white hover:bg-[#FFF9F2] neo-border-sm neo-shadow-sm flex items-center justify-center cursor-pointer active:scale-95 transition-transform disabled:opacity-60"
+            title={isFavorite ? 'Salvo em Pratos Salvos' : 'Salvar receita'}
           >
             <Heart
               className={`w-4 h-4 ${
@@ -74,6 +132,15 @@ export default function RecipeDetailHero({
           </button>
         </div>
       </div>
+
+      {favoriteFeedback && (
+        <div className="mb-4 bg-[#FED74C] text-[#0C0A09] neo-border-sm px-4 py-2 rounded-xl text-xs font-black font-display flex items-center justify-between gap-3">
+          <span>{favoriteFeedback}</span>
+          <Link href="/history" className="underline underline-offset-2 text-[#0C0A09]">
+            Ver Pratos Salvos
+          </Link>
+        </div>
+      )}
 
       {/* HERO CARD DA RECEITA COM CARROSSEL DESLIZÁVEL (FOTOS E VÍDEOS) */}
       <div className="bg-white neo-border neo-shadow-lg rounded-3xl overflow-hidden mb-8">

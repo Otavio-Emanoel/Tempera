@@ -19,10 +19,10 @@ export async function appRoutes(app: FastifyInstance) {
   await app.register(healthRoutes);
   await app.register(authRoutes, { prefix: '/auth' });
   await app.register(adminRoutes, { prefix: '/admin' });
+  await app.register(favoritesRoutes, { prefix: '/recipes/favorites' });
   await app.register(recipesRoutes, { prefix: '/recipes' });
   await app.register(reviewsRoutes, { prefix: '/recipes' });
   await app.register(categoriesRoutes, { prefix: '/categories' });
-  await app.register(favoritesRoutes, { prefix: '/recipes/favorites' });
   await app.register(gamificationRoutes, { prefix: '/gamification' });
   await app.register(historyRoutes, { prefix: '/history' });
   await app.register(mealPlannerRoutes, { prefix: '/meal-planner' });

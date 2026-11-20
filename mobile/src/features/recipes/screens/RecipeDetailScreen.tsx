@@ -32,6 +32,7 @@ import {
   CameraIcon,
   SparklesIcon,
   MicrophoneIcon,
+  HeartIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import type { Recipe, Review, ReviewsSummary, SubstitutionOption } from '../../../types/api';
@@ -59,6 +60,8 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
   const [reviewsSummary, setReviewsSummary] = useState<ReviewsSummary | null>(null);
   const [myReview, setMyReview] = useState<Review | null>(null);
   const [loadingReviews, setLoadingReviews] = useState(false);
+  const [isFavorite, setIsFavorite] = useState(false);
+  const [togglingFavorite, setTogglingFavorite] = useState(false);
   const [selectedMediaIndex, setSelectedMediaIndex] = useState(0);
   const { width: windowWidth } = useWindowDimensions();
   const [heroWidth, setHeroWidth] = useState(Math.max(280, windowWidth - 32));
@@ -494,7 +497,49 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
 
     load();
     loadReviews();
+
+    if (isAuthenticated && !isGuest) {
+      api.favorites
+        .getStatus(recipeId)
+        .then((res) => setIsFavorite(Boolean(res.isFavorite)))
+        .catch(() => setIsFavorite(false));
+    } else {
+      setIsFavorite(false);
+    }
   }, [recipeId, isAuthenticated, isGuest]);
+
+  const handleToggleFavorite = async () => {
+    if (togglingFavorite || !recipe) return;
+    if (isGuest || !isAuthenticated) {
+      setAlertConfig({
+        visible: true,
+        title: 'Entre para Salvar Receitas',
+        message: 'Crie uma conta gratuita ou faça login para salvar receitas em Pratos Salvos.',
+        buttonText: 'Fazer Login',
+        variant: 'info',
+        secondaryButtonText: 'Agora Não',
+        onSecondaryPress: closeAlert,
+        onClose: () => {
+          closeAlert();
+          navigateToAuth('Login');
+        },
+      });
+      return;
+    }
+
+    const previous = isFavorite;
+    setIsFavorite(!previous);
+    setTogglingFavorite(true);
+    try {
+      const res = await api.favorites.toggle(recipe.id);
+      setIsFavorite(Boolean(res.isFavorite));
+    } catch {
+      setIsFavorite(previous);
+      Alert.alert('Ops!', 'Não foi possível salvar esta receita agora.');
+    } finally {
+      setTogglingFavorite(false);
+    }
+  };
 
   const toggleIngredientCheck = (idx: number) => {
     setCheckedIngredients((prev) => ({ ...prev, [idx]: !prev[idx] }));
@@ -540,13 +585,24 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
         <Text style={styles.topBarTitle} numberOfLines={1}>
           {recipe.title}
         </Text>
-        <TouchableOpacity
-          style={[styles.circleBtn, myReview && styles.circleBtnRated]}
-          onPress={handleOpenReviewModal}
-          activeOpacity={0.7}
-        >
-          <StarIcon size={18} color={myReview ? '#F57820' : '#0C0A09'} />
-        </TouchableOpacity>
+        <View style={styles.topBarActions}>
+          <TouchableOpacity
+            style={[styles.circleBtn, isFavorite && styles.circleBtnFavorite]}
+            onPress={handleToggleFavorite}
+            disabled={togglingFavorite}
+            activeOpacity={0.7}
+            accessibilityLabel={isFavorite ? 'Remover dos Pratos Salvos' : 'Salvar receita'}
+          >
+            <HeartIcon size={17} color={isFavorite ? '#DC2626' : '#0C0A09'} filled={isFavorite} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.circleBtn, myReview && styles.circleBtnRated]}
+            onPress={handleOpenReviewModal}
+            activeOpacity={0.7}
+          >
+            <StarIcon size={18} color={myReview ? '#F57820' : '#0C0A09'} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
@@ -1153,6 +1209,15 @@ const styles = StyleSheet.create({
   circleBtnRated: {
     backgroundColor: '#FEF08A',
     borderColor: '#D97706',
+  },
+  topBarActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  circleBtnFavorite: {
+    backgroundColor: '#FEE2E2',
+    borderColor: '#DC2626',
   },
   scrollContent: {
     padding: 16,

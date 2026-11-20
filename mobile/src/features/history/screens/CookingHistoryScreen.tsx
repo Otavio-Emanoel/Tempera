@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { theme } from '../../../constants/theme';
 import {
   ChefHatIcon,
@@ -17,10 +18,12 @@ import {
   CloseIcon,
   HandGestureIcon,
   TrashIcon,
+  HeartIcon,
+  ArrowRightIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import { resolveMediaUrl } from '../../../utils/mediaUrl';
-import type { HistoryItem, HistoryStats } from '../../../types/api';
+import type { HistoryItem, HistoryStats, Recipe } from '../../../types/api';
 
 interface CookingHistoryScreenProps {
   navigation: any;
@@ -28,28 +31,48 @@ interface CookingHistoryScreenProps {
 
 export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navigation }) => {
   const [items, setItems] = useState<HistoryItem[]>([]);
+  const [savedRecipes, setSavedRecipes] = useState<Recipe[]>([]);
   const [stats, setStats] = useState<HistoryStats | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const loadHistory = async () => {
+  const loadHistory = useCallback(async () => {
     try {
       setLoading(true);
-      const [listData, statsData] = await Promise.all([
+      const [listRes, statsRes, favRes] = await Promise.allSettled([
         api.history.list(),
         api.history.getStats(),
+        api.favorites.list(),
       ]);
-      setItems(listData.items);
-      setStats(statsData);
+
+      if (listRes.status === 'fulfilled') setItems(listRes.value.items);
+      if (statsRes.status === 'fulfilled') setStats(statsRes.value);
+      if (favRes.status === 'fulfilled') setSavedRecipes(favRes.value.items || []);
+
+      if (listRes.status === 'rejected' && statsRes.status === 'rejected') {
+        throw listRes.reason || statsRes.reason;
+      }
     } catch (err: any) {
       Alert.alert('Erro', err?.message || 'Falha ao carregar histórico.');
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    loadHistory();
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadHistory();
+    }, [loadHistory])
+  );
+
+  const handleUnsaveRecipe = async (recipeId: string) => {
+    const previous = savedRecipes;
+    setSavedRecipes((cur) => cur.filter((r) => r.id !== recipeId));
+    try {
+      await api.favorites.toggle(recipeId);
+    } catch {
+      setSavedRecipes(previous);
+    }
+  };
 
   const handleDeleteHistoryItem = (item: HistoryItem) => {
     Alert.alert(
@@ -104,8 +127,72 @@ export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navi
               <Text style={styles.metricNumber}>{stats.cookedThisMonth}</Text>
               <Text style={styles.metricLabel}>Cozinhados no Mês</Text>
             </View>
+            <View style={[styles.metricCard, { backgroundColor: '#FEE2E2' }]}>
+              <Text style={styles.metricNumber}>{savedRecipes.length}</Text>
+              <Text style={styles.metricLabel}>Pratos Salvos</Text>
+            </View>
           </View>
         )}
+
+        {/* Seção de Pratos Salvos (Favoritos) */}
+        <View style={styles.savedSection}>
+          <View style={styles.savedHeaderRow}>
+            <View style={styles.savedTitleLeft}>
+              <HeartIcon size={16} color="#DC2626" filled />
+              <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>
+                Pratos Salvos ({savedRecipes.length})
+              </Text>
+            </View>
+          </View>
+
+          {savedRecipes.length === 0 ? (
+            <View style={styles.savedEmptyBox}>
+              <Text style={styles.savedEmptyText}>
+                Toque no coração em qualquer receita para salvá-la aqui.
+              </Text>
+            </View>
+          ) : (
+            <View style={styles.savedList}>
+              {savedRecipes.map((saved) => {
+                const thumb = resolveMediaUrl(saved.imageUrl);
+                return (
+                  <View key={saved.id} style={styles.savedCard}>
+                    <TouchableOpacity
+                      style={styles.savedCardTouch}
+                      onPress={() => navigation.navigate('RecipeDetail', { recipeId: saved.id })}
+                      activeOpacity={0.8}
+                    >
+                      {thumb ? (
+                        <Image source={{ uri: thumb }} style={styles.savedThumb} />
+                      ) : (
+                        <View style={[styles.savedThumb, styles.savedThumbPlaceholder]}>
+                          <ChefHatIcon size={20} color="#0C0A09" />
+                        </View>
+                      )}
+                      <View style={styles.savedInfo}>
+                        <Text style={styles.savedTitle} numberOfLines={2}>
+                          {saved.title}
+                        </Text>
+                        <Text style={styles.savedMeta}>
+                          {saved.estimatedTimeMinutes || 25} min · Abrir receita
+                        </Text>
+                      </View>
+                      <ArrowRightIcon size={14} color="#0C0A09" />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.unsaveBtn}
+                      onPress={() => handleUnsaveRecipe(saved.id)}
+                      activeOpacity={0.75}
+                      accessibilityLabel={`Remover ${saved.title} dos Pratos Salvos`}
+                    >
+                      <HeartIcon size={15} color="#DC2626" filled />
+                    </TouchableOpacity>
+                  </View>
+                );
+              })}
+            </View>
+          )}
+        </View>
 
         {/* Galeria Visual de Fotos */}
         {stats && stats.recentPhotos && stats.recentPhotos.length > 0 && (
@@ -464,5 +551,92 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
     color: '#0C0A09',
+  },
+  savedSection: {
+    gap: 10,
+  },
+  savedHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  savedTitleLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  savedEmptyBox: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: '#D1D5DB',
+    borderRadius: 14,
+    padding: 16,
+    alignItems: 'center',
+  },
+  savedEmptyText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#6B7280',
+    textAlign: 'center',
+  },
+  savedList: {
+    gap: 10,
+  },
+  savedCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    borderRadius: 14,
+    padding: 10,
+    gap: 8,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  savedCardTouch: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  savedThumb: {
+    width: 54,
+    height: 54,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+  },
+  savedThumbPlaceholder: {
+    backgroundColor: '#FED74C',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  savedInfo: {
+    flex: 1,
+    gap: 2,
+  },
+  savedTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  savedMeta: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#6B7280',
+  },
+  unsaveBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: '#FEE2E2',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
