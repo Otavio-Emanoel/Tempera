@@ -26,6 +26,8 @@ export class MockPaymentProvider implements IPaymentProvider {
       amountBrl: plan.priceBrl,
       pixQrCodeBase64,
       pixCopiaECola,
+      provider: 'mock',
+      sandboxMode: true,
       expiresAt,
       status: 'pending',
     };
