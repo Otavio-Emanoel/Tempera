@@ -247,7 +247,7 @@ export function createSpeechRecognizer(
     };
 
     recognition.onerror = (event) => {
-      if (event.error !== 'no-speech') {
+      if (event.error !== 'no-speech' && event.error !== 'aborted') {
         onError(event.error);
       }
     };

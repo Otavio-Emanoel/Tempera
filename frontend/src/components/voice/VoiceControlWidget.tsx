@@ -19,6 +19,7 @@ interface VoiceControlWidgetProps {
   isSpeaking: boolean;
   isSupported: boolean;
   transcript: string;
+  error?: string | null;
   autoSpeechEnabled?: boolean;
   onToggleListening: () => void;
   onToggleAutoSpeech?: () => void;
@@ -31,6 +32,7 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
   isSpeaking,
   isSupported,
   transcript,
+  error = null,
   autoSpeechEnabled = true,
   onToggleListening,
   onToggleAutoSpeech,
@@ -183,6 +185,15 @@ export const VoiceControlWidget: React.FC<VoiceControlWidgetProps> = ({
                   </p>
                   <p className="text-[8.5px] text-[#D6D3D1] mt-0.5">
                     Utilize os botões abaixo para controlar.
+                  </p>
+                </div>
+              ) : error ? (
+                <div
+                  role="alert"
+                  className="bg-[#EF4444]/20 border border-[#EF4444]/40 px-2 py-1.5 rounded-lg text-center w-full max-w-[200px]"
+                >
+                  <p className="text-[9.5px] font-bold text-[#FCA5A5] leading-tight">
+                    {error}
                   </p>
                 </div>
               ) : transcript ? (

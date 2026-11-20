@@ -112,11 +112,14 @@ export default function AiFridgePage() {
 
   // Controle por Voz Hands-Free na Geladeira
   const {
+    isSupported: isVoiceSupported,
     isListening: isVoiceListening,
     transcript: voiceTranscript,
+    error: voiceError,
     lastCommand: lastVoiceCommand,
     lastCommandTimestamp: lastVoiceCommandTimestamp,
-    toggleListening: toggleVoiceListening,
+    startListening: startVoiceListening,
+    stopListening: stopVoiceListening,
     simulateVoiceCommand,
   } = useVoiceControl({
     enabled: voiceEnabled,
@@ -150,11 +153,12 @@ export default function AiFridgePage() {
   });
 
   const handleToggleVoice = () => {
-    if (!voiceEnabled) {
+    if (!voiceEnabled || !isVoiceListening) {
       setVoiceEnabled(true);
-      toggleVoiceListening();
+      startVoiceListening();
     } else {
-      toggleVoiceListening();
+      setVoiceEnabled(false);
+      stopVoiceListening();
     }
   };
 
@@ -198,8 +202,10 @@ export default function AiFridgePage() {
           quotaStatus={quotaStatus}
           onBonusUnlocked={handleBonusUnlocked}
           voiceEnabled={voiceEnabled}
+          isVoiceSupported={isVoiceSupported}
           isVoiceListening={isVoiceListening}
           voiceTranscript={voiceTranscript}
+          voiceError={voiceError}
           onToggleVoice={handleToggleVoice}
           onSimulateVoiceCommand={simulateVoiceCommand}
         />

@@ -352,7 +352,15 @@ export function useCookingSession(recipeId: string) {
     autoSpeechEnabled,
     toggleAutoSpeech: () => setAutoSpeechEnabled(!autoSpeechEnabled),
     voiceControlEnabled,
-    toggleVoiceControl: () => setVoiceControlEnabled(!voiceControlEnabled),
+    toggleVoiceControl: () => {
+      if (!voiceControlEnabled) {
+        setVoiceControlEnabled(true);
+        voice.startListening();
+      } else {
+        setVoiceControlEnabled(false);
+        voice.stopListening();
+      }
+    },
     gesturesEnabled,
     toggleGestures: () => setGesturesEnabled(!gesturesEnabled),
     disableGestures: () => setGesturesEnabled(false),

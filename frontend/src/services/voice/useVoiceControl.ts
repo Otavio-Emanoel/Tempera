@@ -47,6 +47,8 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
   // Tipagem interna do speech recognizer
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const shouldListenRef = useRef<boolean>(false);
+  const restartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const transcriptClearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     setIsSupported(isSpeechRecognitionSupported());
@@ -128,8 +130,11 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
       setTranscript(text);
       onTranscriptChange?.(text);
       if (isFinal) {
+        if (transcriptClearTimerRef.current) {
+          clearTimeout(transcriptClearTimerRef.current);
+        }
         // Limpar a transcrição após um breve intervalo para manter a interface limpa
-        setTimeout(() => {
+        transcriptClearTimerRef.current = setTimeout(() => {
           setTranscript('');
         }, 3000);
       }
@@ -138,26 +143,70 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
   );
 
   const handleError = useCallback(
-    (err: string) => {
-      setError(err);
-      onError?.(err);
+    (errCode: string) => {
+      const fatalErrors = new Set(['not-allowed', 'service-not-allowed', 'audio-capture']);
+      const errorMessages: Record<string, string> = {
+        'not-allowed': 'Permissão do microfone negada. Autorize o acesso no navegador.',
+        'service-not-allowed': 'Reconhecimento de voz bloqueado pelo navegador.',
+        'audio-capture': 'Nenhum microfone encontrado ou disponível no dispositivo.',
+        network: 'Erro de rede no reconhecimento de voz. Use Chrome ou Edge com conexão ativa.',
+      };
+
+      const mappedMessage = errorMessages[errCode] || `Erro no controle de voz: ${errCode}`;
+      if (fatalErrors.has(errCode)) {
+        shouldListenRef.current = false;
+        setIsListening(false);
+      }
+      setError(mappedMessage);
+      onError?.(mappedMessage);
     },
     [onError]
   );
 
+  // Refs sempre atualizadas para evitar stale closures dentro dos handlers do SpeechRecognition
+  const resultHandlerRef = useRef(handleResult);
+  const transcriptHandlerRef = useRef(handleTranscript);
+  const errorHandlerRef = useRef(handleError);
+
+  useEffect(() => {
+    resultHandlerRef.current = handleResult;
+  }, [handleResult]);
+
+  useEffect(() => {
+    transcriptHandlerRef.current = handleTranscript;
+  }, [handleTranscript]);
+
+  useEffect(() => {
+    errorHandlerRef.current = handleError;
+  }, [handleError]);
+
+  const clearRestartTimer = useCallback(() => {
+    if (restartTimerRef.current) {
+      clearTimeout(restartTimerRef.current);
+      restartTimerRef.current = null;
+    }
+  }, []);
+
   // Iniciar a escuta
   const startListening = useCallback(() => {
-    if (!isSupported) {
-      setError('Reconhecimento de voz não suportado neste navegador.');
+    const supportedNow = isSupported || isSpeechRecognitionSupported();
+    if (!supportedNow) {
+      const msg = 'Reconhecimento de voz não suportado neste navegador. Utilize Chrome ou Edge.';
+      setError(msg);
       return;
     }
+    if (!isSupported) {
+      setIsSupported(true);
+    }
+
+    clearRestartTimer();
 
     try {
       if (!recognitionRef.current) {
         recognitionRef.current = createSpeechRecognizer(
-          handleResult,
-          handleTranscript,
-          handleError,
+          (cmd) => resultHandlerRef.current(cmd),
+          (text, isFinal) => transcriptHandlerRef.current(text, isFinal),
+          (errCode) => errorHandlerRef.current(errCode),
           { continuous, lang: language }
         );
 
@@ -169,42 +218,59 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
 
           recognitionRef.current.onend = () => {
             setIsListening(false);
-            // Se continuous estiver ativo e o usuário não cancelou, reiniciar
             if (shouldListenRef.current) {
-              try {
-                recognitionRef.current?.start();
-              } catch {
-                // Ignore erros de reinicialização imediata
-              }
+              clearRestartTimer();
+              restartTimerRef.current = setTimeout(() => {
+                if (!shouldListenRef.current) return;
+                try {
+                  recognitionRef.current?.start();
+                } catch {
+                  // Ignora se já estiver iniciando
+                }
+              }, 200);
             }
           };
         }
+      } else {
+        recognitionRef.current.continuous = continuous;
+        recognitionRef.current.lang = language;
+      }
+
+      if (!recognitionRef.current) {
+        setError('Não foi possível inicializar o reconhecimento de voz neste navegador.');
+        return;
       }
 
       shouldListenRef.current = true;
-      recognitionRef.current?.start();
+      recognitionRef.current.start();
       setIsListening(true);
       setError(null);
     } catch (err: unknown) {
-      if ((err as { name?: string })?.name !== 'InvalidStateError') {
-        setError('Erro ao iniciar microfone.');
+      if ((err as { name?: string })?.name === 'InvalidStateError') {
+        shouldListenRef.current = true;
+        setIsListening(true);
+      } else {
+        shouldListenRef.current = false;
+        setIsListening(false);
+        setError('Erro ao iniciar o microfone.');
       }
     }
-  }, [isSupported, continuous, language, handleResult, handleTranscript, handleError]);
+  }, [isSupported, continuous, language, clearRestartTimer]);
 
   // Parar a escuta
   const stopListening = useCallback(() => {
     shouldListenRef.current = false;
+    clearRestartTimer();
     try {
       recognitionRef.current?.stop();
     } catch {
       // Ignora erro
     }
     setIsListening(false);
-  }, []);
+  }, [clearRestartTimer]);
 
   const toggleListening = useCallback(() => {
-    if (isListening) {
+    if (isListening || shouldListenRef.current) {
       stopListening();
     } else {
       startListening();
@@ -273,24 +339,29 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
     setIsSpeaking(false);
   }, []);
 
-  // Inicialização / Desativação baseada na prop `enabled`
+  // Parar a escuta se `enabled` for explicitamente desativado
   useEffect(() => {
-    if (enabled && isSupported) {
-      // Pode iniciar a escuta automaticamente se desejado ou sob comando
-    } else if (!enabled && isListening) {
+    if (!enabled && (isListening || shouldListenRef.current)) {
       stopListening();
     }
+  }, [enabled, isListening, stopListening]);
 
+  // Limpeza apenas ao desmontar o componente
+  useEffect(() => {
     return () => {
       shouldListenRef.current = false;
+      clearRestartTimer();
+      if (transcriptClearTimerRef.current) {
+        clearTimeout(transcriptClearTimerRef.current);
+      }
       try {
-        recognitionRef.current?.stop();
+        recognitionRef.current?.abort();
       } catch {
         // Ignora
       }
       cancelSpeech();
     };
-  }, [enabled, isSupported, isListening, stopListening]);
+  }, [clearRestartTimer]);
 
   return {
     isSupported,

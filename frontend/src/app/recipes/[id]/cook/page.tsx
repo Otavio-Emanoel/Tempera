@@ -102,6 +102,7 @@ export default function CookingModePage({ params }: PageProps) {
           isSpeaking={session.voice.isSpeaking || session.isSpeaking}
           isSupported={session.voice.isSupported}
           transcript={session.voice.transcript}
+          error={session.voice.error}
           autoSpeechEnabled={session.autoSpeechEnabled}
           onToggleListening={session.voice.toggleListening}
           onToggleAutoSpeech={session.toggleAutoSpeech}

@@ -10,8 +10,10 @@ interface AiFridgeHeaderBarProps {
   quotaStatus: SubscriptionStatus | null;
   onBonusUnlocked: () => void;
   voiceEnabled: boolean;
+  isVoiceSupported?: boolean;
   isVoiceListening: boolean;
   voiceTranscript: string;
+  voiceError?: string | null;
   onToggleVoice: () => void;
   onSimulateVoiceCommand: (type: VoiceCommandType, customText?: string) => void;
 }
@@ -24,8 +26,10 @@ export default function AiFridgeHeaderBar({
   quotaStatus,
   onBonusUnlocked,
   voiceEnabled,
+  isVoiceSupported = true,
   isVoiceListening,
   voiceTranscript,
+  voiceError = null,
   onToggleVoice,
   onSimulateVoiceCommand,
 }: AiFridgeHeaderBarProps) {
@@ -115,11 +119,18 @@ export default function AiFridgeHeaderBar({
           <button
             onClick={onToggleVoice}
             data-testid="fridge-voice-toggle"
-            className={`p-2.5 rounded-xl neo-border-sm flex items-center gap-2 font-display text-xs font-black cursor-pointer transition-transform active:scale-95 ${voiceEnabled && isVoiceListening
-              ? 'bg-[#86EFAC] text-[#0C0A09]'
-              : 'bg-white text-[#787878] hover:bg-[#F5F5F4]'
+            className={`p-2.5 rounded-xl neo-border-sm flex items-center gap-2 font-display text-xs font-black cursor-pointer transition-transform active:scale-95 ${
+              !isVoiceSupported
+                ? 'bg-[#FEE2E2] text-[#991B1B]'
+                : voiceEnabled && isVoiceListening
+                ? 'bg-[#86EFAC] text-[#0C0A09]'
+                : 'bg-white text-[#787878] hover:bg-[#F5F5F4]'
               }`}
-            title="Ativar/Desativar microfone da Geladeira Inteligente"
+            title={
+              !isVoiceSupported
+                ? 'Reconhecimento de voz não suportado neste navegador (use Chrome/Edge)'
+                : 'Ativar/Desativar microfone da Geladeira Inteligente'
+            }
           >
             {voiceEnabled && isVoiceListening ? (
               <>
@@ -129,13 +140,15 @@ export default function AiFridgeHeaderBar({
             ) : (
               <>
                 <MicOff className="w-4 h-4 text-[#787878]" />
-                <span>Ativar Voz</span>
+                <span>{!isVoiceSupported ? 'Voz Indisponível' : 'Ativar Voz'}</span>
               </>
             )}
           </button>
 
           <span className="text-xs font-bold text-[#44403C]">
-            {voiceTranscript ? (
+            {voiceError ? (
+              <span className="text-[#DC2626] font-black">{voiceError}</span>
+            ) : voiceTranscript ? (
               <span className="text-[#F57820] font-black">"{voiceTranscript}"</span>
             ) : (
               'Fale "Adicionar tomate" ou "Encontrar receita"'
