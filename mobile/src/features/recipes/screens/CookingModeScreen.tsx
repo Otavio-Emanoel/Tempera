@@ -298,7 +298,10 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
   });
 
   const handleExitCooking = () => {
-    if (navigation.canGoBack()) {
+    voiceCtrl.stopSpeaking();
+    const routes = navigation.getState?.()?.routes;
+    const prevRoute = Array.isArray(routes) && routes.length >= 2 ? routes[routes.length - 2] : null;
+    if (navigation.canGoBack() && prevRoute?.name !== 'CookingMode') {
       navigation.goBack();
     } else {
       navigation.navigate('Main', { screen: 'FeedTab' });

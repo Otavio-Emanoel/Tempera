@@ -55,6 +55,7 @@ export default function CookingCompletionScreen({
         <div className="flex flex-col gap-3">
           <Link
             href={`/recipes/${recipeId}`}
+            replace
             className="w-full bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] py-3.5 rounded-2xl neo-border neo-shadow-sm font-display text-sm font-black text-center cursor-pointer transition-transform active:scale-95"
           >
             Avaliar Receita

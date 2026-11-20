@@ -34,11 +34,7 @@ export default function RecipeDetailHero({
   const primaryVideoUrl = recipe.videoUrl || recipe.videos?.[0] || null;
 
   const handleBack = () => {
-    if (typeof window !== 'undefined' && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push('/feed');
-    }
+    router.push('/feed');
   };
 
   return (

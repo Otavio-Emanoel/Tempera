@@ -501,7 +501,9 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
   };
 
   const handleBack = () => {
-    if (navigation.canGoBack()) {
+    const routes = navigation.getState?.()?.routes;
+    const prevRoute = Array.isArray(routes) && routes.length >= 2 ? routes[routes.length - 2] : null;
+    if (navigation.canGoBack() && prevRoute?.name !== 'CookingMode') {
       navigation.goBack();
     } else {
       navigation.navigate('Main', { screen: 'FeedTab' });

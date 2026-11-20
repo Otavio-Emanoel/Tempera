@@ -39,6 +39,7 @@ export default function CookingImmersiveHeader({
         <div className="flex items-center gap-3">
           <Link
             href={`/recipes/${recipeId}`}
+            replace
             className="p-2 rounded-xl bg-[#FFF9F2] hover:bg-[#FED74C] neo-border-sm text-[#0C0A09] cursor-pointer active:scale-90 transition-transform"
             title="Sair do Modo Cozinha"
           >
