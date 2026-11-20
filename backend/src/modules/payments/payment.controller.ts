@@ -14,8 +14,16 @@ export async function getSubscriptionStatusHandler(request: FastifyRequest, repl
 
 export async function createPixChargeHandler(request: FastifyRequest, reply: FastifyReply) {
   const body = createPixChargeSchema.parse(request.body);
-  const charge = await paymentService.createPixCharge(request.user.uid, body.planId);
+  const charge = body.cpfCnpj
+    ? await paymentService.createPixCharge(request.user.uid, body.planId, { cpfCnpj: body.cpfCnpj })
+    : await paymentService.createPixCharge(request.user.uid, body.planId);
   return reply.status(201).send(charge);
+}
+
+export async function getPaymentStatusHandler(request: FastifyRequest, reply: FastifyReply) {
+  const { paymentId } = request.params as { paymentId: string };
+  const status = await paymentService.getPaymentStatus(request.user.uid, paymentId);
+  return reply.send(status);
 }
 
 export async function rewardedAdUnlockHandler(request: FastifyRequest, reply: FastifyReply) {
@@ -27,16 +35,11 @@ export async function rewardedAdUnlockHandler(request: FastifyRequest, reply: Fa
 }
 
 export async function webhookHandler(request: FastifyRequest, reply: FastifyReply) {
-  const provider = paymentService.getProvider();
-  const result = await provider.handleWebhook(request.body, request.headers as any);
-
-  if (result.handled && result.uid && result.planId && result.action === 'subscription_approved') {
-    const plans = paymentService.getAvailablePlans();
-    const plan = plans.find((p) => p.id === result.planId) || plans[0];
-    await paymentService.approveSubscription(result.uid, plan.id, plan.durationDays);
-  }
-
-  return reply.send({ received: true, result });
+  const response = await paymentService.processWebhook(
+    request.body,
+    request.headers as Record<string, string | string[] | undefined>
+  );
+  return reply.send(response);
 }
 
 export async function mockApprovePaymentHandler(request: FastifyRequest, reply: FastifyReply) {

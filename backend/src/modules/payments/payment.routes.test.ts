@@ -17,9 +17,11 @@ vi.mock('./payment.service.js', () => ({
     getAvailablePlans: vi.fn(),
     getSubscriptionStatus: vi.fn(),
     createPixCharge: vi.fn(),
+    getPaymentStatus: vi.fn(),
     grantRewardedAdBonus: vi.fn(),
     getProvider: vi.fn(),
     approveSubscription: vi.fn(),
+    processWebhook: vi.fn(),
     mockApprovePayment: vi.fn(),
   },
 }));
@@ -200,6 +202,80 @@ describe('Payment Routes Integration (Fastify Inject)', () => {
       expect(paymentService.createPixCharge).toHaveBeenCalledWith(
         'user-vip-123',
         'tempera-chef-monthly'
+      );
+    });
+
+    it('deve rejeitar GET /payments/:paymentId/status sem token com 401', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/payments/pay_123/status',
+      });
+
+      expect(response.statusCode).toBe(401);
+      expect(response.json()).toHaveProperty('code', 'AUTH_TOKEN_MISSING');
+    });
+
+    it('deve consultar status do pagamento com status 200 quando autenticado', async () => {
+      mockFirebaseAuth.verifyIdToken.mockResolvedValueOnce({
+        uid: 'user-vip-123',
+        email: 'vip@tempera.app',
+      });
+
+      vi.mocked(paymentService.getPaymentStatus).mockResolvedValueOnce({
+        paymentId: 'pay_123',
+        status: 'approved',
+        provider: 'asaas',
+        providerStatus: 'RECEIVED',
+      });
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/payments/pay_123/status',
+        headers: {
+          authorization: 'Bearer token-vip',
+        },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({
+        paymentId: 'pay_123',
+        status: 'approved',
+        provider: 'asaas',
+      });
+      expect(paymentService.getPaymentStatus).toHaveBeenCalledWith('user-vip-123', 'pay_123');
+    });
+  });
+
+  describe('POST /payments/webhook', () => {
+    it('deve delegar webhook para paymentService.processWebhook com headers', async () => {
+      vi.mocked(paymentService.processWebhook).mockResolvedValueOnce({
+        received: true,
+        result: {
+          handled: true,
+          uid: 'user-vip-123',
+          planId: 'tempera-chef-monthly',
+          paymentId: 'pay_123',
+          action: 'subscription_approved',
+        },
+      });
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/payments/webhook',
+        headers: {
+          'asaas-access-token': 'token-123',
+        },
+        payload: {
+          event: 'PAYMENT_RECEIVED',
+          payment: { id: 'pay_123' },
+        },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json().received).toBe(true);
+      expect(paymentService.processWebhook).toHaveBeenCalledWith(
+        { event: 'PAYMENT_RECEIVED', payment: { id: 'pay_123' } },
+        expect.objectContaining({ 'asaas-access-token': 'token-123' })
       );
     });
   });

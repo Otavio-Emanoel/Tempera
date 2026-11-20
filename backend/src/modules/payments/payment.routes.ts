@@ -3,6 +3,7 @@ import {
   getPlansHandler,
   getSubscriptionStatusHandler,
   createPixChargeHandler,
+  getPaymentStatusHandler,
   rewardedAdUnlockHandler,
   webhookHandler,
   mockApprovePaymentHandler,
@@ -43,7 +44,7 @@ export async function paymentRoutes(app: FastifyInstance) {
   app.post('/webhook', {
     schema: {
       tags: ['Payments'],
-      summary: 'Webhook universal para confirmação de pagamentos (Mercado Pago, Stripe, RevenueCat)',
+      summary: 'Webhook universal para confirmação de pagamentos (Asaas, Mercado Pago, Stripe, RevenueCat)',
     },
   }, webhookHandler);
 
@@ -74,6 +75,21 @@ export async function paymentRoutes(app: FastifyInstance) {
       },
     }, getSubscriptionStatusHandler);
 
+    protectedRoutes.get('/:paymentId/status', {
+      schema: {
+        tags: ['Payments'],
+        summary: 'Consulta e sincroniza o status de uma cobrança PIX',
+        security: [{ bearerAuth: [] }],
+        params: {
+          type: 'object',
+          required: ['paymentId'],
+          properties: {
+            paymentId: { type: 'string' },
+          },
+        },
+      },
+    }, getPaymentStatusHandler);
+
     protectedRoutes.post('/create-pix', {
       config: {
         rateLimit: {
@@ -92,6 +108,10 @@ export async function paymentRoutes(app: FastifyInstance) {
             planId: {
               type: 'string',
               enum: ['tempera-chef-monthly', 'tempera-chef-annual'],
+            },
+            cpfCnpj: {
+              type: 'string',
+              description: 'CPF ou CNPJ do pagador (obrigatório na primeira cobrança Asaas)',
             },
           },
         },

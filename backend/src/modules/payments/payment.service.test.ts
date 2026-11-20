@@ -1,6 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { PaymentService } from './payment.service.js';
 import * as firebaseConfig from '../../config/firebase.js';
+import { env } from '../../config/env.js';
+import { asaasPaymentProvider } from './providers/asaas.provider.js';
 import { AppError } from '../../errors/AppError.js';
 
 vi.mock('../../config/firebase.js', () => ({
@@ -14,9 +16,15 @@ describe('PaymentService', () => {
   let mockUsersCollection: any;
   let mockPaymentsCollection: any;
   let mockDb: any;
+  let origProvider: typeof env.PAYMENT_PROVIDER;
+  let origAsaasEnv: typeof env.ASAAS_ENVIRONMENT;
 
   beforeEach(() => {
     vi.clearAllMocks();
+    origProvider = env.PAYMENT_PROVIDER;
+    origAsaasEnv = env.ASAAS_ENVIRONMENT;
+    env.PAYMENT_PROVIDER = 'mock';
+    env.ASAAS_ENVIRONMENT = 'sandbox';
     paymentService = new PaymentService();
 
     mockUserDoc = {
@@ -72,6 +80,12 @@ describe('PaymentService', () => {
     };
 
     vi.mocked(firebaseConfig.getDb).mockReturnValue(mockDb as any);
+  });
+
+  afterEach(() => {
+    env.PAYMENT_PROVIDER = origProvider;
+    env.ASAAS_ENVIRONMENT = origAsaasEnv;
+    vi.restoreAllMocks();
   });
 
   describe('checkAndConsumeAiQuota', () => {
@@ -164,6 +178,122 @@ describe('PaymentService', () => {
           pixCopiaECola: charge.pixCopiaECola,
           pixQrCodeBase64: charge.pixQrCodeBase64 ?? null,
         })
+      );
+    });
+  });
+
+  describe('getPaymentStatus', () => {
+    it('deve consultar status remoto no Asaas e aprovar assinatura automaticamente quando recebido', async () => {
+      mockPaymentDoc.data.mockReturnValue({
+        paymentId: 'pay_asaas_1',
+        uid: 'user-test-123',
+        planId: 'tempera-chef-monthly',
+        status: 'pending',
+        provider: 'asaas',
+      });
+
+      vi.spyOn(asaasPaymentProvider, 'getPaymentStatus').mockResolvedValueOnce({
+        status: 'approved',
+        providerStatus: 'RECEIVED',
+      });
+
+      const res = await paymentService.getPaymentStatus('user-test-123', 'pay_asaas_1');
+
+      expect(res.status).toBe('approved');
+      expect(res.providerStatus).toBe('RECEIVED');
+      expect(mockUserDoc.set).toHaveBeenCalledWith(
+        expect.objectContaining({
+          subscription: expect.objectContaining({
+            tier: 'PREMIUM',
+            lastPaymentId: 'pay_asaas_1',
+          }),
+        }),
+        { merge: true }
+      );
+      expect(mockPaymentDoc.set).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'approved', providerStatus: 'RECEIVED' }),
+        { merge: true }
+      );
+    });
+  });
+
+  describe('processWebhook', () => {
+    it('deve aprovar assinatura de forma idempotente quando PAYMENT_RECEIVED chega duas vezes', async () => {
+      env.PAYMENT_PROVIDER = 'asaas';
+      vi.spyOn(asaasPaymentProvider, 'handleWebhook').mockResolvedValue({
+        handled: true,
+        uid: 'user-test-123',
+        planId: 'tempera-chef-annual',
+        paymentId: 'pay_wh_1',
+        providerStatus: 'RECEIVED',
+        action: 'subscription_approved',
+      });
+
+      mockPaymentDoc.data.mockReturnValue({
+        paymentId: 'pay_wh_1',
+        uid: 'user-test-123',
+        planId: 'tempera-chef-annual',
+        status: 'pending',
+      });
+
+      await paymentService.processWebhook({ event: 'PAYMENT_RECEIVED' });
+      expect(mockUserDoc.set).toHaveBeenCalledTimes(1);
+
+      mockPaymentDoc.data.mockReturnValue({
+        paymentId: 'pay_wh_1',
+        uid: 'user-test-123',
+        planId: 'tempera-chef-annual',
+        status: 'approved',
+      });
+
+      await paymentService.processWebhook({ event: 'PAYMENT_RECEIVED' });
+      expect(mockUserDoc.set).toHaveBeenCalledTimes(1);
+    });
+
+    it('deve rebaixar assinatura para FREE quando PAYMENT_REFUNDED é recebido para o pagamento ativo', async () => {
+      env.PAYMENT_PROVIDER = 'asaas';
+      vi.spyOn(asaasPaymentProvider, 'handleWebhook').mockResolvedValue({
+        handled: true,
+        uid: 'user-test-123',
+        planId: 'tempera-chef-monthly',
+        paymentId: 'pay_refund_1',
+        providerStatus: 'REFUNDED',
+        action: 'subscription_cancelled',
+      });
+
+      mockPaymentDoc.data.mockReturnValue({
+        paymentId: 'pay_refund_1',
+        uid: 'user-test-123',
+        planId: 'tempera-chef-monthly',
+        status: 'approved',
+      });
+
+      mockUserDoc.data.mockReturnValue({
+        uid: 'user-test-123',
+        subscription: {
+          tier: 'PREMIUM',
+          active: true,
+          planId: 'tempera-chef-monthly',
+          lastPaymentId: 'pay_refund_1',
+          expiresAt: new Date(Date.now() + 86400000).toISOString(),
+        },
+      });
+
+      await paymentService.processWebhook({ event: 'PAYMENT_REFUNDED' });
+
+      expect(mockPaymentDoc.set).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'cancelled', providerStatus: 'REFUNDED' }),
+        { merge: true }
+      );
+      expect(mockUserDoc.set).toHaveBeenCalledWith(
+        expect.objectContaining({
+          subscription: expect.objectContaining({
+            tier: 'FREE',
+            active: false,
+            expiresAt: null,
+          }),
+        }),
+        { merge: true }
       );
     });
   });
