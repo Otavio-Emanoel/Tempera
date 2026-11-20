@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,8 @@ import {
   Modal,
   Image,
   Share,
+  TextInput,
+  Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../../constants/theme';
@@ -31,6 +33,7 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [status, setStatus] = useState<SubscriptionStatus | null>(null);
   const [selectedPlanId, setSelectedPlanId] = useState<string>('tempera-chef-annual');
+  const [cpfCnpj, setCpfCnpj] = useState<string>('');
   const [loading, setLoading] = useState(true);
 
   // PIX Modal State
@@ -39,6 +42,23 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
   const [qrLoadFailed, setQrLoadFailed] = useState(false);
   const [isGeneratingPix, setIsGeneratingPix] = useState(false);
   const [isSimulatingApproval, setIsSimulatingApproval] = useState(false);
+  const [isCheckingStatus, setIsCheckingStatus] = useState(false);
+  const [statusHint, setStatusHint] = useState<string | null>(null);
+
+  const formatCpfCnpj = (value: string): string => {
+    const digits = value.replace(/\D/g, '').slice(0, 14);
+    if (digits.length <= 11) {
+      return digits
+        .replace(/(\d{3})(\d)/, '$1.$2')
+        .replace(/(\d{3})(\d)/, '$1.$2')
+        .replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+    }
+    return digits
+      .replace(/^(\d{2})(\d)/, '$1.$2')
+      .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+      .replace(/\.(\d{3})(\d)/, '.$1/$2')
+      .replace(/(\d{4})(\d{1,2})$/, '$1-$2');
+  };
 
   const formatPlanPeriod = (period: string): string => {
     const normalized = period.toLowerCase();
@@ -46,6 +66,8 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
     if (normalized === 'annual') return 'ano';
     return normalized;
   };
+
+  const needsCpfCnpj = Boolean(status?.paymentProvider === 'asaas' && !status?.hasCpfCnpj);
 
   useEffect(() => {
     const load = async () => {
@@ -66,11 +88,71 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
     load();
   }, []);
 
+  const refreshAfterApproval = useCallback(async () => {
+    setPixModalVisible(false);
+    Alert.alert('Bem-vindo ao Tempera Chef!', 'Sua assinatura foi ativada com sucesso!');
+    try {
+      const updatedStatus = await api.payments.getSubscriptionStatus();
+      setStatus(updatedStatus);
+    } catch {
+      // Silencioso
+    }
+  }, []);
+
+  const handleCheckPaymentStatus = useCallback(
+    async (manual: boolean) => {
+      if (!pixCharge?.paymentId) return;
+      if (manual) {
+        setIsCheckingStatus(true);
+        setStatusHint(null);
+      }
+      try {
+        const res = await api.payments.getPaymentStatus(pixCharge.paymentId);
+        if (res.status === 'approved') {
+          await refreshAfterApproval();
+        } else if (res.status === 'expired' || res.status === 'cancelled') {
+          setStatusHint(
+            res.status === 'expired'
+              ? 'Este PIX expirou. Gere uma nova cobrança.'
+              : 'Esta cobrança PIX foi cancelada.'
+          );
+        } else if (manual) {
+          setStatusHint('Pagamento ainda pendente. A liberação ocorre em segundos após o pagamento.');
+        }
+      } catch (err: any) {
+        if (manual) {
+          setStatusHint(err?.message || 'Não foi possível consultar o status agora.');
+        }
+      } finally {
+        if (manual) setIsCheckingStatus(false);
+      }
+    },
+    [pixCharge?.paymentId, refreshAfterApproval]
+  );
+
+  useEffect(() => {
+    if (!pixModalVisible || !pixCharge?.paymentId) return;
+    const interval = setInterval(() => {
+      handleCheckPaymentStatus(false);
+    }, 4000);
+    return () => clearInterval(interval);
+  }, [pixModalVisible, pixCharge?.paymentId, handleCheckPaymentStatus]);
+
   const handleGeneratePix = async () => {
+    const digits = cpfCnpj.replace(/\D/g, '');
+    if (needsCpfCnpj && digits.length !== 11 && digits.length !== 14) {
+      Alert.alert(
+        'CPF/CNPJ Necessário',
+        'Informe um CPF (11 dígitos) ou CNPJ (14 dígitos) válido para emitir o PIX pelo Asaas.'
+      );
+      return;
+    }
+
     try {
       setIsGeneratingPix(true);
       setQrLoadFailed(false);
-      const charge = await api.payments.createPix(selectedPlanId);
+      setStatusHint(null);
+      const charge = await api.payments.createPix(selectedPlanId, digits || undefined);
       setPixCharge(charge);
       setPixModalVisible(true);
     } catch (err: any) {
@@ -97,10 +179,7 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
     try {
       setIsSimulatingApproval(true);
       await api.payments.mockApprove(pixCharge.paymentId);
-      setPixModalVisible(false);
-      Alert.alert('Bem-vindo ao Tempera Chef!', 'Sua assinatura foi ativada com sucesso!');
-      const updatedStatus = await api.payments.getSubscriptionStatus();
-      setStatus(updatedStatus);
+      await refreshAfterApproval();
     } catch (err: any) {
       Alert.alert('Erro', err?.message || 'Falha ao aprovar pagamento.');
     } finally {
@@ -251,6 +330,22 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
           </View>
         )}
 
+        {/* CPF / CNPJ para Asaas quando ainda não cadastrado */}
+        {needsCpfCnpj && (
+          <View style={styles.cpfCard}>
+            <Text style={styles.cpfLabel}>CPF ou CNPJ (exigido pelo Asaas para emitir PIX)</Text>
+            <TextInput
+              style={styles.cpfInput}
+              value={cpfCnpj}
+              onChangeText={(txt) => setCpfCnpj(formatCpfCnpj(txt))}
+              placeholder="000.000.000-00"
+              placeholderTextColor="#9CA3AF"
+              keyboardType="numeric"
+              maxLength={18}
+            />
+          </View>
+        )}
+
         {/* Botão de Checkout PIX */}
         <TouchableOpacity
           style={[styles.checkoutBtn, isGeneratingPix && styles.buttonDisabled]}
@@ -343,17 +438,44 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
               })()}
 
               <TouchableOpacity
-                style={[styles.simulateBtn, isSimulatingApproval && styles.buttonDisabled]}
-                onPress={handleApprovePix}
-                disabled={isSimulatingApproval}
+                style={[styles.checkStatusBtn, isCheckingStatus && styles.buttonDisabled]}
+                onPress={() => handleCheckPaymentStatus(true)}
+                disabled={isCheckingStatus}
                 activeOpacity={0.8}
               >
-                {isSimulatingApproval ? (
+                {isCheckingStatus ? (
                   <ActivityIndicator size="small" color="#0C0A09" />
                 ) : (
-                  <Text style={styles.simulateBtnText}>Simular Pagamento Aprovado (Sandbox)</Text>
+                  <Text style={styles.checkStatusBtnText}>Já paguei — Verificar agora</Text>
                 )}
               </TouchableOpacity>
+
+              {pixCharge?.invoiceUrl && (
+                <TouchableOpacity
+                  style={styles.invoiceBtn}
+                  onPress={() => Linking.openURL(pixCharge.invoiceUrl!)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.invoiceBtnText}>Abrir Fatura no Asaas</Text>
+                </TouchableOpacity>
+              )}
+
+              {statusHint && <Text style={styles.statusHintText}>{statusHint}</Text>}
+
+              {pixCharge?.sandboxMode !== false && (
+                <TouchableOpacity
+                  style={[styles.simulateBtn, isSimulatingApproval && styles.buttonDisabled]}
+                  onPress={handleApprovePix}
+                  disabled={isSimulatingApproval}
+                  activeOpacity={0.8}
+                >
+                  {isSimulatingApproval ? (
+                    <ActivityIndicator size="small" color="#0C0A09" />
+                  ) : (
+                    <Text style={styles.simulateBtnText}>Simular Pagamento Aprovado (Sandbox)</Text>
+                  )}
+                </TouchableOpacity>
+              )}
             </View>
           </View>
         </View>
@@ -783,5 +905,64 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '800',
     color: '#0C0A09',
+  },
+  cpfCard: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    borderRadius: 14,
+    padding: 12,
+    gap: 6,
+  },
+  cpfLabel: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  cpfInput: {
+    backgroundColor: '#FFF9F2',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#0C0A09',
+  },
+  checkStatusBtn: {
+    width: '100%',
+    backgroundColor: '#FED74C',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 12,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  checkStatusBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  invoiceBtn: {
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 12,
+    paddingVertical: 10,
+    alignItems: 'center',
+  },
+  invoiceBtnText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#F57820',
+  },
+  statusHintText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#1E3A8A',
+    textAlign: 'center',
+    marginTop: 2,
   },
 });

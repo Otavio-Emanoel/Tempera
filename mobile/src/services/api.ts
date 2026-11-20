@@ -1543,16 +1543,16 @@ export const api = {
               id: 'tempera-chef-monthly',
               name: 'Tempera Chef Mensal',
               period: 'monthly',
-              priceBrl: 14.9,
-              description: 'Acesso ilimitado às IAs de receitas e planejador semanal avançado.',
-              features: ['Gerações de IA Ilimitadas', 'Navegação por Gestos Sem Limites', 'Sincronização em Nuvem', 'Suporte Prioritário'],
+              priceBrl: 9.9,
+              description: 'Acesso completo e ilimitado à IA e sem anúncios.',
+              features: ['Gerações de IA Ilimitadas', 'Zero anúncios em todo o aplicativo', 'Planejador Semanal de Cardápios com IA', 'Suporte Prioritário'],
               durationDays: 30,
             },
             {
               id: 'tempera-chef-annual',
               name: 'Tempera Chef Anual',
               period: 'annual',
-              priceBrl: 119.9,
+              priceBrl: 79.9,
               description: 'Melhor custo-benefício (33% de desconto) para o ano inteiro.',
               features: ['Economia de 33%', 'Todas as funções Pro ilimitadas', 'Acesso antecipado a novos recursos'],
               durationDays: 365,
@@ -1574,6 +1574,9 @@ export const api = {
           aiQuotaRemaining: 2,
           rewardedAdBonusToday: 0,
           expiresAt: null,
+          hasCpfCnpj: false,
+          paymentProvider: 'mock',
+          sandboxMode: true,
         };
       }
       const raw = await httpApiRequest<any>('/payments/subscription-status');
@@ -1592,13 +1595,17 @@ export const api = {
         aiQuotaRemaining: raw?.aiQuotaRemaining ?? Math.max(0, totalLimit - used),
         rewardedAdBonusToday: bonus,
         expiresAt: raw?.expiresAt ?? null,
+        hasCpfCnpj: Boolean(raw?.hasCpfCnpj),
+        paymentProvider: raw?.paymentProvider,
+        sandboxMode: raw?.sandboxMode,
       };
     },
 
-    createPix: async (planId: string): Promise<PixChargeResponse> => {
+    createPix: async (planId: string, cpfCnpj?: string): Promise<PixChargeResponse> => {
+      const cleanCpf = cpfCnpj?.replace(/\D/g, '');
       if (DATA_SOURCE === 'mock') {
         const mockPayload =
-          '00020126580014br.gov.bcb.pix0136tempera-tcc-pix-mock-key520400005303986540514.905802BR5915Tempera Culinaria6009Sao Paulo62070503***6304E8A2';
+          '00020126580014br.gov.bcb.pix0136tempera-tcc-pix-mock-key52040000530398654049.905802BR5915Tempera Culinaria6009Sao Paulo62070503***6304E8A2';
         const mockBase64 =
           'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
         return {
@@ -1609,14 +1616,20 @@ export const api = {
           qrCodePayload: mockPayload,
           pixQrCodeBase64: mockBase64,
           pixCopiaECola: mockPayload,
-          amountBrl: planId.includes('annual') ? 119.9 : 14.9,
+          invoiceUrl: null,
+          provider: 'mock',
+          sandboxMode: true,
+          amountBrl: planId.includes('annual') ? 79.9 : 9.9,
           expiresAt: new Date(Date.now() + 900 * 1000).toISOString(),
           expiresInSeconds: 900,
         };
       }
       const raw = await httpApiRequest<any>('/payments/create-pix', {
         method: 'POST',
-        body: JSON.stringify({ planId }),
+        body: JSON.stringify({
+          planId,
+          ...(cleanCpf ? { cpfCnpj: cleanCpf } : {}),
+        }),
       });
       const expiresAtMs = raw?.expiresAt ? new Date(raw.expiresAt).getTime() : Date.now() + 900 * 1000;
       const expiresInSeconds = Math.max(0, Math.round((expiresAtMs - Date.now()) / 1000));
@@ -1630,10 +1643,20 @@ export const api = {
         qrCodePayload: payload,
         pixQrCodeBase64: qrBase64,
         pixCopiaECola: payload,
+        invoiceUrl: raw?.invoiceUrl ?? null,
+        provider: raw?.provider,
+        sandboxMode: Boolean(raw?.sandboxMode),
         amountBrl: raw.amountBrl,
         expiresAt: raw.expiresAt,
         expiresInSeconds: Number.isFinite(raw?.expiresInSeconds) ? raw.expiresInSeconds : expiresInSeconds,
       };
+    },
+
+    getPaymentStatus: async (paymentId: string): Promise<import('../types/api').PaymentStatusResponse> => {
+      if (DATA_SOURCE === 'mock') {
+        return { paymentId, status: 'pending', provider: 'mock' };
+      }
+      return httpApiRequest(`/payments/${encodeURIComponent(paymentId)}/status`);
     },
 
     mockApprove: async (paymentId: string): Promise<{ success: boolean; message: string }> => {
