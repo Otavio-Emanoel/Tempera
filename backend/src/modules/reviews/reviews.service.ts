@@ -21,11 +21,82 @@ export class ReviewsService {
     return this.getRecipeDoc(recipeId).collection('reviews');
   }
 
+  private normalizeStoredPhotoURL(photoURL?: string | null): string | null {
+    if (!photoURL || typeof photoURL !== 'string') return null;
+    const trimmed = photoURL.trim();
+    if (!trimmed) return null;
+
+    if (trimmed.includes('firebase-emulator:') || trimmed.includes('localhost:9199')) {
+      const avatarMatch = trimmed.match(/(?:tempera(?:\/|%2F))?avatars(?:\/|%2F)([^?#]+)/);
+      if (avatarMatch) {
+        return `/api/media/tempera/avatars/${decodeURIComponent(avatarMatch[1])}`;
+      }
+    }
+
+    return trimmed;
+  }
+
+  private toSafeRating(raw: unknown): number {
+    const num = Number(raw);
+    if (!Number.isFinite(num) || num <= 0) return 0;
+    return Math.min(5, Math.max(1, num));
+  }
+
   private normalizeReviewDoc(data: Partial<RecipeReview>): RecipeReview {
     return {
       ...(data as RecipeReview),
-      userPhotoURL: data.userPhotoURL ?? null,
+      rating: this.toSafeRating(data.rating) || Number(data.rating) || 0,
+      userPhotoURL: this.normalizeStoredPhotoURL(data.userPhotoURL),
     };
+  }
+
+  private async hydrateAuthorProfiles(reviews: RecipeReview[]): Promise<RecipeReview[]> {
+    if (reviews.length === 0) return reviews;
+    try {
+      const db = getDb();
+      if (!db || typeof db.collection !== 'function') return reviews;
+      const usersCol = db.collection('users');
+      if (!usersCol || typeof usersCol.doc !== 'function') return reviews;
+
+      const uniqueUids = Array.from(
+        new Set(reviews.map((r) => r.userId).filter((uid): uid is string => Boolean(uid)))
+      );
+      if (uniqueUids.length === 0) return reviews;
+
+      const profileByUid = new Map<string, Partial<UserProfile>>();
+      await Promise.all(
+        uniqueUids.map(async (uid) => {
+          try {
+            const docRef = usersCol.doc(uid);
+            if (!docRef || typeof docRef.get !== 'function') return;
+            const snap = await docRef.get();
+            if (snap?.exists) {
+              profileByUid.set(uid, (snap.data() || {}) as Partial<UserProfile>);
+            }
+          } catch {
+            // Best-effort hydration
+          }
+        })
+      );
+
+      if (profileByUid.size === 0) return reviews;
+
+      return reviews.map((review) => {
+        const profile = profileByUid.get(review.userId);
+        if (!profile) return review;
+        const resolvedPhoto =
+          profile.photoURL !== undefined
+            ? this.normalizeStoredPhotoURL(profile.photoURL)
+            : review.userPhotoURL;
+        return {
+          ...review,
+          userDisplayName: profile.displayName || review.userDisplayName,
+          userPhotoURL: resolvedPhoto,
+        };
+      });
+    } catch {
+      return reviews;
+    }
   }
 
   /**
@@ -47,7 +118,7 @@ export class ReviewsService {
     const tagCounts: Record<string, number> = {};
 
     if (totalReviews > 0) {
-      const sum = reviews.reduce((acc, r) => acc + (typeof r.rating === 'number' && !Number.isNaN(r.rating) ? r.rating : 0), 0);
+      const sum = reviews.reduce((acc, r) => acc + this.toSafeRating(r.rating), 0);
       averageRating = Math.round((sum / totalReviews) * 10) / 10; // 1 casa decimal (ex: 4.8)
 
       // Contabilizar tags inclusivas
@@ -103,7 +174,7 @@ export class ReviewsService {
       recipeId,
       userId: userProfile.uid,
       userDisplayName: userProfile.displayName || 'Membro Tempera',
-      userPhotoURL: userProfile.photoURL || null,
+      userPhotoURL: this.normalizeStoredPhotoURL(userProfile.photoURL),
       rating: dto.rating,
       comment: dto.comment || null,
       inclusiveTags: (dto.inclusiveTags ? dto.inclusiveTags.map((t) => normalizeInclusiveTag(t)) : []) as InclusiveFeedbackTag[],
@@ -158,8 +229,9 @@ export class ReviewsService {
     let ratingSum = 0;
 
     allReviews.forEach((r: RecipeReview) => {
-      ratingSum += r.rating;
-      const roundedStar = Math.min(5, Math.max(1, Math.round(r.rating))) as 1 | 2 | 3 | 4 | 5;
+      const safeRating = this.toSafeRating(r.rating);
+      ratingSum += safeRating;
+      const roundedStar = Math.min(5, Math.max(1, Math.round(safeRating))) as 1 | 2 | 3 | 4 | 5;
       starsBreakdown[roundedStar] = (starsBreakdown[roundedStar] || 0) + 1;
 
       r.inclusiveTags?.forEach((tag) => {
@@ -180,13 +252,15 @@ export class ReviewsService {
         count,
       }));
 
+    const hydratedReviews = await this.hydrateAuthorProfiles(allReviews.slice(0, limit));
+
     return {
       recipeId,
       averageRating,
       totalReviews,
       starsBreakdown,
       topInclusiveTags,
-      reviews: allReviews.slice(0, limit),
+      reviews: hydratedReviews,
     };
   }
 

@@ -48,7 +48,7 @@ export class AiService {
    * 1. Bloqueia alucinações que conflitem com alergias severas cadastradas.
    * 2. Assegura ingredientes e passos culinários consistentes mesmo com LLMs compactos.
    * 3. Assegura orientações de segurança biológica para aves e carnes suínas (anti-Salmonella).
-   * 4. Garante indexação sequencial rigorosa dos passos (0, 1, 2, ...).
+   * 4. Garante indexação sequencial rigorosa dos passos (1, 2, 3, ...).
    */
   private enforceRecipeSafetyAndIntegrity(
     recipe: GeneratedRecipeOutput,
@@ -104,17 +104,17 @@ export class AiService {
       const ings = dto?.ingredients?.join(', ') || 'ingredientes selecionados';
       recipe.steps = [
         {
-          order: 0,
+          order: 1,
           instruction: `Higienize e prepare os ingredientes (${ings}), cortando em porções médias e uniformes.`,
           estimatedTimeMinutes: 5,
         },
         {
-          order: 1,
+          order: 2,
           instruction: `Aqueça uma panela ou frigideira em fogo médio com um fio de azeite e cozinhe os ingredientes até ficarem dourados e no ponto ideal.`,
           estimatedTimeMinutes: Math.max(5, Math.floor((recipe.estimatedTimeMinutes || 20) / 2)),
         },
         {
-          order: 2,
+          order: 3,
           instruction: `Ajuste os temperos com sal, pimenta e ervas a gosto, desligue o fogo e sirva quentinho!`,
           estimatedTimeMinutes: 3,
         },
@@ -152,9 +152,9 @@ export class AiService {
       }
     }
 
-    // 5. Normalizar e ordenar sequencialmente os passos de preparo
+    // 5. Normalizar e ordenar sequencialmente os passos de preparo (base 1)
     recipe.steps.forEach((step, idx) => {
-      step.order = idx;
+      step.order = idx + 1;
     });
 
     // 6. Segurança alimentar para aves e suínos (prevenção de contaminação biológica)
@@ -168,7 +168,7 @@ export class AiService {
       const mentionsSafeCook = /cozid[ao]|dourad[ao]|rosad[ao]|74\s*°?c|ponto|bem passad[ao]|assar|fritar ate/i.test(instructionsText);
       if (!mentionsSafeCook) {
         recipe.steps.push({
-          order: recipe.steps.length,
+          order: recipe.steps.length + 1,
           instruction: '⚠️ Verificação de Segurança Alimentar: Certifique-se de que a carne esteja totalmente cozida e firme até o centro, sem partes rosadas.',
           estimatedTimeMinutes: 2,
         });
@@ -296,22 +296,22 @@ Diretrizes Obrigatórias de Precisão e Segurança Alimentar:
       ],
       steps: [
         {
-          order: 0,
+          order: 1,
           instruction: `Higienize ${rawMain}${otherIngs.length ? ' e os demais ingredientes' : ''} e corte em pedaços médios uniformes para cocção rápida e homogênea.`,
           estimatedTimeMinutes: 5,
         },
         {
-          order: 1,
+          order: 2,
           instruction: 'Aqueça uma frigideira ou panela em fogo médio com o azeite de oliva.',
           estimatedTimeMinutes: 2,
         },
         {
-          order: 2,
+          order: 3,
           instruction: `Adicione ${rawMain} e salteie por 5 a 8 minutos até amaciar e dourar levemente.`,
           estimatedTimeMinutes: 8,
         },
         {
-          order: 3,
+          order: 4,
           instruction: 'Finalize com o sal, a pimenta e as ervas a gosto. Misture bem e sirva quente!',
           estimatedTimeMinutes: 3,
         },
@@ -1086,7 +1086,7 @@ Diretrizes de Segurança e Precisão Culinária:
           quantity: i.quantity || 'A gosto',
         })),
         steps: (saved.steps || []).map((s, idx) => ({
-          order: s.order ?? idx,
+          order: idx + 1,
           instruction: s.instruction,
           estimatedTimeMinutes: s.estimatedTimeMinutes || 5,
         })),
@@ -1173,7 +1173,7 @@ Diretrizes de Segurança e Precisão Culinária:
       .map((i) => `- ${i.quantity} de ${i.name} (${i.isFromFridge ? 'da geladeira' : 'básico'})`)
       .join('\n');
     const currentSteps = existing.steps
-      .map((s) => `${s.order + 1}. ${s.instruction} (${s.estimatedTimeMinutes || 5} min)`)
+      .map((s, idx) => `${s.order > 0 ? s.order : idx + 1}. ${s.instruction} (${s.estimatedTimeMinutes || 5} min)`)
       .join('\n');
 
     const prompt = `
@@ -1251,7 +1251,7 @@ Diretrizes Obrigatórias de Refinamento:
             quantity: i.quantity || 'A gosto',
           })),
           steps: (updated.steps || []).map((s, idx) => ({
-            order: s.order ?? idx,
+            order: idx + 1,
             instruction: s.instruction,
             estimatedTimeMinutes: s.estimatedTimeMinutes || 5,
           })),

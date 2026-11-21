@@ -142,7 +142,9 @@ export class RecipesService {
         quantity: i.quantity || 'A gosto',
       })),
       steps: (data.steps || []).map((s: any, idx: number) => ({
-        order: s.order ?? idx,
+        order: typeof s.order === 'number' && s.order > 0 && !(data.steps || []).some((item: any) => item?.order === 0)
+          ? s.order
+          : idx + 1,
         instruction: s.instruction,
         estimatedTimeMinutes: s.estimatedTimeMinutes || 5,
       })),

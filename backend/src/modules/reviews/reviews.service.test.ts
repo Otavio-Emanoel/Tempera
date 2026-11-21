@@ -208,6 +208,75 @@ describe('ReviewsService (Avaliações e Feedbacks Inclusivos)', () => {
       expect(summary.reviews[0].userPhotoURL).toBeNull();
       expect(summary.reviews[1].userPhotoURL).toBeNull();
     });
+
+    it('deve hidratar userPhotoURL do perfil do usuário, converter URLs internas do emulador e coagir notas numéricas', async () => {
+      const docs = [
+        {
+          data: () => ({
+            id: 'u1',
+            recipeId: 'recipe-456',
+            userId: 'u1',
+            userDisplayName: 'Antigo Nome',
+            userPhotoURL: null,
+            rating: '5',
+            inclusiveTags: [],
+            comment: 'Ótimo!',
+            photoUrl: null,
+            createdAt: '2026-08-03T00:00:00Z',
+            updatedAt: '2026-08-03T00:00:00Z',
+          }),
+        },
+        {
+          data: () => ({
+            id: 'u2',
+            recipeId: 'recipe-456',
+            userId: 'u2',
+            userDisplayName: 'Ana',
+            userPhotoURL: 'http://firebase-emulator:9199/v0/b/tempera.appspot.com/o/tempera%2Favatars%2Fana.webp?alt=media',
+            rating: 4,
+            inclusiveTags: [],
+            comment: 'Bom!',
+            photoUrl: null,
+            createdAt: '2026-08-02T00:00:00Z',
+            updatedAt: '2026-08-02T00:00:00Z',
+          }),
+        },
+      ];
+
+      mockReviewsCollection.orderBy.mockReturnValueOnce({
+        get: vi.fn().mockResolvedValue({ docs }),
+      });
+
+      const originalCollectionImpl = mockDb.collection.getMockImplementation();
+      mockDb.collection.mockImplementation((name: string) => {
+        if (name === 'users') {
+          return {
+            doc: (uid: string) => ({
+              get: vi.fn().mockResolvedValue(
+                uid === 'u1'
+                  ? {
+                      exists: true,
+                      data: () => ({
+                        displayName: 'Otavio',
+                        photoURL: '/api/media/tempera/avatars/otavio.webp',
+                      }),
+                    }
+                  : { exists: false }
+              ),
+            }),
+          };
+        }
+        return originalCollectionImpl ? originalCollectionImpl(name) : { doc: vi.fn() };
+      });
+
+      const summary = await reviewsService.getReviewsSummary('recipe-456', { limit: 10 });
+
+      expect(summary.totalReviews).toBe(2);
+      expect(summary.averageRating).toBe(4.5);
+      expect(summary.reviews[0].userPhotoURL).toBe('/api/media/tempera/avatars/otavio.webp');
+      expect(summary.reviews[0].userDisplayName).toBe('Otavio');
+      expect(summary.reviews[1].userPhotoURL).toBe('/api/media/tempera/avatars/ana.webp');
+    });
   });
 
   describe('getUserReview', () => {

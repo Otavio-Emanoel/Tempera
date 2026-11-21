@@ -155,9 +155,9 @@ describe('AiService', () => {
         userWithoutAllergy
       );
 
-      // Deve reordenar passos sequencialmente (0, 1, 2)
-      expect(result.steps[0].order).toBe(0);
-      expect(result.steps[1].order).toBe(1);
+      // Deve reordenar passos sequencialmente (1, 2, 3)
+      expect(result.steps[0].order).toBe(1);
+      expect(result.steps[1].order).toBe(2);
       // Deve ter injetado verificação de cocção segura de aves
       expect(result.steps.some((s) => s.instruction.includes('Segurança Alimentar'))).toBe(true);
       expect(result.nanoTip).toContain('Dica de Segurança do Nano');
