@@ -43,18 +43,19 @@ export function buildRecipeMediaSlides(params: {
     slides.push({
       type: 'image',
       url: resolved,
-      label: imgCount === 0 ? 'Foto de Capa' : `Foto ${imgCount + 1}`,
+      label: `Foto ${imgCount + 1}`,
     });
   }
 
   const posterUrl = slides.find((s) => s.type === 'image')?.url || null;
 
+  const hasZeroBasedStep = (params.steps || []).some((step) => step.order === 0);
   const videoCandidates: Array<{ raw?: string | null; label: string }> = [
     { raw: params.videoUrl, label: 'Vídeo Principal' },
     ...(params.videos || []).map((raw, idx) => ({ raw, label: `Vídeo ${idx + 2}` })),
-    ...(params.steps || []).map((step) => ({
+    ...(params.steps || []).map((step, idx) => ({
       raw: step.videoUrl,
-      label: `Passo ${step.order}`,
+      label: `Passo ${!hasZeroBasedStep && step.order > 0 ? step.order : idx + 1}`,
     })),
   ];
 
@@ -219,17 +220,20 @@ export default function RecipeMediaCarousel({
           ))}
         </div>
 
-        {/* Badge superior direito com tipo e contador */}
-        <div className="pointer-events-none absolute top-4 right-4 z-10 bg-black/80 text-white neo-border-sm border-[#FED74C] px-3 py-1 rounded-xl text-xs font-black flex items-center gap-1.5 shadow-md">
-          {activeSlide?.type === 'video' ? (
-            <Video className="w-3.5 h-3.5 text-[#FED74C]" />
-          ) : (
-            <Camera className="w-3.5 h-3.5 text-[#FED74C]" />
-          )}
-          <span>
-            {activeIndex + 1} / {slides.length} · {activeSlide?.label}
-          </span>
-        </div>
+        {/* Badge superior direito apenas quando há múltiplas mídias */}
+        {slides.length > 1 && (
+          <div className="pointer-events-none absolute top-4 right-4 z-10 bg-black/80 text-white neo-border-sm border-[#FED74C] px-3 py-1 rounded-xl text-xs font-black flex items-center gap-1.5 shadow-md">
+            {activeSlide?.type === 'video' ? (
+              <Video className="w-3.5 h-3.5 text-[#FED74C]" />
+            ) : (
+              <Camera className="w-3.5 h-3.5 text-[#FED74C]" />
+            )}
+            <span>
+              {activeIndex + 1} / {slides.length}
+              {activeSlide?.type === 'video' ? ` · ${activeSlide.label}` : ''}
+            </span>
+          </div>
+        )}
 
         {/* Botão opcional de expandir vídeo em modal */}
         {activeSlide?.type === 'video' && onOpenVideoModal && (

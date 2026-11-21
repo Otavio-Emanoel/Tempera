@@ -1,10 +1,43 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
-import { Clock, Star, Utensils, MessageSquare, Play, Hand } from 'lucide-react';
+import { Clock, Star, Utensils, MessageSquare, Play } from 'lucide-react';
 import { api } from '../../../services/api';
-import type { Recipe, Review, ReviewsSummary } from '../../../types/api';
+import { tokenStorage } from '../../../services/tokenStorage';
+import type { Recipe, Review, ReviewsSummary, UserProfile } from '../../../types/api';
+import { resolveMediaUrl } from '../../../utils/mediaUrl';
+
+function ReviewerAvatar({
+  photoURL,
+  displayName,
+}: {
+  photoURL?: string | null;
+  displayName: string;
+}) {
+  const [hasError, setHasError] = useState(false);
+  const resolvedUrl = resolveMediaUrl(photoURL);
+  const initial = (displayName || 'C').trim().charAt(0).toUpperCase() || 'C';
+
+  if (resolvedUrl && !hasError) {
+    return (
+      <img
+        src={resolvedUrl}
+        alt={displayName}
+        onError={() => setHasError(true)}
+        className="w-8 h-8 rounded-full object-cover neo-border-sm flex-shrink-0 bg-[#FFF9F2]"
+      />
+    );
+  }
+
+  return (
+    <div
+      aria-hidden="true"
+      className="w-8 h-8 rounded-full bg-[#FED74C] text-[#0C0A09] neo-border-sm flex items-center justify-center font-display font-black text-xs flex-shrink-0"
+    >
+      {initial}
+    </div>
+  );
+}
 
 const AVAILABLE_INCLUSIVE_TAGS = [
   { id: 'LACTOSE_FREE_FRIENDLY', label: '100% Sem Lactose' },
@@ -20,7 +53,7 @@ interface RecipeStepsAndReviewsPanelProps {
   recipe: Recipe;
   reviewsSummary: ReviewsSummary | null;
   onOpenVideoModal: (video: { url: string; title: string }) => void;
-  onReviewSubmitted: (review: Review) => void;
+  onReviewSubmitted: (review: Review) => void | Promise<void>;
 }
 
 export default function RecipeStepsAndReviewsPanel({
@@ -37,6 +70,10 @@ export default function RecipeStepsAndReviewsPanel({
 
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!tokenStorage.getToken()) {
+      setReviewValidationError('Entre na sua conta para publicar sua avaliação.');
+      return;
+    }
     if (newComment.trim().length < 3) {
       setReviewValidationError('O comentário deve ter no mínimo 3 caracteres.');
       return;
@@ -45,28 +82,27 @@ export default function RecipeStepsAndReviewsPanel({
 
     setIsSubmittingReview(true);
     try {
-      await api.reviews.createOrUpdate(recipe.id, {
+      const savedReview = await api.reviews.createOrUpdate(recipe.id, {
         rating: newRating,
-        comment: newComment,
+        comment: newComment.trim(),
         inclusiveTags: selectedTags,
       });
 
-      // Atualizar lista local
-      onReviewSubmitted({
-        id: Date.now().toString(),
-        recipeId: recipe.id,
-        userId: 'current',
-        userDisplayName: 'Você',
-        rating: newRating,
-        comment: newComment,
-        inclusiveTags: selectedTags,
-        createdAt: new Date().toISOString(),
+      const cachedUser = tokenStorage.getUser<UserProfile>();
+      await onReviewSubmitted({
+        ...savedReview,
+        userPhotoURL: savedReview.userPhotoURL ?? cachedUser?.photoURL ?? null,
+        userDisplayName: savedReview.userDisplayName || cachedUser?.displayName || 'Você',
       });
 
       setNewComment('');
       setSelectedTags([]);
-    } catch {
-      // Fallback
+    } catch (err: unknown) {
+      setReviewValidationError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Não foi possível publicar sua avaliação agora.'
+      );
     } finally {
       setIsSubmittingReview(false);
     }
@@ -86,66 +122,47 @@ export default function RecipeStepsAndReviewsPanel({
         </div>
 
         <div className="space-y-4">
-          {recipe.steps.map((step) => (
-            <div
-              key={step.order}
-              className="bg-[#FFF9F2] neo-border-sm p-4 sm:p-5 rounded-2xl flex items-start gap-4"
-            >
-              <span className="w-8 h-8 rounded-xl bg-[#F57820] text-white font-black text-sm flex items-center justify-center flex-shrink-0 font-display neo-border-sm">
-                {step.order}
-              </span>
-              <div className="flex-1">
-                <p className="text-sm font-medium text-[#0C0A09] leading-relaxed">
-                  {step.instruction}
-                </p>
-                <div className="flex flex-wrap items-center gap-3 mt-2">
-                  {step.estimatedTimeMinutes && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#787878]">
-                      <Clock className="w-3 h-3 text-[#F57820]" />
-                      Tempo sugerido: {step.estimatedTimeMinutes} min
-                    </span>
-                  )}
-                  {step.videoUrl && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onOpenVideoModal({
-                          url: step.videoUrl!,
-                          title: `${recipe.title} — Passo ${step.order}`,
-                        })
-                      }
-                      className="inline-flex items-center gap-1 text-[11px] font-black text-[#0C0A09] bg-[#FED74C] hover:bg-[#FDE047] neo-border-sm px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
-                    >
-                      <Play className="w-3 h-3 fill-[#0C0A09]" />
-                      <span>Vídeo deste passo</span>
-                    </button>
-                  )}
+          {recipe.steps.map((step, index) => {
+            const stepNumber = index + 1;
+            return (
+              <div
+                key={`${index}-${step.order}`}
+                className="bg-[#FFF9F2] neo-border-sm p-4 sm:p-5 rounded-2xl flex items-start gap-4"
+              >
+                <span className="w-8 h-8 rounded-xl bg-[#F57820] text-white font-black text-sm flex items-center justify-center flex-shrink-0 font-display neo-border-sm">
+                  {stepNumber}
+                </span>
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-[#0C0A09] leading-relaxed">
+                    {step.instruction}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-3 mt-2">
+                    {step.estimatedTimeMinutes && (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#787878]">
+                        <Clock className="w-3 h-3 text-[#F57820]" />
+                        Tempo sugerido: {step.estimatedTimeMinutes} min
+                      </span>
+                    )}
+                    {step.videoUrl && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onOpenVideoModal({
+                            url: step.videoUrl!,
+                            title: `${recipe.title} — Passo ${stepNumber}`,
+                          })
+                        }
+                        className="inline-flex items-center gap-1 text-[11px] font-black text-[#0C0A09] bg-[#FED74C] hover:bg-[#FDE047] neo-border-sm px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+                      >
+                        <Play className="w-3 h-3 fill-[#0C0A09]" />
+                        <span>Vídeo deste passo</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
-
-        {/* BANNER HANDS-FREE NO FINAL DOS PASSOS */}
-        <div className="mt-8 bg-[#FED74C] neo-border rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Hand className="w-8 h-8 text-[#0C0A09] flex-shrink-0" />
-            <div>
-              <h4 className="text-sm font-black text-[#0C0A09] font-display">
-                Cozinhe sem sujar a tela!
-              </h4>
-              <p className="text-xs font-medium text-[#0C0A09]/80">
-                O Modo Hands-Free lê as instruções em voz alta e aceita navegação por teclado e gestos.
-              </p>
-            </div>
-          </div>
-
-          <Link
-            href={`/recipes/${recipe.id}/cook`}
-            className="bg-[#0C0A09] hover:bg-[#2A2725] text-white px-5 py-3 rounded-xl neo-border font-display text-xs font-black flex-shrink-0"
-          >
-            Abrir Tela Cheia
-          </Link>
+            );
+          })}
         </div>
       </div>
 
@@ -163,7 +180,11 @@ export default function RecipeStepsAndReviewsPanel({
           </div>
           <div className="flex items-center gap-1 bg-[#FFF9F2] neo-border-sm px-3 py-1.5 rounded-xl font-display font-black text-sm">
             <Star className="w-4 h-4 text-[#EAB308] fill-[#EAB308]" />
-            <span>{reviewsSummary?.averageRating.toFixed(1) || '5.0'}</span>
+            <span>
+              {reviewsSummary && reviewsSummary.totalReviews > 0 && reviewsSummary.averageRating > 0
+                ? reviewsSummary.averageRating.toFixed(1)
+                : 'Sem nota'}
+            </span>
           </div>
         </div>
 
@@ -273,29 +294,46 @@ export default function RecipeStepsAndReviewsPanel({
         <div className="space-y-3">
           {reviewsSummary?.reviews?.map((review) => (
             <div key={review.id} className="border-b border-gray-100 pb-3 last:border-0">
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-black text-[#0C0A09] font-display">
-                  {review.userDisplayName}
-                </span>
-                <div className="flex items-center gap-0.5">
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <ReviewerAvatar
+                    photoURL={review.userPhotoURL}
+                    displayName={review.userDisplayName}
+                  />
+                  <div className="min-w-0">
+                    <span className="text-xs font-black text-[#0C0A09] font-display block truncate">
+                      {review.userDisplayName}
+                    </span>
+                    {review.createdAt && (
+                      <span className="text-[10px] font-medium text-[#787878] block">
+                        {new Date(review.createdAt).toLocaleDateString('pt-BR')}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-0.5 flex-shrink-0">
                   {[...Array(review.rating)].map((_, i) => (
                     <Star key={i} className="w-3.5 h-3.5 text-[#EAB308] fill-[#EAB308]" />
                   ))}
                 </div>
               </div>
-              <p className="text-xs text-[#4A4A4A] leading-relaxed mb-1.5">
-                {review.comment}
-              </p>
-              <div className="flex flex-wrap gap-1">
-                {review.inclusiveTags?.map((tag, idx) => (
-                  <span
-                    key={idx}
-                    className="bg-[#FFF9F2] text-[#F57820] text-[9px] font-black px-2 py-0.5 rounded-md"
-                  >
-                    #{tag.replace(/_/g, ' ')}
-                  </span>
-                ))}
-              </div>
+              {review.comment && (
+                <p className="text-xs text-[#4A4A4A] leading-relaxed mb-1.5 pl-10">
+                  {review.comment}
+                </p>
+              )}
+              {review.inclusiveTags && review.inclusiveTags.length > 0 && (
+                <div className="flex flex-wrap gap-1 pl-10">
+                  {review.inclusiveTags.map((tag, idx) => (
+                    <span
+                      key={idx}
+                      className="bg-[#FFF9F2] text-[#F57820] text-[9px] font-black px-2 py-0.5 rounded-md"
+                    >
+                      #{tag.replace(/_/g, ' ')}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           ))}
         </div>

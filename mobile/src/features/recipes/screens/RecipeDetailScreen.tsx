@@ -321,18 +321,19 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
       slides.push({
         type: 'image',
         url,
-        label: count === 0 ? 'Foto de Capa' : `Foto ${count + 1}`,
+        label: `Foto ${count + 1}`,
         posterUrl: url,
       });
     }
 
     const poster = allImages[0] || null;
+    const hasZeroBasedStep = (recipe.steps || []).some((step) => step.order === 0);
     const videoCandidates: Array<{ raw?: string | null; label: string }> = [
       { raw: recipe.videoUrl, label: 'Vídeo Principal' },
       ...(recipe.videos || []).map((raw, idx) => ({ raw, label: `Vídeo ${idx + 2}` })),
-      ...(recipe.steps || []).map((step) => ({
+      ...(recipe.steps || []).map((step, idx) => ({
         raw: step.videoUrl,
-        label: `Passo ${step.order}`,
+        label: `Passo ${!hasZeroBasedStep && step.order > 0 ? step.order : idx + 1}`,
       })),
     ];
 
@@ -464,7 +465,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
                   quantity: i.quantity || 'A gosto',
                 })),
                 steps: (aiRecipe.steps || []).map((s, idx) => ({
-                  order: s.order ?? idx,
+                  order: idx + 1,
                   instruction: s.instruction,
                   estimatedTimeMinutes: s.estimatedTimeMinutes || 5,
                 })),
@@ -768,7 +769,10 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
                   <CameraIcon size={12} color="#FFFFFF" />
                 )}
                 <Text style={styles.galleryBadgeText}>
-                  {selectedMediaIndex + 1}/{mediaSlides.length} · {mediaSlides[selectedMediaIndex]?.label}
+                  {selectedMediaIndex + 1}/{mediaSlides.length}
+                  {mediaSlides[selectedMediaIndex]?.type === 'video'
+                    ? ` · ${mediaSlides[selectedMediaIndex]?.label}`
+                    : ''}
                 </Text>
               </View>
             )}
@@ -890,7 +894,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
               </Animated.View>
             </View>
             <View style={styles.ctaTextBox}>
-              <Text style={styles.ctaTitle}>Iniciar Modo Cozinha</Text>
+              <Text style={styles.ctaTitle}>Cozinhar</Text>
               <Text style={styles.ctaSub}>Bora pôr a mão na massa!</Text>
             </View>
             <View style={styles.ctaArrowCircle}>
@@ -1082,7 +1086,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
             <View key={index} style={styles.stepContainer}>
               <View style={styles.stepRow}>
                 <View style={styles.stepIndexCircle}>
-                  <Text style={styles.stepIndexText}>{step.order || index + 1}</Text>
+                  <Text style={styles.stepIndexText}>{index + 1}</Text>
                 </View>
                 <Text style={styles.stepInstruction}>{step.instruction}</Text>
               </View>
@@ -1091,7 +1095,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
               {step.videoUrl && (
                 <TouchableOpacity
                   style={styles.stepVideoBtn}
-                  onPress={() => handleOpenVideo(step.videoUrl, `Passo ${step.order || index + 1}: Demonstração`)}
+                  onPress={() => handleOpenVideo(step.videoUrl, `Passo ${index + 1}: Demonstração`)}
                   activeOpacity={0.7}
                 >
                   <View style={styles.stepVideoIconCircle}>
@@ -1146,6 +1150,37 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
         onSuccess={(updatedReview) => {
           if (updatedReview) {
             setMyReview(updatedReview);
+            setReviewsSummary((prev) => {
+              const baseReviews = prev?.reviews || [];
+              const prevTotal = prev?.totalReviews || baseReviews.length;
+              const prevAvg = prev?.averageRating || 0;
+              const existingIdx = baseReviews.findIndex(
+                (r) =>
+                  (updatedReview.userId && r.userId === updatedReview.userId) ||
+                  r.id === updatedReview.id
+              );
+              const nextList =
+                existingIdx >= 0
+                  ? baseReviews.map((r, i) => (i === existingIdx ? updatedReview : r))
+                  : [updatedReview, ...baseReviews];
+              let nextTotal = prevTotal;
+              let nextAvg = Number(updatedReview.rating) || 0;
+              if (existingIdx >= 0 && prevTotal > 0) {
+                const oldRating = Number(baseReviews[existingIdx].rating) || 0;
+                nextAvg = Math.round(((prevAvg * prevTotal - oldRating + Number(updatedReview.rating)) / prevTotal) * 10) / 10;
+              } else {
+                nextTotal = prevTotal + 1;
+                nextAvg = Math.round(((prevAvg * prevTotal + Number(updatedReview.rating)) / nextTotal) * 10) / 10;
+              }
+              return {
+                recipeId: recipe.id,
+                averageRating: nextAvg,
+                totalReviews: nextTotal,
+                starsBreakdown: prev?.starsBreakdown || {},
+                topInclusiveTags: prev?.topInclusiveTags || [],
+                reviews: nextList,
+              };
+            });
           }
           loadReviews();
         }}

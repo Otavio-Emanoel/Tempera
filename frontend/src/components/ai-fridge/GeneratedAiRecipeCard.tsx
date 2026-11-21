@@ -160,13 +160,13 @@ export default function GeneratedAiRecipeCard({
               Passos de Preparo:
             </h4>
             <div className="space-y-2">
-              {generatedRecipe.steps.map((step) => (
+              {generatedRecipe.steps.map((step, idx) => (
                 <div
-                  key={step.order}
+                  key={`${idx}-${step.order}`}
                   className="bg-[#FFF9F2] neo-border-sm p-3 rounded-xl flex items-start gap-2.5 text-xs font-medium"
                 >
                   <span className="w-5 h-5 rounded-md bg-[#F57820] text-white font-black flex items-center justify-center shrink-0 text-[10px] font-display">
-                    {step.order}
+                    {idx + 1}
                   </span>
                   <p className="flex-1 leading-snug">{step.instruction}</p>
                 </div>

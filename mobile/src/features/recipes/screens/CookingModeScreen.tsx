@@ -109,7 +109,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
                   quantity: i.quantity || 'A gosto',
                 })),
                 steps: (aiRecipe.steps || []).map((s, idx) => ({
-                  order: s.order ?? idx,
+                  order: idx + 1,
                   instruction: s.instruction,
                   estimatedTimeMinutes: s.estimatedTimeMinutes || 5,
                 })),

@@ -69,7 +69,7 @@ export default function CookingStepStageCard({
           <div className="flex items-center justify-between border-b pb-4">
             <div className="flex items-center gap-3">
               <span className="w-12 h-12 rounded-2xl bg-[#FED74C] text-[#0C0A09] font-black text-xl flex items-center justify-center neo-border font-display neo-shadow-sm">
-                {currentStep.order}
+                {stepsCount > 0 ? currentStepIndex + 1 : 0}
               </span>
               <div>
                 <span className="text-xs font-black text-[#787878] uppercase tracking-wider font-display">

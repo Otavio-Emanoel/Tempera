@@ -20,6 +20,29 @@ interface RecipeReviewsSectionProps {
   onDeleteMyReview?: () => void;
 }
 
+const ReviewAvatar: React.FC<{ photoURL?: string | null; displayName?: string }> = ({
+  photoURL,
+  displayName,
+}) => {
+  const [hasError, setHasError] = React.useState(false);
+  const initial = (displayName || 'C').trim().charAt(0).toUpperCase() || 'C';
+  const resolvedAvatar = resolveAvatarUrl(photoURL);
+
+  return (
+    <View style={styles.userAvatar}>
+      {resolvedAvatar && !hasError ? (
+        <Image
+          source={{ uri: resolvedAvatar }}
+          style={styles.avatarImg}
+          onError={() => setHasError(true)}
+        />
+      ) : (
+        <Text style={styles.avatarInitial}>{initial}</Text>
+      )}
+    </View>
+  );
+};
+
 export const RecipeReviewsSection: React.FC<RecipeReviewsSectionProps> = ({
   summary,
   myReview,
@@ -28,7 +51,12 @@ export const RecipeReviewsSection: React.FC<RecipeReviewsSectionProps> = ({
   onDeleteMyReview,
 }) => {
   const totalReviews = summary?.totalReviews || (myReview ? 1 : 0);
-  const averageRating = summary?.averageRating || (myReview ? myReview.rating : 5);
+  const averageRating =
+    summary && summary.averageRating > 0
+      ? summary.averageRating
+      : myReview
+      ? Number(myReview.rating) || 0
+      : 0;
   const starsBreakdown = summary?.starsBreakdown || {};
 
   // Filtra as avaliações de outros usuários para não duplicar a "Sua Avaliação"
@@ -124,14 +152,14 @@ export const RecipeReviewsSection: React.FC<RecipeReviewsSectionProps> = ({
         <View style={styles.summaryTopRow}>
           <View style={styles.summaryScoreBox}>
             <Text style={styles.summaryAverageText}>
-              {totalReviews > 0 ? averageRating.toFixed(1) : '5.0'}
+              {totalReviews > 0 && averageRating > 0 ? averageRating.toFixed(1) : '—'}
             </Text>
             <View style={styles.summaryStarsRow}>
               {[1, 2, 3, 4, 5].map((s) => (
                 <StarIcon
                   key={s}
                   size={16}
-                  color={s <= Math.round(averageRating) ? '#F57820' : '#E5E7EB'}
+                  color={totalReviews > 0 && s <= Math.round(averageRating) ? '#F57820' : '#E5E7EB'}
                 />
               ))}
             </View>
@@ -211,20 +239,10 @@ export const RecipeReviewsSection: React.FC<RecipeReviewsSectionProps> = ({
         <View style={styles.reviewsList}>
           <Text style={styles.listSectionTitle}>Comentários dos Membros ({communityReviews.length})</Text>
 
-          {communityReviews.map((rev) => {
-            const initial = (rev.userDisplayName || 'C').charAt(0).toUpperCase();
-            const resolvedAvatar = resolveAvatarUrl(rev.userPhotoURL);
-
-            return (
+          {communityReviews.map((rev) => (
               <View key={rev.id || `${rev.userId}-${rev.createdAt}`} style={styles.reviewItemCard}>
                 <View style={styles.reviewItemHeader}>
-                  <View style={styles.userAvatar}>
-                    {resolvedAvatar ? (
-                      <Image source={{ uri: resolvedAvatar }} style={styles.avatarImg} />
-                    ) : (
-                      <Text style={styles.avatarInitial}>{initial}</Text>
-                    )}
-                  </View>
+                  <ReviewAvatar photoURL={rev.userPhotoURL} displayName={rev.userDisplayName} />
                   <View style={styles.userInfoBox}>
                     <Text style={styles.userName}>{rev.userDisplayName || 'Cozinheiro Tempera'}</Text>
                     <View style={styles.starsRowInline}>
@@ -254,8 +272,7 @@ export const RecipeReviewsSection: React.FC<RecipeReviewsSectionProps> = ({
                   </View>
                 )}
               </View>
-            );
-          })}
+          ))}
         </View>
       ) : !myReview ? (
         /* ESTADO VAZIO: NENHUMA AVALIAÇÃO AINDA */

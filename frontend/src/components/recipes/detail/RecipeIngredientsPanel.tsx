@@ -51,13 +51,13 @@ export default function RecipeIngredientsPanel({ recipe }: RecipeIngredientsPane
     <div className="lg:col-span-1 space-y-6">
       {/* SELETOR DINÂMICO DE PORÇÕES */}
       <div className="bg-white neo-border neo-shadow-sm rounded-3xl p-5">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-base font-black text-[#0C0A09] font-display flex items-center gap-2">
-            <Users className="w-4 h-4 text-[#F57820]" />
-            <span>Ajustar Porções</span>
+        <div className="flex flex-wrap items-center justify-between gap-2.5 mb-4">
+          <h2 className="text-base font-black text-[#0C0A09] font-display flex items-center gap-2 whitespace-nowrap">
+            <Users className="w-4 h-4 text-[#F57820] shrink-0" />
+            <span>Porções</span>
           </h2>
 
-          <div className="flex items-center gap-2 bg-[#FFF9F2] neo-border-sm p-1 rounded-xl">
+          <div className="flex items-center gap-1.5 bg-[#FFF9F2] neo-border-sm p-1 rounded-xl shrink-0">
             <button
               onClick={() => setPortions((p) => Math.max(1, p - 1))}
               disabled={portions <= 1}
@@ -66,7 +66,7 @@ export default function RecipeIngredientsPanel({ recipe }: RecipeIngredientsPane
             >
               <Minus className="w-3.5 h-3.5" />
             </button>
-            <span className="font-display font-black text-sm px-2 text-[#0C0A09]">
+            <span className="font-display font-black text-xs px-2 text-[#0C0A09] whitespace-nowrap">
               {portions} {portions === 1 ? 'pessoa' : 'pessoas'}
             </span>
             <button

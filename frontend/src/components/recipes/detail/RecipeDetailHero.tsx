@@ -298,7 +298,7 @@ export default function RecipeDetailHero({
             className="bg-[#F57820] hover:bg-[#D8620D] text-white px-6 py-3.5 rounded-2xl neo-border neo-shadow-sm font-display text-sm font-black flex items-center gap-2 active:scale-95 transition-transform"
           >
             <ChefHat className="w-5 h-5" />
-            <span>Cozinhar no Modo Hands-Free</span>
+            <span>Cozinhar</span>
           </Link>
         </div>
       </div>

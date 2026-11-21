@@ -16,6 +16,51 @@ interface PageProps {
   params: Promise<{ id: string }>;
 }
 
+function computeUpdatedReviewsSummary(
+  prev: ReviewsSummary | null,
+  newReview: Review,
+  recipeId: string
+): ReviewsSummary {
+  const baseReviews = prev?.reviews || [];
+  const prevTotal = prev?.totalReviews ?? baseReviews.length;
+  const prevAverage = Number(prev?.averageRating) || 0;
+  const newRating = Number(newReview.rating) || 0;
+
+  const existingIndex = baseReviews.findIndex(
+    (review) =>
+      (newReview.userId && review.userId === newReview.userId) ||
+      review.id === newReview.id
+  );
+
+  const nextReviews =
+    existingIndex >= 0
+      ? baseReviews.map((review, index) => (index === existingIndex ? newReview : review))
+      : [newReview, ...baseReviews];
+
+  let nextTotal = prevTotal;
+  let nextAverage = newRating;
+
+  if (existingIndex >= 0 && prevTotal > 0) {
+    const oldRating = Number(baseReviews[existingIndex].rating) || 0;
+    const adjustedSum = prevAverage * prevTotal - oldRating + newRating;
+    nextTotal = prevTotal;
+    nextAverage = Math.round((adjustedSum / prevTotal) * 10) / 10;
+  } else {
+    nextTotal = prevTotal + 1;
+    const adjustedSum = prevAverage * prevTotal + newRating;
+    nextAverage = nextTotal > 0 ? Math.round((adjustedSum / nextTotal) * 10) / 10 : 0;
+  }
+
+  return {
+    recipeId,
+    averageRating: nextAverage,
+    totalReviews: nextTotal,
+    starsBreakdown: prev?.starsBreakdown || {},
+    topInclusiveTags: prev?.topInclusiveTags || [],
+    reviews: nextReviews,
+  };
+}
+
 export default function RecipeDetailPage({ params }: PageProps) {
   const resolvedParams = use(params);
   const [recipe, setRecipe] = useState<Recipe | null>(null);
@@ -31,11 +76,16 @@ export default function RecipeDetailPage({ params }: PageProps) {
     return Array.from(new Set(list));
   }, [recipe]);
 
+  const summaryCount = reviewsSummary?.totalReviews ?? 0;
+  const summaryAverage = Number(reviewsSummary?.averageRating) || 0;
+  const recipeCount = recipe?.totalReviews ?? 0;
+  const recipeAverage = Number(recipe?.averageRating) || 0;
+
   const ratingLabel =
-    reviewsSummary && reviewsSummary.totalReviews > 0
-      ? `${reviewsSummary.averageRating.toFixed(1)} (${reviewsSummary.totalReviews} avaliações)`
-      : recipe?.totalReviews && recipe.totalReviews > 0
-        ? `${(recipe.averageRating || 5).toFixed(1)} (${recipe.totalReviews} avaliações)`
+    summaryCount > 0 && summaryAverage > 0
+      ? `${summaryAverage.toFixed(1)} (${summaryCount} ${summaryCount === 1 ? 'avaliação' : 'avaliações'})`
+      : recipeCount > 0 && recipeAverage > 0
+        ? `${recipeAverage.toFixed(1)} (${recipeCount} ${recipeCount === 1 ? 'avaliação' : 'avaliações'})`
         : 'Sem avaliações';
 
   useEffect(() => {
@@ -102,15 +152,38 @@ export default function RecipeDetailPage({ params }: PageProps) {
     loadRecipeData();
   }, [resolvedParams.id]);
 
-  const handleReviewSubmitted = (newReview: Review) => {
-    setReviewsSummary((prev) => {
-      if (!prev) return null;
-      return {
-        ...prev,
-        totalReviews: prev.totalReviews + 1,
-        reviews: [newReview, ...prev.reviews],
-      };
-    });
+  const handleReviewSubmitted = async (newReview: Review) => {
+    const optimisticSummary = computeUpdatedReviewsSummary(
+      reviewsSummary,
+      newReview,
+      resolvedParams.id
+    );
+    setReviewsSummary(optimisticSummary);
+    setRecipe((prev) =>
+      prev
+        ? {
+            ...prev,
+            averageRating: optimisticSummary.averageRating,
+            totalReviews: optimisticSummary.totalReviews,
+          }
+        : prev
+    );
+
+    try {
+      const freshSummary = await api.reviews.getSummary(resolvedParams.id);
+      setReviewsSummary(freshSummary);
+      setRecipe((prev) =>
+        prev
+          ? {
+              ...prev,
+              averageRating: freshSummary.averageRating,
+              totalReviews: freshSummary.totalReviews,
+            }
+          : prev
+      );
+    } catch {
+      // Mantém atualização otimista caso a sincronização imediata falhe
+    }
   };
 
   if (isLoading || !recipe) {
