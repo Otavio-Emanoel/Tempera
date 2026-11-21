@@ -346,7 +346,7 @@ export default function HistoryPage() {
                 Você ainda não registrou nenhum preparo!
               </h3>
               <p className="text-xs text-[#787878] max-w-sm mx-auto">
-                Escolha uma receita no feed e conclua seu primeiro prato no Modo Hands-Free para vê-lo aqui.
+                Escolha uma receita no feed e conclua seu primeiro prato para vê-lo aqui.
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3 mt-3">
                 <Link
@@ -383,10 +383,12 @@ export default function HistoryPage() {
 
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="inline-flex items-center gap-1 bg-[#FED74C] text-[#0C0A09] text-[10px] font-black px-2 py-0.5 rounded-md neo-border-sm font-display">
-                          <Hand className="w-3 h-3" />
-                          <span>Modo Hands-Free</span>
-                        </span>
+                        {item.usedHandsFree && (
+                          <span className="inline-flex items-center gap-1 bg-[#FED74C] text-[#0C0A09] text-[10px] font-black px-2 py-0.5 rounded-md neo-border-sm font-display">
+                            <Hand className="w-3 h-3" />
+                            <span>Hands-Free</span>
+                          </span>
+                        )}
                         <span className="text-[10px] text-[#787878] font-bold">
                           {new Date(item.cookedAt).toLocaleDateString('pt-BR', {
                             day: '2-digit',

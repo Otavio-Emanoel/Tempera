@@ -47,7 +47,7 @@ export default function CookingImmersiveHeader({
           </Link>
           <div>
             <span className="text-[10px] font-black uppercase tracking-wider text-[#F57820] font-display block">
-              Modo Cozinha Hands-Free
+              Modo Cozinha
             </span>
             <h1 className="text-sm sm:text-base font-black text-[#0C0A09] font-display truncate max-w-xs sm:max-w-md">
               {recipeTitle}

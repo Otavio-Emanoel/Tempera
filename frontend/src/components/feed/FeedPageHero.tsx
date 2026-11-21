@@ -59,7 +59,13 @@ export default function FeedPageHero({
             </span>
             <span className="flex items-center gap-1 bg-white/80 neo-border-sm px-2.5 py-1 rounded-lg">
               <Star className="w-3.5 h-3.5 text-[#EAB308] fill-[#EAB308]" />
-              <span>{featuredRecipe.averageRating ? `${featuredRecipe.averageRating.toFixed(1)} (${featuredRecipe.totalReviews ?? 0} avaliações)` : 'Sem avaliações'}</span>
+              <span>
+                {featuredRecipe.averageRating && featuredRecipe.averageRating > 0
+                  ? `${featuredRecipe.averageRating.toFixed(1)} (${featuredRecipe.totalReviews ?? 0} ${
+                      (featuredRecipe.totalReviews ?? 0) === 1 ? 'avaliação' : 'avaliações'
+                    })`
+                  : 'Sem avaliações'}
+              </span>
             </span>
           </div>
 
@@ -77,7 +83,7 @@ export default function FeedPageHero({
               className="bg-[#F57820] hover:bg-[#D8620D] text-white px-5 py-3 rounded-2xl neo-border neo-shadow-sm font-display text-xs sm:text-sm font-black flex items-center gap-2 active:scale-95 transition-transform"
             >
               <ChefHat className="w-4 h-4" />
-              <span>Cozinhar no Modo Hands-Free</span>
+              <span>Cozinhar</span>
             </Link>
           </div>
         </div>

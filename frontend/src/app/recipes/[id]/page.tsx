@@ -209,17 +209,17 @@ export default function RecipeDetailPage({ params }: PageProps) {
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 flex-1 w-full">
         <RecipeDetailHero
-          key={recipe.id}
+          key={`hero-${recipe.id}`}
           recipe={recipe}
           ratingLabel={ratingLabel}
           onOpenVideoModal={(video) => setActiveVideo(video)}
         />
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
-          <RecipeIngredientsPanel key={recipe.id} recipe={recipe} />
+          <RecipeIngredientsPanel key={`ingredients-${recipe.id}`} recipe={recipe} />
 
           <RecipeStepsAndReviewsPanel
-            key={recipe.id}
+            key={`steps-${recipe.id}`}
             recipe={recipe}
             reviewsSummary={reviewsSummary}
             onOpenVideoModal={(video) => setActiveVideo(video)}

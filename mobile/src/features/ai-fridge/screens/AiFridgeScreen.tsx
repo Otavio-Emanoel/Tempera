@@ -697,7 +697,7 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
                   {generatedRecipe.steps.map((st, idx) => (
                     <View key={idx} style={styles.previewStepRow}>
                       <View style={styles.previewStepNumberBadge}>
-                        <Text style={styles.previewStepNumberText}>{st.order || idx + 1}</Text>
+                        <Text style={styles.previewStepNumberText}>{idx + 1}</Text>
                       </View>
                       <Text style={styles.previewStepInstructionText}>{st.instruction}</Text>
                     </View>

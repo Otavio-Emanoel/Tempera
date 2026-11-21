@@ -25,7 +25,7 @@ export default function CookingModePage({ params }: PageProps) {
         <div className="text-center space-y-3">
           <div className="w-14 h-14 border-4 border-[#0C0A09] border-t-[#F57820] rounded-full animate-spin mx-auto" />
           <p className="font-display font-black text-base text-[#0C0A09]">
-            Iniciando o Modo Cozinha Hands-Free...
+            Iniciando o Modo Cozinha...
           </p>
         </div>
       </div>

@@ -11,6 +11,7 @@ export interface GamificationReward {
   totalPoints?: number;
   level?: number;
   levelTitle?: string;
+  usedHandsFree?: boolean;
   unlockedAchievements?: { id: string; title: string; points?: number }[];
 }
 
@@ -57,9 +58,11 @@ export default function CookingCompletionScreen({
                 : ''}
             </p>
           )}
-          <p className="text-xs text-[#787878]">
-            • Modo Hands-Free Utilizado (Gestos & Voz)
-          </p>
+          {gamificationReward?.usedHandsFree && (
+            <p className="text-xs text-[#787878]">
+              • Modo Hands-Free Utilizado (Gestos & Voz)
+            </p>
+          )}
           <p className="text-xs text-[#787878]">
             • Salvo automaticamente em <strong>Meus Pratos</strong>
           </p>

@@ -85,7 +85,13 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
         api.recipes.list({ limit: 50 }),
         api.recipes.getForYou(),
       ]);
-      const items = recipesRes.items && recipesRes.items.length > 0 ? recipesRes.items : (MOCK_RECIPES as any);
+      const rawItems: Recipe[] = recipesRes.items && recipesRes.items.length > 0 ? recipesRes.items : (MOCK_RECIPES as any);
+      const seenIds = new Set<string>();
+      const items = rawItems.filter((recipe) => {
+        if (!recipe?.id || seenIds.has(recipe.id)) return false;
+        seenIds.add(recipe.id);
+        return true;
+      });
       setRecipes(items);
       if (forYouRes.items && forYouRes.items.length > 0) {
         setForYouRecipe(forYouRes.items[0]);

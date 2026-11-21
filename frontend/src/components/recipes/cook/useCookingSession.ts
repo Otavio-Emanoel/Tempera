@@ -211,6 +211,7 @@ export function useCookingSession(recipeId: string) {
         totalPoints: reward?.totalPoints,
         level: reward?.level,
         levelTitle: reward?.levelTitle,
+        usedHandsFree,
         unlockedAchievements: (reward?.newAchievementsUnlocked || []).map((a) => ({
           id: a.id,
           title: a.title,
@@ -219,9 +220,10 @@ export function useCookingSession(recipeId: string) {
       });
     } catch {
       setGamificationReward({
-        message: 'Sensacional! Você completou a receita no Modo Hands-Free!',
+        message: 'Sensacional! Você completou a receita!',
         recipesCount: 1,
         pointsEarned: usedHandsFree ? 70 : 50,
+        usedHandsFree,
       });
     } finally {
       setIsLoading(false);

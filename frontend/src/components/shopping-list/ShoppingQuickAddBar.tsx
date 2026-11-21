@@ -58,7 +58,14 @@ export default function ShoppingQuickAddBar({
     [newItemName, catalog, items]
   );
 
-  const recentSavedItems = useMemo(() => getRecentSavedItems(catalog, 8), [catalog]);
+  const recentSavedItems = useMemo(() => {
+    const activeKeys = new Set(
+      items.map((it) => normalizeIngredientKey(it.name)).filter(Boolean)
+    );
+    return getRecentSavedItems(catalog, 16)
+      .filter((entry) => !activeKeys.has(entry.key))
+      .slice(0, 8);
+  }, [catalog, items]);
 
   const handleNameInputChange = (val: string) => {
     setNewItemName(val);

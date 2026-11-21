@@ -131,12 +131,19 @@ export function deleteItemFromSummary(
   };
 }
 
+function isValidShoppingItem(candidate: unknown): candidate is ShoppingItem {
+  if (!candidate || typeof candidate !== 'object') return false;
+  const item = candidate as Partial<ShoppingItem>;
+  return typeof item.id === 'string' && item.id.trim().length > 0 && typeof item.name === 'string' && item.name.trim().length > 0;
+}
+
 /** Substitui um item pelo seu novo estado dentro do resumo reconstruído. */
 export function replaceItemInSummary(
   prev: ShoppingListSummary,
   targetId: string,
   replacement: ShoppingItem
 ): ShoppingListSummary {
+  if (!isValidShoppingItem(replacement)) return prev;
   return buildSummaryFromItems(
     prev.items.map((item) => (item.id === targetId ? replacement : item))
   );
@@ -201,6 +208,7 @@ export function reconcileCreatedShoppingItem(
   tempId: string,
   saved: ShoppingItem
 ): ShoppingItem[] {
+  if (!isValidShoppingItem(saved)) return items;
   const alreadyExists = items.some((item) => item.id === saved.id);
   if (alreadyExists) {
     return items
@@ -218,6 +226,7 @@ export function applyCollisionEditInSummary(
   replacement: ShoppingItem,
   savedId?: string
 ): ShoppingListSummary {
+  if (!isValidShoppingItem(replacement)) return prev;
   return buildSummaryFromItems(
     prev.items
       .filter((i) => i.id !== removedId)

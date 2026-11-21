@@ -199,7 +199,7 @@ export default function FeedRecipeModal({ recipe, onClose }: FeedRecipeModalProp
             }}
             className="bg-[#F57820] hover:bg-[#D8620D] active:scale-95 text-white font-black text-xs sm:text-sm px-6 py-3 rounded-xl neo-border neo-shadow-sm font-display transition-all duration-200 cursor-pointer flex items-center gap-2"
           >
-            <span>Iniciar Modo Cozinha Hands-Free</span>
+            <span>Cozinhar</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>

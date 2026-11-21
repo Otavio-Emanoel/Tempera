@@ -39,10 +39,16 @@ export default function FeedPage() {
         const apiItems = listData.value.items;
         const countryRecipes = MOCK_RECIPES.filter((recipe) => recipe.country).map(toRecipe);
         const apiTitles = new Set(apiItems.map((recipe) => recipe.title.trim().toLocaleLowerCase('pt-BR')));
-        loadedItems = [
+        const combined = [
           ...apiItems,
           ...countryRecipes.filter((recipe) => !apiTitles.has(recipe.title.trim().toLocaleLowerCase('pt-BR'))),
         ];
+        const seenIds = new Set<string>();
+        loadedItems = combined.filter((recipe) => {
+          if (!recipe?.id || seenIds.has(recipe.id)) return false;
+          seenIds.add(recipe.id);
+          return true;
+        });
       } else {
         // Adaptar mock para o formato Recipe
         loadedItems = MOCK_RECIPES.map(toRecipe);
