@@ -1,9 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Users, ShoppingCart, Check, Plus, Minus } from 'lucide-react';
+import Link from 'next/link';
+import { Users, ShoppingCart, Check, Plus, Minus, AlertCircle } from 'lucide-react';
 import { api } from '../../../services/api';
 import type { Recipe } from '../../../types/api';
+import {
+  isSessionAuthenticated,
+  saveRecipeIngredientsToGuestShoppingList,
+} from '../../../utils/recipeFormatting';
 
 interface RecipeIngredientsPanelProps {
   recipe: Recipe;
@@ -12,7 +17,9 @@ interface RecipeIngredientsPanelProps {
 export default function RecipeIngredientsPanel({ recipe }: RecipeIngredientsPanelProps) {
   const basePortions = recipe.servings || 2;
   const [portions, setPortions] = useState<number>(basePortions);
-  const [shoppingListSuccess, setShoppingListSuccess] = useState<boolean>(false);
+  const [isExporting, setIsExporting] = useState<boolean>(false);
+  const [shoppingListSuccess, setShoppingListSuccess] = useState<string>('');
+  const [shoppingListError, setShoppingListError] = useState<string>('');
 
   // Recalcular porções multiplicando quantidades numéricas
   const scaleQuantity = (quantityStr?: string | null): string => {
@@ -20,7 +27,6 @@ export default function RecipeIngredientsPanel({ recipe }: RecipeIngredientsPane
     if (portions === basePortions) return quantityStr;
     const ratio = portions / (basePortions || 1);
 
-    // Tentar encontrar número no início da string
     const match = quantityStr.match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/);
     if (!match) return quantityStr;
 
@@ -33,19 +39,69 @@ export default function RecipeIngredientsPanel({ recipe }: RecipeIngredientsPane
   };
 
   const handleExportToShoppingList = async () => {
+    if (isExporting) return;
+    setShoppingListError('');
+    setShoppingListSuccess('');
+
+    const scaledIngredients = (recipe.ingredients || []).map((ing) => ({
+      name: ing.name,
+      quantity: scaleQuantity(ing.quantity) || ing.quantity || '1 un',
+    }));
+
+    if (scaledIngredients.length === 0) {
+      setShoppingListError('Esta receita não possui ingredientes para enviar.');
+      return;
+    }
+
+    if (!isSessionAuthenticated()) {
+      try {
+        const result = saveRecipeIngredientsToGuestShoppingList({
+          recipeId: recipe.id,
+          recipeTitle: recipe.title,
+          ingredients: scaledIngredients,
+        });
+        setShoppingListSuccess(
+          `${result.addedCount} ${result.addedCount === 1 ? 'ingrediente salvo' : 'ingredientes salvos'} na sua lista local!`
+        );
+        setTimeout(() => setShoppingListSuccess(''), 4500);
+      } catch {
+        setShoppingListError('Não foi possível salvar os ingredientes na lista local deste navegador.');
+      }
+      return;
+    }
+
+    setIsExporting(true);
     try {
-      await api.shoppingList.addRecipe({
+      const res = await api.shoppingList.addRecipe({
         recipeId: recipe.id,
-        selectedIngredients: recipe.ingredients.map((i) => i.name),
+        recipeTitle: recipe.title,
+        ingredients: scaledIngredients,
       });
-      setShoppingListSuccess(true);
-      setTimeout(() => setShoppingListSuccess(false), 3000);
-    } catch {
-      // Salva localmente se offline
-      setShoppingListSuccess(true);
-      setTimeout(() => setShoppingListSuccess(false), 3000);
+      const count = res?.addedCount ?? scaledIngredients.length;
+      setShoppingListSuccess(
+        `${count} ${count === 1 ? 'ingrediente enviado' : 'ingredientes enviados'} para a Lista de Compras!`
+      );
+      setTimeout(() => setShoppingListSuccess(''), 4500);
+    } catch (err: unknown) {
+      setShoppingListError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Não foi possível enviar os ingredientes para a lista de compras.'
+      );
+    } finally {
+      setIsExporting(false);
     }
   };
+
+  const nutritionItems = recipe.nutrition
+    ? [
+        { label: 'Calorias', value: recipe.nutrition.calories, tone: 'text-[#DC2626]' },
+        { label: 'Carboidratos', value: recipe.nutrition.carbs, tone: 'text-[#0C0A09]' },
+        { label: 'Proteínas', value: recipe.nutrition.protein, tone: 'text-[#16A34A]' },
+        { label: 'Gorduras', value: recipe.nutrition.fat, tone: 'text-[#F57820]' },
+        { label: 'Fibras', value: recipe.nutrition.fiber, tone: 'text-[#0C0A09]' },
+      ].filter((item) => Boolean(item.value && String(item.value).trim()))
+    : [];
 
   return (
     <div className="lg:col-span-1 space-y-6">
@@ -85,7 +141,7 @@ export default function RecipeIngredientsPanel({ recipe }: RecipeIngredientsPane
           {recipe.ingredients.map((ing, idx) => (
             <li
               key={idx}
-              className="bg-[#FFF9F2] neo-border-sm p-3 rounded-xl flex items-center justify-between text-xs font-bold"
+              className="bg-[#FFF9F2] neo-border-sm p-3 rounded-xl flex items-center justify-between text-xs font-bold gap-2"
             >
               <span className="flex items-center gap-2 text-[#0C0A09]">
                 <Check className="w-3.5 h-3.5 text-[#16A34A] flex-shrink-0" />
@@ -100,37 +156,54 @@ export default function RecipeIngredientsPanel({ recipe }: RecipeIngredientsPane
 
         {/* BOTÃO EXPORTAR P/ LISTA */}
         <button
+          type="button"
           onClick={handleExportToShoppingList}
-          className="w-full bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] p-3 rounded-xl neo-border-sm neo-shadow-sm font-display text-xs font-black flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition-all"
+          disabled={isExporting}
+          className="w-full bg-[#FED74C] hover:bg-[#FFEE8B] disabled:opacity-60 text-[#0C0A09] p-3 rounded-xl neo-border-sm neo-shadow-sm font-display text-xs font-black flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition-all"
         >
           <ShoppingCart className="w-4 h-4" />
-          <span>{shoppingListSuccess ? '✓ Adicionado à Lista!' : 'Enviar Tudo para Lista de Compras'}</span>
+          <span>
+            {isExporting
+              ? 'Enviando ingredientes...'
+              : shoppingListSuccess
+                ? '✓ Adicionado à Lista!'
+                : 'Enviar Tudo para Lista de Compras'}
+          </span>
         </button>
+
+        {shoppingListSuccess && (
+          <div className="mt-3 rounded-xl border-2 border-[#0C0A09] bg-[#DCFCE7] px-3 py-2 text-[11px] font-black text-[#15803D] flex items-center justify-between gap-2">
+            <span>{shoppingListSuccess}</span>
+            <Link href="/shopping-list" className="underline underline-offset-2 text-[#0C0A09] shrink-0">
+              Abrir lista
+            </Link>
+          </div>
+        )}
+
+        {shoppingListError && (
+          <div
+            role="alert"
+            className="mt-3 rounded-xl border-2 border-[#0C0A09] bg-[#FEE2E2] px-3 py-2 text-[11px] font-black text-[#B91C1C] flex items-start gap-2"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{shoppingListError}</span>
+          </div>
+        )}
       </div>
 
       {/* TABELA NUTRICIONAL */}
-      {recipe.nutrition && (
+      {nutritionItems.length > 0 && (
         <div className="bg-white neo-border neo-shadow-sm rounded-3xl p-5">
           <h3 className="text-sm font-black text-[#0C0A09] font-display mb-3">
             Tabela Nutricional (por porção)
           </h3>
           <div className="grid grid-cols-2 gap-2 text-xs">
-            <div className="bg-[#FFF9F2] neo-border-sm p-2.5 rounded-xl">
-              <span className="text-[#787878] font-bold block text-[10px]">Carboidratos</span>
-              <span className="text-sm font-black text-[#0C0A09]">{recipe.nutrition.carbs}</span>
-            </div>
-            <div className="bg-[#FFF9F2] neo-border-sm p-2.5 rounded-xl">
-              <span className="text-[#787878] font-bold block text-[10px]">Proteínas</span>
-              <span className="text-sm font-black text-[#16A34A]">{recipe.nutrition.protein}</span>
-            </div>
-            <div className="bg-[#FFF9F2] neo-border-sm p-2.5 rounded-xl">
-              <span className="text-[#787878] font-bold block text-[10px]">Gorduras</span>
-              <span className="text-sm font-black text-[#F57820]">{recipe.nutrition.fat}</span>
-            </div>
-            <div className="bg-[#FFF9F2] neo-border-sm p-2.5 rounded-xl">
-              <span className="text-[#787878] font-bold block text-[10px]">Fibras</span>
-              <span className="text-sm font-black text-[#0C0A09]">{recipe.nutrition.fiber}</span>
-            </div>
+            {nutritionItems.map((item) => (
+              <div key={item.label} className="bg-[#FFF9F2] neo-border-sm p-2.5 rounded-xl">
+                <span className="text-[#787878] font-bold block text-[10px]">{item.label}</span>
+                <span className={`text-sm font-black ${item.tone}`}>{item.value}</span>
+              </div>
+            ))}
           </div>
         </div>
       )}

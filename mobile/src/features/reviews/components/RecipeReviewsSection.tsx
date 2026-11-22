@@ -7,16 +7,21 @@ import {
   Image,
   ActivityIndicator,
 } from 'react-native';
-import { StarIcon, ChefHatIcon, TrashIcon } from '../../../components/common/VectorIcons';
-import type { ReviewsSummary, Review } from '../../../types/api';
+import { StarIcon, ChefHatIcon, TrashIcon, EditIcon } from '../../../components/common/VectorIcons';
+import type { ReviewsSummary, Review, UserRole } from '../../../types/api';
 import { formatInclusiveTag, formatReviewDate } from '../../../utils/formatters';
 import { resolveAvatarUrl } from '../../../utils/avatarUrl';
+import { resolveMediaUrl } from '../../../utils/mediaUrl';
 
 interface RecipeReviewsSectionProps {
   summary: ReviewsSummary | null;
   myReview: Review | null;
   loading: boolean;
+  currentUserId?: string | null;
+  currentUserRole?: UserRole | string | null;
   onOpenReviewModal: () => void;
+  onEditReview?: (review: Review) => void;
+  onDeleteReview?: (review: Review) => void;
   onDeleteMyReview?: () => void;
 }
 
@@ -47,7 +52,11 @@ export const RecipeReviewsSection: React.FC<RecipeReviewsSectionProps> = ({
   summary,
   myReview,
   loading,
+  currentUserId,
+  currentUserRole,
   onOpenReviewModal,
+  onEditReview,
+  onDeleteReview,
   onDeleteMyReview,
 }) => {
   const totalReviews = summary?.totalReviews || (myReview ? 1 : 0);
@@ -80,72 +89,84 @@ export const RecipeReviewsSection: React.FC<RecipeReviewsSectionProps> = ({
       </View>
 
       {/* CARD DESTACADO: SUA AVALIAÇÃO (Aparece para você quando você avaliou!) */}
-      {myReview && (
-        <View style={styles.myReviewCard}>
-          <View style={styles.myReviewHeader}>
-            <View style={styles.myReviewBadge}>
-              <Text style={styles.myReviewBadgeText}>SUA AVALIAÇÃO</Text>
+      {myReview && (() => {
+        const myPhoto = resolveMediaUrl(myReview.photoUrl);
+        const myEdited = Boolean(
+          myReview.updatedAt && myReview.createdAt && myReview.updatedAt !== myReview.createdAt
+        );
+        return (
+          <View style={styles.myReviewCard}>
+            <View style={styles.myReviewHeader}>
+              <View style={styles.myReviewBadge}>
+                <Text style={styles.myReviewBadgeText}>SUA AVALIAÇÃO</Text>
+              </View>
+              <Text style={styles.myReviewDate}>
+                {formatReviewDate(myReview.createdAt || myReview.updatedAt)}
+                {myEdited ? ' · (editado)' : ''}
+              </Text>
             </View>
-            <Text style={styles.myReviewDate}>
-              {formatReviewDate(myReview.createdAt || myReview.updatedAt)}
-            </Text>
-          </View>
 
-          {/* Estrelas da sua avaliação */}
-          <View style={styles.myReviewStarsRow}>
-            {[1, 2, 3, 4, 5].map((s) => (
-              <StarIcon
-                key={s}
-                size={20}
-                color={s <= myReview.rating ? '#F57820' : '#E5E7EB'}
-              />
-            ))}
-            <Text style={styles.myReviewRatingText}>{myReview.rating} de 5 estrelas</Text>
-          </View>
-
-          {/* Seu comentário */}
-          {myReview.comment ? (
-            <View style={styles.myReviewCommentBox}>
-              <Text style={styles.myReviewCommentText}>"{myReview.comment}"</Text>
-            </View>
-          ) : (
-            <Text style={styles.myReviewNoComment}>Você avaliou com nota sem comentário.</Text>
-          )}
-
-          {/* Suas tags inclusivas marcadas */}
-          {myReview.inclusiveTags && myReview.inclusiveTags.length > 0 && (
-            <View style={styles.tagsWrap}>
-              {myReview.inclusiveTags.map((tag, idx) => (
-                <View key={idx} style={styles.myTagChip}>
-                  <Text style={styles.myTagChipText}>{formatInclusiveTag(tag)}</Text>
-                </View>
+            {/* Estrelas da sua avaliação */}
+            <View style={styles.myReviewStarsRow}>
+              {[1, 2, 3, 4, 5].map((s) => (
+                <StarIcon
+                  key={s}
+                  size={20}
+                  color={s <= myReview.rating ? '#F57820' : '#E5E7EB'}
+                />
               ))}
+              <Text style={styles.myReviewRatingText}>{myReview.rating} de 5 estrelas</Text>
             </View>
-          )}
 
-          {/* Botões de Editar e Excluir Minha Avaliação */}
-          <View style={styles.myReviewActionsRow}>
-            <TouchableOpacity
-              style={[styles.editMyReviewBtn, { flex: 1 }]}
-              onPress={onOpenReviewModal}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.editMyReviewBtnText}>Editar Minha Avaliação</Text>
-            </TouchableOpacity>
-            {onDeleteMyReview && (
-              <TouchableOpacity
-                style={styles.deleteMyReviewBtn}
-                onPress={onDeleteMyReview}
-                activeOpacity={0.8}
-                accessibilityLabel="Excluir minha avaliação"
-              >
-                <TrashIcon size={15} color="#B91C1C" />
-                <Text style={styles.deleteMyReviewBtnText}>Excluir</Text>
-              </TouchableOpacity>
+            {/* Seu comentário */}
+            {myReview.comment ? (
+              <View style={styles.myReviewCommentBox}>
+                <Text style={styles.myReviewCommentText}>"{myReview.comment}"</Text>
+              </View>
+            ) : (
+              <Text style={styles.myReviewNoComment}>Você avaliou com nota sem comentário.</Text>
             )}
+
+            {myPhoto && (
+              <Image source={{ uri: myPhoto }} style={styles.reviewPhoto} resizeMode="cover" />
+            )}
+
+            {/* Suas tags inclusivas marcadas */}
+            {myReview.inclusiveTags && myReview.inclusiveTags.length > 0 && (
+              <View style={styles.tagsWrap}>
+                {myReview.inclusiveTags.map((tag, idx) => (
+                  <View key={idx} style={styles.myTagChip}>
+                    <Text style={styles.myTagChipText}>{formatInclusiveTag(tag)}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+
+            {/* Botões de Editar e Excluir Minha Avaliação */}
+            <View style={styles.myReviewActionsRow}>
+              <TouchableOpacity
+                style={[styles.editMyReviewBtn, { flex: 1 }]}
+                onPress={() => (onEditReview ? onEditReview(myReview) : onOpenReviewModal())}
+                activeOpacity={0.8}
+              >
+                <EditIcon size={14} color="#0C0A09" />
+                <Text style={styles.editMyReviewBtnText}>Editar Minha Avaliação</Text>
+              </TouchableOpacity>
+              {(onDeleteReview || onDeleteMyReview) && (
+                <TouchableOpacity
+                  style={styles.deleteMyReviewBtn}
+                  onPress={() => (onDeleteReview ? onDeleteReview(myReview) : onDeleteMyReview?.())}
+                  activeOpacity={0.8}
+                  accessibilityLabel="Excluir minha avaliação"
+                >
+                  <TrashIcon size={15} color="#B91C1C" />
+                  <Text style={styles.deleteMyReviewBtnText}>Excluir</Text>
+                </TouchableOpacity>
+              )}
+            </View>
           </View>
-        </View>
-      )}
+        );
+      })()}
 
       {/* CARD RESUMO E MÉDIA GERAL */}
       <View style={styles.summaryCard}>
@@ -239,28 +260,52 @@ export const RecipeReviewsSection: React.FC<RecipeReviewsSectionProps> = ({
         <View style={styles.reviewsList}>
           <Text style={styles.listSectionTitle}>Comentários dos Membros ({communityReviews.length})</Text>
 
-          {communityReviews.map((rev) => (
+          {communityReviews.map((rev) => {
+            const isEdited = Boolean(
+              rev.updatedAt && rev.createdAt && rev.updatedAt !== rev.createdAt
+            );
+            const canManage = Boolean(
+              currentUserRole === 'ADMIN' || (currentUserId && rev.userId === currentUserId)
+            );
+            const dishPhoto = resolveMediaUrl(rev.photoUrl);
+
+            return (
               <View key={rev.id || `${rev.userId}-${rev.createdAt}`} style={styles.reviewItemCard}>
                 <View style={styles.reviewItemHeader}>
                   <ReviewAvatar photoURL={rev.userPhotoURL} displayName={rev.userDisplayName} />
                   <View style={styles.userInfoBox}>
                     <Text style={styles.userName}>{rev.userDisplayName || 'Cozinheiro Tempera'}</Text>
-                    <View style={styles.starsRowInline}>
-                      {[1, 2, 3, 4, 5].map((s) => (
-                        <StarIcon
-                          key={s}
-                          size={13}
-                          color={s <= rev.rating ? '#F57820' : '#E5E7EB'}
-                        />
-                      ))}
+                    <View style={styles.reviewMetaRow}>
+                      <View style={styles.starsRowInline}>
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <StarIcon
+                            key={s}
+                            size={13}
+                            color={s <= rev.rating ? '#F57820' : '#E5E7EB'}
+                          />
+                        ))}
+                      </View>
+                      <Text style={styles.reviewDateText}>
+                        {formatReviewDate(rev.createdAt || rev.updatedAt)}
+                        {isEdited ? ' · (editado)' : ''}
+                      </Text>
                     </View>
                   </View>
-                  <Text style={styles.reviewDateText}>{formatReviewDate(rev.createdAt)}</Text>
+                  <View style={styles.reviewRatingPill}>
+                    <StarIcon size={12} color="#0C0A09" />
+                    <Text style={styles.reviewRatingPillText}>{Number(rev.rating).toFixed(1)}</Text>
+                  </View>
                 </View>
 
                 {rev.comment ? (
-                  <Text style={styles.reviewCommentText}>{rev.comment}</Text>
+                  <View style={styles.reviewCommentBox}>
+                    <Text style={styles.reviewCommentText}>{rev.comment}</Text>
+                  </View>
                 ) : null}
+
+                {dishPhoto && (
+                  <Image source={{ uri: dishPhoto }} style={styles.reviewPhoto} resizeMode="cover" />
+                )}
 
                 {rev.inclusiveTags && rev.inclusiveTags.length > 0 && (
                   <View style={styles.tagsWrap}>
@@ -271,8 +316,36 @@ export const RecipeReviewsSection: React.FC<RecipeReviewsSectionProps> = ({
                     ))}
                   </View>
                 )}
+
+                {canManage && (onEditReview || onDeleteReview) && (
+                  <View style={styles.reviewItemActionsRow}>
+                    {onEditReview && (
+                      <TouchableOpacity
+                        style={styles.reviewEditBtn}
+                        onPress={() => onEditReview(rev)}
+                        activeOpacity={0.8}
+                        accessibilityLabel={`Editar avaliação de ${rev.userDisplayName || 'membro'}`}
+                      >
+                        <EditIcon size={13} color="#0C0A09" />
+                        <Text style={styles.reviewEditBtnText}>Editar</Text>
+                      </TouchableOpacity>
+                    )}
+                    {onDeleteReview && (
+                      <TouchableOpacity
+                        style={styles.reviewDeleteBtn}
+                        onPress={() => onDeleteReview(rev)}
+                        activeOpacity={0.8}
+                        accessibilityLabel={`Excluir avaliação de ${rev.userDisplayName || 'membro'}`}
+                      >
+                        <TrashIcon size={13} color="#B91C1C" />
+                        <Text style={styles.reviewDeleteBtnText}>Excluir</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                )}
               </View>
-          ))}
+            );
+          })}
         </View>
       ) : !myReview ? (
         /* ESTADO VAZIO: NENHUMA AVALIAÇÃO AINDA */
@@ -414,6 +487,9 @@ const styles = StyleSheet.create({
     color: '#0C0A09',
   },
   editMyReviewBtn: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 6,
     backgroundColor: '#FFFFFF',
     borderWidth: 2,
     borderColor: '#0C0A09',
@@ -632,20 +708,100 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#0C0A09',
   },
+  reviewMetaRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 2,
+  },
   starsRowInline: {
     flexDirection: 'row',
     gap: 2,
-    marginTop: 2,
   },
   reviewDateText: {
     fontSize: 11,
-    color: '#9CA3AF',
-    fontWeight: '500',
+    color: '#6B7280',
+    fontWeight: '600',
+  },
+  reviewRatingPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FED74C',
+    borderWidth: 1.8,
+    borderColor: '#0C0A09',
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  reviewRatingPillText: {
+    fontSize: 12,
+    fontWeight: '900',
+    color: '#0C0A09',
+  },
+  reviewCommentBox: {
+    backgroundColor: '#FFF9F2',
+    borderWidth: 1.5,
+    borderColor: '#E7E5E4',
+    borderRadius: 10,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
   },
   reviewCommentText: {
     fontSize: 13,
-    color: '#374151',
-    lineHeight: 18,
+    color: '#1C1917',
+    lineHeight: 19,
+    fontWeight: '500',
+  },
+  reviewPhoto: {
+    width: '100%',
+    height: 150,
+    borderRadius: 10,
+    borderWidth: 1.8,
+    borderColor: '#0C0A09',
+    backgroundColor: '#F3F4F6',
+  },
+  reviewItemActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 8,
+    paddingTop: 6,
+    borderTopWidth: 1.5,
+    borderTopColor: '#F3F4F6',
+  },
+  reviewEditBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FEF9C3',
+    borderWidth: 1.8,
+    borderColor: '#0C0A09',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  reviewEditBtnText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  reviewDeleteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FEE2E2',
+    borderWidth: 1.8,
+    borderColor: '#0C0A09',
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  reviewDeleteBtnText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#B91C1C',
   },
   memberTagChip: {
     backgroundColor: '#FAFAF9',

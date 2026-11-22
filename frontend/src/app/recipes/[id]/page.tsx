@@ -61,6 +61,40 @@ function computeUpdatedReviewsSummary(
   };
 }
 
+function computeDeletedReviewsSummary(
+  prev: ReviewsSummary | null,
+  deletedReview: Review,
+  recipeId: string
+): ReviewsSummary {
+  const baseReviews = prev?.reviews || [];
+  const nextReviews = baseReviews.filter(
+    (review) =>
+      review.id !== deletedReview.id &&
+      (!deletedReview.userId || review.userId !== deletedReview.userId)
+  );
+  const prevTotal = prev?.totalReviews ?? baseReviews.length;
+  const prevAverage = Number(prev?.averageRating) || 0;
+  const nextTotal = Math.max(0, prevTotal - 1);
+
+  let nextAverage = 0;
+  if (nextReviews.length > 0 && nextTotal === nextReviews.length) {
+    const sum = nextReviews.reduce((acc, r) => acc + (Number(r.rating) || 0), 0);
+    nextAverage = Math.round((sum / nextTotal) * 10) / 10;
+  } else if (nextTotal > 0) {
+    const adjustedSum = Math.max(0, prevAverage * prevTotal - (Number(deletedReview.rating) || 0));
+    nextAverage = Math.round((adjustedSum / nextTotal) * 10) / 10;
+  }
+
+  return {
+    recipeId,
+    averageRating: nextAverage,
+    totalReviews: nextTotal,
+    starsBreakdown: prev?.starsBreakdown || {},
+    topInclusiveTags: prev?.topInclusiveTags || [],
+    reviews: nextReviews,
+  };
+}
+
 export default function RecipeDetailPage({ params }: PageProps) {
   const resolvedParams = use(params);
   const [recipe, setRecipe] = useState<Recipe | null>(null);
@@ -82,8 +116,10 @@ export default function RecipeDetailPage({ params }: PageProps) {
   const recipeAverage = Number(recipe?.averageRating) || 0;
 
   const ratingLabel =
-    summaryCount > 0 && summaryAverage > 0
-      ? `${summaryAverage.toFixed(1)} (${summaryCount} ${summaryCount === 1 ? 'avaliação' : 'avaliações'})`
+    reviewsSummary !== null
+      ? summaryCount > 0 && summaryAverage > 0
+        ? `${summaryAverage.toFixed(1)} (${summaryCount} ${summaryCount === 1 ? 'avaliação' : 'avaliações'})`
+        : 'Sem avaliações'
       : recipeCount > 0 && recipeAverage > 0
         ? `${recipeAverage.toFixed(1)} (${recipeCount} ${recipeCount === 1 ? 'avaliação' : 'avaliações'})`
         : 'Sem avaliações';
@@ -95,7 +131,6 @@ export default function RecipeDetailPage({ params }: PageProps) {
         const data = await api.recipes.getById(resolvedParams.id);
         setRecipe(data);
       } catch {
-        // Fallback para mock
         const mockItem = MOCK_RECIPES.find((r) => r.id === resolvedParams.id) || MOCK_RECIPES[0];
         const adapted: Recipe = {
           id: mockItem.id,
@@ -130,7 +165,6 @@ export default function RecipeDetailPage({ params }: PageProps) {
         setRecipe(adapted);
       }
 
-      // Carregar avaliações
       try {
         const reviews = await api.reviews.getSummary(resolvedParams.id);
         setReviewsSummary(reviews);
@@ -156,6 +190,40 @@ export default function RecipeDetailPage({ params }: PageProps) {
     const optimisticSummary = computeUpdatedReviewsSummary(
       reviewsSummary,
       newReview,
+      resolvedParams.id
+    );
+    setReviewsSummary(optimisticSummary);
+    setRecipe((prev) =>
+      prev
+        ? {
+            ...prev,
+            averageRating: optimisticSummary.averageRating,
+            totalReviews: optimisticSummary.totalReviews,
+          }
+        : prev
+    );
+
+    try {
+      const freshSummary = await api.reviews.getSummary(resolvedParams.id);
+      setReviewsSummary(freshSummary);
+      setRecipe((prev) =>
+        prev
+          ? {
+              ...prev,
+              averageRating: freshSummary.averageRating,
+              totalReviews: freshSummary.totalReviews,
+            }
+          : prev
+      );
+    } catch {
+      // Mantém atualização otimista caso a sincronização imediata falhe
+    }
+  };
+
+  const handleReviewDeleted = async (deletedReview: Review) => {
+    const optimisticSummary = computeDeletedReviewsSummary(
+      reviewsSummary,
+      deletedReview,
       resolvedParams.id
     );
     setReviewsSummary(optimisticSummary);
@@ -224,6 +292,7 @@ export default function RecipeDetailPage({ params }: PageProps) {
             reviewsSummary={reviewsSummary}
             onOpenVideoModal={(video) => setActiveVideo(video)}
             onReviewSubmitted={handleReviewSubmitted}
+            onReviewDeleted={handleReviewDeleted}
           />
         </div>
       </main>

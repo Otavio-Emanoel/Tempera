@@ -47,7 +47,7 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
   onDelete,
   initialReview,
 }) => {
-  const { isGuest, navigateToAuth } = useAuth();
+  const { isGuest, user, navigateToAuth } = useAuth();
   const [rating, setRating] = useState(5);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [comment, setComment] = useState('');
@@ -147,11 +147,19 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
     try {
       setIsSubmitting(true);
       const isEditing = Boolean(initialReview);
-      const savedReview = await api.reviews.create(recipeId, {
-        rating,
-        comment: comment.trim(),
-        inclusiveTags: selectedTags,
-      });
+      const targetUserId = initialReview?.userId || user?.uid;
+      const savedReview =
+        isEditing && targetUserId
+          ? await api.reviews.update(recipeId, targetUserId, {
+              rating,
+              comment: comment.trim(),
+              inclusiveTags: selectedTags,
+            })
+          : await api.reviews.create(recipeId, {
+              rating,
+              comment: comment.trim(),
+              inclusiveTags: selectedTags,
+            });
 
       let successTitle = isEditing ? 'Avaliação Atualizada!' : 'Avaliação Enviada!';
       let successMsg = 'Sua avaliação ajuda toda a comunidade a cozinhar com muito mais segurança e sabor!';
@@ -301,7 +309,7 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
                       closeAlert();
                       try {
                         setIsSubmitting(true);
-                        await api.reviews.delete(recipeId);
+                        await api.reviews.delete(recipeId, initialReview?.userId);
                         onClose();
                         onDelete();
                       } catch (err: any) {

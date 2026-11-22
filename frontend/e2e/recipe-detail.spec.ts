@@ -23,9 +23,8 @@ test.describe('Tela de Detalhes da Receita (Redundâncias, Mídia, Passos e Aval
 
     await page.addInitScript(
       ({ avatarDataUrl }) => {
-        localStorage.setItem('tempera_auth_token', 'fake-jwt-token');
-        localStorage.setItem(
-          'tempera_user_profile',
+        sessionStorage.setItem(
+          'tempera_user_data',
           JSON.stringify({
             uid: 'user-e2e-1',
             email: 'otavio@tempera.app',
@@ -121,7 +120,7 @@ test.describe('Tela de Detalhes da Receita (Redundâncias, Mídia, Passos e Aval
         return;
       }
 
-      if (method === 'POST') {
+      if (method === 'POST' || method === 'PUT') {
         const body = route.request().postDataJSON() as {
           rating: number;
           comment?: string;
@@ -138,17 +137,24 @@ test.describe('Tela de Detalhes da Receita (Redundâncias, Mídia, Passos e Aval
           inclusiveTags: body.inclusiveTags || [],
           photoUrl: null,
           createdAt: '2026-11-21T12:00:00Z',
-          updatedAt: '2026-11-21T12:00:00Z',
+          updatedAt: method === 'PUT' ? '2026-11-22T12:00:00Z' : '2026-11-21T12:00:00Z',
         };
         const idx = reviewsStore.findIndex((r) => r.userId === 'user-e2e-1');
         if (idx >= 0) reviewsStore[idx] = created;
         else reviewsStore.unshift(created);
 
         await route.fulfill({
-          status: 201,
+          status: method === 'POST' ? 201 : 200,
           contentType: 'application/json',
           body: JSON.stringify(created),
         });
+        return;
+      }
+
+      if (method === 'DELETE') {
+        const idx = reviewsStore.findIndex((r) => r.userId === 'user-e2e-1');
+        if (idx >= 0) reviewsStore.splice(idx, 1);
+        await route.fulfill({ status: 204, body: '' });
         return;
       }
 
@@ -162,7 +168,10 @@ test.describe('Tela de Detalhes da Receita (Redundâncias, Mídia, Passos e Aval
       page.getByRole('heading', { name: 'Frango Salteado com Ervas Aromáticas' })
     ).toBeVisible();
 
-    // 2. Não deve exibir o badge "Foto de Capa" nem "1 / 1" em foto única
+    // 2. Tags formatadas de forma limpa (sem lowercase slug nem #) e sem badge 1/1
+    await expect(page.getByText('Rápido', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('Prático', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('pratico', { exact: true })).toHaveCount(0);
     await expect(page.getByText(/Foto de Capa/i)).toHaveCount(0);
     await expect(page.getByText(/1 \/ 1/)).toHaveCount(0);
 

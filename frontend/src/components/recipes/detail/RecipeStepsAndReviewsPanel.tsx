@@ -1,11 +1,16 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Clock, Star, Utensils, MessageSquare, Play } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import Image from 'next/image';
+import { Clock, Star, Utensils, MessageSquare, Play, Pencil, Trash2, Check, X } from 'lucide-react';
 import { api } from '../../../services/api';
-import { tokenStorage } from '../../../services/tokenStorage';
 import type { Recipe, Review, ReviewsSummary, UserProfile } from '../../../types/api';
 import { resolveMediaUrl } from '../../../utils/mediaUrl';
+import {
+  formatInclusiveTagLabel,
+  getStoredUser,
+  isSessionAuthenticated,
+} from '../../../utils/recipeFormatting';
 
 function ReviewerAvatar({
   photoURL,
@@ -24,7 +29,7 @@ function ReviewerAvatar({
         src={resolvedUrl}
         alt={displayName}
         onError={() => setHasError(true)}
-        className="w-8 h-8 rounded-full object-cover neo-border-sm flex-shrink-0 bg-[#FFF9F2]"
+        className="w-10 h-10 rounded-full object-cover neo-border-sm flex-shrink-0 bg-[#FFF9F2]"
       />
     );
   }
@@ -32,7 +37,7 @@ function ReviewerAvatar({
   return (
     <div
       aria-hidden="true"
-      className="w-8 h-8 rounded-full bg-[#FED74C] text-[#0C0A09] neo-border-sm flex items-center justify-center font-display font-black text-xs flex-shrink-0"
+      className="w-10 h-10 rounded-full bg-[#FED74C] text-[#0C0A09] neo-border-sm flex items-center justify-center font-display font-black text-sm flex-shrink-0"
     >
       {initial}
     </div>
@@ -54,6 +59,7 @@ interface RecipeStepsAndReviewsPanelProps {
   reviewsSummary: ReviewsSummary | null;
   onOpenVideoModal: (video: { url: string; title: string }) => void;
   onReviewSubmitted: (review: Review) => void | Promise<void>;
+  onReviewDeleted: (review: Review) => void | Promise<void>;
 }
 
 export default function RecipeStepsAndReviewsPanel({
@@ -61,16 +67,53 @@ export default function RecipeStepsAndReviewsPanel({
   reviewsSummary,
   onOpenVideoModal,
   onReviewSubmitted,
+  onReviewDeleted,
 }: RecipeStepsAndReviewsPanelProps) {
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
   const [newRating, setNewRating] = useState<number>(5);
   const [newComment, setNewComment] = useState<string>('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [isSubmittingReview, setIsSubmittingReview] = useState<boolean>(false);
   const [reviewValidationError, setReviewValidationError] = useState<string | null>(null);
 
+  // Estados de edição inline e confirmação de exclusão
+  const [editingReviewId, setEditingReviewId] = useState<string | null>(null);
+  const [editRating, setEditRating] = useState<number>(5);
+  const [editComment, setEditComment] = useState<string>('');
+  const [editTags, setEditTags] = useState<string[]>([]);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [isSavingEdit, setIsSavingEdit] = useState<boolean>(false);
+  const [confirmDeleteReviewId, setConfirmDeleteReviewId] = useState<string | null>(null);
+  const [isDeletingReviewId, setIsDeletingReviewId] = useState<string | null>(null);
+  const [reviewActionError, setReviewActionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!isSessionAuthenticated()) {
+      setCurrentUser(null);
+      return;
+    }
+
+    const cached = getStoredUser();
+    if (cached) {
+      setCurrentUser(cached);
+    } else {
+      api.auth
+        .getMe()
+        .then((u) => {
+          if (active) setCurrentUser(u);
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!tokenStorage.getToken()) {
+    if (!isSessionAuthenticated()) {
       setReviewValidationError('Entre na sua conta para publicar sua avaliação.');
       return;
     }
@@ -88,11 +131,12 @@ export default function RecipeStepsAndReviewsPanel({
         inclusiveTags: selectedTags,
       });
 
-      const cachedUser = tokenStorage.getUser<UserProfile>();
+      const activeUser = currentUser || getStoredUser();
       await onReviewSubmitted({
         ...savedReview,
-        userPhotoURL: savedReview.userPhotoURL ?? cachedUser?.photoURL ?? null,
-        userDisplayName: savedReview.userDisplayName || cachedUser?.displayName || 'Você',
+        userId: savedReview.userId || activeUser?.uid || savedReview.id,
+        userPhotoURL: savedReview.userPhotoURL ?? activeUser?.photoURL ?? null,
+        userDisplayName: savedReview.userDisplayName || activeUser?.displayName || 'Você',
       });
 
       setNewComment('');
@@ -108,8 +152,83 @@ export default function RecipeStepsAndReviewsPanel({
     }
   };
 
+  const startEditingReview = (review: Review) => {
+    setConfirmDeleteReviewId(null);
+    setReviewActionError(null);
+    setEditError(null);
+    setEditingReviewId(review.id);
+    setEditRating(review.rating || 5);
+    setEditComment(review.comment || '');
+    setEditTags(review.inclusiveTags || []);
+  };
+
+  const cancelEditingReview = () => {
+    setEditingReviewId(null);
+    setEditError(null);
+  };
+
+  const handleSaveEditedReview = async (review: Review) => {
+    if (editComment.trim().length > 0 && editComment.trim().length < 3) {
+      setEditError('O comentário deve ter no mínimo 3 caracteres.');
+      return;
+    }
+    setEditError(null);
+    setIsSavingEdit(true);
+    try {
+      const targetUserId = review.userId || review.id;
+      const updated = await api.reviews.update(recipe.id, targetUserId, {
+        rating: editRating,
+        comment: editComment.trim(),
+        inclusiveTags: editTags,
+      });
+
+      await onReviewSubmitted({
+        ...review,
+        ...updated,
+        rating: updated.rating ?? editRating,
+        comment: updated.comment !== undefined ? updated.comment : editComment.trim(),
+        inclusiveTags: updated.inclusiveTags ?? editTags,
+      });
+      setEditingReviewId(null);
+    } catch (err: unknown) {
+      setEditError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Não foi possível salvar a edição da avaliação.'
+      );
+    } finally {
+      setIsSavingEdit(false);
+    }
+  };
+
+  const handleDeleteReview = async (review: Review) => {
+    setReviewActionError(null);
+    setIsDeletingReviewId(review.id);
+    try {
+      const targetUserId = review.userId || review.id;
+      await api.reviews.delete(recipe.id, targetUserId);
+      setConfirmDeleteReviewId(null);
+      if (editingReviewId === review.id) setEditingReviewId(null);
+      await onReviewDeleted(review);
+    } catch (err: unknown) {
+      setReviewActionError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Não foi possível excluir a avaliação agora.'
+      );
+    } finally {
+      setIsDeletingReviewId(null);
+    }
+  };
+
+  const canManageReview = (review: Review): boolean => {
+    if (!currentUser) return false;
+    return currentUser.role === 'ADMIN' || review.userId === currentUser.uid;
+  };
+
   return (
     <div className="lg:col-span-2 space-y-6">
+      {/* MODO DE PREPARO */}
       <div className="bg-white neo-border neo-shadow-sm rounded-3xl p-6 sm:p-7">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-xl font-black text-[#0C0A09] font-display flex items-center gap-2">
@@ -201,7 +320,7 @@ export default function RecipeStepsAndReviewsPanel({
                   className="bg-[#DCFCE7] text-[#16A34A] neo-border-sm px-3 py-1 rounded-xl text-xs font-black flex items-center gap-1"
                 >
                   <span>✓</span>
-                  <span>{tag.label}</span>
+                  <span>{tag.label || formatInclusiveTagLabel(tag.tag)}</span>
                   <span className="bg-white/60 px-1.5 py-0.2 rounded-md text-[10px]">
                     {tag.count}
                   </span>
@@ -290,52 +409,257 @@ export default function RecipeStepsAndReviewsPanel({
           </div>
         </form>
 
-        {/* LISTA DE COMENTÁRIOS */}
-        <div className="space-y-3">
-          {reviewsSummary?.reviews?.map((review) => (
-            <div key={review.id} className="border-b border-gray-100 pb-3 last:border-0">
-              <div className="flex items-center justify-between gap-2 mb-1.5">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <ReviewerAvatar
-                    photoURL={review.userPhotoURL}
-                    displayName={review.userDisplayName}
-                  />
-                  <div className="min-w-0">
-                    <span className="text-xs font-black text-[#0C0A09] font-display block truncate">
-                      {review.userDisplayName}
-                    </span>
-                    {review.createdAt && (
-                      <span className="text-[10px] font-medium text-[#787878] block">
-                        {new Date(review.createdAt).toLocaleDateString('pt-BR')}
-                      </span>
-                    )}
+        {reviewActionError && (
+          <div role="alert" className="mb-4 rounded-xl border-2 border-[#0C0A09] bg-[#FEE2E2] px-4 py-2.5 text-xs font-black text-[#B91C1C]">
+            {reviewActionError}
+          </div>
+        )}
+
+        {/* LISTA DE AVALIAÇÕES PUBLICADAS */}
+        <div className="space-y-4">
+          {reviewsSummary?.reviews && reviewsSummary.reviews.length > 0 ? (
+            reviewsSummary.reviews.map((review) => {
+              const isEditing = editingReviewId === review.id;
+              const isConfirmingDelete = confirmDeleteReviewId === review.id;
+              const manageable = canManageReview(review);
+              const dishPhoto = resolveMediaUrl(review.photoUrl);
+              const wasEdited =
+                Boolean(review.updatedAt && review.createdAt && review.updatedAt !== review.createdAt);
+
+              return (
+                <article
+                  key={review.id}
+                  className="bg-[#FFF9F2] neo-border neo-shadow-sm rounded-2xl p-4 sm:p-5 space-y-3"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <ReviewerAvatar
+                        photoURL={review.userPhotoURL}
+                        displayName={review.userDisplayName}
+                      />
+                      <div className="min-w-0">
+                        <span className="text-sm font-black text-[#0C0A09] font-display block truncate">
+                          {review.userDisplayName || 'Cozinheiro Tempera'}
+                        </span>
+                        <div className="flex items-center gap-2 text-[11px] font-bold text-[#787878]">
+                          {review.createdAt && (
+                            <span>
+                              {new Date(review.createdAt).toLocaleDateString('pt-BR', {
+                                day: '2-digit',
+                                month: 'short',
+                                year: 'numeric',
+                              })}
+                            </span>
+                          )}
+                          {wasEdited && (
+                            <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-black text-[#55514C] border border-[#0C0A09]/15">
+                              editado
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <div className="inline-flex items-center gap-1 rounded-xl bg-[#FED74C] neo-border-sm px-2.5 py-1">
+                        <div className="flex items-center gap-0.5">
+                          {[1, 2, 3, 4, 5].map((s) => (
+                            <Star
+                              key={s}
+                              className={`w-3.5 h-3.5 ${
+                                s <= review.rating
+                                  ? 'text-[#0C0A09] fill-[#F57820]'
+                                  : 'text-[#0C0A09]/25'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                        <span className="text-xs font-black text-[#0C0A09] ml-0.5">
+                          {Number(review.rating).toFixed(1)}
+                        </span>
+                      </div>
+
+                      {manageable && !isEditing && (
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => startEditingReview(review)}
+                            aria-label={`Editar avaliação de ${review.userDisplayName}`}
+                            className="inline-flex items-center gap-1 rounded-lg bg-white hover:bg-[#FED74C] neo-border-sm px-2.5 py-1.5 text-[11px] font-black text-[#0C0A09] cursor-pointer transition-colors"
+                          >
+                            <Pencil className="w-3 h-3" />
+                            <span>Editar</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteReviewId(isConfirmingDelete ? null : review.id)}
+                            aria-label={`Excluir avaliação de ${review.userDisplayName}`}
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#FEE2E2] hover:bg-[#FECACA] neo-border-sm px-2.5 py-1.5 text-[11px] font-black text-[#DC2626] cursor-pointer transition-colors"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>Excluir</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-                <div className="flex items-center gap-0.5 flex-shrink-0">
-                  {[...Array(review.rating)].map((_, i) => (
-                    <Star key={i} className="w-3.5 h-3.5 text-[#EAB308] fill-[#EAB308]" />
-                  ))}
-                </div>
-              </div>
-              {review.comment && (
-                <p className="text-xs text-[#4A4A4A] leading-relaxed mb-1.5 pl-10">
-                  {review.comment}
-                </p>
-              )}
-              {review.inclusiveTags && review.inclusiveTags.length > 0 && (
-                <div className="flex flex-wrap gap-1 pl-10">
-                  {review.inclusiveTags.map((tag, idx) => (
-                    <span
-                      key={idx}
-                      className="bg-[#FFF9F2] text-[#F57820] text-[9px] font-black px-2 py-0.5 rounded-md"
+
+                  {isConfirmingDelete && (
+                    <div className="rounded-xl border-2 border-[#0C0A09] bg-[#FEE2E2] p-3 flex flex-wrap items-center justify-between gap-3">
+                      <span className="text-xs font-black text-[#991B1B]">
+                        Tem certeza que deseja excluir esta avaliação?
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteReviewId(null)}
+                          disabled={isDeletingReviewId === review.id}
+                          className="rounded-lg bg-white neo-border-sm px-3 py-1 text-[11px] font-black text-[#0C0A09] cursor-pointer"
+                        >
+                          Cancelar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteReview(review)}
+                          disabled={isDeletingReviewId === review.id}
+                          className="rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] neo-border-sm px-3 py-1 text-[11px] font-black text-white cursor-pointer disabled:opacity-60"
+                        >
+                          {isDeletingReviewId === review.id ? 'Excluindo...' : 'Sim, excluir'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {isEditing ? (
+                    <div
+                      role="region"
+                      aria-label="Editar avaliação"
+                      className="rounded-xl border-2 border-[#0C0A09] bg-white p-3.5 space-y-3"
                     >
-                      #{tag.replace(/_/g, ' ')}
-                    </span>
-                  ))}
-                </div>
-              )}
+                      <div className="flex items-center gap-1">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <button
+                            key={star}
+                            type="button"
+                            onClick={() => setEditRating(star)}
+                            className="p-1 cursor-pointer hover:scale-110 transition-transform"
+                            aria-label={`Nota ${star} estrelas`}
+                          >
+                            <Star
+                              className={`w-5 h-5 ${
+                                star <= editRating ? 'text-[#EAB308] fill-[#EAB308]' : 'text-gray-300'
+                              }`}
+                            />
+                          </button>
+                        ))}
+                        <span className="text-xs font-black ml-2 text-[#0C0A09]">
+                          {editRating} de 5 estrelas
+                        </span>
+                      </div>
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {AVAILABLE_INCLUSIVE_TAGS.map((tag) => {
+                          const isSelected = editTags.includes(tag.id);
+                          return (
+                            <button
+                              key={tag.id}
+                              type="button"
+                              onClick={() =>
+                                setEditTags((prev) =>
+                                  isSelected ? prev.filter((t) => t !== tag.id) : [...prev, tag.id]
+                                )
+                              }
+                              className={`text-[10px] font-black px-2.5 py-1 rounded-lg neo-border-sm cursor-pointer transition-all ${
+                                isSelected
+                                  ? 'bg-[#16A34A] text-white'
+                                  : 'bg-[#FFF9F2] text-[#0C0A09] hover:bg-[#DCFCE7]'
+                              }`}
+                            >
+                              {tag.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <textarea
+                        value={editComment}
+                        onChange={(e) => {
+                          setEditComment(e.target.value);
+                          if (editError) setEditError(null);
+                        }}
+                        rows={2}
+                        placeholder="Atualize seu comentário..."
+                        className="w-full bg-[#FFF9F2] neo-border-sm p-2.5 rounded-xl text-xs font-medium text-[#0C0A09] focus:outline-none focus:ring-1 focus:ring-[#0C0A09]"
+                      />
+                      {editError && <p className="text-[11px] font-bold text-red-600">{editError}</p>}
+
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={cancelEditingReview}
+                          disabled={isSavingEdit}
+                          className="inline-flex items-center gap-1 rounded-xl bg-[#FFF9F2] neo-border-sm px-3 py-1.5 text-xs font-black text-[#0C0A09] cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                          <span>Cancelar</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleSaveEditedReview(review)}
+                          disabled={isSavingEdit}
+                          className="inline-flex items-center gap-1 rounded-xl bg-[#16A34A] hover:bg-[#15803D] neo-border-sm px-3.5 py-1.5 text-xs font-black text-white cursor-pointer disabled:opacity-60"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>{isSavingEdit ? 'Salvando...' : 'Salvar Alterações'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {review.comment && (
+                        <div className="bg-white neo-border-sm rounded-xl p-3.5">
+                          <p className="text-xs sm:text-sm font-medium text-[#0C0A09] leading-relaxed">
+                            {review.comment}
+                          </p>
+                        </div>
+                      )}
+
+                      {dishPhoto && (
+                        <div className="relative h-44 w-full sm:w-64 overflow-hidden rounded-xl neo-border-sm bg-white">
+                          <Image
+                            src={dishPhoto}
+                            alt={`Foto do prato preparada por ${review.userDisplayName}`}
+                            fill
+                            className="object-cover"
+                            unoptimized
+                          />
+                        </div>
+                      )}
+
+                      {review.inclusiveTags && review.inclusiveTags.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {review.inclusiveTags.map((tag, idx) => (
+                            <span
+                              key={`${tag}-${idx}`}
+                              className="bg-[#DCFCE7] text-[#15803D] neo-border-sm text-[10px] font-black px-2.5 py-0.5 rounded-lg"
+                            >
+                              ✓ {formatInclusiveTagLabel(tag)}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </article>
+              );
+            })
+          ) : (
+            <div className="rounded-2xl border-2 border-dashed border-[#0C0A09]/25 bg-[#FFF9F2] p-6 text-center">
+              <p className="font-display text-xs font-black text-[#55514C]">
+                Ainda não há avaliações publicadas. Seja a primeira pessoa a avaliar!
+              </p>
             </div>
-          ))}
+          )}
         </div>
       </div>
     </div>

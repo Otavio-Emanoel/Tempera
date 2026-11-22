@@ -14,12 +14,17 @@ import {
   Share2,
   Play,
   Trash2,
+  Pencil,
 } from 'lucide-react';
 import AlertModal from '../../common/AlertModal';
 import RecipeMediaCarousel from '../RecipeMediaCarousel';
 import { api } from '../../../services/api';
-import { tokenStorage } from '../../../services/tokenStorage';
 import type { Recipe, UserProfile } from '../../../types/api';
+import {
+  formatRecipeTags,
+  getStoredUser,
+  isSessionAuthenticated,
+} from '../../../utils/recipeFormatting';
 
 interface RecipeDetailHeroProps {
   recipe: Recipe;
@@ -42,17 +47,18 @@ export default function RecipeDetailHero({
   const [deleteError, setDeleteError] = useState<string>('');
 
   const primaryVideoUrl = recipe.videoUrl || recipe.videos?.[0] || null;
+  const formattedTags = formatRecipeTags(recipe.tags);
 
   useEffect(() => {
     let active = true;
-    const token = tokenStorage.getToken();
-    if (!token) {
+    const authenticated = isSessionAuthenticated();
+    if (!authenticated) {
       setIsFavorite(false);
       setCurrentUser(null);
       return;
     }
 
-    const cached = tokenStorage.getUser<UserProfile>();
+    const cached = getStoredUser();
     if (cached) {
       setCurrentUser(cached);
     } else {
@@ -79,8 +85,7 @@ export default function RecipeDetailHero({
   const handleToggleFavorite = async () => {
     if (isTogglingFavorite) return;
 
-    const token = tokenStorage.getToken();
-    if (!token) {
+    if (!isSessionAuthenticated()) {
       setFavoriteFeedback('Entre na sua conta para salvar receitas em Pratos Salvos.');
       setTimeout(() => setFavoriteFeedback(''), 3500);
       return;
@@ -110,7 +115,7 @@ export default function RecipeDetailHero({
     router.push('/feed');
   };
 
-  const canDelete = Boolean(
+  const canManageRecipe = Boolean(
     currentUser &&
       (currentUser.role === 'ADMIN' ||
         (recipe.createdBy && recipe.createdBy === currentUser.uid))
@@ -124,18 +129,29 @@ export default function RecipeDetailHero({
       await api.recipes.delete(recipe.id);
       setShowDeleteConfirm(false);
       router.replace('/feed');
-    } catch (err: any) {
+    } catch (err: unknown) {
       setShowDeleteConfirm(false);
-      setDeleteError(err?.message || 'Não foi possível apagar esta receita agora.');
+      setDeleteError(
+        err instanceof Error && err.message
+          ? err.message
+          : 'Não foi possível excluir esta receita agora.'
+      );
     } finally {
       setIsDeleting(false);
     }
   };
 
+  const difficultyLabel =
+    recipe.difficultyLevel === 'BEGINNER'
+      ? 'Iniciante'
+      : recipe.difficultyLevel === 'ADVANCED'
+        ? 'Avançado'
+        : 'Intermediário';
+
   return (
     <>
       {/* BOTÃO VOLTAR & AÇÕES */}
-      <div className="flex items-center justify-between mb-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
         <button
           onClick={handleBack}
           className="inline-flex items-center gap-2 bg-white hover:bg-[#FED74C] text-[#0C0A09] px-4 py-2 rounded-xl neo-border-sm neo-shadow-sm font-display text-xs font-black transition-colors cursor-pointer"
@@ -144,7 +160,29 @@ export default function RecipeDetailHero({
           <span>Voltar ao Feed</span>
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {canManageRecipe && (
+            <>
+              <Link
+                href={`/recipes/${recipe.id}/edit`}
+                aria-label="Editar Receita"
+                className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl bg-[#FED74C] hover:bg-[#FDE047] text-[#0C0A09] neo-border-sm neo-shadow-sm font-display text-xs font-black transition-transform active:scale-95"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                <span>Editar Receita</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => setShowDeleteConfirm(true)}
+                disabled={isDeleting}
+                aria-label="Excluir Receita"
+                className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl bg-[#FEE2E2] hover:bg-[#FECACA] text-[#DC2626] neo-border-sm neo-shadow-sm font-display text-xs font-black cursor-pointer active:scale-95 transition-transform disabled:opacity-60"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Excluir Receita</span>
+              </button>
+            </>
+          )}
           <button
             type="button"
             onClick={handleToggleFavorite}
@@ -171,18 +209,6 @@ export default function RecipeDetailHero({
           >
             <Share2 className="w-4 h-4 text-[#0C0A09]" />
           </button>
-          {canDelete && (
-            <button
-              type="button"
-              onClick={() => setShowDeleteConfirm(true)}
-              disabled={isDeleting}
-              aria-label="Apagar receita"
-              title="Apagar receita"
-              className="w-10 h-10 rounded-xl bg-[#FEE2E2] hover:bg-[#FECACA] neo-border-sm neo-shadow-sm flex items-center justify-center cursor-pointer active:scale-95 transition-transform disabled:opacity-60"
-            >
-              <Trash2 className="w-4 h-4 text-[#DC2626]" />
-            </button>
-          )}
         </div>
       </div>
 
@@ -222,9 +248,9 @@ export default function RecipeDetailHero({
 
         <div className="p-6 sm:p-8 bg-white border-t-2 border-[#0C0A09]">
           <div className="flex flex-wrap gap-2 mb-3">
-            {(recipe.tags ?? []).map((tag, idx) => (
+            {formattedTags.map((tag) => (
               <span
-                key={idx}
+                key={tag}
                 className="bg-[#FED74C] text-[#0C0A09] neo-border-sm px-2.5 py-0.5 rounded-md text-[11px] font-black font-display"
               >
                 {tag}
@@ -276,7 +302,7 @@ export default function RecipeDetailHero({
 
             <span className="flex items-center gap-1.5 bg-white neo-border-sm px-3 py-1.5 rounded-xl">
               <Utensils className="w-4 h-4 text-[#16A34A]" />
-              <span>Nível: {recipe.difficultyLevel === 'BEGINNER' ? 'Iniciante' : 'Intermediário'}</span>
+              <span>Nível: {difficultyLabel}</span>
             </span>
 
             {/* BOTÃO ASSISTIR VÍDEO DO PRATO */}
@@ -306,13 +332,13 @@ export default function RecipeDetailHero({
       <AlertModal
         isOpen={showDeleteConfirm}
         variant="confused"
-        title="Apagar receita?"
-        message={`Tem certeza que deseja apagar "${recipe.title}"? Essa ação não pode ser desfeita.`}
+        title="Excluir receita?"
+        message={`Tem certeza que deseja excluir "${recipe.title}"? Essa ação não pode ser desfeita.`}
         secondaryButtonText="Cancelar"
         onSecondaryPress={() => {
           if (!isDeleting) setShowDeleteConfirm(false);
         }}
-        buttonText={isDeleting ? 'Apagando...' : 'Sim, apagar'}
+        buttonText={isDeleting ? 'Excluindo...' : 'Sim, excluir'}
         onConfirm={handleConfirmDelete}
         onClose={() => {
           if (!isDeleting) setShowDeleteConfirm(false);
