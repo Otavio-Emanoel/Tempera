@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { X, History } from 'lucide-react';
+import { X, History, Search } from 'lucide-react';
 import {
   getItemSuggestions,
   getRecentSavedItems,
@@ -32,12 +32,12 @@ interface IngredientWorkbenchCardProps {
   isSearching: boolean;
   onSelectedIngredientsChange: React.Dispatch<React.SetStateAction<string[]>>;
   onCatalogChange: React.Dispatch<React.SetStateAction<SavedItemEntry[]>>;
-  onGenerateRecipe: () => void;
+  onSearchRecipes: () => void;
 }
 
 /**
  * Bancada visual de ingredientes da Geladeira Inteligente com chips rápidos,
- * formulário personalizado com autocomplete local, itens salvos e botão de busca IA.
+ * formulário personalizado com autocomplete local, itens salvos e botão de busca no catálogo.
  */
 export default function IngredientWorkbenchCard({
   selectedIngredients,
@@ -45,7 +45,7 @@ export default function IngredientWorkbenchCard({
   isSearching,
   onSelectedIngredientsChange,
   onCatalogChange,
-  onGenerateRecipe,
+  onSearchRecipes,
 }: IngredientWorkbenchCardProps) {
   const [customInput, setCustomInput] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -147,10 +147,11 @@ export default function IngredientWorkbenchCard({
               key={item}
               type="button"
               onClick={() => handleToggleQuickIngredient(item)}
-              className={`px-3 py-1.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer transition-transform active:scale-95 ${isSelected
-                ? 'bg-[#FED74C] text-[#0C0A09] neo-shadow-sm scale-105'
-                : 'bg-[#FFF9F2] text-[#4A4A4A] hover:bg-white'
-                }`}
+              className={`px-3 py-1.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer transition-transform active:scale-95 ${
+                isSelected
+                  ? 'bg-[#FED74C] text-[#0C0A09] neo-shadow-sm scale-105'
+                  : 'bg-[#FFF9F2] text-[#4A4A4A] hover:bg-white'
+              }`}
             >
               {isSelected ? `✓ ${item}` : `+ ${item}`}
             </button>
@@ -163,6 +164,7 @@ export default function IngredientWorkbenchCard({
         <form onSubmit={handleAddCustom} className="flex gap-2">
           <input
             type="text"
+            data-testid="fridge-ingredient-input"
             placeholder="Outro ingrediente (ex: Cogumelos, Alcaparras, Abóbora)..."
             value={customInput}
             onFocus={() => setShowSuggestions(true)}
@@ -178,6 +180,7 @@ export default function IngredientWorkbenchCard({
           />
           <button
             type="submit"
+            data-testid="fridge-add-ingredient-btn"
             className="bg-white hover:bg-[#FED74C] text-[#0C0A09] px-4 py-2.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer transition-transform active:scale-95"
           >
             Adicionar
@@ -265,10 +268,10 @@ export default function IngredientWorkbenchCard({
         )}
       </div>
 
-      {/* BANCA DE INGREDIENTES ESCOLHIDOS */}
+      {/* BANCADA DE INGREDIENTES ESCOLHIDOS */}
       <div className="bg-[#FFF9F2] neo-border-sm p-4 rounded-2xl">
         <span className="text-[11px] font-black uppercase text-[#787878] font-display block mb-2">
-          Sua Bancada Atual ({selectedIngredients.length} itens):
+          Sua Bancada Atual ({selectedIngredients.length} {selectedIngredients.length === 1 ? 'item' : 'itens'}):
         </span>
 
         {selectedIngredients.length === 0 ? (
@@ -286,6 +289,7 @@ export default function IngredientWorkbenchCard({
                 <button
                   type="button"
                   onClick={() => handleToggleQuickIngredient(item)}
+                  aria-label={`Remover ${item}`}
                   className="hover:text-[#DC2626] cursor-pointer transition-transform active:scale-90"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -296,16 +300,19 @@ export default function IngredientWorkbenchCard({
         )}
       </div>
 
-      {/* BOTÃO ENCONTRAR RECEITA */}
+      {/* BOTÃO BUSCAR RECEITAS */}
       <button
-        onClick={onGenerateRecipe}
+        type="button"
+        data-testid="fridge-search-btn"
+        onClick={onSearchRecipes}
         disabled={isSearching || selectedIngredients.length === 0}
         className="w-full bg-[#F57820] hover:bg-[#D8620D] text-white p-4 rounded-2xl neo-border neo-shadow font-display text-sm sm:text-base font-black flex items-center justify-center gap-2 cursor-pointer transition-transform active:scale-98 disabled:opacity-50"
       >
+        <Search className={`w-4 h-4 ${isSearching ? 'animate-pulse' : ''}`} />
         <span>
           {isSearching
-            ? 'Nano está procurando a receita perfeita...'
-            : 'Encontrar receita com ingredientes selecionados'}
+            ? 'Buscando receitas no catálogo...'
+            : 'Buscar Receitas'}
         </span>
       </button>
     </div>

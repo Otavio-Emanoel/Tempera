@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('Controle de Voz Integrado com Inteligência Artificial (Playwright)', () => {
+test.describe('Controle de Voz Integrado e Geladeira Inteligente (Playwright)', () => {
   test('1. Modo Cozinha: Consulta ao Chef Nano por voz e exibição do card de IA', async ({ page }) => {
     // Acessar a tela de modo cozinha
     await page.goto('/recipes/1/cook');
@@ -58,39 +58,76 @@ test.describe('Controle de Voz Integrado com Inteligência Artificial (Playwrigh
     await expect(aiCard).toContainText('Chef Nano');
   });
 
-  test('3. Geladeira Inteligente: Adição de ingredientes e geração de receitas por comandos de voz', async ({ page }) => {
+  test('3. Geladeira Inteligente: Busca receitas reais no catálogo por ingredientes e remove barra de teste de voz', async ({ page }) => {
+    let capturedPayload: { ingredients?: string[]; limit?: number } | null = null;
+
+    await page.route('**/api/recipes/match-ingredients', async (route) => {
+      capturedPayload = route.request().postDataJSON() as { ingredients?: string[]; limit?: number };
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          matchedFromDatabase: true,
+          searchedIngredients: capturedPayload?.ingredients ?? ['Ovos', 'Tomate'],
+          items: [
+            {
+              id: 'rec-db-omelete',
+              title: 'Omelete Rústica de Tomate e Manjericão',
+              description: 'Omelete macia preparada com tomates frescos e ervas aromáticas.',
+              ingredients: [
+                { name: 'Ovos', quantity: '3 unidades' },
+                { name: 'Tomate', quantity: '1 unidade picada' },
+                { name: 'Manjericão fresco', quantity: '1 punhado' },
+              ],
+              steps: [
+                { order: 1, instruction: 'Bata os ovos levemente e misture o tomate picado.', estimatedTimeMinutes: 3 },
+                { order: 2, instruction: 'Doure na frigideira em fogo baixo e finalize com manjericão.', estimatedTimeMinutes: 7 },
+              ],
+              tags: ['Sem Glúten', 'Rápida'],
+              difficultyLevel: 'BEGINNER',
+              estimatedTimeMinutes: 10,
+              servings: 1,
+              matchedIngredients: ['Ovos', 'Tomate'],
+              missingIngredients: ['Manjericão fresco'],
+              matchPercentage: 67,
+              matchedCount: 2,
+            },
+          ],
+        }),
+      });
+    });
+
     await page.goto('/ai-fridge');
 
-    // 1. Verificar a barra de controle por voz da Geladeira Inteligente
-    const voiceBanner = page.getByTestId('fridge-voice-banner');
-    await expect(voiceBanner).toBeVisible({ timeout: 10000 });
+    // 1. Verificar que a barra de teste de voz e o banner de cota/anúncio foram removidos
+    await expect(page.getByTestId('fridge-voice-banner')).toHaveCount(0);
+    await expect(page.getByTestId('fridge-voice-toggle')).toHaveCount(0);
+    await expect(page.getByTestId('simulate-add-ingredient-btn')).toHaveCount(0);
+    await expect(page.getByTestId('simulate-voice-generate-btn')).toHaveCount(0);
 
-    // 2. Testar ativação do microfone na Geladeira
-    const voiceToggle = page.getByTestId('fridge-voice-toggle');
-    await expect(voiceToggle).toBeVisible();
-    await voiceToggle.click({ force: true });
-    await expect(voiceToggle).toContainText('Voz');
+    // 2. Selecionar ingredientes na bancada
+    await page.getByRole('button', { name: /\+ Ovos/i }).click();
+    await page.getByRole('button', { name: /\+ Tomate/i }).click();
 
-    // 3. Simular adição de ingrediente por comando de voz: "Adicionar Manjericão"
-    const addIngBtn = page.getByTestId('simulate-add-ingredient-btn');
-    await expect(addIngBtn).toBeVisible();
-    await addIngBtn.click({ force: true });
+    // 3. Disparar a busca no catálogo real
+    const searchBtn = page.getByTestId('fridge-search-btn');
+    await expect(searchBtn).toBeVisible();
+    await expect(searchBtn).toContainText('Buscar Receitas');
+    await searchBtn.click();
 
-    // Verificar que o Toast confirma a adição do ingrediente
-    const toast = page.getByTestId('voice-feedback-toast');
-    await expect(toast).toBeVisible({ timeout: 5000 });
-    await expect(toast).toContainText('Adicionar Ingrediente');
+    // 4. Verificar chamada à API e renderização do resultado do catálogo
+    const resultsSection = page.getByTestId('matched-recipes-list');
+    await expect(resultsSection).toBeVisible({ timeout: 10000 });
+    await expect(resultsSection).toContainText('Receitas encontradas no catálogo');
 
-    // 4. Simular comando de voz para gerar receita com IA: "Gerar receita com IA"
-    const generateVoiceBtn = page.getByTestId('simulate-voice-generate-btn');
-    await expect(generateVoiceBtn).toBeVisible();
-    await generateVoiceBtn.click({ force: true });
+    const recipeCard = page.getByTestId('matched-recipe-card').first();
+    await expect(recipeCard).toBeVisible();
+    await expect(recipeCard).toContainText('Omelete Rústica de Tomate e Manjericão');
+    await expect(recipeCard).toContainText('67% compatível');
+    await expect(recipeCard).toContainText('Manjericão fresco');
+    await expect(recipeCard.locator('a[href="/recipes/rec-db-omelete"]')).toBeVisible();
 
-    // Verificar toast de geração com IA
-    await expect(toast).toContainText('Gerando com IA');
-
-    // 5. Verificar que a receita gerada pela IA é exibida na tela
-    const recipeCard = page.getByTestId('generated-recipe-card');
-    await expect(recipeCard).toBeVisible({ timeout: 10000 });
+    expect(capturedPayload).not.toBeNull();
+    expect(capturedPayload!.ingredients).toEqual(expect.arrayContaining(['Ovos', 'Tomate']));
   });
 });

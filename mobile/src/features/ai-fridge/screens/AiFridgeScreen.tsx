@@ -7,11 +7,9 @@ import {
   TextInput,
   TouchableOpacity,
   ActivityIndicator,
-  Alert,
-  Modal,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { theme } from '../../../constants/theme';
 import {
   PlusIcon,
   CloseIcon,
@@ -20,13 +18,13 @@ import {
   ArrowRightIcon,
   CheckIcon,
   FridgeIcon,
-  TrashIcon,
-  HistoryIcon,
+  SearchIcon,
+  ShoppingCartIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
-import type { Recipe, SavedAiRecipe } from '../../../types/api';
+import { MOCK_RECIPES } from '../../../data/mockRecipes';
+import type { MatchedRecipe } from '../../../types/api';
 import { useAuth } from '../../../contexts/AuthContext';
-import { GuestLockView } from '../../../components/common/GuestLockView';
 import { AlertModal } from '../../../components/common/AlertModal';
 import {
   getItemSuggestions,
@@ -38,6 +36,7 @@ import {
   type SavedItemEntry,
 } from '../../../utils/itemCatalog';
 import { formatDifficulty } from '../../../utils/formatters';
+import { resolveMediaUrl } from '../../../utils/mediaUrl';
 
 interface AiFridgeScreenProps {
   onNavigateToRecipe: (recipeId: string) => void;
@@ -46,7 +45,7 @@ interface AiFridgeScreenProps {
 const QUICK_INGREDIENTS = [
   'Ovos',
   'Tomate',
-  'Peito de Frango',
+  'Frango',
   'Cenoura',
   'Arroz',
   'Batata',
@@ -56,12 +55,77 @@ const QUICK_INGREDIENTS = [
   'Alho',
 ];
 
+function matchLocalFallbackRecipes(ingredients: string[]): MatchedRecipe[] {
+  const searchedKeys = ingredients
+    .map((item) => normalizeIngredientKey(item) || item.trim().toLowerCase())
+    .filter(Boolean);
+
+  if (searchedKeys.length === 0) return [];
+
+  return MOCK_RECIPES.map((r) => {
+    const mappedIngredients = r.ingredients.map((ing) => ({ name: ing.item, quantity: ing.amount }));
+    const matchedIngredients: string[] = [];
+    const missingIngredients: string[] = [];
+
+    for (const ing of mappedIngredients) {
+      const ingKey = normalizeIngredientKey(ing.name) || ing.name.trim().toLowerCase();
+      if (searchedKeys.some((k) => ingKey.includes(k) || k.includes(ingKey))) {
+        matchedIngredients.push(ing.name);
+      } else {
+        missingIngredients.push(ing.name);
+      }
+    }
+
+    const total = mappedIngredients.length || 1;
+    return {
+      id: r.id,
+      title: r.title,
+      description: r.description,
+      difficultyLevel:
+        r.difficulty === 'Fácil'
+          ? 'BEGINNER'
+          : r.difficulty === 'Intermediário'
+            ? 'INTERMEDIATE'
+            : 'ADVANCED',
+      estimatedTimeMinutes: parseInt(r.time, 10) || 20,
+      servings: r.servings,
+      tags: r.tags,
+      imageUrl: r.imageUrl,
+      images: r.images || [],
+      videoUrl: r.videoUrl,
+      videos: r.videos || [],
+      ingredients: mappedIngredients,
+      steps: r.steps.map((st, idx) => ({
+        order: typeof st.stepNumber === 'number' && st.stepNumber >= 1 ? st.stepNumber : idx + 1,
+        instruction: st.description,
+        estimatedTimeMinutes: 5,
+      })),
+      nutrition: {
+        calories: r.calories,
+        carbs: r.nutrition.carbs,
+        protein: r.nutrition.protein,
+        fat: r.nutrition.fat,
+        fiber: r.nutrition.fiber,
+      },
+      matchedIngredients,
+      missingIngredients,
+      matchPercentage: Math.round((matchedIngredients.length / total) * 100),
+      matchedCount: matchedIngredients.length,
+    } as MatchedRecipe;
+  })
+    .filter((item) => item.matchedCount > 0)
+    .sort((a, b) => b.matchedCount - a.matchedCount || b.matchPercentage - a.matchPercentage);
+}
+
 export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToRecipe }) => {
-  const { isGuest } = useAuth();
+  const { isGuest, navigateToAuth } = useAuth();
   const [selectedIngredients, setSelectedIngredients] = useState<string[]>([]);
   const [customInput, setCustomInput] = useState('');
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [generatedRecipe, setGeneratedRecipe] = useState<SavedAiRecipe | null>(null);
+  const [isSearching, setIsSearching] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [matchedRecipes, setMatchedRecipes] = useState<MatchedRecipe[]>([]);
+  const [searchNotice, setSearchNotice] = useState<string | null>(null);
+  const [addingRecipeId, setAddingRecipeId] = useState<string | null>(null);
   const [catalog, setCatalog] = useState<SavedItemEntry[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [duplicateNotice, setDuplicateNotice] = useState<string | null>(null);
@@ -75,13 +139,6 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
     const timer = setTimeout(() => setDuplicateNotice(null), 3500);
     return () => clearTimeout(timer);
   }, [duplicateNotice]);
-
-  // Histórico de IA & Refinamento
-  const [historyVisible, setHistoryVisible] = useState(false);
-  const [historyList, setHistoryList] = useState<SavedAiRecipe[]>([]);
-  const [loadingHistory, setLoadingHistory] = useState(false);
-  const [refineInstruction, setRefineInstruction] = useState('');
-  const [isRefining, setIsRefining] = useState(false);
 
   const [alertConfig, setAlertConfig] = useState<{
     visible: boolean;
@@ -98,105 +155,6 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
     message: '',
     variant: 'confused',
   });
-
-  const loadHistory = async () => {
-    try {
-      setLoadingHistory(true);
-      const res = await api.ai.getHistory();
-      setHistoryList(res.items || []);
-    } catch (err: any) {
-      console.warn('Erro ao carregar histórico de receitas IA:', err);
-    } finally {
-      setLoadingHistory(false);
-    }
-  };
-
-  const handleOpenHistory = () => {
-    loadHistory();
-    setHistoryVisible(true);
-  };
-
-  const handleSelectHistoryItem = (item: SavedAiRecipe) => {
-    setGeneratedRecipe(item);
-    setHistoryVisible(false);
-  };
-
-  const handleDeleteHistoryItem = async (id: string) => {
-    try {
-      await api.ai.deleteRecipe(id);
-      setHistoryList((prev) => prev.filter((r) => r.id !== id));
-      if (generatedRecipe?.id === id) {
-        setGeneratedRecipe(null);
-      }
-    } catch (err: any) {
-      Alert.alert('Erro', 'Não foi possível excluir a receita do histórico.');
-    }
-  };
-
-  const handleRefine = async (instructionToUse?: string) => {
-    const text = (instructionToUse || refineInstruction).trim();
-    if (!text || !generatedRecipe?.id) return;
-
-    try {
-      setIsRefining(true);
-      const updated = await api.ai.refineRecipe(generatedRecipe.id, text);
-      setGeneratedRecipe(updated);
-      setRefineInstruction('');
-      loadHistory();
-      setAlertConfig({
-        visible: true,
-        title: 'Receita Customizada! ✨',
-        message: 'O Mascote Nano atualizou sua receita com sucesso segundo suas preferências!',
-        variant: 'success',
-      });
-    } catch (err: any) {
-      if (err?.errorCode === 'AI_QUOTA_EXCEEDED' || err?.message?.includes('receitas gratuitas') || err?.message?.includes('cota')) {
-        setAlertConfig({
-          visible: true,
-          title: 'Limite Diário Atingido 🍳',
-          message:
-            err?.message ||
-            'Você atingiu o limite de customizações de hoje. Desbloqueie mais créditos assistindo a um anúncio curto ou assine o plano ilimitado!',
-          variant: 'info',
-          buttonText: 'Desbloquear com Anúncio',
-          secondaryButtonText: 'Fechar',
-          onConfirm: async () => {
-            try {
-              await api.payments.rewardedAdUnlock();
-              setAlertConfig({
-                visible: true,
-                title: 'Crédito Liberado! 🎉',
-                message: 'Você ganhou +1 crédito de IA! Pode customizar sua receita agora.',
-                variant: 'success',
-                buttonText: 'Legal!',
-              });
-            } catch (adErr: any) {
-              setAlertConfig({
-                visible: true,
-                title: 'Aviso',
-                message: adErr?.message || 'Não foi possível resgatar o bônus no momento.',
-                variant: 'angry',
-                buttonText: 'Ok',
-              });
-            }
-          },
-          onSecondaryPress: () => {
-            setAlertConfig((prev) => ({ ...prev, visible: false }));
-          },
-        });
-      } else {
-        setAlertConfig({
-          visible: true,
-          title: 'Falha ao Customizar',
-          message: err?.message || 'Não foi possível refinar a receita. Tente novamente em instantes.',
-          variant: 'angry',
-          buttonText: 'Entendido!',
-        });
-      }
-    } finally {
-      setIsRefining(false);
-    }
-  };
 
   const fridgeSuggestions = useMemo(
     () =>
@@ -300,115 +258,95 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
     setShowSuggestions(false);
   };
 
-  const handleGenerate = async () => {
+  const handleSearchRecipes = async () => {
     if (selectedIngredients.length === 0) {
       setAlertConfig({
         visible: true,
         title: 'Geladeira Vazia?',
-        message: 'Escolha pelo menos 1 ingrediente que você tem em mãos para o Chef Nano sugerir uma receita sob medida!',
+        message: 'Escolha pelo menos 1 ingrediente que você tem em mãos para buscar receitas no catálogo!',
         variant: 'confused',
+        buttonText: 'Entendi!',
       });
       return;
     }
 
     try {
-      setIsGenerating(true);
-      const recipe = await api.ai.generateFromFridge(selectedIngredients);
-      setGeneratedRecipe(recipe);
-      loadHistory();
+      setIsSearching(true);
+      setHasSearched(true);
+      setSearchNotice(null);
+      const res = await api.recipes.matchByIngredients(selectedIngredients, 12);
+      const normalized = (res.items || []).map((item) => ({
+        ...item,
+        steps: (item.steps || []).map((st, idx) => ({
+          ...st,
+          order: typeof st.order === 'number' && st.order >= 1 ? st.order : idx + 1,
+        })),
+      }));
+      setMatchedRecipes(normalized);
     } catch (err: any) {
-      if (err?.errorCode === 'AI_QUOTA_EXCEEDED' || err?.message?.includes('receitas gratuitas') || err?.message?.includes('cota') || err?.message?.includes('créditos')) {
-        setAlertConfig({
-          visible: true,
-          title: 'Limite Diário Atingido 🍳',
-          message:
-            err?.message ||
-            'Você utilizou todos os seus créditos gratuitos de hoje. Desbloqueie mais 1 crédito assistindo a um vídeo curto de demonstração ou assine o plano ilimitado!',
-          variant: 'info',
-          buttonText: 'Desbloquear +1 com Anúncio',
-          secondaryButtonText: 'Fechar',
-          onConfirm: async () => {
-            try {
-              await api.payments.rewardedAdUnlock();
-              setAlertConfig({
-                visible: true,
-                title: 'Receita Liberada! 🎉',
-                message: 'Você ganhou +1 crédito de IA! Pode clicar em "Buscar Receita" agora.',
-                variant: 'success',
-                buttonText: 'Maravilha!',
-              });
-            } catch (adErr: any) {
-              setAlertConfig({
-                visible: true,
-                title: 'Aviso',
-                message: adErr?.message || 'Não foi possível resgatar o bônus no momento.',
-                variant: 'angry',
-                buttonText: 'Ok',
-              });
-            }
-          },
-          onSecondaryPress: () => {
-            setAlertConfig((prev) => ({ ...prev, visible: false }));
-          },
-        });
+      const isNetworkErr = err?.statusCode === 0 || err?.errorCode === 'NETWORK_ERROR' || err?.errorCode === 'TIMEOUT';
+      if (isNetworkErr) {
+        setSearchNotice('Servidor offline no momento: exibindo receitas compatíveis do catálogo local.');
+        setMatchedRecipes(matchLocalFallbackRecipes(selectedIngredients));
       } else {
-        const isNetworkErr = err?.statusCode === 0 || err?.errorCode === 'NETWORK_ERROR';
+        setMatchedRecipes([]);
         setAlertConfig({
           visible: true,
-          title: 'Nano ficou confuso...',
-          message: isNetworkErr
-            ? 'Não foi possível se conectar ao servidor Tempera no momento. Verifique sua conexão e tente novamente em instantes!'
-            : err?.message || 'Ocorreu um erro ao gerar a receita. Tente novamente.',
-          variant: 'confused',
-          buttonText: 'Entendido!',
+          title: 'Erro ao Buscar Receitas',
+          message: err?.message || 'Não foi possível consultar o catálogo de receitas agora. Tente novamente.',
+          variant: 'angry',
+          buttonText: 'Entendi',
         });
       }
     } finally {
-      setIsGenerating(false);
+      setIsSearching(false);
     }
   };
 
-  if (isGuest) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
-          <View style={styles.headerLeft}>
-            <View style={styles.headerIconContainer}>
-              <FridgeIcon size={24} color="#0C0A09" />
-            </View>
-            <View>
-              <Text style={styles.headerTitle}>Geladeira Inteligente</Text>
-              <Text style={styles.headerSubtitle}>Modo Visitante (Sem Conta)</Text>
-            </View>
-          </View>
-        </View>
+  const handleAddMissingToShoppingList = async (recipe: MatchedRecipe) => {
+    if (recipe.missingIngredients.length === 0 || addingRecipeId) return;
 
-        <GuestLockView
-          icon={<FridgeIcon size={38} color="#EA580C" />}
-          badgeText="INTELIGÊNCIA ARTIFICIAL"
-          title="Geladeira Inteligente Tempera"
-          subtitle="Crie Pratos Incríveis & Evite Desperdício"
-          description="Nossa IA analisa os ingredientes que você tem em casa e cria receitas sob medida para suas restrições e tempo disponível."
-          benefits={[
-            {
-              title: 'Aproveitamento de Sobras e Despensa',
-              description: 'Selecione os ingredientes disponíveis e descubra combinações deliciosas sem jogar comida fora.',
-            },
-            {
-              title: 'Filtro Automático de Alérgenos',
-              description: 'Pratos adaptados para celíacos, intolerantes a lactose e aversões de textura.',
-            },
-            {
-              title: 'Cozinhe Rápido no Seu Tempo',
-              description: 'Sugestões inteligentes que cabem na sua rotina com modo assistivo passo a passo.',
-            },
-          ]}
-          primaryButtonText="Cadastre-se para Usar a IA"
-          secondaryButtonText="Já tenho conta / Fazer Login"
-        />
-      </SafeAreaView>
-    );
-  }
+    if (isGuest) {
+      setAlertConfig({
+        visible: true,
+        title: 'Entre na sua conta',
+        message: 'Faça login para enviar os ingredientes faltantes diretamente para sua Lista de Compras sincronizada.',
+        variant: 'info',
+        buttonText: 'Fazer Login',
+        secondaryButtonText: 'Agora não',
+        onConfirm: () => navigateToAuth('Login'),
+        onSecondaryPress: () => setAlertConfig((prev) => ({ ...prev, visible: false })),
+      });
+      return;
+    }
+
+    try {
+      setAddingRecipeId(recipe.id);
+      const res = await api.shoppingList.addRecipe({
+        recipeId: recipe.id,
+        recipeTitle: recipe.title,
+        selectedIngredients: recipe.missingIngredients,
+      });
+      const count = res?.addedCount ?? recipe.missingIngredients.length;
+      setAlertConfig({
+        visible: true,
+        title: 'Lista de Compras Atualizada!',
+        message: `${count} ${count === 1 ? 'ingrediente faltante adicionado' : 'ingredientes faltantes adicionados'} com sucesso.`,
+        variant: 'success',
+        buttonText: 'Ótimo!',
+      });
+    } catch (err: any) {
+      setAlertConfig({
+        visible: true,
+        title: 'Não foi possível adicionar',
+        message: err?.message || 'Falha ao enviar os ingredientes faltantes para a Lista de Compras.',
+        variant: 'angry',
+        buttonText: 'Entendi',
+      });
+    } finally {
+      setAddingRecipeId(null);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -419,25 +357,10 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
             <FridgeIcon size={24} color="#0C0A09" />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.headerTitle} numberOfLines={1}>Geladeira Inteligente</Text>
-            <Text style={styles.headerSubtitle} numberOfLines={1}>Encontre receitas com o que você tem na bancada</Text>
+            <Text style={styles.headerTitle} numberOfLines={1}>O que tem na geladeira?</Text>
+            <Text style={styles.headerSubtitle} numberOfLines={1}>Encontre receitas reais do catálogo Tempera</Text>
           </View>
         </View>
-
-        <TouchableOpacity
-          style={styles.historyHeaderBtn}
-          onPress={handleOpenHistory}
-          activeOpacity={0.8}
-          accessibilityLabel="Histórico de buscas"
-          accessibilityRole="button"
-        >
-          <HistoryIcon size={20} color="#0C0A09" />
-          {historyList.length > 0 && (
-            <View style={styles.historyBadge}>
-              <Text style={styles.historyBadgeText}>{historyList.length}</Text>
-            </View>
-          )}
-        </TouchableOpacity>
       </View>
 
       <ScrollView
@@ -445,11 +368,11 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Banner do Nano */}
-        <View style={styles.nanoCard}>
-          <Text style={styles.nanoTitle}>O que você tem em mãos hoje?</Text>
-          <Text style={styles.nanoDesc}>
-            Selecione ou digite os itens da sua bancada. O Nano criará uma receita personalizada sem glúten ou alérgenos!
+        {/* Banner explicativo */}
+        <View style={styles.introCard}>
+          <Text style={styles.introTitle}>Busque com o que você tem em casa</Text>
+          <Text style={styles.introDesc}>
+            Selecione ou digite os itens da sua bancada para encontrar receitas compatíveis no catálogo, ver o que falta e adicionar à sua Lista de Compras.
           </Text>
         </View>
 
@@ -605,292 +528,173 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
           </View>
         </View>
 
-        {/* Botão Gerador de IA */}
+        {/* Botão Buscar Receitas */}
         <TouchableOpacity
-          style={[styles.generateBtn, isGenerating && styles.buttonDisabled]}
-          onPress={handleGenerate}
-          disabled={isGenerating}
+          style={[styles.searchBtn, isSearching && styles.buttonDisabled]}
+          onPress={handleSearchRecipes}
+          disabled={isSearching}
           activeOpacity={0.85}
         >
-          {isGenerating ? (
-            <View style={styles.generatingRow}>
+          {isSearching ? (
+            <View style={styles.searchingRow}>
               <ActivityIndicator size="small" color="#0C0A09" />
-              <Text style={styles.generateBtnText}>Nano está buscando a receita...</Text>
+              <Text style={styles.searchBtnText}>Buscando receitas no catálogo...</Text>
             </View>
           ) : (
             <>
-              <FridgeIcon size={20} color="#0C0A09" />
-              <Text style={styles.generateBtnText}>Buscar Receita</Text>
+              <SearchIcon size={18} color="#0C0A09" />
+              <Text style={styles.searchBtnText}>Buscar Receitas</Text>
             </>
           )}
         </TouchableOpacity>
 
-        {/* Pré-visualização da Receita Gerada */}
-        {generatedRecipe && (
-          <View style={styles.recipeResultCard}>
-            <View style={styles.resultBadge}>
-              <ChefHatIcon size={14} color="#0C0A09" />
-              <Text style={styles.resultBadgeText}>RECEITA SUGERIDA</Text>
-            </View>
-
-            <Text style={styles.resultTitle}>{generatedRecipe.title}</Text>
-            <Text style={styles.resultDesc}>{generatedRecipe.description}</Text>
-
-            <View style={styles.resultMetaRow}>
-              <View style={styles.metaItem}>
-                <ClockIcon size={12} color="#787878" />
-                <Text style={styles.metaItemText}>{generatedRecipe.estimatedTimeMinutes} min</Text>
-              </View>
-              <View style={styles.metaItem}>
-                <ChefHatIcon size={12} color="#787878" />
-                <Text style={styles.metaItemText}>{formatDifficulty(generatedRecipe.difficultyLevel)}</Text>
+        {/* Resultados do Catálogo */}
+        {hasSearched && !isSearching && (
+          <View style={styles.resultsSection}>
+            <View style={styles.resultsHeaderRow}>
+              <Text style={styles.resultsSectionTitle}>Receitas encontradas no catálogo</Text>
+              <View style={styles.resultsCountBadge}>
+                <Text style={styles.resultsCountText}>{matchedRecipes.length}</Text>
               </View>
             </View>
 
-            {/* Dica do Nano */}
-            {generatedRecipe.nanoTip ? (
-              <View style={styles.nanoTipBox}>
-                <Text style={styles.nanoTipIcon}>🐥</Text>
-                <Text style={styles.nanoTipText}>{generatedRecipe.nanoTip}</Text>
-              </View>
-            ) : null}
-
-            {/* Ajustes aplicados anteriormente */}
-            {generatedRecipe.refinements && generatedRecipe.refinements.length > 0 && (
-              <View style={styles.refinementsHistoryBox}>
-                <Text style={styles.refinementsTitle}>Ajustes feitos com IA:</Text>
-                {generatedRecipe.refinements.map((ref, idx) => (
-                  <Text key={idx} style={styles.refinementItemText}>
-                    • "{ref.instruction}"
-                  </Text>
-                ))}
+            {searchNotice && (
+              <View style={styles.noticeBox}>
+                <Text style={styles.noticeBoxText}>{searchNotice}</Text>
               </View>
             )}
 
-            {/* Ingredientes da Receita */}
-            {generatedRecipe.ingredients && generatedRecipe.ingredients.length > 0 && (
-              <View style={styles.previewSection}>
-                <Text style={styles.previewSectionTitle}>
-                  Ingredientes ({generatedRecipe.ingredients.length}):
+            {matchedRecipes.length === 0 ? (
+              <View style={styles.emptyResultsCard}>
+                <Text style={styles.emptyResultsTitle}>Nenhuma receita encontrada</Text>
+                <Text style={styles.emptyResultsDesc}>
+                  Tente adicionar mais ingredientes básicos (como Ovos, Frango, Tomate ou Arroz) para ampliar os resultados.
                 </Text>
-                <View style={styles.previewIngredientsList}>
-                  {generatedRecipe.ingredients.map((ing, idx) => (
-                    <View key={idx} style={styles.previewIngredientRow}>
-                      <Text style={styles.previewBullet}>•</Text>
-                      <Text style={styles.previewIngredientText}>
-                        <Text style={styles.previewIngredientName}>{ing.name}</Text>
-                        {ing.quantity ? ` — ${ing.quantity}` : ''}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
               </View>
-            )}
+            ) : (
+              matchedRecipes.map((recipe) => {
+                const imageUri = resolveMediaUrl(recipe.imageUrl);
+                const cleanTags = (recipe.tags || [])
+                  .map((t) => t.replace(/^#+/, '').trim())
+                  .filter(Boolean);
 
-            {/* Passo a Passo / Modo de Preparo */}
-            {generatedRecipe.steps && generatedRecipe.steps.length > 0 && (
-              <View style={styles.previewSection}>
-                <Text style={styles.previewSectionTitle}>
-                  Modo de Preparo ({generatedRecipe.steps.length} passos):
-                </Text>
-                <View style={styles.previewStepsList}>
-                  {generatedRecipe.steps.map((st, idx) => (
-                    <View key={idx} style={styles.previewStepRow}>
-                      <View style={styles.previewStepNumberBadge}>
-                        <Text style={styles.previewStepNumberText}>{idx + 1}</Text>
+                return (
+                  <View key={recipe.id} style={styles.recipeResultCard}>
+                    <View style={styles.resultTopRow}>
+                      {imageUri ? (
+                        <Image source={{ uri: imageUri }} style={styles.resultImage} />
+                      ) : (
+                        <View style={[styles.resultImage, styles.resultImagePlaceholder]}>
+                          <ChefHatIcon size={24} color="#0C0A09" />
+                        </View>
+                      )}
+
+                      <View style={styles.resultTopInfo}>
+                        <View
+                          style={[
+                            styles.matchBadge,
+                            recipe.matchPercentage >= 70 && styles.matchBadgeHigh,
+                          ]}
+                        >
+                          <Text style={styles.matchBadgeText}>
+                            {recipe.matchPercentage}% compatível ({recipe.matchedCount}/{recipe.ingredients?.length || recipe.matchedCount})
+                          </Text>
+                        </View>
+                        <Text style={styles.resultTitle} numberOfLines={2}>
+                          {recipe.title}
+                        </Text>
                       </View>
-                      <Text style={styles.previewStepInstructionText}>{st.instruction}</Text>
                     </View>
-                  ))}
-                </View>
-              </View>
+
+                    {recipe.description ? (
+                      <Text style={styles.resultDesc} numberOfLines={2}>
+                        {recipe.description}
+                      </Text>
+                    ) : null}
+
+                    <View style={styles.resultMetaRow}>
+                      <View style={styles.metaItem}>
+                        <ClockIcon size={12} color="#787878" />
+                        <Text style={styles.metaItemText}>{recipe.estimatedTimeMinutes} min</Text>
+                      </View>
+                      <View style={styles.metaItem}>
+                        <ChefHatIcon size={12} color="#787878" />
+                        <Text style={styles.metaItemText}>{formatDifficulty(recipe.difficultyLevel)}</Text>
+                      </View>
+                    </View>
+
+                    {cleanTags.length > 0 && (
+                      <View style={styles.tagsWrap}>
+                        {cleanTags.map((tag, idx) => (
+                          <View key={`${recipe.id}-tag-${idx}`} style={styles.tagPill}>
+                            <Text style={styles.tagPillText}>{tag}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    )}
+
+                    {/* Ingredientes compatíveis vs faltantes */}
+                    <View style={styles.matchDetailsBox}>
+                      <Text style={styles.matchSubLabel}>
+                        Você já tem ({recipe.matchedIngredients.length}):
+                      </Text>
+                      <Text style={styles.matchedListText}>
+                        {recipe.matchedIngredients.join(', ')}
+                      </Text>
+
+                      <Text style={[styles.matchSubLabel, { marginTop: 6, color: '#B45309' }]}>
+                        {recipe.missingIngredients.length === 0
+                          ? 'Você tem todos os ingredientes!'
+                          : `Faltam (${recipe.missingIngredients.length}):`}
+                      </Text>
+                      {recipe.missingIngredients.length > 0 && (
+                        <Text style={styles.missingListText}>
+                          {recipe.missingIngredients.join(', ')}
+                        </Text>
+                      )}
+                    </View>
+
+                    <View style={styles.cardActionsCol}>
+                      <TouchableOpacity
+                        style={styles.openRecipeBtn}
+                        onPress={() => onNavigateToRecipe(recipe.id)}
+                        activeOpacity={0.8}
+                      >
+                        <ChefHatIcon size={16} color="#0C0A09" />
+                        <Text style={styles.openRecipeBtnText}>Ver Receita Completa</Text>
+                        <ArrowRightIcon size={14} color="#0C0A09" />
+                      </TouchableOpacity>
+
+                      {recipe.missingIngredients.length > 0 && (
+                        <TouchableOpacity
+                          style={[
+                            styles.addMissingBtn,
+                            addingRecipeId === recipe.id && styles.buttonDisabled,
+                          ]}
+                          onPress={() => handleAddMissingToShoppingList(recipe)}
+                          disabled={addingRecipeId === recipe.id}
+                          activeOpacity={0.8}
+                        >
+                          {addingRecipeId === recipe.id ? (
+                            <ActivityIndicator size="small" color="#0C0A09" />
+                          ) : (
+                            <>
+                              <ShoppingCartIcon size={15} color="#0C0A09" />
+                              <Text style={styles.addMissingBtnText}>
+                                Adicionar faltantes à Lista de Compras
+                              </Text>
+                            </>
+                          )}
+                        </TouchableOpacity>
+                      )}
+                    </View>
+                  </View>
+                );
+              })
             )}
-
-            {/* Botão de Ver Passo a Passo Completo */}
-            <TouchableOpacity
-              style={styles.openRecipeBtn}
-              onPress={() => onNavigateToRecipe(generatedRecipe.id)}
-              activeOpacity={0.8}
-            >
-              <ChefHatIcon size={16} color="#0C0A09" />
-              <Text style={styles.openRecipeBtnText}>Ver Passo a Passo Completo</Text>
-              <ArrowRightIcon size={14} color="#0C0A09" />
-            </TouchableOpacity>
-
-            {/* SEÇÃO AJUSTAR RECEITA COM IA */}
-            <View style={styles.refineSection}>
-              <View style={styles.refineHeaderRow}>
-                <ChefHatIcon size={16} color="#B45309" />
-                <Text style={styles.refineSectionTitle}>Mudar algo? Ajuste com o Nano:</Text>
-              </View>
-              <Text style={styles.refineSubtitle}>
-                Diga como prefere (trocar item, deixar vegetariana, rápida, sem lactose):
-              </Text>
-
-              {/* Chips Rápidos de Ajuste */}
-              <View style={styles.refineChipsWrap}>
-                {[
-                  'Mais rápida (<15 min)',
-                  'Versão Vegetariana',
-                  'Mais cremosa',
-                  'Menos calorias (fit)',
-                  'Mais temperada',
-                ].map((chip) => (
-                  <TouchableOpacity
-                    key={chip}
-                    style={styles.refineChip}
-                    onPress={() => {
-                      setRefineInstruction(chip);
-                      handleRefine(chip);
-                    }}
-                    disabled={isRefining}
-                  >
-                    <Text style={styles.refineChipText}>+ {chip}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-
-              <View style={styles.refineInputRow}>
-                <TextInput
-                  style={styles.refineInput}
-                  placeholder="Ex: sem alho, adicionar queijo..."
-                  placeholderTextColor="#9CA3AF"
-                  value={refineInstruction}
-                  onChangeText={setRefineInstruction}
-                  editable={!isRefining}
-                />
-                <TouchableOpacity
-                  style={[styles.refineBtn, (!refineInstruction.trim() || isRefining) && styles.buttonDisabled]}
-                  onPress={() => handleRefine()}
-                  disabled={!refineInstruction.trim() || isRefining}
-                  activeOpacity={0.8}
-                >
-                  {isRefining ? (
-                    <ActivityIndicator size="small" color="#0C0A09" />
-                  ) : (
-                    <Text style={styles.refineBtnText}>Aplicar Ajuste</Text>
-                  )}
-                </TouchableOpacity>
-              </View>
-            </View>
           </View>
         )}
       </ScrollView>
-
-      {/* MODAL DE HISTÓRICO DE RECEITAS IA */}
-      <Modal
-        visible={historyVisible}
-        animationType="slide"
-        transparent={true}
-        onRequestClose={() => setHistoryVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContainer}>
-            <View style={styles.modalHeader}>
-              <View style={styles.modalHeaderLeft}>
-                <View style={styles.modalHeaderIcon}>
-                  <HistoryIcon size={18} color="#0C0A09" />
-                </View>
-                <View>
-                  <Text style={styles.modalTitle}>Histórico de Buscas</Text>
-                  <Text style={styles.modalSubtitle}>Pratos salvos automaticamente</Text>
-                </View>
-              </View>
-              <TouchableOpacity
-                onPress={() => setHistoryVisible(false)}
-                style={styles.modalCloseBtn}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                <CloseIcon size={16} color="#0C0A09" />
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView style={styles.modalBody} showsVerticalScrollIndicator={false}>
-              {loadingHistory ? (
-                <View style={styles.historyLoadingWrap}>
-                  <ActivityIndicator size="small" color="#0C0A09" />
-                  <Text style={styles.historyLoadingText}>Carregando suas receitas de IA...</Text>
-                </View>
-              ) : historyList.length === 0 ? (
-                <View style={styles.historyEmptyWrap}>
-                  <Text style={styles.historyEmptyEmoji}>🍳</Text>
-                  <Text style={styles.historyEmptyTitle}>Nenhuma receita salva ainda</Text>
-                  <Text style={styles.historyEmptyDesc}>
-                    Crie sua primeira receita na Geladeira Inteligente para guardar aqui!
-                  </Text>
-                </View>
-              ) : (
-                historyList.map((item) => (
-                  <View key={item.id} style={styles.historyItemCard}>
-                    <TouchableOpacity
-                      style={styles.historyItemInfo}
-                      activeOpacity={0.7}
-                      onPress={() => {
-                        setHistoryVisible(false);
-                        onNavigateToRecipe(item.id);
-                      }}
-                    >
-                      <View style={styles.historyItemTitleRow}>
-                        <Text style={styles.historyItemTitle} numberOfLines={1}>
-                          {item.title}
-                        </Text>
-                        <ArrowRightIcon size={14} color="#0C0A09" />
-                      </View>
-                      <Text style={styles.historyItemDesc} numberOfLines={2}>
-                        {item.description}
-                      </Text>
-                      <View style={styles.historyItemMeta}>
-                        <Text style={styles.historyItemMetaText}>⏱️ {item.estimatedTimeMinutes} min</Text>
-                        <Text style={styles.historyItemMetaText}>•</Text>
-                        <Text style={styles.historyItemMetaText}>🥕 {item.ingredients?.length || 0} itens</Text>
-                        {item.refinements && item.refinements.length > 0 && (
-                          <>
-                            <Text style={styles.historyItemMetaText}>•</Text>
-                            <Text style={styles.historyItemRefineBadge}>
-                              {item.refinements.length} {item.refinements.length === 1 ? 'ajuste' : 'ajustes'}
-                            </Text>
-                          </>
-                        )}
-                      </View>
-                    </TouchableOpacity>
-
-                    <View style={styles.historyItemActions}>
-                      <TouchableOpacity
-                        style={styles.historyViewRecipeBtn}
-                        onPress={() => {
-                          setHistoryVisible(false);
-                          onNavigateToRecipe(item.id);
-                        }}
-                        activeOpacity={0.8}
-                      >
-                        <ChefHatIcon size={13} color="#0C0A09" />
-                        <Text style={styles.historyViewRecipeBtnText}>Ver Passo a Passo</Text>
-                      </TouchableOpacity>
-
-                      <TouchableOpacity
-                        style={styles.historySelectBtn}
-                        onPress={() => handleSelectHistoryItem(item)}
-                        activeOpacity={0.8}
-                      >
-                        <ChefHatIcon size={12} color="#B45309" />
-                        <Text style={styles.historySelectBtnText}>Ver & Ajustar</Text>
-                      </TouchableOpacity>
-
-                      <TouchableOpacity
-                        style={styles.historyDeleteBtn}
-                        onPress={() => handleDeleteHistoryItem(item.id)}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      >
-                        <TrashIcon size={14} color="#DC2626" />
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                ))
-              )}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
 
       <AlertModal
         visible={alertConfig.visible}
@@ -931,7 +735,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    marginRight: 10,
   },
   headerIconContainer: {
     width: 44,
@@ -958,7 +761,7 @@ const styles = StyleSheet.create({
     gap: 16,
     paddingBottom: 110,
   },
-  nanoCard: {
+  introCard: {
     backgroundColor: '#FFFFFF',
     borderWidth: 3,
     borderColor: '#0C0A09',
@@ -969,13 +772,13 @@ const styles = StyleSheet.create({
     shadowOpacity: 1,
     shadowRadius: 0,
   },
-  nanoTitle: {
+  introTitle: {
     fontSize: 17,
     fontWeight: '800',
     color: '#0C0A09',
     marginBottom: 4,
   },
-  nanoDesc: {
+  introDesc: {
     fontSize: 12,
     color: '#4B5563',
     lineHeight: 18,
@@ -1081,7 +884,7 @@ const styles = StyleSheet.create({
     color: '#0C0A09',
     fontWeight: '800',
   },
-  generateBtn: {
+  searchBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -1097,18 +900,77 @@ const styles = StyleSheet.create({
     shadowRadius: 0,
     marginTop: 4,
   },
-  generateBtnText: {
+  searchBtnText: {
     fontSize: 16,
     fontWeight: '900',
     color: '#0C0A09',
   },
-  generatingRow: {
+  searchingRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
   buttonDisabled: {
     opacity: 0.6,
+  },
+  resultsSection: {
+    gap: 12,
+    marginTop: 6,
+  },
+  resultsHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  resultsSectionTitle: {
+    fontSize: 17,
+    fontWeight: '900',
+    color: '#0C0A09',
+  },
+  resultsCountBadge: {
+    backgroundColor: '#FED74C',
+    borderWidth: 1.8,
+    borderColor: '#0C0A09',
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  resultsCountText: {
+    fontSize: 12,
+    fontWeight: '900',
+    color: '#0C0A09',
+  },
+  noticeBox: {
+    backgroundColor: '#FEF08A',
+    borderWidth: 1.8,
+    borderColor: '#0C0A09',
+    borderRadius: 12,
+    padding: 10,
+  },
+  noticeBoxText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#0C0A09',
+  },
+  emptyResultsCard: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    borderRadius: 16,
+    padding: 20,
+    alignItems: 'center',
+    gap: 6,
+  },
+  emptyResultsTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  emptyResultsDesc: {
+    fontSize: 12,
+    color: '#6B7280',
+    textAlign: 'center',
+    lineHeight: 18,
   },
   recipeResultCard: {
     backgroundColor: '#FFFFFF',
@@ -1120,28 +982,48 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 4, height: 4 },
     shadowOpacity: 1,
     shadowRadius: 0,
-    gap: 8,
-    marginTop: 8,
+    gap: 10,
   },
-  resultBadge: {
+  resultTopRow: {
     flexDirection: 'row',
+    gap: 12,
     alignItems: 'center',
-    backgroundColor: '#DCFCE7',
-    borderWidth: 1.8,
-    borderColor: '#0C0A09',
-    borderRadius: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    alignSelf: 'flex-start',
-    gap: 4,
   },
-  resultBadgeText: {
+  resultImage: {
+    width: 72,
+    height: 72,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+  },
+  resultImagePlaceholder: {
+    backgroundColor: '#FED74C',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  resultTopInfo: {
+    flex: 1,
+    gap: 6,
+  },
+  matchBadge: {
+    backgroundColor: '#FED74C',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    alignSelf: 'flex-start',
+  },
+  matchBadgeHigh: {
+    backgroundColor: '#DCFCE7',
+  },
+  matchBadgeText: {
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '900',
     color: '#0C0A09',
   },
   resultTitle: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '800',
     color: '#0C0A09',
   },
@@ -1153,7 +1035,6 @@ const styles = StyleSheet.create({
   resultMetaRow: {
     flexDirection: 'row',
     gap: 12,
-    marginVertical: 4,
   },
   metaItem: {
     flexDirection: 'row',
@@ -1165,6 +1046,52 @@ const styles = StyleSheet.create({
     color: '#6B7280',
     fontWeight: '600',
   },
+  tagsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  tagPill: {
+    backgroundColor: '#FFF9F2',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  tagPillText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#44403C',
+  },
+  matchDetailsBox: {
+    backgroundColor: '#FFF9F2',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    borderRadius: 12,
+    padding: 10,
+  },
+  matchSubLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#15803D',
+  },
+  matchedListText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#0C0A09',
+    marginTop: 2,
+  },
+  missingListText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#4B5563',
+    marginTop: 2,
+  },
+  cardActionsCol: {
+    gap: 8,
+    marginTop: 2,
+  },
   openRecipeBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1175,416 +1102,27 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 10,
     gap: 6,
-    marginTop: 6,
   },
   openRecipeBtnText: {
     fontSize: 13,
     fontWeight: '800',
     color: '#0C0A09',
   },
-  historyHeaderBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    backgroundColor: '#FED74C',
-    borderWidth: 2.5,
-    borderColor: '#0C0A09',
+  addMissingBtn: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#0C0A09',
-    shadowOffset: { width: 2, height: 2 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 2,
-  },
-  historyBadge: {
-    position: 'absolute',
-    top: -5,
-    right: -5,
-    backgroundColor: '#0C0A09',
-    borderRadius: 9,
-    minWidth: 18,
-    height: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-    borderWidth: 1.5,
-    borderColor: '#FED74C',
-  },
-  historyBadgeText: {
-    fontSize: 9,
-    fontWeight: '900',
-    color: '#FED74C',
-  },
-  nanoTipBox: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: '#FEF3C7',
-    borderWidth: 1.5,
-    borderColor: '#F59E0B',
-    borderRadius: 12,
-    padding: 10,
-    gap: 8,
-    marginVertical: 4,
-  },
-  nanoTipIcon: {
-    fontSize: 18,
-  },
-  nanoTipText: {
-    flex: 1,
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#78350F',
-    lineHeight: 16,
-  },
-  refinementsHistoryBox: {
-    backgroundColor: '#FAFAF9',
-    borderWidth: 1.5,
-    borderColor: '#E5E7EB',
-    borderRadius: 10,
-    padding: 10,
-    gap: 4,
-  },
-  refinementsTitle: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#B45309',
-  },
-  refinementItemText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#4B5563',
-    fontStyle: 'italic',
-  },
-  refineSection: {
-    backgroundColor: '#FFFBEB',
-    borderWidth: 2,
-    borderColor: '#F59E0B',
-    borderRadius: 14,
-    padding: 12,
-    gap: 8,
-    marginTop: 6,
-  },
-  refineHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  refineSectionTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#92400E',
-  },
-  refineSubtitle: {
-    fontSize: 11,
-    color: '#787878',
-  },
-  refineChipsWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  refineChip: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: '#F59E0B',
-    borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  refineChipText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#92400E',
-  },
-  refineInputRow: {
-    flexDirection: 'row',
-    gap: 6,
-    marginTop: 4,
-  },
-  refineInput: {
-    flex: 1,
-    height: 38,
-    borderWidth: 1.8,
-    borderColor: '#0C0A09',
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    fontSize: 12,
-    color: '#0C0A09',
-    backgroundColor: '#FFFFFF',
-  },
-  refineBtn: {
-    backgroundColor: '#FED74C',
-    borderWidth: 1.8,
-    borderColor: '#0C0A09',
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  refineBtnText: {
-    fontSize: 12,
-    fontWeight: '900',
-    color: '#0C0A09',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.45)',
-    justifyContent: 'flex-end',
-  },
-  modalContainer: {
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    borderWidth: 3,
-    borderBottomWidth: 0,
-    borderColor: '#0C0A09',
-    maxHeight: '80%',
-    paddingBottom: 24,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 16,
-    borderBottomWidth: 2,
-    borderBottomColor: '#0C0A09',
-    backgroundColor: '#FFF9F2',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-  },
-  modalHeaderLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  modalHeaderIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
-    backgroundColor: '#FED74C',
-    borderWidth: 2,
-    borderColor: '#0C0A09',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#0C0A09',
-  },
-  modalSubtitle: {
-    fontSize: 11,
-    color: '#787878',
-  },
-  modalCloseBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1.8,
-    borderColor: '#0C0A09',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalBody: {
-    padding: 16,
-  },
-  historyLoadingWrap: {
-    paddingVertical: 32,
-    alignItems: 'center',
-    gap: 8,
-  },
-  historyLoadingText: {
-    fontSize: 12,
-    color: '#787878',
-    fontWeight: '600',
-  },
-  historyEmptyWrap: {
-    paddingVertical: 40,
-    alignItems: 'center',
-    gap: 8,
-  },
-  historyEmptyEmoji: {
-    fontSize: 36,
-  },
-  historyEmptyTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: '#0C0A09',
-  },
-  historyEmptyDesc: {
-    fontSize: 12,
-    color: '#787878',
-    textAlign: 'center',
-    paddingHorizontal: 30,
-  },
-  historyItemCard: {
     backgroundColor: '#FFF9F2',
     borderWidth: 2,
     borderColor: '#0C0A09',
-    borderRadius: 14,
-    padding: 12,
-    marginBottom: 10,
-    gap: 8,
-  },
-  historyItemInfo: {
-    gap: 4,
-  },
-  historyItemTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#0C0A09',
-  },
-  historyItemDesc: {
-    fontSize: 11,
-    color: '#6B7280',
-    lineHeight: 16,
-  },
-  historyItemMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 2,
-  },
-  historyItemMetaText: {
-    fontSize: 10,
-    color: '#9CA3AF',
-    fontWeight: '700',
-  },
-  historyItemRefineBadge: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#B45309',
-    backgroundColor: '#FED74C',
-    paddingHorizontal: 4,
-    borderRadius: 4,
-  },
-  historyItemTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  historyItemActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'flex-end',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 6,
-    borderTopWidth: 1,
-    borderTopColor: '#E5E7EB',
-    paddingTop: 8,
-  },
-  historyViewRecipeBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: '#FED74C',
-    borderWidth: 1.8,
-    borderColor: '#0C0A09',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  historyViewRecipeBtnText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#0C0A09',
-  },
-  historySelectBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1.8,
-    borderColor: '#0C0A09',
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  historySelectBtnText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#0C0A09',
-  },
-  historyDeleteBtn: {
-    backgroundColor: '#FEE2E2',
-    borderWidth: 1.5,
-    borderColor: '#EF4444',
-    borderRadius: 8,
-    padding: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  previewSection: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 2,
-    borderColor: '#0C0A09',
     borderRadius: 12,
-    padding: 12,
-    marginTop: 6,
-    gap: 8,
+    paddingVertical: 10,
+    gap: 6,
   },
-  previewSectionTitle: {
+  addMissingBtnText: {
     fontSize: 12,
     fontWeight: '800',
     color: '#0C0A09',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  previewIngredientsList: {
-    gap: 6,
-  },
-  previewIngredientRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  previewBullet: {
-    fontSize: 14,
-    color: '#FED74C',
-    fontWeight: '900',
-  },
-  previewIngredientText: {
-    fontSize: 12,
-    color: '#4B5563',
-    flex: 1,
-  },
-  previewIngredientName: {
-    fontWeight: '700',
-    color: '#0C0A09',
-  },
-  previewStepsList: {
-    gap: 8,
-  },
-  previewStepRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-  },
-  previewStepNumberBadge: {
-    width: 20,
-    height: 20,
-    borderRadius: 6,
-    backgroundColor: '#FED74C',
-    borderWidth: 1.5,
-    borderColor: '#0C0A09',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 1,
-  },
-  previewStepNumberText: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: '#0C0A09',
-  },
-  previewStepInstructionText: {
-    fontSize: 12,
-    color: '#374151',
-    flex: 1,
-    lineHeight: 18,
   },
   duplicateToast: {
     marginTop: 8,

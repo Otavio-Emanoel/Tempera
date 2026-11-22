@@ -2,7 +2,8 @@
 
 import React from 'react';
 import {
-  Sparkles,
+  Refrigerator,
+  Search,
   Check,
   X,
   ArrowRight,
@@ -20,7 +21,7 @@ interface FeedFridgeTabProps {
 }
 
 /**
- * Aba da Geladeira Inteligente Tempera IA dentro do FeedScreen.
+ * Aba da Geladeira Inteligente dentro do FeedScreen.
  */
 export default function FeedFridgeTab({
   fridgeInput,
@@ -35,14 +36,14 @@ export default function FeedFridgeTab({
     <div className="bg-[#FFF9F2] neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8">
       <div className="flex items-center gap-3 mb-4">
         <div className="w-10 h-10 bg-[#FED74C] neo-border rounded-xl flex items-center justify-center text-xl">
-          <Sparkles className="w-6 h-6 text-[#F57820]" />
+          <Refrigerator className="w-6 h-6 text-[#0C0A09]" />
         </div>
         <div>
           <h2 className="text-xl sm:text-2xl font-black text-[#0C0A09] font-display">
-            Geladeira Inteligente Tempera IA
+            O que tem na geladeira?
           </h2>
           <p className="text-xs font-semibold text-[#4A4A4A]">
-            Insira os ingredientes disponíveis na sua cozinha e crie receitas únicas.
+            Selecione os ingredientes disponíveis na sua cozinha e busque receitas no catálogo.
           </p>
         </div>
       </div>
@@ -89,12 +90,12 @@ export default function FeedFridgeTab({
         {isGeneratingAi ? (
           <>
             <RefreshCw className="w-5 h-5 animate-spin" />
-            <span>Gerando receita com IA Inteligente...</span>
+            <span>Buscando receitas no catálogo...</span>
           </>
         ) : (
           <>
-            <Sparkles className="w-5 h-5" />
-            <span>Criar Receita Exclusiva com IA</span>
+            <Search className="w-5 h-5" />
+            <span>Buscar Receitas</span>
             <ArrowRight className="w-5 h-5" />
           </>
         )}
