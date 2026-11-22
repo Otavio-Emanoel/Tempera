@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Utensils } from 'lucide-react';
+import { AlertCircle, Info, Utensils, X } from 'lucide-react';
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import { AlertModal } from '../../components/common/AlertModal';
@@ -25,13 +26,24 @@ import {
   type SlotModalState,
 } from '../../components/meal-planner/mealPlannerConstants';
 import { api } from '../../services/api';
-import type { RecipeItem } from '../../data/mockRecipes';
+import { tokenStorage } from '../../services/tokenStorage';
+import { getFriendlyErrorMessage } from '../../utils/friendlyError';
 import type {
   DayOfWeek,
   MealSlot,
   PlannedMeal,
+  Recipe,
   WeeklyPlan,
 } from '../../types/api';
+
+function isUserAuthenticated(): boolean {
+  if (tokenStorage.isGuest()) return false;
+  const storage = tokenStorage as typeof tokenStorage & { isAuthenticated?: () => boolean };
+  if (typeof storage.isAuthenticated === 'function') {
+    return storage.isAuthenticated();
+  }
+  return Boolean(tokenStorage.getToken());
+}
 
 export default function MealPlannerPage() {
   const router = useRouter();
@@ -41,6 +53,8 @@ export default function MealPlannerPage() {
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [exportSuccessMessage, setExportSuccessMessage] = useState('');
+  const [exportErrorMessage, setExportErrorMessage] = useState('');
+  const [exportInfoMessage, setExportInfoMessage] = useState('');
 
   const [showPersonalization, setShowPersonalization] = useState(false);
   const [daySettings, setDaySettings] = useState<DaySettings>(
@@ -74,7 +88,7 @@ export default function MealPlannerPage() {
         context,
         () => {
           api.auth.logout();
-          router.push('/');
+          router.push('/login');
         },
       );
       if (onlyAuth && !isAuthError) return;
@@ -85,6 +99,12 @@ export default function MealPlannerPage() {
 
   const fetchWeeklyPlan = useCallback(async () => {
     setIsLoading(true);
+
+    if (!isUserAuthenticated()) {
+      setWeeklyPlan(MOCK_WEEKLY_PLAN);
+      setIsLoading(false);
+      return;
+    }
 
     try {
       const plan = await api.mealPlanner.getWeeklyPlan();
@@ -112,14 +132,14 @@ export default function MealPlannerPage() {
         isOpen: true,
         title: 'Cardápio gerado com sucesso!',
         message:
-          'A IA do Nano selecionou receitas balanceadas e inclusivas respeitando suas restrições e preferências culinárias.',
+          'O Tempera selecionou receitas balanceadas e inclusivas respeitando suas restrições e preferências culinárias.',
         buttonText: 'Maravilha!',
         variant: 'success',
       });
     } catch (err: unknown) {
       openFriendlyErrorModal(err, 'gerar-ia');
 
-      if (weeklyPlan) {
+      if (!isUserAuthenticated() && weeklyPlan) {
         setWeeklyPlan(buildAiFallbackPlan(weeklyPlan));
       }
     } finally {
@@ -128,38 +148,86 @@ export default function MealPlannerPage() {
   };
 
   const handleExportToShoppingList = async () => {
+    setExportSuccessMessage('');
+    setExportErrorMessage('');
+    setExportInfoMessage('');
+
+    if (!isUserAuthenticated()) {
+      const loginPrompt =
+        'Faça login em sua conta para exportar os ingredientes do cardápio semanal para sua Lista de Compras.';
+      setExportErrorMessage(loginPrompt);
+      setAlertModal({
+        isOpen: true,
+        title: 'Entre na sua conta',
+        message: loginPrompt,
+        buttonText: 'Fazer Login',
+        secondaryButtonText: 'Agora não',
+        variant: 'info',
+        onConfirm: () => router.push('/login'),
+        onSecondaryPress: () =>
+          setAlertModal((prev) => ({ ...prev, isOpen: false })),
+      });
+      return;
+    }
+
     setIsExporting(true);
 
     try {
       const res = await api.mealPlanner.exportToShoppingList();
       const count =
         typeof res?.addedItemsCount === 'number' ? res.addedItemsCount : 0;
+      const recipesCount =
+        typeof res?.recipesCount === 'number' ? res.recipesCount : 0;
+
+      if (recipesCount === 0) {
+        const noRecipesMsg =
+          'Nenhuma receita do catálogo foi encontrada no seu cardápio semanal. Adicione receitas do catálogo nos horários antes de exportar.';
+        setExportInfoMessage(noRecipesMsg);
+        setAlertModal({
+          isOpen: true,
+          title: 'Nenhuma receita do catálogo planejada',
+          message: noRecipesMsg,
+          buttonText: 'Entendido',
+          variant: 'info',
+        });
+        return;
+      }
+
+      if (count === 0) {
+        const feedback = getExportSuccessFeedback(0);
+        setExportInfoMessage(feedback.banner);
+        setAlertModal(feedback.alert);
+        return;
+      }
+
       const feedback = getExportSuccessFeedback(count);
       setExportSuccessMessage(feedback.banner);
       setAlertModal(feedback.alert);
     } catch (err: unknown) {
+      const friendly = getFriendlyErrorMessage(err, 'exportar');
+      setExportSuccessMessage('');
+      setExportErrorMessage(friendly.message);
       openFriendlyErrorModal(err, 'exportar');
-
-      setExportSuccessMessage(
-        'Cardápio semanal consolidado e transferido para sua Lista de Compras!',
-      );
     } finally {
       setIsExporting(false);
-      window.setTimeout(() => setExportSuccessMessage(''), 4500);
     }
   };
 
   const handleRemoveSlot = async (day: DayOfWeek, slot: MealSlot) => {
+    if (!isUserAuthenticated()) {
+      setWeeklyPlan((prev) => {
+        if (!prev) return null;
+        return { ...prev, [day]: { ...prev[day], [slot]: null } };
+      });
+      return;
+    }
+
     try {
-      await api.mealPlanner.removeSlot({ dayOfWeek: day, slot });
+      const updatedPlan = await api.mealPlanner.removeSlot({ dayOfWeek: day, slot });
+      setWeeklyPlan(updatedPlan);
     } catch (err: unknown) {
       openFriendlyErrorModal(err, 'remover');
     }
-
-    setWeeklyPlan((prev) => {
-      if (!prev) return null;
-      return { ...prev, [day]: { ...prev[day], [slot]: null } };
-    });
   };
 
   const requestRemoveSlot = (
@@ -183,7 +251,7 @@ export default function MealPlannerPage() {
     });
   };
 
-  const handleSelectRecipeForSlot = async (recipe: RecipeItem) => {
+  const handleSelectRecipeForSlot = async (recipe: Recipe) => {
     if (!selectedSlotModal || isAssigningSlot) return;
 
     setIsAssigningSlot(true);
@@ -192,27 +260,33 @@ export default function MealPlannerPage() {
     const planned: PlannedMeal = {
       recipeId: recipe.id,
       recipeTitle: recipe.title,
-      recipeImageUrl: recipe.imageUrl,
-      estimatedTimeMinutes: parseInt(recipe.time, 10) || 20,
+      recipeImageUrl: recipe.imageUrl || null,
+      estimatedTimeMinutes: recipe.estimatedTimeMinutes || 20,
       isCustom: false,
     };
 
-    try {
-      await api.mealPlanner.setSlot({
-        dayOfWeek: day,
-        slot,
-        recipeId: recipe.id,
-      });
-    } catch {
-      // Mantém o comportamento local existente para modo offline/convidado.
-    } finally {
+    if (!isUserAuthenticated()) {
       setWeeklyPlan((prev) => {
         if (!prev) return null;
         return { ...prev, [day]: { ...prev[day], [slot]: planned } };
       });
-
       setIsAssigningSlot(false);
       setSelectedSlotModal(null);
+      return;
+    }
+
+    try {
+      const updatedPlan = await api.mealPlanner.setSlot({
+        dayOfWeek: day,
+        slot,
+        recipeId: recipe.id,
+      });
+      setWeeklyPlan(updatedPlan);
+      setSelectedSlotModal(null);
+    } catch (err: unknown) {
+      openFriendlyErrorModal(err, 'geral');
+    } finally {
+      setIsAssigningSlot(false);
     }
   };
 
@@ -244,6 +318,56 @@ export default function MealPlannerPage() {
             setShowPersonalization((value) => !value)
           }
         />
+
+        {exportErrorMessage && (
+          <div
+            role="alert"
+            className="mb-5 flex items-start justify-between gap-3 rounded-2xl border-2 border-[#DC2626] bg-[#FEE2E2] p-4 text-sm font-bold text-[#991B1B]"
+          >
+            <div className="flex items-start gap-2">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <div>
+                <p>{exportErrorMessage}</p>
+                {!isUserAuthenticated() && (
+                  <Link
+                    href="/login"
+                    className="mt-1 inline-block text-xs font-black underline underline-offset-4 text-[#0C0A09]"
+                  >
+                    Ir para login →
+                  </Link>
+                )}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setExportErrorMessage('')}
+              aria-label="Fechar erro de exportação"
+              className="rounded-lg p-1 text-[#991B1B] hover:bg-white/50"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+
+        {exportInfoMessage && (
+          <div
+            role="status"
+            className="mb-5 flex items-start justify-between gap-3 rounded-2xl border-2 border-[#0C0A09] bg-[#FEF08A] p-4 text-sm font-bold text-[#0C0A09]"
+          >
+            <span className="flex items-start gap-2">
+              <Info className="mt-0.5 h-4 w-4 shrink-0" />
+              {exportInfoMessage}
+            </span>
+            <button
+              type="button"
+              onClick={() => setExportInfoMessage('')}
+              aria-label="Fechar aviso"
+              className="rounded-lg p-1 hover:bg-white/50"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
 
         <DayPersonalizationPanel
           isOpen={showPersonalization}

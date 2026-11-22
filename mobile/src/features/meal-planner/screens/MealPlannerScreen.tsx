@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,8 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Image,
+  Modal,
+  TextInput,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '../../../constants/theme';
@@ -18,13 +20,17 @@ import {
   PlusIcon,
   ArrowRightIcon,
   ChefHatIcon,
+  CloseIcon,
+  SearchIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
-import type { WeeklyPlan, DayOfWeek, MealSlot } from '../../../types/api';
+import { MOCK_RECIPES } from '../../../data/mockRecipes';
+import type { WeeklyPlan, DayOfWeek, MealSlot, Recipe } from '../../../types/api';
 import { useAuth } from '../../../contexts/AuthContext';
 import { GuestLockView } from '../../../components/common/GuestLockView';
 import { AlertModal } from '../../../components/common/AlertModal';
 import { getFriendlyErrorMessage } from '../../../utils/friendlyError';
+import { resolveMediaUrl } from '../../../utils/mediaUrl';
 
 const DAYS_OF_WEEK: { id: DayOfWeek; label: string; short: string }[] = [
   { id: 'monday', label: 'Segunda-feira', short: 'SEG' },
@@ -43,6 +49,37 @@ const MEAL_SLOTS: { id: MealSlot; title: string; time: string }[] = [
   { id: 'dinner', title: 'Jantar Conforto', time: '20:00' },
 ];
 
+function adaptMockRecipesFallback(): Recipe[] {
+  return MOCK_RECIPES.map((r) => ({
+    id: r.id,
+    title: r.title,
+    description: r.description,
+    difficultyLevel:
+      r.difficulty === 'Fácil'
+        ? 'BEGINNER'
+        : r.difficulty === 'Intermediário'
+          ? 'INTERMEDIATE'
+          : 'ADVANCED',
+    estimatedTimeMinutes: parseInt(r.time, 10) || 20,
+    servings: r.servings,
+    tags: r.tags,
+    imageUrl: r.imageUrl,
+    ingredients: r.ingredients.map((ing) => ({ name: ing.item, quantity: ing.amount })),
+    steps: r.steps.map((st, idx) => ({
+      order: typeof st.stepNumber === 'number' && st.stepNumber >= 1 ? st.stepNumber : idx + 1,
+      instruction: st.description,
+      estimatedTimeMinutes: 5,
+    })),
+    nutrition: {
+      calories: r.calories,
+      carbs: r.nutrition.carbs,
+      protein: r.nutrition.protein,
+      fat: r.nutrition.fat,
+      fiber: r.nutrition.fiber,
+    },
+  }));
+}
+
 interface MealPlannerScreenProps {
   onNavigateToRecipe?: (recipeId: string) => void;
   onNavigateToShoppingList?: () => void;
@@ -59,6 +96,14 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
   const [loading, setLoading] = useState(true);
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+
+  // Modal de seleção de receita real do catálogo
+  const [pickerSlot, setPickerSlot] = useState<MealSlot | null>(null);
+  const [catalogRecipes, setCatalogRecipes] = useState<Recipe[]>([]);
+  const [loadingCatalog, setLoadingCatalog] = useState(false);
+  const [pickerOfflineFallback, setPickerOfflineFallback] = useState(false);
+  const [recipeSearch, setRecipeSearch] = useState('');
+  const [isAssigningSlot, setIsAssigningSlot] = useState(false);
 
   // ESTADO DO MODAL DE FEEDBACK E ERRO NEO-BRUTALIST
   const [modalConfig, setModalConfig] = useState<{
@@ -141,6 +186,56 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
     fetchPlan();
   }, [isGuest]);
 
+  const openSlotPicker = async (slot: MealSlot) => {
+    setPickerSlot(slot);
+    setRecipeSearch('');
+    setPickerOfflineFallback(false);
+    setLoadingCatalog(true);
+    try {
+      const res = await api.recipes.list({ limit: 50 });
+      setCatalogRecipes(Array.isArray(res?.items) ? res.items : []);
+    } catch {
+      setCatalogRecipes(adaptMockRecipesFallback());
+      setPickerOfflineFallback(true);
+    } finally {
+      setLoadingCatalog(false);
+    }
+  };
+
+  const filteredCatalogRecipes = useMemo(() => {
+    const query = recipeSearch.trim().toLowerCase();
+    if (!query) return catalogRecipes;
+    return catalogRecipes.filter((recipe) => {
+      const ingredientsText = (recipe.ingredients || []).map((i) => i.name).join(' ');
+      const tagsText = (recipe.tags || []).join(' ');
+      return `${recipe.title} ${recipe.description || ''} ${recipe.estimatedTimeMinutes} ${tagsText} ${ingredientsText}`
+        .toLowerCase()
+        .includes(query);
+    });
+  }, [catalogRecipes, recipeSearch]);
+
+  const handleSelectRecipeForSlot = async (recipe: Recipe) => {
+    if (!pickerSlot || isAssigningSlot) return;
+    try {
+      setIsAssigningSlot(true);
+      const updated = await api.mealPlanner.setSlot({
+        dayOfWeek: selectedDay,
+        slot: pickerSlot,
+        recipeId: recipe.id,
+      });
+      setPlan(updated);
+      setPickerSlot(null);
+    } catch (err: any) {
+      const friendly = getFriendlyErrorMessage(err, 'geral');
+      showModal(friendly.title, friendly.message, {
+        buttonText: friendly.buttonText,
+        variant: 'angry',
+      });
+    } finally {
+      setIsAssigningSlot(false);
+    }
+  };
+
   const handleGenerateAi = async () => {
     try {
       setIsGeneratingAi(true);
@@ -148,7 +243,7 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
       setPlan(newPlan);
       showModal(
         'Cardápio Semanal Criado!',
-        'O Chef Nano organizou refeições equilibradas respeitando suas preferências e restrições.',
+        'Organizamos refeições equilibradas respeitando suas preferências e restrições.',
         {
           buttonText: 'Maravilha!',
           variant: 'success',
@@ -172,10 +267,44 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
   const handleExportShopping = async () => {
     try {
       setIsExporting(true);
-      const res = await api.mealPlanner.exportToShoppingList();
+      const res = (await api.mealPlanner.exportToShoppingList()) as {
+        addedItemsCount: number;
+        recipesCount?: number;
+      };
+      const addedCount = typeof res?.addedItemsCount === 'number' ? res.addedItemsCount : 0;
+      const recipesCount = typeof res?.recipesCount === 'number' ? res.recipesCount : undefined;
+
+      if (recipesCount === 0) {
+        showModal(
+          'Nenhuma receita do catálogo planejada',
+          'Adicione pelo menos uma receita do catálogo aos horários da semana antes de exportar para a Lista de Compras.',
+          {
+            buttonText: 'Entendi',
+            variant: 'info',
+          }
+        );
+        return;
+      }
+
+      if (addedCount === 0) {
+        showModal(
+          'Lista já atualizada',
+          'Todos os ingredientes das receitas planejadas já estão na sua Lista de Compras ou não há novos itens para adicionar.',
+          {
+            buttonText: 'Ver Lista',
+            secondaryButtonText: 'Ficar Aqui',
+            variant: 'info',
+            onConfirm: () => {
+              if (onNavigateToShoppingList) onNavigateToShoppingList();
+            },
+          }
+        );
+        return;
+      }
+
       showModal(
         'Lista de Compras Atualizada!',
-        `${res.addedItemsCount} ingredientes do cardápio semanal foram transferidos diretamente para a sua Lista de Compras.`,
+        `${addedCount} ${addedCount === 1 ? 'ingrediente do cardápio semanal foi transferido' : 'ingredientes do cardápio semanal foram transferidos'} diretamente para a sua Lista de Compras.`,
         {
           buttonText: 'Ver Lista',
           secondaryButtonText: 'Ficar Aqui',
@@ -218,6 +347,8 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
   };
 
   const currentDayPlan = plan ? plan[selectedDay] : null;
+  const activePickerSlotMeta = MEAL_SLOTS.find((s) => s.id === pickerSlot);
+  const activeDayLabel = DAYS_OF_WEEK.find((d) => d.id === selectedDay)?.label;
 
   if (isGuest) {
     return (
@@ -239,14 +370,14 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
           badgeText="PLANEJAMENTO SEMANAL"
           title="Cardápio Semanal Sob Medida"
           subtitle="Refeições Balanceadas & Economia de Tempo"
-          description="Organize suas refeições de segunda a domingo com a ajuda da Inteligência Artificial do Tempera."
+          description="Organize suas refeições de segunda a domingo com receitas do catálogo Tempera."
           benefits={[
             {
               title: 'Cronograma Completo dos 7 Dias',
               description: 'Planeje Café da Manhã, Almoço, Lanche e Jantar sem precisar pensar no que cozinhar a cada dia.',
             },
             {
-              title: 'Geração Automática com IA',
+              title: 'Sugestão Automática Inteligente',
               description: 'Sugestões balanceadas e diversificadas que respeitam suas restrições e preferências culinárias.',
             },
             {
@@ -288,16 +419,16 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
       </View>
 
       <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: 100 + insets.bottom }]} showsVerticalScrollIndicator={false}>
-        {/* Banner IA de Ação Rápida */}
+        {/* Banner de Ação Rápida */}
         <View style={styles.aiBanner}>
           <View style={styles.aiBannerContent}>
             <View style={styles.aiBadge}>
               <ChefHatIcon size={16} color="#0C0A09" />
-              <Text style={styles.aiBadgeText}>ASSISTENTE NANO</Text>
+              <Text style={styles.aiBadgeText}>PLANEJAMENTO RÁPIDO</Text>
             </View>
             <Text style={styles.aiBannerTitle}>Organize a semana em 1 toque</Text>
             <Text style={styles.aiBannerDesc}>
-              O Nano sugere receitas que combinam com suas restrições e reaproveitam ingredientes.
+              Escolha receitas do catálogo para cada horário ou gere uma sugestão completa com base nas suas restrições.
             </Text>
           </View>
 
@@ -366,7 +497,7 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
         {/* Lista de Refeições do Dia Selecionado */}
         <View style={styles.daySectionHeader}>
           <Text style={styles.daySectionTitle}>
-            {DAYS_OF_WEEK.find((d) => d.id === selectedDay)?.label}
+            {activeDayLabel}
           </Text>
           <Text style={styles.daySectionBadge}>4 Refeições</Text>
         </View>
@@ -380,6 +511,7 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
           <View style={styles.mealSlotsContainer}>
             {MEAL_SLOTS.map((slot) => {
               const item = currentDayPlan ? currentDayPlan[slot.id] : null;
+              const mealImageUri = resolveMediaUrl(item?.recipeImageUrl);
 
               return (
                 <View key={slot.id} style={styles.slotCard}>
@@ -395,8 +527,8 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
 
                   {item ? (
                     <View style={styles.mealContent}>
-                      {item.recipeImageUrl ? (
-                        <Image source={{ uri: item.recipeImageUrl }} style={styles.mealImage} />
+                      {mealImageUri ? (
+                        <Image source={{ uri: mealImageUri }} style={styles.mealImage} />
                       ) : (
                         <View style={[styles.mealImage, styles.mealPlaceholder]}>
                           <ChefHatIcon size={24} color="#0C0A09" />
@@ -435,14 +567,14 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
                   ) : (
                     <TouchableOpacity
                       style={styles.emptySlotButton}
-                      onPress={handleGenerateAi}
+                      onPress={() => openSlotPicker(slot.id)}
                       activeOpacity={0.8}
                     >
                       <View style={styles.emptyPlusCircle}>
                         <PlusIcon size={16} color="#0C0A09" />
                       </View>
-                      <Text style={styles.emptySlotText}>Nenhuma receita agendada</Text>
-                      <Text style={styles.emptySlotSub}>Toque para planejar com o Nano</Text>
+                      <Text style={styles.emptySlotText}>Adicionar receita</Text>
+                      <Text style={styles.emptySlotSub}>Toque para escolher uma receita do catálogo</Text>
                     </TouchableOpacity>
                   )}
                 </View>
@@ -451,6 +583,105 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
           </View>
         )}
       </ScrollView>
+
+      {/* Modal Selecionar Receita Real para o Slot */}
+      <Modal
+        visible={Boolean(pickerSlot)}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setPickerSlot(null)}
+      >
+        <View style={styles.pickerOverlay}>
+          <View style={styles.pickerContainer}>
+            <View style={styles.pickerHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.pickerTitle}>Escolher Receita</Text>
+                <Text style={styles.pickerSubtitle}>
+                  {activeDayLabel} • {activePickerSlotMeta?.title}
+                </Text>
+              </View>
+              <TouchableOpacity
+                style={styles.pickerCloseBtn}
+                onPress={() => setPickerSlot(null)}
+                hitSlop={8}
+              >
+                <CloseIcon size={16} color="#0C0A09" />
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.pickerSearchRow}>
+              <SearchIcon size={16} color="#78716C" />
+              <TextInput
+                style={styles.pickerSearchInput}
+                value={recipeSearch}
+                onChangeText={setRecipeSearch}
+                placeholder="Pesquisar por nome, ingrediente ou tag..."
+                placeholderTextColor="#9CA3AF"
+              />
+              {recipeSearch.length > 0 && (
+                <TouchableOpacity onPress={() => setRecipeSearch('')} hitSlop={8}>
+                  <CloseIcon size={14} color="#78716C" />
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {pickerOfflineFallback && (
+              <View style={styles.pickerOfflineBanner}>
+                <Text style={styles.pickerOfflineText}>
+                  Modo offline: exibindo receitas locais
+                </Text>
+              </View>
+            )}
+
+            <ScrollView style={styles.pickerList} contentContainerStyle={{ gap: 10, paddingBottom: 24 }}>
+              {loadingCatalog ? (
+                <View style={styles.pickerLoadingBox}>
+                  <ActivityIndicator size="large" color={theme.colors.primary} />
+                  <Text style={styles.loadingText}>Carregando receitas do catálogo...</Text>
+                </View>
+              ) : filteredCatalogRecipes.length === 0 ? (
+                <View style={styles.pickerEmptyBox}>
+                  <Text style={styles.emptySlotText}>Nenhuma receita encontrada</Text>
+                  <Text style={styles.emptySlotSub}>Tente outro termo na pesquisa.</Text>
+                </View>
+              ) : (
+                filteredCatalogRecipes.map((recipe) => {
+                  const thumb = resolveMediaUrl(recipe.imageUrl);
+                  return (
+                    <TouchableOpacity
+                      key={recipe.id}
+                      style={[styles.pickerRecipeCard, isAssigningSlot && styles.buttonDisabled]}
+                      onPress={() => handleSelectRecipeForSlot(recipe)}
+                      disabled={isAssigningSlot}
+                      activeOpacity={0.8}
+                    >
+                      {thumb ? (
+                        <Image source={{ uri: thumb }} style={styles.pickerThumb} />
+                      ) : (
+                        <View style={[styles.pickerThumb, styles.mealPlaceholder]}>
+                          <ChefHatIcon size={22} color="#0C0A09" />
+                        </View>
+                      )}
+                      <View style={{ flex: 1, gap: 4 }}>
+                        <Text style={styles.pickerRecipeTitle} numberOfLines={2}>
+                          {recipe.title}
+                        </Text>
+                        <Text style={styles.pickerRecipeMeta}>
+                          {recipe.estimatedTimeMinutes || 20} min
+                          {recipe.nutrition?.calories ? ` • ${recipe.nutrition.calories}` : ''}
+                        </Text>
+                        <Text style={styles.pickerRecipeAction}>
+                          {isAssigningSlot ? 'Adicionando...' : 'Adicionar ao cardápio →'}
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -700,9 +931,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  slotEmoji: {
-    fontSize: 16,
-  },
   slotTitle: {
     fontSize: 14,
     fontWeight: '800',
@@ -810,5 +1038,131 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#9CA3AF',
     fontWeight: '500',
+  },
+  pickerOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(12, 10, 9, 0.55)',
+    justifyContent: 'flex-end',
+  },
+  pickerContainer: {
+    backgroundColor: '#FFF9F2',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderWidth: 3,
+    borderBottomWidth: 0,
+    borderColor: '#0C0A09',
+    maxHeight: '85%',
+    minHeight: '55%',
+  },
+  pickerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 16,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 2,
+    borderBottomColor: '#0C0A09',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+  },
+  pickerTitle: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#0C0A09',
+  },
+  pickerSubtitle: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#78716C',
+    marginTop: 2,
+  },
+  pickerCloseBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: '#FFF9F2',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pickerSearchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    margin: 14,
+    marginBottom: 8,
+    paddingHorizontal: 12,
+    height: 44,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 12,
+  },
+  pickerSearchInput: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#0C0A09',
+  },
+  pickerOfflineBanner: {
+    marginHorizontal: 14,
+    marginBottom: 8,
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1.5,
+    borderColor: '#0C0A09',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  pickerOfflineText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#92400E',
+  },
+  pickerList: {
+    paddingHorizontal: 14,
+  },
+  pickerLoadingBox: {
+    paddingVertical: 40,
+    alignItems: 'center',
+    gap: 10,
+  },
+  pickerEmptyBox: {
+    paddingVertical: 40,
+    alignItems: 'center',
+    gap: 4,
+  },
+  pickerRecipeCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 14,
+    padding: 10,
+  },
+  pickerThumb: {
+    width: 68,
+    height: 68,
+    borderRadius: 10,
+    borderWidth: 1.8,
+    borderColor: '#0C0A09',
+  },
+  pickerRecipeTitle: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#0C0A09',
+  },
+  pickerRecipeMeta: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#78716C',
+  },
+  pickerRecipeAction: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: '#D8620D',
   },
 });
