@@ -4,13 +4,22 @@ import React, { useState, useEffect } from 'react';
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import { api } from '../../services/api';
-import { tokenStorage } from '../../services/tokenStorage';
 import { MOCK_RECIPES } from '../../data/mockRecipes';
-import type { Recipe } from '../../types/api';
-import { toRecipe } from '../../components/feed/feedConstants';
+import type { DifficultyLevel, Recipe } from '../../types/api';
+import {
+  CATEGORIES,
+  recipeMatchesMealCategory,
+  recipeMatchesTagFilter,
+  toRecipe,
+} from '../../components/feed/feedConstants';
 import FeedPageHero from '../../components/feed/FeedPageHero';
 import FeedSearchAndFilters from '../../components/feed/FeedSearchAndFilters';
 import FeedRecipeGrid from '../../components/feed/FeedRecipeGrid';
+import {
+  formatRecipeTags,
+  isSessionAuthenticated,
+  normalizeTagToken,
+} from '../../utils/recipeFormatting';
 
 export default function FeedPage() {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
@@ -19,7 +28,10 @@ export default function FeedPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [selectedCountry, setSelectedCountry] = useState<string | null>(null);
-  const [selectedTag, setSelectedTag] = useState<string>('Todas');
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [selectedMealCategory, setSelectedMealCategory] = useState<string | null>(null);
+  const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyLevel | null>(null);
+  const [selectedMaxTime, setSelectedMaxTime] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [favorites, setFavorites] = useState<Record<string, boolean>>({});
 
@@ -27,7 +39,6 @@ export default function FeedPage() {
   const fetchRecipes = async () => {
     setIsLoading(true);
     try {
-      // 1. Tenta buscar ForYou e lista de receitas
       const [forYouData, listData] = await Promise.allSettled([
         api.recipes.getForYou(),
         api.recipes.list({ limit: 50 }),
@@ -44,26 +55,34 @@ export default function FeedPage() {
           ...countryRecipes.filter((recipe) => !apiTitles.has(recipe.title.trim().toLocaleLowerCase('pt-BR'))),
         ];
         const seenIds = new Set<string>();
-        loadedItems = combined.filter((recipe) => {
-          if (!recipe?.id || seenIds.has(recipe.id)) return false;
-          seenIds.add(recipe.id);
-          return true;
-        });
+        loadedItems = combined
+          .filter((recipe) => {
+            if (!recipe?.id || seenIds.has(recipe.id)) return false;
+            seenIds.add(recipe.id);
+            return true;
+          })
+          .map((recipe) => ({
+            ...recipe,
+            tags: formatRecipeTags(recipe.tags),
+          }));
       } else {
-        // Adaptar mock para o formato Recipe
         loadedItems = MOCK_RECIPES.map(toRecipe);
       }
 
       setRecipes(loadedItems);
 
       if (forYouData.status === 'fulfilled' && forYouData.value.items?.length > 0) {
-        setFeaturedRecipe(forYouData.value.items[0]);
+        const hero = forYouData.value.items[0];
+        setFeaturedRecipe({
+          ...hero,
+          tags: formatRecipeTags(hero.tags),
+        });
         setForYouLabel(forYouData.value.timeLabel || 'Receitas ideais para agora');
       } else {
         setFeaturedRecipe(loadedItems[0] || null);
       }
 
-      if (tokenStorage.getToken()) {
+      if (isSessionAuthenticated()) {
         try {
           const favRes = await api.favorites.list();
           const favMap: Record<string, boolean> = {};
@@ -76,7 +95,6 @@ export default function FeedPage() {
         }
       }
     } catch {
-      // Fallback gracioso com os dados locais
       const mockAsRecipe = MOCK_RECIPES.map(toRecipe);
       setRecipes(mockAsRecipe);
       setFeaturedRecipe(mockAsRecipe[0]);
@@ -106,35 +124,74 @@ export default function FeedPage() {
     }
   };
 
+  const handleToggleTag = (tag: string) => {
+    if (tag === 'Todas') {
+      setSelectedTags([]);
+      return;
+    }
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((item) => item !== tag) : [...prev, tag]
+    );
+  };
+
   const handleClearAllFilters = () => {
     setSearchQuery('');
     setSelectedCategory(null);
     setSelectedCountry(null);
-    setSelectedTag('Todas');
+    setSelectedTags([]);
+    setSelectedMealCategory(null);
+    setSelectedDifficulty(null);
+    setSelectedMaxTime(null);
   };
 
-  // Filtragem de receitas
+  const hasAnyActiveFilter =
+    Boolean(searchQuery.trim()) ||
+    selectedTags.length > 0 ||
+    Boolean(selectedCategory) ||
+    Boolean(selectedCountry) ||
+    Boolean(selectedMealCategory) ||
+    Boolean(selectedDifficulty) ||
+    Boolean(selectedMaxTime);
+
+  const normalizedSearch = normalizeTagToken(searchQuery);
+
   const filteredRecipes = recipes.filter((recipe) => {
     const matchSearch =
-      searchQuery.trim() === '' ||
-      recipe.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      recipe.description?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      recipe.ingredients?.some((i) => i.name.toLowerCase().includes(searchQuery.toLowerCase()));
+      normalizedSearch === '' ||
+      normalizeTagToken(recipe.title).includes(normalizedSearch) ||
+      normalizeTagToken(recipe.description).includes(normalizedSearch) ||
+      (recipe.tags ?? []).some((t) => normalizeTagToken(t).includes(normalizedSearch)) ||
+      (recipe.ingredients ?? []).some((i) => normalizeTagToken(i.name).includes(normalizedSearch));
 
-    const matchCategory =
-      !selectedCategory ||
-      recipe.tags.some((t) => t.toLowerCase().includes(selectedCategory.toLowerCase())) ||
-      recipe.title.toLowerCase().includes(selectedCategory.toLowerCase());
-    const matchCountry = !selectedCountry || recipe.country === selectedCountry;
-
-    let matchTag = true;
-    if (selectedTag === 'Rápidas') {
-      matchTag = recipe.estimatedTimeMinutes <= 20;
-    } else if (selectedTag !== 'Todas') {
-      matchTag = recipe.tags.some((t) => t.toLowerCase().includes(selectedTag.toLowerCase()));
+    let matchCategory = true;
+    if (selectedCategory) {
+      const catDef = CATEGORIES.find((c) => c.name === selectedCategory);
+      const catToken = normalizeTagToken(selectedCategory);
+      const catTagToken = catDef ? normalizeTagToken(catDef.tag) : '';
+      matchCategory =
+        (recipe.tags ?? []).some((t) => {
+          const rt = normalizeTagToken(t);
+          return rt.includes(catToken) || (catTagToken && rt.includes(catTagToken));
+        }) || normalizeTagToken(recipe.title).includes(catToken);
     }
 
-    return matchSearch && matchCategory && matchCountry && matchTag;
+    const matchCountry = !selectedCountry || recipe.country === selectedCountry;
+    const matchMeal = !selectedMealCategory || recipeMatchesMealCategory(recipe, selectedMealCategory);
+    const matchDifficulty = !selectedDifficulty || recipe.difficultyLevel === selectedDifficulty;
+    const matchMaxTime = !selectedMaxTime || (recipe.estimatedTimeMinutes ?? 30) <= selectedMaxTime;
+    const matchTags =
+      selectedTags.length === 0 ||
+      selectedTags.every((tag) => recipeMatchesTagFilter(recipe, tag));
+
+    return (
+      matchSearch &&
+      matchCategory &&
+      matchCountry &&
+      matchMeal &&
+      matchDifficulty &&
+      matchMaxTime &&
+      matchTags
+    );
   });
 
   return (
@@ -144,7 +201,7 @@ export default function FeedPage() {
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full">
         {/* HERO / RECEITA DO MOMENTO */}
-        {featuredRecipe && !searchQuery && selectedTag === 'Todas' && !selectedCategory && !selectedCountry && (
+        {featuredRecipe && !hasAnyActiveFilter && (
           <FeedPageHero featuredRecipe={featuredRecipe} forYouLabel={forYouLabel} />
         )}
 
@@ -154,12 +211,19 @@ export default function FeedPage() {
           searchQuery={searchQuery}
           selectedCategory={selectedCategory}
           selectedCountry={selectedCountry}
-          selectedTag={selectedTag}
+          selectedTags={selectedTags}
+          selectedMealCategory={selectedMealCategory}
+          selectedDifficulty={selectedDifficulty}
+          selectedMaxTime={selectedMaxTime}
           isLoading={isLoading}
           onSearchQueryChange={setSearchQuery}
           onSelectCategory={setSelectedCategory}
           onSelectCountry={setSelectedCountry}
-          onSelectTag={setSelectedTag}
+          onToggleTag={handleToggleTag}
+          onSelectMealCategory={setSelectedMealCategory}
+          onSelectDifficulty={setSelectedDifficulty}
+          onSelectMaxTime={setSelectedMaxTime}
+          onClearAllFilters={handleClearAllFilters}
           onRefresh={fetchRecipes}
         />
 

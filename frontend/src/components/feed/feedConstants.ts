@@ -1,5 +1,6 @@
-import type { RecipeItem } from '../../data/mockRecipes';
-import type { Recipe } from '../../types/api';
+import { MOCK_RECIPES, type RecipeItem } from '../../data/mockRecipes';
+import type { DifficultyLevel, Recipe } from '../../types/api';
+import { formatRecipeTags, normalizeTagToken } from '../../utils/recipeFormatting';
 
 export type NavTab = 'home' | 'search' | 'aiFridge' | 'handsFree' | 'profile';
 
@@ -23,14 +24,39 @@ export const CATEGORIES: CategoryItem[] = [
   { name: 'Bowls & Açaí', tag: 'Energético', description: 'Superalimentos energéticos e frutas tropicais.', color: 'bg-[#FCE7F3]', img: 'https://images.unsplash.com/photo-1590301157890-4810ed352733?auto=format&fit=crop&w=600&q=80' },
 ];
 
+export const MEAL_CATEGORY_FILTERS = [
+  'Café da Manhã',
+  'Almoço',
+  'Lanche',
+  'Jantar',
+  'Sobremesa',
+] as const;
+
+export const DIFFICULTY_FILTERS: Array<{ value: DifficultyLevel; label: string }> = [
+  { value: 'BEGINNER', label: 'Iniciante' },
+  { value: 'INTERMEDIATE', label: 'Intermediário' },
+  { value: 'ADVANCED', label: 'Avançado' },
+];
+
+export const MAX_TIME_FILTERS: Array<{ value: number; label: string }> = [
+  { value: 15, label: 'Até 15 min' },
+  { value: 30, label: 'Até 30 min' },
+  { value: 60, label: 'Até 60 min' },
+];
+
 export const FILTER_TAGS = [
   'Todas',
-  'Rápidas',
   'Sem Glúten',
   'Zero Lactose',
   'Vegano',
+  'Vegetariano',
+  'Low Carb',
+  'Sem Açúcar',
+  'Baixo Sódio',
   'Proteico',
   'Anti-inflamatório',
+  'Com Vídeo',
+  'Nota 4+',
 ];
 
 // Categorias visuais no estilo iFood com descrições ricas (FeedScreen)
@@ -62,12 +88,72 @@ export const DEFAULT_RECENT_SEARCHES = [
   'Açaí Bowl',
 ];
 
+const MOCK_CATEGORY_BY_ID: Record<string, string> = Object.fromEntries(
+  MOCK_RECIPES.map((r) => [r.id, r.category])
+);
+
+const TAG_SYNONYMS: Record<string, string[]> = {
+  'sem gluten': ['sem gluten', 'zero gluten', 'gluten free'],
+  'zero lactose': ['zero lactose', 'sem lactose', 'lactose free'],
+  vegano: ['vegano', 'vegana', 'vegan'],
+  vegetariano: ['vegetariano', 'vegetariana', 'vegano', 'vegana'],
+  'low carb': ['low carb', 'baixo carbo', 'baixo carboidrato'],
+  'sem acucar': ['sem acucar', 'zero acucar', 'sugar free'],
+  'baixo sodio': ['baixo sodio', 'low sodium', 'pouco sal'],
+  proteico: ['proteico', 'proteica', 'alto teor proteico'],
+  'anti inflamatorio': ['anti inflamatorio', 'antiinflamatorio'],
+  rapido: ['rapido', 'rapida', 'rapidas'],
+  pratico: ['pratico', 'pratica'],
+};
+
+const MEAL_CATEGORY_KEYWORDS: Record<string, string[]> = {
+  'cafe da manha': ['cafe da manha', 'cafe', 'smoothie', 'panqueca', 'aveia', 'omelete', 'tapioca'],
+  almoco: ['almoco', 'frango', 'salada', 'poke', 'quinoa', 'arroz', 'feijao', 'chana', 'ratatouille'],
+  lanche: ['lanche', 'torta', 'panqueca', 'sanduiche', 'snack', 'pao'],
+  jantar: ['jantar', 'sopa', 'risoto', 'moqueca', 'creme', 'ratatouille', 'chana', 'salmao'],
+  sobremesa: ['sobremesa', 'acai', 'bolo', 'doce', 'pudim', 'mousse', 'torta doce'],
+};
+
 export function hasRecipeVideo(recipe: Recipe): boolean {
   return Boolean(
     recipe.videoUrl ||
       (recipe.videos && recipe.videos.length > 0) ||
       (recipe.steps ?? []).some((step) => Boolean(step.videoUrl))
   );
+}
+
+export function recipeMatchesTagFilter(recipe: Recipe, filterLabel: string): boolean {
+  const token = normalizeTagToken(filterLabel);
+  if (!token || token === 'todas') return true;
+  if (token === 'com video') return hasRecipeVideo(recipe);
+  if (token === 'nota 4+' || token === 'nota 4') return (recipe.averageRating ?? 0) >= 4;
+  if (token === 'rapidas' || token === 'rapido') return (recipe.estimatedTimeMinutes ?? 30) <= 20;
+
+  const acceptableTokens = TAG_SYNONYMS[token] || [token];
+  const recipeTagTokens = (recipe.tags ?? []).map((t) => normalizeTagToken(t)).filter(Boolean);
+
+  return recipeTagTokens.some((rt) =>
+    acceptableTokens.some((cand) => rt === cand || rt.includes(cand) || cand.includes(rt))
+  );
+}
+
+export function recipeMatchesMealCategory(recipe: Recipe, mealCategory: string): boolean {
+  const targetToken = normalizeTagToken(mealCategory);
+  if (!targetToken) return true;
+
+  const recipeTags = (recipe.tags ?? []).map((t) => normalizeTagToken(t));
+  if (recipeTags.some((t) => t === targetToken || t.includes(targetToken))) {
+    return true;
+  }
+
+  const mockCategory = normalizeTagToken(MOCK_CATEGORY_BY_ID[recipe.id]);
+  if (mockCategory && (mockCategory.includes(targetToken) || targetToken.includes(mockCategory))) {
+    return true;
+  }
+
+  const haystack = normalizeTagToken(`${recipe.title} ${recipe.description || ''}`);
+  const keywords = MEAL_CATEGORY_KEYWORDS[targetToken] || [targetToken];
+  return keywords.some((kw) => haystack.includes(kw));
 }
 
 export const toRecipe = (recipe: RecipeItem): Recipe => ({
@@ -81,7 +167,7 @@ export const toRecipe = (recipe: RecipeItem): Recipe => ({
   servings: recipe.servings,
   imageUrl: recipe.imageUrl,
   videoUrl: recipe.videoUrl,
-  tags: recipe.tags,
+  tags: formatRecipeTags(recipe.tags),
   isOfficial: true,
   authorName: recipe.author.name,
   averageRating: recipe.rating > 0 ? recipe.rating : undefined,

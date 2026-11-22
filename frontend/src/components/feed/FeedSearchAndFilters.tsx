@@ -9,38 +9,63 @@ import {
   RefreshCw,
   Globe2,
   ChevronDown,
+  Clock,
+  Flame,
+  Coffee,
+  X,
 } from 'lucide-react';
-import type { Recipe } from '../../types/api';
-import { CATEGORIES, FILTER_TAGS, getCountryFlag } from './feedConstants';
+import type { DifficultyLevel, Recipe } from '../../types/api';
+import {
+  CATEGORIES,
+  DIFFICULTY_FILTERS,
+  FILTER_TAGS,
+  MAX_TIME_FILTERS,
+  MEAL_CATEGORY_FILTERS,
+  getCountryFlag,
+} from './feedConstants';
 
 interface FeedSearchAndFiltersProps {
   recipes: Recipe[];
   searchQuery: string;
   selectedCategory: string | null;
   selectedCountry: string | null;
-  selectedTag: string;
+  selectedTags: string[];
+  selectedMealCategory: string | null;
+  selectedDifficulty: DifficultyLevel | null;
+  selectedMaxTime: number | null;
   isLoading: boolean;
   onSearchQueryChange: (query: string) => void;
   onSelectCategory: (category: string | null) => void;
   onSelectCountry: (country: string | null) => void;
-  onSelectTag: (tag: string) => void;
+  onToggleTag: (tag: string) => void;
+  onSelectMealCategory: (meal: string | null) => void;
+  onSelectDifficulty: (difficulty: DifficultyLevel | null) => void;
+  onSelectMaxTime: (maxTime: number | null) => void;
+  onClearAllFilters: () => void;
   onRefresh: () => void;
 }
 
 /**
- * Barra de busca, popover de filtros (dieta/país) e carrossel de categorias gastronômicas.
+ * Barra de busca, popover de filtros (refeição, dificuldade, tempo, dieta, país) e carrossel de categorias.
  */
 export default function FeedSearchAndFilters({
   recipes,
   searchQuery,
   selectedCategory,
   selectedCountry,
-  selectedTag,
+  selectedTags,
+  selectedMealCategory,
+  selectedDifficulty,
+  selectedMaxTime,
   isLoading,
   onSearchQueryChange,
   onSelectCategory,
   onSelectCountry,
-  onSelectTag,
+  onToggleTag,
+  onSelectMealCategory,
+  onSelectDifficulty,
+  onSelectMaxTime,
+  onClearAllFilters,
   onRefresh,
 }: FeedSearchAndFiltersProps) {
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
@@ -82,10 +107,20 @@ export default function FeedSearchAndFilters({
     new Set(recipes.map((recipe) => recipe.country).filter((country): country is string => Boolean(country)))
   ).sort((first, second) => first.localeCompare(second, 'pt-BR'));
 
+  const activeFiltersCount =
+    selectedTags.length +
+    Number(Boolean(selectedCountry)) +
+    Number(Boolean(selectedMealCategory)) +
+    Number(Boolean(selectedDifficulty)) +
+    Number(Boolean(selectedMaxTime));
+
+  const difficultyLabel = DIFFICULTY_FILTERS.find((d) => d.value === selectedDifficulty)?.label;
+  const maxTimeLabel = MAX_TIME_FILTERS.find((t) => t.value === selectedMaxTime)?.label;
+
   return (
     <>
       {/* BARRA DE PESQUISA & FILTROS */}
-      <section className="mb-8 space-y-4">
+      <section className="mb-8 space-y-3">
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="w-5 h-5 text-[#787878] absolute left-4 top-1/2 -translate-y-1/2" />
@@ -129,9 +164,9 @@ export default function FeedSearchAndFilters({
               >
                 <Filter className="w-4 h-4 text-[#F57820]" />
                 <span>Filtros</span>
-                {(selectedTag !== 'Todas' || selectedCountry) && (
+                {activeFiltersCount > 0 && (
                   <span className="min-w-5 h-5 px-1 rounded-full bg-[#FED74C] flex items-center justify-center text-[10px]">
-                    {Number(selectedTag !== 'Todas') + Number(Boolean(selectedCountry))}
+                    {activeFiltersCount}
                   </span>
                 )}
                 <ChevronDown className={`w-4 h-4 transition-transform ${isFiltersOpen ? 'rotate-180' : ''}`} />
@@ -142,40 +177,115 @@ export default function FeedSearchAndFilters({
                   id="recipe-filters-popover"
                   role="region"
                   aria-label="Filtros de receitas"
-                  className="absolute right-0 top-full z-30 mt-2 w-[min(24rem,calc(100vw-2rem))] max-h-[min(70vh,34rem)] overflow-y-auto overscroll-contain bg-white neo-border neo-shadow-lg rounded-2xl p-4 sm:p-5"
+                  className="absolute right-0 top-full z-30 mt-2 w-[min(30rem,calc(100vw-2rem))] max-h-[min(76vh,38rem)] overflow-y-auto overscroll-contain bg-white neo-border neo-shadow-lg rounded-2xl p-4 sm:p-5 space-y-5"
                 >
-                  <div className="flex items-start justify-between gap-3 mb-4">
+                  <div className="flex items-start justify-between gap-3">
                     <div>
                       <h2 className="font-display text-sm font-black text-[#0C0A09]">Refinar receitas</h2>
-                      <p className="mt-1 text-xs font-medium text-[#787878]">Combine preferências e culinárias.</p>
+                      <p className="mt-0.5 text-xs font-medium text-[#787878]">Combine refeição, dificuldade, tempo, dieta e país.</p>
                     </div>
-                    {(selectedTag !== 'Todas' || selectedCountry) && (
+                    {activeFiltersCount > 0 && (
                       <button
                         type="button"
-                        onClick={() => {
-                          onSelectTag('Todas');
-                          onSelectCountry(null);
-                        }}
-                        className="text-xs font-black text-[#F57820] hover:underline cursor-pointer"
+                        onClick={onClearAllFilters}
+                        className="text-xs font-black text-[#F57820] hover:underline cursor-pointer shrink-0"
                       >
                         Limpar
                       </button>
                     )}
                   </div>
 
-                  <div className="mb-5">
+                  {/* REFEIÇÃO */}
+                  <div>
                     <h3 className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase text-[#787878]">
-                      <Filter className="w-3.5 h-3.5 text-[#F57820]" /> Dieta e tempo
+                      <Coffee className="w-3.5 h-3.5 text-[#F57820]" /> Refeição
+                    </h3>
+                    <div className="flex flex-wrap gap-2">
+                      {MEAL_CATEGORY_FILTERS.map((meal) => {
+                        const isSelected = selectedMealCategory === meal;
+                        return (
+                          <button
+                            key={meal}
+                            type="button"
+                            aria-pressed={isSelected}
+                            onClick={() => onSelectMealCategory(isSelected ? null : meal)}
+                            className={`px-3 py-1.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer transition-colors active:scale-95 ${
+                              isSelected ? 'bg-[#F57820] text-white neo-shadow-sm' : 'bg-[#FFF9F2] text-[#0C0A09] hover:bg-[#FED74C]'
+                            }`}
+                          >
+                            {meal}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* DIFICULDADE E TEMPO MÁXIMO */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <h3 className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase text-[#787878]">
+                        <Flame className="w-3.5 h-3.5 text-[#F57820]" /> Dificuldade
+                      </h3>
+                      <div className="flex flex-wrap gap-2">
+                        {DIFFICULTY_FILTERS.map((diff) => {
+                          const isSelected = selectedDifficulty === diff.value;
+                          return (
+                            <button
+                              key={diff.value}
+                              type="button"
+                              aria-pressed={isSelected}
+                              onClick={() => onSelectDifficulty(isSelected ? null : diff.value)}
+                              className={`px-3 py-1.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer transition-colors active:scale-95 ${
+                                isSelected ? 'bg-[#F57820] text-white neo-shadow-sm' : 'bg-[#FFF9F2] text-[#0C0A09] hover:bg-[#FED74C]'
+                              }`}
+                            >
+                              {diff.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div>
+                      <h3 className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase text-[#787878]">
+                        <Clock className="w-3.5 h-3.5 text-[#F57820]" /> Tempo máximo
+                      </h3>
+                      <div className="flex flex-wrap gap-2">
+                        {MAX_TIME_FILTERS.map((item) => {
+                          const isSelected = selectedMaxTime === item.value;
+                          return (
+                            <button
+                              key={item.value}
+                              type="button"
+                              aria-pressed={isSelected}
+                              onClick={() => onSelectMaxTime(isSelected ? null : item.value)}
+                              className={`px-3 py-1.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer transition-colors active:scale-95 ${
+                                isSelected ? 'bg-[#F57820] text-white neo-shadow-sm' : 'bg-[#FFF9F2] text-[#0C0A09] hover:bg-[#FED74C]'
+                              }`}
+                            >
+                              {item.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* DIETA E ATRIBUTOS */}
+                  <div>
+                    <h3 className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase text-[#787878]">
+                      <Filter className="w-3.5 h-3.5 text-[#F57820]" /> Dieta e destaques
                     </h3>
                     <div className="flex flex-wrap gap-2">
                       {FILTER_TAGS.map((tag) => {
-                        const isSelected = selectedTag === tag;
+                        const isSelected =
+                          tag === 'Todas' ? selectedTags.length === 0 : selectedTags.includes(tag);
                         return (
                           <button
                             key={tag}
                             type="button"
                             aria-pressed={isSelected}
-                            onClick={() => onSelectTag(tag)}
+                            onClick={() => onToggleTag(tag)}
                             className={`px-3 py-2 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer transition-colors active:scale-95 ${
                               isSelected ? 'bg-[#F57820] text-white neo-shadow-sm' : 'bg-[#FFF9F2] text-[#0C0A09] hover:bg-[#FED74C]'
                             }`}
@@ -187,42 +297,127 @@ export default function FeedSearchAndFilters({
                     </div>
                   </div>
 
-                  <div>
-                    <h3 className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase text-[#787878]">
-                      <Globe2 className="w-3.5 h-3.5 text-[#F57820]" /> Culinárias do mundo
-                    </h3>
-                    <div className="grid grid-cols-2 gap-2">
-                      {['Todos os países', ...availableCountries].map((country) => {
-                        const isAllCountries = country === 'Todos os países';
-                        const isSelected = isAllCountries ? !selectedCountry : selectedCountry === country;
-                        const recipeCount = isAllCountries
-                          ? recipes.length
-                          : recipes.filter((recipe) => recipe.country === country).length;
-                        return (
-                          <button
-                            key={country}
-                            type="button"
-                            aria-pressed={isSelected}
-                            onClick={() => onSelectCountry(isAllCountries ? null : country)}
-                            className={`min-w-0 px-2.5 py-2 rounded-xl neo-border-sm flex items-center gap-2 text-left cursor-pointer transition-colors active:scale-95 ${
-                              isSelected ? 'bg-[#FED74C] text-[#0C0A09] neo-shadow-sm' : 'bg-[#FFF9F2] text-[#0C0A09] hover:bg-[#FDE9D8]'
-                            }`}
-                          >
-                            <span className="text-base leading-none" aria-hidden="true">
-                              {isAllCountries ? '🌍' : getCountryFlag(country)}
-                            </span>
-                            <span className="min-w-0 flex-1 break-words text-xs font-black leading-tight">{country}</span>
-                            <span className="text-[10px] font-bold text-[#787878]">{recipeCount}</span>
-                          </button>
-                        );
-                      })}
+                  {/* CULINÁRIAS DO MUNDO */}
+                  {availableCountries.length > 0 && (
+                    <div>
+                      <h3 className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase text-[#787878]">
+                        <Globe2 className="w-3.5 h-3.5 text-[#F57820]" /> Culinárias do mundo
+                      </h3>
+                      <div className="grid grid-cols-2 gap-2">
+                        {['Todos os países', ...availableCountries].map((country) => {
+                          const isAllCountries = country === 'Todos os países';
+                          const isSelected = isAllCountries ? !selectedCountry : selectedCountry === country;
+                          const recipeCount = isAllCountries
+                            ? recipes.length
+                            : recipes.filter((recipe) => recipe.country === country).length;
+                          return (
+                            <button
+                              key={country}
+                              type="button"
+                              aria-pressed={isSelected}
+                              onClick={() => onSelectCountry(isAllCountries ? null : country)}
+                              className={`min-w-0 px-2.5 py-2 rounded-xl neo-border-sm flex items-center gap-2 text-left cursor-pointer transition-colors active:scale-95 ${
+                                isSelected ? 'bg-[#FED74C] text-[#0C0A09] neo-shadow-sm' : 'bg-[#FFF9F2] text-[#0C0A09] hover:bg-[#FDE9D8]'
+                              }`}
+                            >
+                              <span className="text-base leading-none" aria-hidden="true">
+                                {isAllCountries ? '🌍' : getCountryFlag(country)}
+                              </span>
+                              <span className="min-w-0 flex-1 break-words text-xs font-black leading-tight">{country}</span>
+                              <span className="text-[10px] font-bold text-[#787878]">{recipeCount}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               )}
             </div>
           </div>
         </div>
+
+        {/* CHIPS DE FILTROS ATIVOS */}
+        {activeFiltersCount > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-black uppercase text-[#787878]">Ativos:</span>
+            {selectedMealCategory && (
+              <span className="inline-flex items-center gap-1 rounded-xl bg-[#FED74C] px-2.5 py-1 text-xs font-black text-[#0C0A09] neo-border-sm">
+                <span>{selectedMealCategory}</span>
+                <button
+                  type="button"
+                  onClick={() => onSelectMealCategory(null)}
+                  aria-label="Remover filtro de refeição"
+                  className="cursor-pointer hover:opacity-75"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+            {difficultyLabel && (
+              <span className="inline-flex items-center gap-1 rounded-xl bg-[#FED74C] px-2.5 py-1 text-xs font-black text-[#0C0A09] neo-border-sm">
+                <span>{difficultyLabel}</span>
+                <button
+                  type="button"
+                  onClick={() => onSelectDifficulty(null)}
+                  aria-label="Remover filtro de dificuldade"
+                  className="cursor-pointer hover:opacity-75"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+            {maxTimeLabel && (
+              <span className="inline-flex items-center gap-1 rounded-xl bg-[#FED74C] px-2.5 py-1 text-xs font-black text-[#0C0A09] neo-border-sm">
+                <span>{maxTimeLabel}</span>
+                <button
+                  type="button"
+                  onClick={() => onSelectMaxTime(null)}
+                  aria-label="Remover filtro de tempo"
+                  className="cursor-pointer hover:opacity-75"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+            {selectedTags.map((tag) => (
+              <span
+                key={tag}
+                className="inline-flex items-center gap-1 rounded-xl bg-[#F57820] px-2.5 py-1 text-xs font-black text-white neo-border-sm"
+              >
+                <span>{tag}</span>
+                <button
+                  type="button"
+                  onClick={() => onToggleTag(tag)}
+                  aria-label="Remover filtro ativo"
+                  className="cursor-pointer hover:opacity-75"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            ))}
+            {selectedCountry && (
+              <span className="inline-flex items-center gap-1 rounded-xl bg-[#E0F2FE] px-2.5 py-1 text-xs font-black text-[#0C0A09] neo-border-sm">
+                <span>{getCountryFlag(selectedCountry)} {selectedCountry}</span>
+                <button
+                  type="button"
+                  onClick={() => onSelectCountry(null)}
+                  aria-label="Remover filtro de país"
+                  className="cursor-pointer hover:opacity-75"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={onClearAllFilters}
+              className="text-xs font-black text-[#F57820] hover:underline ml-1 cursor-pointer"
+            >
+              Limpar todos
+            </button>
+          </div>
+        )}
       </section>
 
       {/* CARROSSEL DE CATEGORIAS ESTILO IFOOD */}

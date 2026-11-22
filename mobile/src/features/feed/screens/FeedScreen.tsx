@@ -22,14 +22,75 @@ import {
   ArrowRightIcon,
   PlayIcon,
   HeartIcon,
+  StarIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
-import type { Recipe } from '../../../types/api';
+import type { DifficultyLevel, Recipe } from '../../../types/api';
 import { MOCK_RECIPES } from '../../../data/mockRecipes';
 import { useAuth } from '../../../contexts/AuthContext';
 import { GuestCreateRecipeModal } from '../../../components/common/GuestCreateRecipeModal';
 import { formatDifficulty } from '../../../utils/formatters';
 import { resolveMediaUrl } from '../../../utils/mediaUrl';
+
+const CANONICAL_TAG_LABELS: Record<string, string> = {
+  pratico: 'Prático',
+  pratica: 'Prática',
+  rapido: 'Rápido',
+  rapida: 'Rápida',
+  'sem gluten': 'Sem Glúten',
+  'sem lactose': 'Sem Lactose',
+  'zero lactose': 'Zero Lactose',
+  'cafe da manha': 'Café da Manhã',
+  almoco: 'Almoço',
+  lanche: 'Lanche',
+  jantar: 'Jantar',
+  sobremesa: 'Sobremesa',
+  vegetariano: 'Vegetariano',
+  vegetariana: 'Vegetariana',
+  vegano: 'Vegano',
+  vegana: 'Vegano',
+  'low carb': 'Low Carb',
+  'baixo carbo': 'Baixo Carbo',
+  'sem acucar': 'Sem Açúcar',
+  'baixo sodio': 'Baixo Sódio',
+  proteico: 'Proteico',
+  'anti inflamatorio': 'Anti-inflamatório',
+  'omega 3': 'Ômega 3',
+  energetico: 'Energético',
+  'rico em fibras': 'Rico em Fibras',
+};
+
+function normalizeTagToken(value?: string | null): string {
+  return String(value || '')
+    .trim()
+    .replace(/^#+/, '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[-_]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function formatRecipeTag(rawTag?: string | null): string {
+  const cleaned = String(rawTag || '').trim().replace(/^#+/, '').trim();
+  if (!cleaned) return '';
+  const token = normalizeTagToken(cleaned);
+  if (CANONICAL_TAG_LABELS[token]) return CANONICAL_TAG_LABELS[token];
+  const looksLikeSlug = /^[-_a-z0-9\s]+$/.test(cleaned) && (cleaned === cleaned.toLowerCase() || /[-_]/.test(cleaned));
+  if (!looksLikeSlug) return cleaned;
+  return cleaned
+    .replace(/[-_]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ')
+    .map((word, idx) =>
+      idx > 0 && ['de', 'da', 'do', 'em', 'e', 'com', 'sem'].includes(word.toLowerCase())
+        ? word.toLowerCase()
+        : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+    )
+    .join(' ');
+}
 
 function hasRecipeVideo(recipe: Recipe): boolean {
   return Boolean(
@@ -44,13 +105,75 @@ interface FeedScreenProps {
   onNavigateToCreateRecipe: () => void;
 }
 
-const CATEGORIES = [
-  { id: 'all', label: 'Tudo' },
-  { id: 'zero-lactose', label: 'Zero Lactose' },
-  { id: 'sem-gluten', label: 'Sem Glúten' },
-  { id: 'rapida', label: 'Até 20min' },
-  { id: 'proteico', label: 'Proteico' },
+const MEAL_CATEGORY_FILTERS = ['Café da Manhã', 'Almoço', 'Lanche', 'Jantar', 'Sobremesa'];
+
+const DIFFICULTY_FILTERS: Array<{ id: DifficultyLevel; label: string }> = [
+  { id: 'BEGINNER', label: 'Iniciante' },
+  { id: 'INTERMEDIATE', label: 'Intermediário' },
+  { id: 'ADVANCED', label: 'Avançado' },
 ];
+
+const MAX_TIME_FILTERS = [
+  { minutes: 15, label: 'Até 15 min' },
+  { minutes: 30, label: 'Até 30 min' },
+  { minutes: 60, label: 'Até 60 min' },
+];
+
+const EXTRA_FILTER_TAGS = [
+  'Sem Glúten',
+  'Zero Lactose',
+  'Vegano',
+  'Vegetariano',
+  'Low Carb',
+  'Sem Açúcar',
+  'Baixo Sódio',
+  'Proteico',
+  'Com Vídeo',
+  'Nota 4+',
+];
+
+const TAG_SYNONYMS: Record<string, string[]> = {
+  'sem gluten': ['sem gluten', 'zero gluten'],
+  'zero lactose': ['zero lactose', 'sem lactose'],
+  vegano: ['vegano', 'vegana'],
+  vegetariano: ['vegetariano', 'vegetariana', 'vegano', 'vegana'],
+  'low carb': ['low carb', 'baixo carbo'],
+  'sem acucar': ['sem acucar', 'zero acucar'],
+  'baixo sodio': ['baixo sodio', 'low sodium'],
+  proteico: ['proteico', 'proteica'],
+};
+
+const MEAL_KEYWORDS: Record<string, string[]> = {
+  'cafe da manha': ['cafe da manha', 'smoothie', 'panqueca', 'aveia', 'omelete'],
+  almoco: ['almoco', 'frango', 'salada', 'poke', 'quinoa'],
+  lanche: ['lanche', 'torta', 'panqueca'],
+  jantar: ['jantar', 'sopa', 'risoto', 'moqueca', 'salmao'],
+  sobremesa: ['sobremesa', 'acai', 'bolo', 'doce'],
+};
+
+const MOCK_CATEGORY_BY_ID: Record<string, string> = Object.fromEntries(
+  MOCK_RECIPES.map((r) => [r.id, r.category])
+);
+
+function matchesTagFilter(recipe: Recipe, label: string): boolean {
+  const token = normalizeTagToken(label);
+  if (token === 'com video') return hasRecipeVideo(recipe);
+  if (token === 'nota 4+' || token === 'nota 4') return (recipe.averageRating ?? 0) >= 4;
+
+  const acceptable = TAG_SYNONYMS[token] || [token];
+  const recipeTags = (recipe.tags ?? []).map((t) => normalizeTagToken(t)).filter(Boolean);
+  return recipeTags.some((rt) => acceptable.some((c) => rt === c || rt.includes(c) || c.includes(rt)));
+}
+
+function matchesMealCategory(recipe: Recipe, meal: string): boolean {
+  const target = normalizeTagToken(meal);
+  const recipeTags = (recipe.tags ?? []).map((t) => normalizeTagToken(t));
+  if (recipeTags.some((t) => t === target || t.includes(target))) return true;
+  const mockCat = normalizeTagToken(MOCK_CATEGORY_BY_ID[recipe.id]);
+  if (mockCat && (mockCat.includes(target) || target.includes(mockCat))) return true;
+  const haystack = normalizeTagToken(`${recipe.title} ${recipe.description || ''}`);
+  return (MEAL_KEYWORDS[target] || [target]).some((kw) => haystack.includes(kw));
+}
 
 export const FeedScreen: React.FC<FeedScreenProps> = ({
   onNavigateToRecipe,
@@ -58,7 +181,12 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
 }) => {
   const { isGuest, navigateToAuth } = useAuth();
   const [search, setSearch] = useState('');
-  const [selectedCat, setSelectedCat] = useState('all');
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [selectedMeal, setSelectedMeal] = useState<string | null>(null);
+  const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyLevel | null>(null);
+  const [selectedMaxTime, setSelectedMaxTime] = useState<number | null>(null);
+  const [showFiltersPanel, setShowFiltersPanel] = useState(false);
+
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [forYouRecipe, setForYouRecipe] = useState<Recipe | null>(null);
   const [loading, setLoading] = useState(true);
@@ -121,7 +249,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
       setLoading(false);
       setRefreshing(false);
     }
-  }, [recipes.length]);
+  }, [recipes.length, isGuest]);
 
   useFocusEffect(
     useCallback(() => {
@@ -145,17 +273,43 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
     }
   };
 
+  const toggleTagFilter = (label: string) => {
+    setSelectedTags((prev) =>
+      prev.includes(label) ? prev.filter((item) => item !== label) : [...prev, label]
+    );
+  };
+
+  const clearAllFilters = () => {
+    setSearch('');
+    setSelectedTags([]);
+    setSelectedMeal(null);
+    setSelectedDifficulty(null);
+    setSelectedMaxTime(null);
+  };
+
+  const activeFiltersCount =
+    selectedTags.length +
+    Number(Boolean(selectedMeal)) +
+    Number(Boolean(selectedDifficulty)) +
+    Number(Boolean(selectedMaxTime));
+
+  const hasActiveSearchOrFilters = Boolean(search.trim()) || activeFiltersCount > 0;
+
+  const normalizedSearch = normalizeTagToken(search);
+
   const filteredRecipes = recipes.filter((r) => {
     const matchesSearch =
-      r.title.toLowerCase().includes(search.toLowerCase()) ||
-      r.description.toLowerCase().includes(search.toLowerCase());
+      normalizedSearch === '' ||
+      normalizeTagToken(r.title).includes(normalizedSearch) ||
+      normalizeTagToken(r.description).includes(normalizedSearch) ||
+      (r.tags ?? []).some((t) => normalizeTagToken(t).includes(normalizedSearch)) ||
+      (r.ingredients ?? []).some((i) => normalizeTagToken(i.name).includes(normalizedSearch));
 
     if (!matchesSearch) return false;
-    if (selectedCat === 'all') return true;
-    if (selectedCat === 'zero-lactose') return (r.tags ?? []).some((t) => t.toLowerCase().includes('lactose'));
-    if (selectedCat === 'sem-gluten') return (r.tags ?? []).some((t) => t.toLowerCase().includes('glúten') || t.toLowerCase().includes('gluten'));
-    if (selectedCat === 'rapida') return r.estimatedTimeMinutes <= 20;
-    if (selectedCat === 'proteico') return (r.tags ?? []).some((t) => t.toLowerCase().includes('proteico'));
+    if (selectedMeal && !matchesMealCategory(r, selectedMeal)) return false;
+    if (selectedDifficulty && r.difficultyLevel !== selectedDifficulty) return false;
+    if (selectedMaxTime && (r.estimatedTimeMinutes ?? 30) > selectedMaxTime) return false;
+    if (selectedTags.length > 0 && !selectedTags.every((tag) => matchesTagFilter(r, tag))) return false;
     return true;
   });
 
@@ -193,20 +347,125 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
           />
         }
       >
-        {/* Barra de Pesquisa */}
-        <View style={styles.searchBox}>
-          <SearchIcon size={18} color="#787878" />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Buscar receitas inclusivas, ingredientes..."
-            placeholderTextColor="#9CA3AF"
-            value={search}
-            onChangeText={setSearch}
-          />
+        {/* Barra de Pesquisa + Botão de Filtros */}
+        <View style={styles.searchRow}>
+          <View style={styles.searchBox}>
+            <SearchIcon size={18} color="#787878" />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Buscar receitas, ingredientes ou tags..."
+              placeholderTextColor="#9CA3AF"
+              value={search}
+              onChangeText={setSearch}
+            />
+          </View>
+
+          <TouchableOpacity
+            style={[styles.filterToggleBtn, (showFiltersPanel || activeFiltersCount > 0) && styles.filterToggleBtnActive]}
+            onPress={() => setShowFiltersPanel((prev) => !prev)}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.filterToggleText}>Filtros</Text>
+            {activeFiltersCount > 0 && (
+              <View style={styles.filterBadge}>
+                <Text style={styles.filterBadgeText}>{activeFiltersCount}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
         </View>
 
+        {/* Painel Expansível de Filtros Avançados */}
+        {showFiltersPanel && (
+          <View style={styles.filtersPanel}>
+            <View style={styles.filtersPanelHeader}>
+              <Text style={styles.filtersPanelTitle}>Refinar Receitas</Text>
+              {activeFiltersCount > 0 && (
+                <TouchableOpacity onPress={clearAllFilters} activeOpacity={0.7}>
+                  <Text style={styles.clearFiltersLink}>Limpar tudo</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+
+            <Text style={styles.filterGroupTitle}>Refeição</Text>
+            <View style={styles.filterWrap}>
+              {MEAL_CATEGORY_FILTERS.map((meal) => {
+                const selected = selectedMeal === meal;
+                return (
+                  <TouchableOpacity
+                    key={meal}
+                    style={[styles.filterPill, selected && styles.filterPillSelected]}
+                    onPress={() => setSelectedMeal(selected ? null : meal)}
+                    activeOpacity={0.75}
+                  >
+                    <Text style={[styles.filterPillText, selected && styles.filterPillTextSelected]}>
+                      {meal}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <Text style={styles.filterGroupTitle}>Dificuldade</Text>
+            <View style={styles.filterWrap}>
+              {DIFFICULTY_FILTERS.map((diff) => {
+                const selected = selectedDifficulty === diff.id;
+                return (
+                  <TouchableOpacity
+                    key={diff.id}
+                    style={[styles.filterPill, selected && styles.filterPillSelected]}
+                    onPress={() => setSelectedDifficulty(selected ? null : diff.id)}
+                    activeOpacity={0.75}
+                  >
+                    <Text style={[styles.filterPillText, selected && styles.filterPillTextSelected]}>
+                      {diff.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <Text style={styles.filterGroupTitle}>Tempo Máximo</Text>
+            <View style={styles.filterWrap}>
+              {MAX_TIME_FILTERS.map((item) => {
+                const selected = selectedMaxTime === item.minutes;
+                return (
+                  <TouchableOpacity
+                    key={item.minutes}
+                    style={[styles.filterPill, selected && styles.filterPillSelected]}
+                    onPress={() => setSelectedMaxTime(selected ? null : item.minutes)}
+                    activeOpacity={0.75}
+                  >
+                    <Text style={[styles.filterPillText, selected && styles.filterPillTextSelected]}>
+                      {item.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <Text style={styles.filterGroupTitle}>Dieta & Destaques</Text>
+            <View style={styles.filterWrap}>
+              {EXTRA_FILTER_TAGS.map((tag) => {
+                const selected = selectedTags.includes(tag);
+                return (
+                  <TouchableOpacity
+                    key={tag}
+                    style={[styles.filterPill, selected && styles.filterPillHighlight]}
+                    onPress={() => toggleTagFilter(tag)}
+                    activeOpacity={0.75}
+                  >
+                    <Text style={[styles.filterPillText, selected && styles.filterPillTextHighlight]}>
+                      {tag}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </View>
+        )}
+
         {/* Recomendação da IA (ForYou) */}
-        {forYouRecipe && !search && (
+        {forYouRecipe && !hasActiveSearchOrFilters && (
           <TouchableOpacity
             style={styles.forYouCard}
             onPress={() => onNavigateToRecipe(forYouRecipe.id)}
@@ -266,18 +525,30 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
           </TouchableOpacity>
         )}
 
-        {/* Categorias Rápidas */}
+        {/* Chips Rápidos Horizontais */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.catScroll}>
-          {CATEGORIES.map((cat) => {
-            const isSelected = selectedCat === cat.id;
+          <TouchableOpacity
+            style={[styles.catChip, activeFiltersCount === 0 && styles.catChipSelected]}
+            onPress={() => {
+              setSelectedTags([]);
+              setSelectedMeal(null);
+              setSelectedDifficulty(null);
+              setSelectedMaxTime(null);
+            }}
+            activeOpacity={0.7}
+          >
+            <Text style={[styles.catText, activeFiltersCount === 0 && styles.catTextSelected]}>Todas</Text>
+          </TouchableOpacity>
+          {EXTRA_FILTER_TAGS.map((tag) => {
+            const isSelected = selectedTags.includes(tag);
             return (
               <TouchableOpacity
-                key={cat.id}
+                key={tag}
                 style={[styles.catChip, isSelected && styles.catChipSelected]}
-                onPress={() => setSelectedCat(cat.id)}
+                onPress={() => toggleTagFilter(tag)}
                 activeOpacity={0.7}
               >
-                <Text style={[styles.catText, isSelected && styles.catTextSelected]}>{cat.label}</Text>
+                <Text style={[styles.catText, isSelected && styles.catTextSelected]}>{tag}</Text>
               </TouchableOpacity>
             );
           })}
@@ -286,7 +557,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
         {/* Lista de Receitas */}
         <View style={styles.listHeader}>
           <Text style={styles.listTitle}>
-            {selectedCat === 'all' ? 'Todas as Receitas' : 'Receitas Selecionadas'}
+            {hasActiveSearchOrFilters ? 'Receitas Filtradas' : 'Todas as Receitas'}
           </Text>
           <Text style={styles.listCount}>{filteredRecipes.length} disponíveis</Text>
         </View>
@@ -300,13 +571,23 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
           <View style={styles.emptyBox}>
             <SearchIcon size={36} color="#787878" />
             <Text style={styles.emptyTitle}>Nenhuma receita encontrada</Text>
-            <Text style={styles.emptySub}>Tente buscar com outros termos ou selecione outra categoria.</Text>
+            <Text style={styles.emptySub}>Tente buscar com outros termos ou limpar os filtros aplicados.</Text>
+            {hasActiveSearchOrFilters && (
+              <TouchableOpacity style={styles.clearEmptyBtn} onPress={clearAllFilters} activeOpacity={0.8}>
+                <Text style={styles.clearEmptyBtnText}>Limpar Filtros</Text>
+              </TouchableOpacity>
+            )}
           </View>
         ) : (
           <View style={styles.recipesList}>
             {filteredRecipes.map((item) => {
               const cardImageUri = resolveMediaUrl(item.imageUrl);
               const showVideoBadge = hasRecipeVideo(item);
+              const cleanTags = (item.tags ?? [])
+                .map((t) => formatRecipeTag(t))
+                .filter(Boolean)
+                .slice(0, 2);
+
               return (
                 <TouchableOpacity
                   key={item.id}
@@ -350,6 +631,12 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
                         <ChefHatIcon size={11} color="#0C0A09" />
                         <Text style={styles.miniBadgeText}>{formatDifficulty(item.difficultyLevel)}</Text>
                       </View>
+                      {typeof item.averageRating === 'number' && item.averageRating > 0 && (
+                        <View style={styles.miniBadge}>
+                          <StarIcon size={11} color="#F57820" />
+                          <Text style={styles.miniBadgeText}>{item.averageRating.toFixed(1)}</Text>
+                        </View>
+                      )}
                       {showVideoBadge && (
                         <View style={styles.videoMiniBadge}>
                           <PlayIcon size={10} color="#FFFFFF" />
@@ -359,8 +646,8 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
                     </View>
 
                     <View style={styles.cardTagsRow}>
-                      {(item.tags ?? []).slice(0, 2).map((t, i) => (
-                        <View key={i} style={styles.tagPill}>
+                      {cleanTags.map((t, i) => (
+                        <View key={`${t}-${i}`} style={styles.tagPill}>
                           <Text style={styles.tagPillText}>{t}</Text>
                         </View>
                       ))}
@@ -451,10 +738,16 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    gap: 16,
+    gap: 14,
     paddingBottom: 110,
   },
+  searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   searchBox: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
@@ -473,6 +766,108 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 13,
     color: '#0C0A09',
+  },
+  filterToggleBtn: {
+    height: 46,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  filterToggleBtnActive: {
+    backgroundColor: '#FED74C',
+  },
+  filterToggleText: {
+    fontSize: 12,
+    fontWeight: '900',
+    color: '#0C0A09',
+  },
+  filterBadge: {
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: '#F57820',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  filterBadgeText: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: '#FFFFFF',
+  },
+  filtersPanel: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    borderRadius: 16,
+    padding: 14,
+    gap: 8,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 3, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  filtersPanelHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  filtersPanelTitle: {
+    fontSize: 14,
+    fontWeight: '900',
+    color: '#0C0A09',
+  },
+  clearFiltersLink: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#F57820',
+  },
+  filterGroupTitle: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#787878',
+    textTransform: 'uppercase',
+    marginTop: 4,
+  },
+  filterWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  filterPill: {
+    backgroundColor: '#FFF9F2',
+    borderWidth: 1.8,
+    borderColor: '#0C0A09',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  filterPillSelected: {
+    backgroundColor: '#FED74C',
+  },
+  filterPillHighlight: {
+    backgroundColor: '#F57820',
+  },
+  filterPillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#0C0A09',
+  },
+  filterPillTextSelected: {
+    fontWeight: '900',
+  },
+  filterPillTextHighlight: {
+    color: '#FFFFFF',
+    fontWeight: '900',
   },
   forYouCard: {
     backgroundColor: '#FFFFFF',
@@ -600,9 +995,6 @@ const styles = StyleSheet.create({
   catChipSelected: {
     backgroundColor: '#FED74C',
   },
-  catEmoji: {
-    fontSize: 14,
-  },
   catText: {
     fontSize: 12,
     fontWeight: '700',
@@ -639,9 +1031,14 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   emptyBox: {
-    paddingVertical: 40,
+    paddingVertical: 36,
+    paddingHorizontal: 16,
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 16,
   },
   emptyTitle: {
     fontSize: 15,
@@ -651,6 +1048,21 @@ const styles = StyleSheet.create({
   emptySub: {
     fontSize: 12,
     color: '#6B7280',
+    textAlign: 'center',
+  },
+  clearEmptyBtn: {
+    marginTop: 4,
+    backgroundColor: '#FED74C',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  clearEmptyBtnText: {
+    fontSize: 12,
+    fontWeight: '900',
+    color: '#0C0A09',
   },
   recipesList: {
     gap: 12,
@@ -669,7 +1081,7 @@ const styles = StyleSheet.create({
   },
   cardImage: {
     width: 100,
-    height: 100,
+    height: 106,
   },
   cardContent: {
     flex: 1,
@@ -704,6 +1116,7 @@ const styles = StyleSheet.create({
   },
   cardBadgesRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 6,
   },
   miniBadge: {
@@ -736,6 +1149,7 @@ const styles = StyleSheet.create({
   },
   cardTagsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 4,
   },
   tagPill: {
