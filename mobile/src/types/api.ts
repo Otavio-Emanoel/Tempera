@@ -60,6 +60,33 @@ export interface Recipe {
   updatedAt?: string;
 }
 
+export interface MatchedRecipe extends Recipe {
+  matchedIngredients: string[];
+  missingIngredients: string[];
+  matchPercentage: number;
+  matchedCount: number;
+}
+
+export interface RecipeCreationGamification {
+  pointsEarned: number;
+  totalPoints: number;
+  level: number;
+  levelTitle: string;
+  newAchievementsUnlocked: Array<{
+    id: string;
+    title: string;
+    description: string;
+    icon: string;
+    category: string;
+    points: number;
+  }>;
+  nutritionFieldsCount: number;
+}
+
+export interface CreatedRecipeResponse extends Recipe {
+  gamification?: RecipeCreationGamification;
+}
+
 export interface UserAccessibilitySettings {
   voiceControlEnabled?: boolean;
   gestureControlEnabled?: boolean;

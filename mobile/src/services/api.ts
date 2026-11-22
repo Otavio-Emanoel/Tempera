@@ -23,6 +23,8 @@ import type {
   SubscriptionStatus,
   PixChargeResponse,
   SavedAiRecipe,
+  MatchedRecipe,
+  CreatedRecipeResponse,
   SubstitutionOption,
   SubstitutionResponse,
   SubstituteIngredientRequest,
@@ -686,6 +688,18 @@ export const api = {
       if (res.user) tokenStorage.setUser(res.user);
       return res;
     },
+
+    logout: async (): Promise<void> => {
+      try {
+        if (DATA_SOURCE !== 'mock') {
+          await httpApiRequest('/auth/logout', { method: 'POST' });
+        }
+      } catch {
+        // Limpa estado local mesmo em falha de rede
+      } finally {
+        tokenStorage.removeToken();
+      }
+    },
   },
 
   // 3. Receitas & Feed
@@ -717,6 +731,62 @@ export const api = {
       return httpApiRequest<{ items: Recipe[]; timeLabel: string }>('/recipes/for-you');
     },
 
+    listMine: async (): Promise<{ items: Recipe[] }> => {
+      if (DATA_SOURCE === 'mock') {
+        const user = tokenStorage.getUser<UserProfile>();
+        return {
+          items: adaptedMockRecipes.filter((r) => !user?.uid || r.createdBy === user.uid),
+        };
+      }
+      return httpApiRequest<{ items: Recipe[] }>('/recipes/mine');
+    },
+
+    matchByIngredients: async (
+      ingredients: string[],
+      limit: number = 10
+    ): Promise<{
+      matchedFromDatabase: true;
+      searchedIngredients: string[];
+      items: MatchedRecipe[];
+    }> => {
+      if (DATA_SOURCE === 'mock') {
+        const terms = ingredients.map((i) => i.trim().toLowerCase()).filter(Boolean);
+        const items: MatchedRecipe[] = adaptedMockRecipes
+          .map((recipe) => {
+            const matchedIngredients: string[] = [];
+            const missingIngredients: string[] = [];
+            recipe.ingredients.forEach((ing) => {
+              const nameLower = ing.name.toLowerCase();
+              if (terms.some((t) => nameLower.includes(t) || t.includes(nameLower))) {
+                matchedIngredients.push(ing.name);
+              } else {
+                missingIngredients.push(ing.name);
+              }
+            });
+            const total = recipe.ingredients.length || 1;
+            return {
+              ...recipe,
+              matchedIngredients,
+              missingIngredients,
+              matchPercentage: Math.round((matchedIngredients.length / total) * 100),
+              matchedCount: matchedIngredients.length,
+            };
+          })
+          .filter((item) => item.matchedCount > 0)
+          .sort((a, b) => b.matchedCount - a.matchedCount || b.matchPercentage - a.matchPercentage)
+          .slice(0, limit);
+        return {
+          matchedFromDatabase: true,
+          searchedIngredients: ingredients,
+          items,
+        };
+      }
+      return httpApiRequest('/recipes/match-ingredients', {
+        method: 'POST',
+        body: JSON.stringify({ ingredients, limit }),
+      });
+    },
+
     getById: async (id: string): Promise<Recipe> => {
       if (DATA_SOURCE === 'mock') {
         const found = adaptedMockRecipes.find((r) => r.id === id) || adaptedMockRecipes[0];
@@ -733,9 +803,9 @@ export const api = {
       }
     },
 
-    create: async (data: Partial<Recipe>): Promise<Recipe> => {
+    create: async (data: Partial<Recipe>): Promise<CreatedRecipeResponse> => {
       if (DATA_SOURCE === 'mock') {
-        const created: Recipe = {
+        const created: CreatedRecipeResponse = {
           id: `rec_${Date.now()}`,
           title: data.title || 'Nova Receita',
           description: data.description || '',
@@ -745,6 +815,7 @@ export const api = {
           tags: data.tags || [],
           ingredients: data.ingredients || [],
           steps: data.steps || [],
+          nutrition: data.nutrition,
           imageUrl: data.imageUrl,
           images: data.images || [],
           videoUrl: data.videoUrl,
@@ -755,8 +826,23 @@ export const api = {
         adaptedMockRecipes.unshift(created);
         return created;
       }
-      return httpApiRequest<Recipe>('/recipes', {
+      return httpApiRequest<CreatedRecipeResponse>('/recipes', {
         method: 'POST',
+        body: JSON.stringify(data),
+      });
+    },
+
+    update: async (id: string, data: Partial<Recipe>): Promise<Recipe> => {
+      if (DATA_SOURCE === 'mock') {
+        const idx = adaptedMockRecipes.findIndex((r) => r.id === id);
+        if (idx >= 0) {
+          adaptedMockRecipes[idx] = { ...adaptedMockRecipes[idx], ...data };
+          return adaptedMockRecipes[idx];
+        }
+        return { ...(data as Recipe), id };
+      }
+      return httpApiRequest<Recipe>(`/recipes/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
         body: JSON.stringify(data),
       });
     },
@@ -975,6 +1061,26 @@ export const api = {
       return httpApiRequest<ShoppingItem>('/shopping-list', {
         method: 'POST',
         body: JSON.stringify(item),
+      });
+    },
+
+    addRecipe: async (data: {
+      recipeId: string;
+      recipeTitle?: string;
+      selectedIngredients?: string[];
+      ingredients?: Array<{ name: string; quantity: string }>;
+    }): Promise<{ addedCount: number; items: ShoppingItem[] }> => {
+      if (DATA_SOURCE === 'mock') {
+        const added: ShoppingItem[] = [];
+        for (const ing of data.ingredients || []) {
+          const item = await api.shoppingList.addItem({ name: ing.name, quantity: ing.quantity });
+          added.push(item);
+        }
+        return { addedCount: added.length, items: added };
+      }
+      return httpApiRequest<{ addedCount: number; items: ShoppingItem[] }>('/shopping-list/add-recipe', {
+        method: 'POST',
+        body: JSON.stringify(data),
       });
     },
 
@@ -1527,9 +1633,22 @@ export const api = {
       return httpApiRequest<Review>(`/recipes/${recipeId}/reviews`, { method: 'POST', body: JSON.stringify(data) });
     },
 
-    delete: async (recipeId: string): Promise<void> => {
+    update: async (
+      recipeId: string,
+      targetUserId: string,
+      data: { rating?: number; comment?: string; inclusiveTags?: string[]; photoUrl?: string }
+    ): Promise<Review> => {
+      if (DATA_SOURCE === 'mock') return {} as Review;
+      return httpApiRequest<Review>(`/recipes/${recipeId}/reviews/${encodeURIComponent(targetUserId)}`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      });
+    },
+
+    delete: async (recipeId: string, targetUserId?: string): Promise<void> => {
       if (DATA_SOURCE === 'mock') return;
-      await httpApiRequest(`/recipes/${recipeId}/reviews`, { method: 'DELETE' });
+      const qs = targetUserId ? `?userId=${encodeURIComponent(targetUserId)}` : '';
+      await httpApiRequest(`/recipes/${recipeId}/reviews${qs}`, { method: 'DELETE' });
     },
   },
 

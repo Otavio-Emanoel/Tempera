@@ -19,6 +19,8 @@ import type {
   SystemMetrics,
   UserRole,
   SavedAiRecipe,
+  MatchedRecipe,
+  CreatedRecipeResponse,
   UserLgpdConsent,
   UpdateLgpdConsentPayload,
   UpdateLgpdConsentResponse,
@@ -32,16 +34,17 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3333/a
 let refreshRequest: Promise<string | null> | null = null;
 
 async function refreshAccessToken(): Promise<string | null> {
+  if (tokenStorage.isGuest()) return null;
   const refreshToken = tokenStorage.getRefreshToken();
-  if (!refreshToken) return null;
   if (refreshRequest) return refreshRequest;
 
   refreshRequest = (async () => {
     try {
       const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
         method: 'POST',
+        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken }),
+        body: JSON.stringify(refreshToken ? { refreshToken } : {}),
       });
       if (!response.ok) return null;
 
@@ -96,6 +99,7 @@ async function request<T>(
   try {
     const sendRequest = (accessToken: string | null) => fetch(url, {
       ...options,
+      credentials: 'include',
       headers: {
         ...headers,
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
@@ -103,7 +107,13 @@ async function request<T>(
     });
 
     let response = await sendRequest(token);
-    if (response.status === 401 && normalizedEndpoint !== '/auth/refresh') {
+    if (
+      response.status === 401 &&
+      normalizedEndpoint !== '/auth/refresh' &&
+      normalizedEndpoint !== '/auth/login' &&
+      normalizedEndpoint !== '/auth/register' &&
+      normalizedEndpoint !== '/auth/logout'
+    ) {
       const refreshedToken = await refreshAccessToken();
       if (refreshedToken) response = await sendRequest(refreshedToken);
     }
@@ -300,8 +310,17 @@ export const api = {
       return user;
     },
 
-    logout: (): void => {
-      tokenStorage.removeToken();
+    logout: async (): Promise<void> => {
+      try {
+        await fetch(`${API_BASE_URL}/auth/logout`, {
+          method: 'POST',
+          credentials: 'include',
+        });
+      } catch {
+        // Limpa estado local mesmo em falha de rede
+      } finally {
+        tokenStorage.removeToken();
+      }
     },
 
     uploadAvatar: async (file: File): Promise<{ user: UserProfile; photoURL: string }> => {
@@ -385,6 +404,24 @@ export const api = {
       );
     },
 
+    listMine: async (): Promise<{ items: Recipe[] }> => {
+      return request<{ items: Recipe[] }>('/recipes/mine');
+    },
+
+    matchByIngredients: async (
+      ingredients: string[],
+      limit: number = 10
+    ): Promise<{
+      matchedFromDatabase: true;
+      searchedIngredients: string[];
+      items: MatchedRecipe[];
+    }> => {
+      return request('/recipes/match-ingredients', {
+        method: 'POST',
+        body: JSON.stringify({ ingredients, limit }),
+      });
+    },
+
     getById: async (id: string): Promise<Recipe> => {
       return request<Recipe>(`/recipes/${encodeURIComponent(id)}`);
     },
@@ -402,8 +439,8 @@ export const api = {
       return request(`/recipes/${encodeURIComponent(id)}/next-step?currentStep=${encodeURIComponent(currentStep)}`);
     },
 
-    create: async (data: Partial<Recipe>): Promise<Recipe> => {
-      return request<Recipe>('/recipes', {
+    create: async (data: Partial<Recipe>): Promise<CreatedRecipeResponse> => {
+      return request<CreatedRecipeResponse>('/recipes', {
         method: 'POST',
         body: JSON.stringify(data),
       });
@@ -450,8 +487,25 @@ export const api = {
       });
     },
 
-    delete: async (recipeId: string): Promise<void> => {
-      return request<void>(`/recipes/${recipeId}/reviews`, {
+    update: async (
+      recipeId: string,
+      targetUserId: string,
+      data: {
+        rating?: number;
+        comment?: string;
+        inclusiveTags?: string[];
+        photoUrl?: string;
+      }
+    ): Promise<Review> => {
+      return request<Review>(`/recipes/${recipeId}/reviews/${encodeURIComponent(targetUserId)}`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      });
+    },
+
+    delete: async (recipeId: string, targetUserId?: string): Promise<void> => {
+      const qs = targetUserId ? `?userId=${encodeURIComponent(targetUserId)}` : '';
+      return request<void>(`/recipes/${recipeId}/reviews${qs}`, {
         method: 'DELETE',
       });
     },
@@ -548,7 +602,9 @@ export const api = {
 
     addRecipe: async (data: {
       recipeId: string;
+      recipeTitle?: string;
       selectedIngredients?: string[];
+      ingredients?: Array<{ name: string; quantity: string }>;
     }): Promise<{ addedCount: number; items: ShoppingItem[] }> => {
       return request('/shopping-list/add-recipe', {
         method: 'POST',
@@ -916,6 +972,7 @@ export const api = {
 
       const res = await fetch(`${API_BASE_URL}/media/upload?folder=${encodeURIComponent(folder)}`, {
         method: 'POST',
+        credentials: 'include',
         headers,
         body: formData,
       });
