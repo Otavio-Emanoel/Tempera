@@ -3,7 +3,7 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
+  Pressable,
   Animated,
   Modal,
   TouchableWithoutFeedback,
@@ -43,15 +43,24 @@ export const GuestWarningModal: React.FC<GuestWarningModalProps> = ({
   const modalPan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const modalPanResponder = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderMove: (evt, gestureState) => {
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_, gestureState) =>
+        Math.abs(gestureState.dx) > 8 || Math.abs(gestureState.dy) > 8,
+      onPanResponderMove: (_, gestureState) => {
         modalPan.setValue({
           x: gestureState.dx * 0.22,
           y: gestureState.dy * 0.22,
         });
       },
       onPanResponderRelease: () => {
+        Animated.spring(modalPan, {
+          toValue: { x: 0, y: 0 },
+          friction: 4,
+          tension: 90,
+          useNativeDriver: true,
+        }).start();
+      },
+      onPanResponderTerminate: () => {
         Animated.spring(modalPan, {
           toValue: { x: 0, y: 0 },
           friction: 4,
@@ -90,62 +99,44 @@ export const GuestWarningModal: React.FC<GuestWarningModalProps> = ({
   const nanoPan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const nanoPanResponder = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponderCapture: () => true,
-      onMoveShouldSetPanResponderCapture: () => true,
-      onPanResponderMove: (evt, gestureState) => {
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_, gestureState) =>
+        Math.abs(gestureState.dx) > 8 || Math.abs(gestureState.dy) > 8,
+      onPanResponderMove: (_, gestureState) => {
         nanoPan.setValue({
           x: gestureState.dx * 0.28,
           y: gestureState.dy * 0.28,
         });
       },
-      onPanResponderRelease: (evt, gestureState) => {
-        const dragDistance = Math.sqrt(gestureState.dx * gestureState.dx + gestureState.dy * gestureState.dy);
-
+      onPanResponderRelease: () => {
         Animated.spring(nanoPan, {
           toValue: { x: 0, y: 0 },
           friction: 4,
           tension: 90,
           useNativeDriver: true,
         }).start();
-
-        // Se foi um toque curto no Nano, dispara a reação animada dele!
-        if (dragDistance < 10) {
-          handleNanoTapReaction();
-        }
+      },
+      onPanResponderTerminate: () => {
+        Animated.spring(nanoPan, {
+          toValue: { x: 0, y: 0 },
+          friction: 4,
+          tension: 90,
+          useNativeDriver: true,
+        }).start();
       },
     })
   ).current;
 
-  // 3. DRAG E CLIQUE DO BOTÃO "ENTENDI"
-  const btnPan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  // 3. ANIMAÇÃO DO BOTÃO "ENTENDI" (PRESSIONÁVEL COM PRESSABLE)
   const btnScale = useRef(new Animated.Value(1)).current;
-  const btnPanResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponderCapture: () => true,
-      onMoveShouldSetPanResponderCapture: () => true,
-      onPanResponderGrant: () => {
-        Animated.timing(btnScale, { toValue: 0.94, duration: 80, useNativeDriver: true }).start();
-      },
-      onPanResponderMove: (evt, gestureState) => {
-        btnPan.setValue({
-          x: gestureState.dx * 0.3,
-          y: gestureState.dy * 0.3,
-        });
-      },
-      onPanResponderRelease: (evt, gestureState) => {
-        const dragDistance = Math.sqrt(gestureState.dx * gestureState.dx + gestureState.dy * gestureState.dy);
 
-        Animated.parallel([
-          Animated.spring(btnPan, { toValue: { x: 0, y: 0 }, friction: 4, tension: 90, useNativeDriver: true }),
-          Animated.spring(btnScale, { toValue: 1, friction: 4, tension: 110, useNativeDriver: true }),
-        ]).start();
+  const handleBtnPressIn = () => {
+    Animated.timing(btnScale, { toValue: 0.94, duration: 80, useNativeDriver: true }).start();
+  };
 
-        if (dragDistance < 12) {
-          handleConfirm();
-        }
-      },
-    })
-  ).current;
+  const handleBtnPressOut = () => {
+    Animated.spring(btnScale, { toValue: 1, friction: 4, tension: 110, useNativeDriver: true }).start();
+  };
 
   useEffect(() => {
     if (visible) {
@@ -283,12 +274,6 @@ export const GuestWarningModal: React.FC<GuestWarningModalProps> = ({
     outputRange: ['-16deg', '0deg', '16deg'],
   });
 
-  // Interpolações do Botão
-  const btnRotate = btnPan.x.interpolate({
-    inputRange: [-100, 0, 100],
-    outputRange: ['-8deg', '0deg', '8deg'],
-  });
-
   return (
     <Modal transparent visible={modalVisible} animationType="none" onRequestClose={handleDismissBackdrop}>
       {/* OVERLAY TRANSLÚCIDO - CLICAR FORA APENAS FECHA SEM ENTRAR */}
@@ -313,63 +298,65 @@ export const GuestWarningModal: React.FC<GuestWarningModalProps> = ({
               ]}
             >
               {/* NANO EXPLICANDO (ARRASTÁVEL, BALANÇANDO EM LOOP PERFEITO E COM REAÇÃO DE TOQUE) */}
-              <Animated.View
-                {...nanoPanResponder.panHandlers}
-                style={[
-                  styles.nanoAvatarContainer,
-                  {
-                    transform: [
-                      { translateX: nanoPan.x },
-                      { translateY: nanoPan.y },
-                      { scale: nanoTapScale },
-                      { rotate: nanoDragRotate },
-                    ],
-                  },
-                ]}
-              >
+              <Pressable onPress={handleNanoTapReaction}>
                 <Animated.View
-                  style={{
-                    transform: [
-                      { rotate: nanoExplainRotateDeg },
-                      { rotate: nanoTapRotateDeg },
-                    ],
-                    alignItems: 'center',
-                  }}
+                  {...nanoPanResponder.panHandlers}
+                  style={[
+                    styles.nanoAvatarContainer,
+                    {
+                      transform: [
+                        { translateX: nanoPan.x },
+                        { translateY: nanoPan.y },
+                        { scale: nanoTapScale },
+                        { rotate: nanoDragRotate },
+                      ],
+                    },
+                  ]}
                 >
-                  <View style={styles.miniHatWrapper}>
-                    <View style={styles.miniHatTop} />
-                    <View style={styles.miniHatBase} />
-                  </View>
-
-                  <View style={styles.nanoFaceMini}>
-                    <View style={styles.eyesRowMini}>
-                      <View style={styles.eyeMini}>
-                        <Animated.View
-                          style={[
-                            styles.eyeReflectionMini,
-                            { transform: [{ scaleY: nanoEyeScaleY }] },
-                          ]}
-                        />
-                      </View>
-                      <View style={styles.eyeMini}>
-                        <Animated.View
-                          style={[
-                            styles.eyeReflectionMini,
-                            { transform: [{ scaleY: nanoEyeScaleY }] },
-                          ]}
-                        />
-                      </View>
+                  <Animated.View
+                    style={{
+                      transform: [
+                        { rotate: nanoExplainRotateDeg },
+                        { rotate: nanoTapRotateDeg },
+                      ],
+                      alignItems: 'center',
+                    }}
+                  >
+                    <View style={styles.miniHatWrapper}>
+                      <View style={styles.miniHatTop} />
+                      <View style={styles.miniHatBase} />
                     </View>
 
-                    <Animated.View
-                      style={[
-                        styles.beakMini,
-                        { transform: [{ rotate: '45deg' }, { scale: nanoBeakScale }] },
-                      ]}
-                    />
-                  </View>
+                    <View style={styles.nanoFaceMini}>
+                      <View style={styles.eyesRowMini}>
+                        <View style={styles.eyeMini}>
+                          <Animated.View
+                            style={[
+                              styles.eyeReflectionMini,
+                              { transform: [{ scaleY: nanoEyeScaleY }] },
+                            ]}
+                          />
+                        </View>
+                        <View style={styles.eyeMini}>
+                          <Animated.View
+                            style={[
+                              styles.eyeReflectionMini,
+                              { transform: [{ scaleY: nanoEyeScaleY }] },
+                            ]}
+                          />
+                        </View>
+                      </View>
+
+                      <Animated.View
+                        style={[
+                          styles.beakMini,
+                          { transform: [{ rotate: '45deg' }, { scale: nanoBeakScale }] },
+                        ]}
+                      />
+                    </View>
+                  </Animated.View>
                 </Animated.View>
-              </Animated.View>
+              </Pressable>
 
               {/* TÍTULO E MENSAGEM */}
               <Text style={styles.modalTitle}>Entrar sem conta?</Text>
@@ -379,23 +366,26 @@ export const GuestWarningModal: React.FC<GuestWarningModalProps> = ({
                 Se você desinstalar o app ou trocar de aparelho, não será possível recuperá-las!
               </Text>
 
-              {/* BOTÃO "ENTENDI" ARRASTÁVEL E PRESSIONÁVEL INDEPENDENTE */}
-              <Animated.View
-                {...btnPanResponder.panHandlers}
-                style={{
-                  width: '100%',
-                  transform: [
-                    { translateX: btnPan.x },
-                    { translateY: btnPan.y },
-                    { rotate: btnRotate },
-                    { scale: btnScale },
-                  ],
-                }}
+              {/* BOTÃO "ENTENDI" SUBSTITUÍDO POR PRESSABLE */}
+              <Pressable
+                onPress={handleConfirm}
+                onPressIn={handleBtnPressIn}
+                onPressOut={handleBtnPressOut}
+                style={{ width: '100%' }}
+                accessibilityRole="button"
+                accessibilityLabel="Entendi, quero continuar"
               >
-                <View style={styles.confirmButton}>
+                <Animated.View
+                  style={[
+                    styles.confirmButton,
+                    {
+                      transform: [{ scale: btnScale }],
+                    },
+                  ]}
+                >
                   <Text style={styles.confirmButtonText}>Entendi, quero continuar</Text>
-                </View>
-              </Animated.View>
+                </Animated.View>
+              </Pressable>
             </Animated.View>
           </TouchableWithoutFeedback>
         </Animated.View>

@@ -142,7 +142,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
     Animated.parallel([
       Animated.timing(btn1Scale, { toValue: 0.94, duration: 80, useNativeDriver: true }),
       Animated.timing(btn1ArrowX, { toValue: 10, duration: 90, useNativeDriver: true }),
-      Animated.timing(btn1ArrowScale, { toValue: 1.25, duration: 90, useNativeDriver: true }),
+      Animated.timing(btn1ArrowScale, { toValue: 0.94, duration: 90, useNativeDriver: true }),
     ]).start();
   };
 
@@ -596,7 +596,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
           {/* RODAPÉ */}
           <View style={styles.footer}>
             <Text style={styles.footerText}>
-              TCC • Culinária Acessível e Inclusiva
+              Tempera - Culinária Acessível e Inclusiva
             </Text>
           </View>
         </Animated.View>

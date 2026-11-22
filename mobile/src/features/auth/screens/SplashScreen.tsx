@@ -476,7 +476,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       {/* Rodapé */}
       <View style={styles.footer}>
         <Text style={styles.footerText}>
-          {state.version} • Culinária Acessível TCC
+          {state.version} • Culinária Acessível e Inclusiva
         </Text>
       </View>
     </SafeAreaView>

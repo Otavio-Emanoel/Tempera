@@ -1,9 +1,10 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useCallback } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
+  Pressable,
   ScrollView,
   Animated,
   Easing,
@@ -40,7 +41,7 @@ export const GuestSurveyOfferScreen: React.FC<GuestSurveyOfferScreenProps> = ({
   const heroExitY = useRef(new Animated.Value(0)).current;
   const cardExitY = useRef(new Animated.Value(0)).current;
 
-  // 2. Animação Contínua do Nano Detetive (Inspecionando com a Lupa ️‍️)
+  // 2. Animação Contínua do Nano Detetive (Inspecionando com a Lupa)
   const nanoInspectRotate = useRef(new Animated.Value(0)).current;
   const lensZoomScale = useRef(new Animated.Value(1)).current;
 
@@ -49,14 +50,15 @@ export const GuestSurveyOfferScreen: React.FC<GuestSurveyOfferScreenProps> = ({
   const nanoTapRotate = useRef(new Animated.Value(0)).current;
 
   // 3. GESTOS DRAGGABLE INDEPENDENTES E ELÁSTICOS (PAN RESPONDERS)
-  
-  // Card do Formulário
+
+  // Card do Formulário (só assume quando arrasta > 8px)
   const cardPan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const cardPanResponder = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderMove: (evt, gestureState) => {
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_, gestureState) =>
+        Math.abs(gestureState.dx) > 8 || Math.abs(gestureState.dy) > 8,
+      onPanResponderMove: (_, gestureState) => {
         cardPan.setValue({
           x: gestureState.dx * 0.22,
           y: gestureState.dy * 0.22,
@@ -70,106 +72,80 @@ export const GuestSurveyOfferScreen: React.FC<GuestSurveyOfferScreenProps> = ({
           useNativeDriver: true,
         }).start();
       },
+      onPanResponderTerminate: () => {
+        Animated.spring(cardPan, {
+          toValue: { x: 0, y: 0 },
+          friction: 4,
+          tension: 90,
+          useNativeDriver: true,
+        }).start();
+      },
     })
   ).current;
 
-  // Nano Detetive (Drag Isolado + Reação de Clique)
+  // Nano Detetive (Drag Isolado)
   const nanoPan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const nanoPanResponder = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponderCapture: () => true,
-      onMoveShouldSetPanResponderCapture: () => true,
-      onPanResponderMove: (evt, gestureState) => {
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_, gestureState) =>
+        Math.abs(gestureState.dx) > 8 || Math.abs(gestureState.dy) > 8,
+      onPanResponderMove: (_, gestureState) => {
         nanoPan.setValue({
           x: gestureState.dx * 0.28,
           y: gestureState.dy * 0.28,
         });
       },
-      onPanResponderRelease: (evt, gestureState) => {
-        const dragDistance = Math.sqrt(gestureState.dx * gestureState.dx + gestureState.dy * gestureState.dy);
-
+      onPanResponderRelease: () => {
         Animated.spring(nanoPan, {
           toValue: { x: 0, y: 0 },
           friction: 4,
           tension: 90,
           useNativeDriver: true,
         }).start();
-
-        if (dragDistance < 10) {
-          handleNanoDetectiveTap();
-        }
+      },
+      onPanResponderTerminate: () => {
+        Animated.spring(nanoPan, {
+          toValue: { x: 0, y: 0 },
+          friction: 4,
+          tension: 90,
+          useNativeDriver: true,
+        }).start();
       },
     })
   ).current;
 
-  // Botão SIM (Personalizar)
-  const btn1Pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  // Botão SIM (Personalizar) - Feedback de toque via Pressable
   const btn1Scale = useRef(new Animated.Value(1)).current;
   const btn1ArrowX = useRef(new Animated.Value(0)).current;
+  const btn1ArrowScale = useRef(new Animated.Value(1)).current;
 
-  const btn1PanResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponderCapture: () => true,
-      onMoveShouldSetPanResponderCapture: () => true,
-      onPanResponderGrant: () => {
-        Animated.parallel([
-          Animated.timing(btn1Scale, { toValue: 0.93, duration: 80, useNativeDriver: true }),
-          Animated.timing(btn1ArrowX, { toValue: 10, duration: 90, useNativeDriver: true }),
-        ]).start();
-      },
-      onPanResponderMove: (evt, gestureState) => {
-        btn1Pan.setValue({
-          x: gestureState.dx * 0.3,
-          y: gestureState.dy * 0.3,
-        });
-      },
-      onPanResponderRelease: (evt, gestureState) => {
-        const dragDistance = Math.sqrt(gestureState.dx * gestureState.dx + gestureState.dy * gestureState.dy);
+  const handleBtn1PressIn = () => {
+    Animated.parallel([
+      Animated.timing(btn1Scale, { toValue: 0.94, duration: 80, useNativeDriver: true }),
+      Animated.timing(btn1ArrowX, { toValue: 6, duration: 80, useNativeDriver: true }),
+      Animated.timing(btn1ArrowScale, { toValue: 0.94, duration: 80, useNativeDriver: true }),
+    ]).start();
+  };
 
-        Animated.parallel([
-          Animated.spring(btn1Pan, { toValue: { x: 0, y: 0 }, friction: 4, tension: 90, useNativeDriver: true }),
-          Animated.spring(btn1Scale, { toValue: 1, friction: 4, tension: 110, useNativeDriver: true }),
-          Animated.spring(btn1ArrowX, { toValue: 0, friction: 5, tension: 90, useNativeDriver: true }),
-        ]).start();
+  const handleBtn1PressOut = () => {
+    Animated.parallel([
+      Animated.spring(btn1Scale, { toValue: 1, friction: 4, tension: 110, useNativeDriver: true }),
+      Animated.spring(btn1ArrowX, { toValue: 0, friction: 5, tension: 90, useNativeDriver: true }),
+      Animated.spring(btn1ArrowScale, { toValue: 1, friction: 4, tension: 110, useNativeDriver: true }),
+    ]).start();
+  };
 
-        if (dragDistance < 12) {
-          handleAccept();
-        }
-      },
-    })
-  ).current;
-
-  // Botão NÃO (Ir direto)
-  const btn2Pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  // Botão NÃO (Ir direto) - Feedback de toque via Pressable
   const btn2Scale = useRef(new Animated.Value(1)).current;
 
-  const btn2PanResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponderCapture: () => true,
-      onMoveShouldSetPanResponderCapture: () => true,
-      onPanResponderGrant: () => {
-        Animated.timing(btn2Scale, { toValue: 0.93, duration: 80, useNativeDriver: true }).start();
-      },
-      onPanResponderMove: (evt, gestureState) => {
-        btn2Pan.setValue({
-          x: gestureState.dx * 0.3,
-          y: gestureState.dy * 0.3,
-        });
-      },
-      onPanResponderRelease: (evt, gestureState) => {
-        const dragDistance = Math.sqrt(gestureState.dx * gestureState.dx + gestureState.dy * gestureState.dy);
+  const handleBtn2PressIn = () => {
+    Animated.timing(btn2Scale, { toValue: 0.94, duration: 80, useNativeDriver: true }).start();
+  };
 
-        Animated.parallel([
-          Animated.spring(btn2Pan, { toValue: { x: 0, y: 0 }, friction: 4, tension: 90, useNativeDriver: true }),
-          Animated.spring(btn2Scale, { toValue: 1, friction: 4, tension: 110, useNativeDriver: true }),
-        ]).start();
-
-        if (dragDistance < 12) {
-          handleSkip();
-        }
-      },
-    })
-  ).current;
+  const handleBtn2PressOut = () => {
+    Animated.spring(btn2Scale, { toValue: 1, friction: 4, tension: 110, useNativeDriver: true }).start();
+  };
 
   useEffect(() => {
     // Garante visibilidade e posições neutras imediatamente
@@ -182,7 +158,7 @@ export const GuestSurveyOfferScreen: React.FC<GuestSurveyOfferScreenProps> = ({
     heroExitY.setValue(0);
     cardExitY.setValue(0);
 
-    // Loop do Nano Detetive procurando sabores com a Lupa ️‍️
+    // Loop do Nano Detetive procurando sabores com a Lupa
     const inspectLoop = Animated.loop(
       Animated.sequence([
         Animated.timing(nanoInspectRotate, { toValue: 1, duration: 800, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
@@ -269,188 +245,192 @@ export const GuestSurveyOfferScreen: React.FC<GuestSurveyOfferScreenProps> = ({
     outputRange: ['-14deg', '0deg', '14deg'],
   });
 
-  const btn1Rotate = btn1Pan.x.interpolate({
-    inputRange: [-100, 0, 100],
-    outputRange: ['-8deg', '0deg', '8deg'],
-  });
-  const btn2Rotate = btn2Pan.x.interpolate({
-    inputRange: [-100, 0, 100],
-    outputRange: ['-8deg', '0deg', '8deg'],
-  });
-
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar style="dark" />
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         <Animated.View style={[styles.content, { opacity: screenFadeAnim }]}>
-        {onBack && (
-          <View style={styles.topNavRow}>
-            <TouchableOpacity
-              style={styles.backButton}
-              activeOpacity={0.8}
-              onPress={onBack}
-              accessibilityRole="button"
-              accessibilityLabel="Voltar para a tela anterior"
-            >
-              <Text style={styles.backButtonText}>← Voltar</Text>
-            </TouchableOpacity>
-          </View>
-        )}
+          {onBack && (
+            <View style={styles.topNavRow}>
+              <TouchableOpacity
+                style={styles.backButton}
+                activeOpacity={0.8}
+                onPress={onBack}
+                accessibilityRole="button"
+                accessibilityLabel="Voltar para a tela anterior"
+              >
+                <Text style={styles.backButtonText}>← Voltar</Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
-        {/* HERO SECTION COM NANO DETETIVE ️‍️ */}
-        <Animated.View
-          style={[
-            styles.heroSection,
-            {
-              transform: [
-                { translateY: Animated.add(nanoEntranceY, heroExitY) },
-                { scale: nanoEntranceScale },
-              ],
-            },
-          ]}
-        >
-          {/* AVATAR DO NANO DETETIVE (ILUSTRAÇÃO COM CHAPÉU DE DETETIVE E LUPA) */}
+          {/* HERO SECTION COM NANO DETETIVE */}
           <Animated.View
-            {...nanoPanResponder.panHandlers}
             style={[
-              styles.nanoAvatarContainer,
+              styles.heroSection,
               {
                 transform: [
-                  { translateX: nanoPan.x },
-                  { translateY: nanoPan.y },
-                  { scale: nanoTapScale },
-                  { rotate: nanoDragRotate },
+                  { translateY: Animated.add(nanoEntranceY, heroExitY) },
+                  { scale: nanoEntranceScale },
                 ],
               },
             ]}
           >
-            <Animated.View
-              style={{
-                transform: [
-                  { rotate: nanoInspectRotateDeg },
-                  { rotate: nanoTapRotateDeg },
-                ],
-                alignItems: 'center',
-              }}
-            >
-              {/* CHAPÉU DE DETETIVE (FEDORA COM FITA ESCURA) */}
-              <View style={styles.detectiveHatWrapper}>
-                <View style={styles.detectiveHatTop} />
-                <View style={styles.detectiveHatRibbon} />
-                <View style={styles.detectiveHatBrim} />
-              </View>
-
-              {/* ROSTO DO NANO COM LUPA EM FRENTE AO OLHO DIREITO  */}
-              <View style={styles.nanoFaceDetective}>
-                <View style={styles.eyesRowDetective}>
-                  {/* Olho Esquerdo Normal */}
-                  <View style={styles.eyeDetective}>
-                    <View style={styles.eyeReflectionDetective} />
+            {/* AVATAR DO NANO DETETIVE */}
+            <Pressable onPress={handleNanoDetectiveTap}>
+              <Animated.View
+                {...nanoPanResponder.panHandlers}
+                style={[
+                  styles.nanoAvatarContainer,
+                  {
+                    transform: [
+                      { translateX: nanoPan.x },
+                      { translateY: nanoPan.y },
+                      { scale: nanoTapScale },
+                      { rotate: nanoDragRotate },
+                    ],
+                  },
+                ]}
+              >
+                <Animated.View
+                  style={{
+                    transform: [
+                      { rotate: nanoInspectRotateDeg },
+                      { rotate: nanoTapRotateDeg },
+                    ],
+                    alignItems: 'center',
+                  }}
+                >
+                  {/* CHAPÉU DE DETETIVE (FEDORA COM FITA ESCURA) */}
+                  <View style={styles.detectiveHatWrapper}>
+                    <View style={styles.detectiveHatTop} />
+                    <View style={styles.detectiveHatRibbon} />
+                    <View style={styles.detectiveHatBrim} />
                   </View>
 
-                  {/* Olho Direito Ampliado pela Lupa  */}
-                  <Animated.View
-                    style={[
-                      styles.magnifiedEyeContainer,
-                      { transform: [{ scale: lensZoomScale }] },
-                    ]}
-                  >
-                    {/* Anel Externo da Lupa */}
-                    <View style={styles.magnifyingLensRing}>
-                      <View style={styles.eyeDetectiveMagnified}>
+                  {/* ROSTO DO NANO COM LUPA EM FRENTE AO OLHO DIREITO */}
+                  <View style={styles.nanoFaceDetective}>
+                    <View style={styles.eyesRowDetective}>
+                      {/* Olho Esquerdo Normal */}
+                      <View style={styles.eyeDetective}>
                         <View style={styles.eyeReflectionDetective} />
                       </View>
+
+                      {/* Olho Direito Ampliado pela Lupa */}
+                      <Animated.View
+                        style={[
+                          styles.magnifiedEyeContainer,
+                          { transform: [{ scale: lensZoomScale }] },
+                        ]}
+                      >
+                        <View style={styles.magnifyingLensRing}>
+                          <View style={styles.eyeDetectiveMagnified}>
+                            <View style={styles.eyeReflectionDetective} />
+                          </View>
+                        </View>
+                        <View style={styles.magnifyingHandle} />
+                      </Animated.View>
                     </View>
-                    {/* Cabo da Lupa */}
-                    <View style={styles.magnifyingHandle} />
-                  </Animated.View>
-                </View>
 
-                <View style={styles.beakDetective} />
-              </View>
-            </Animated.View>
+                    <View style={styles.beakDetective} />
+                  </View>
+                </Animated.View>
+              </Animated.View>
+            </Pressable>
+
+            <Text style={styles.welcomeHeading}>Quer personalizar suas receitas?</Text>
+            <Text style={styles.welcomeSubtitle}>
+              Responda a um rápido questionário para o nosso algoritmo aprender seus gostos e restrições!
+            </Text>
           </Animated.View>
 
-          <Text style={styles.welcomeHeading}>Quer personalizar suas receitas?</Text>
-          <Text style={styles.welcomeSubtitle}>
-            Responda a um rápido questionário para o nosso algoritmo aprender seus gostos e restrições!
-          </Text>
-        </Animated.View>
-
-        {/* CARD COM OPÇÕES SIM / NÃO */}
-        <Animated.View
-          {...cardPanResponder.panHandlers}
-          style={[
-            styles.actionCard,
-            {
-              opacity: cardFadeAnim,
-              transform: [
-                { translateY: Animated.add(Animated.add(cardEntranceY, cardPan.y), cardExitY) },
-                { translateX: cardPan.x },
-                { rotate: cardRotate },
-                { scaleX: cardStretchX },
-                { scaleY: cardStretchY },
-                { scale: cardEntranceScale },
-              ],
-            },
-          ]}
-        >
-          <Text style={styles.actionTitle}>Aprimorar sugestões?</Text>
-
-          {/* BOTÃO 1: SIM, QUERO PERSONALIZAR */}
+          {/* CARD COM OPÇÕES SIM / NÃO */}
           <Animated.View
-            {...btn1PanResponder.panHandlers}
+            {...cardPanResponder.panHandlers}
             style={[
-              styles.primaryButton,
+              styles.actionCard,
               {
+                opacity: cardFadeAnim,
                 transform: [
-                  { translateX: btn1Pan.x },
-                  { translateY: btn1Pan.y },
-                  { rotate: btn1Rotate },
-                  { scale: btn1Scale },
+                  { translateY: Animated.add(Animated.add(cardEntranceY, cardPan.y), cardExitY) },
+                  { translateX: cardPan.x },
+                  { rotate: cardRotate },
+                  { scaleX: cardStretchX },
+                  { scaleY: cardStretchY },
+                  { scale: cardEntranceScale },
                 ],
               },
             ]}
           >
-            <Text style={styles.primaryButtonText}>Sim, personalizar!</Text>
-            <Animated.View
-              style={[
-                styles.buttonArrowBadge,
-                { transform: [{ translateX: btn1ArrowX }] },
-              ]}
+            <Text style={styles.actionTitle}>Aprimorar sugestões?</Text>
+
+            {/* BOTÃO 1: SIM, QUERO PERSONALIZAR */}
+            <Pressable
+              onPress={handleAccept}
+              onPressIn={handleBtn1PressIn}
+              onPressOut={handleBtn1PressOut}
+              accessibilityRole="button"
+              accessibilityLabel="Sim, personalizar!"
             >
-              <Text style={styles.buttonArrowText}>→</Text>
-            </Animated.View>
+              <Animated.View
+                style={[
+                  styles.primaryButton,
+                  {
+                    transform: [{ scale: btn1Scale }],
+                  },
+                ]}
+              >
+                <Text style={styles.primaryButtonText}>Sim, personalizar!</Text>
+                <Animated.View
+                  style={[
+                    styles.buttonArrowBadge,
+                    {
+                      transform: [
+                        { translateX: btn1ArrowX },
+                        { scale: btn1ArrowScale },
+                      ],
+                    },
+                  ]}
+                >
+                  <Text style={styles.buttonArrowText}>→</Text>
+                </Animated.View>
+              </Animated.View>
+            </Pressable>
+
+            {/* BOTÃO 2: NÃO, IR DIRETO PARA O FEED */}
+            <Pressable
+              onPress={handleSkip}
+              onPressIn={handleBtn2PressIn}
+              onPressOut={handleBtn2PressOut}
+              style={{ marginTop: theme.spacing.md }}
+              accessibilityRole="button"
+              accessibilityLabel="Não, ir direto pras receitas"
+            >
+              <Animated.View
+                style={[
+                  styles.secondaryButton,
+                  {
+                    transform: [{ scale: btn2Scale }],
+                  },
+                ]}
+              >
+                <Text style={styles.secondaryButtonText}>Não, ir direto pras receitas</Text>
+              </Animated.View>
+            </Pressable>
           </Animated.View>
 
-          {/* BOTÃO 2: NÃO, IR DIRETO PARA O FEED */}
-          <Animated.View
-            {...btn2PanResponder.panHandlers}
-            style={[
-              styles.secondaryButton,
-              {
-                marginTop: theme.spacing.md,
-                transform: [
-                  { translateX: btn2Pan.x },
-                  { translateY: btn2Pan.y },
-                  { rotate: btn2Rotate },
-                  { scale: btn2Scale },
-                ],
-              },
-            ]}
-          >
-            <Text style={styles.secondaryButtonText}>Não, ir direto pras receitas</Text>
-          </Animated.View>
+          {/* RODAPÉ */}
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>
+              TCC • Culinária Acessível e Inclusiva
+            </Text>
+          </View>
         </Animated.View>
-
-        {/* RODAPÉ */}
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>
-            TCC • Culinária Acessível e Inclusiva
-          </Text>
-        </View>
-      </Animated.View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -483,7 +463,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
 
-  /* AVATAR DO NANO DETETIVE (CHAPÉU FEDORA + LUPA ️‍️) */
+  /* AVATAR DO NANO DETETIVE */
   nanoAvatarContainer: {
     alignItems: 'center',
     marginBottom: theme.spacing.md,
@@ -495,7 +475,7 @@ const styles = StyleSheet.create({
   detectiveHatTop: {
     width: 48,
     height: 22,
-    backgroundColor: '#78350F', // Marrom chapéu de detetive estilo Sherlock/Fedora
+    backgroundColor: '#78350F',
     borderWidth: theme.borders.contour,
     borderColor: theme.colors.blackContour,
     borderTopLeftRadius: 16,
@@ -562,7 +542,7 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
 
-  /* LUPA DE DETETIVE E OLHO AMPLIADO  */
+  /* LUPA DE DETETIVE E OLHO AMPLIADO */
   magnifiedEyeContainer: {
     position: 'relative',
     alignItems: 'center',
@@ -574,7 +554,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 2.5,
     borderColor: theme.colors.blackContour,
-    backgroundColor: 'rgba(56, 189, 248, 0.3)', // Lente azul translúcida
+    backgroundColor: 'rgba(56, 189, 248, 0.3)',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 30,
