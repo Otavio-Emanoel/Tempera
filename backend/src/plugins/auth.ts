@@ -4,6 +4,7 @@ import { getFirebaseAuth } from '../config/firebase.js';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import { AppError } from '../errors/AppError.js';
 import { ErrorCode } from '../errors/errorCodes.js';
+import { extractAccessToken } from '../utils/sessionCookies.js';
 
 // Estendendo a interface do FastifyRequest para incluir os dados do usuário autenticado
 declare module 'fastify' {
@@ -21,24 +22,13 @@ async function authPlugin(app: FastifyInstance) {
   // Middleware de Autenticação genérico (estrito: lança 401 se ausente ou inválido)
   app.decorate('authenticate', async (request: FastifyRequest, reply: FastifyReply) => {
     try {
-      const authHeader = request.headers.authorization;
-
-      if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        const error = new AppError(
-          401,
-          ErrorCode.AUTH_TOKEN_MISSING,
-          'Token de autenticação não fornecido ou formato inválido. Use: Bearer <token>'
-        );
-        return reply.status(401).send(error.toJSON());
-      }
-
-      const token = authHeader.split('Bearer ')[1]?.trim();
+      const token = extractAccessToken(request);
 
       if (!token) {
         const error = new AppError(
           401,
           ErrorCode.AUTH_TOKEN_MISSING,
-          'Token de autenticação vazio.'
+          'Token de autenticação não fornecido ou sessão ausente.'
         );
         return reply.status(401).send(error.toJSON());
       }
@@ -63,13 +53,7 @@ async function authPlugin(app: FastifyInstance) {
   // Middleware de Autenticação opcional (para visitantes / rotas públicas com personalização)
   app.decorate('optionalAuthenticate', async (request: FastifyRequest) => {
     try {
-      const authHeader = request.headers.authorization;
-
-      if (!authHeader || !authHeader.startsWith('Bearer ')) {
-        return;
-      }
-
-      const token = authHeader.split('Bearer ')[1]?.trim();
+      const token = extractAccessToken(request);
       if (!token) {
         return;
       }

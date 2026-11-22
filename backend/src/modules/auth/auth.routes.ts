@@ -8,6 +8,7 @@ import {
   googleOAuthCallbackHandler,
   getGoogleOAuthSessionHandler,
   refreshTokenHandler,
+  logoutHandler,
   getMeHandler,
   updateMeHandler,
   uploadAvatarHandler,
@@ -300,10 +301,9 @@ export async function authRoutes(app: FastifyInstance) {
   app.post('/refresh', {
     schema: {
       tags: ['Auth'],
-      summary: 'Renova o idToken de autenticação utilizando o refreshToken',
+      summary: 'Renova o idToken de autenticação utilizando o refreshToken ou cookie HttpOnly',
       body: {
         type: 'object',
-        required: ['refreshToken'],
         properties: {
           refreshToken: { type: 'string' },
         },
@@ -320,6 +320,23 @@ export async function authRoutes(app: FastifyInstance) {
       },
     },
   }, refreshTokenHandler);
+
+  app.post('/logout', {
+    schema: {
+      tags: ['Auth'],
+      summary: 'Encerra a sessão removendo os cookies HttpOnly e revogando tokens de atualização',
+      response: {
+        200: {
+          description: 'Sessão encerrada com sucesso',
+          type: 'object',
+          properties: {
+            success: { type: 'boolean' },
+            message: { type: 'string' },
+          },
+        },
+      },
+    },
+  }, logoutHandler);
 
   // Rotas Protegidas (Exigem Token Bearer no cabeçalho Authorization)
   app.register(async (protectedApp) => {

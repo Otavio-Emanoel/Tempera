@@ -420,5 +420,23 @@ describe('ShoppingList (Lista de Compras Inteligente)', () => {
       expect(merged.quantity).toBe('5 un');
       expect(otherDocRef.delete).toHaveBeenCalledTimes(1);
     });
+
+    it('deve adicionar ingredientes customizados (escalados/catálogo) mesmo quando receita não existe no Firestore', async () => {
+      mockRecipesCollection.doc.mockReturnValueOnce({
+        get: vi.fn().mockResolvedValue({ exists: false }),
+      });
+
+      const items = await shoppingListService.addRecipeIngredients('u1', {
+        recipeId: 'catalog-42',
+        recipeTitle: 'Sopa Verde Especial',
+        ingredients: [{ name: 'Abobrinha', quantity: '2 unidades' }],
+      });
+
+      expect(items).toHaveLength(1);
+      expect(items[0].name).toBe('Abobrinha');
+      expect(items[0].quantity).toBe('2 unidades');
+      expect(items[0].sourceRecipeTitle).toBe('Sopa Verde Especial');
+      expect(mockBatch.commit).toHaveBeenCalledTimes(1);
+    });
   });
 });

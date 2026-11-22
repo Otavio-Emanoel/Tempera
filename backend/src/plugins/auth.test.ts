@@ -80,6 +80,23 @@ describe('Auth Plugin & RBAC Middlewares', () => {
       expect(response.json().user).toEqual(decodedMock);
     });
 
+    it('deve autenticar via cookie HttpOnly tempera_access_token quando header Authorization estiver ausente', async () => {
+      const decodedMock = { uid: 'user-cookie-123', email: 'cookie@tempera.com.br' };
+      mockFirebaseAuth.verifyIdToken.mockResolvedValue(decodedMock);
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/test-auth',
+        headers: {
+          cookie: 'tempera_access_token=cookie-firebase-jwt-abc',
+        },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json().user).toEqual(decodedMock);
+      expect(mockFirebaseAuth.verifyIdToken).toHaveBeenCalledWith('cookie-firebase-jwt-abc');
+    });
+
     it('deve retornar 401 e code AUTH_TOKEN_INVALID se o token for inválido', async () => {
       mockFirebaseAuth.verifyIdToken.mockRejectedValue(new Error('Token signature invalid'));
 
@@ -171,6 +188,23 @@ describe('Auth Plugin & RBAC Middlewares', () => {
 
       expect(response.statusCode).toBe(200);
       expect(response.json().user).toEqual(decodedMock);
+    });
+
+    it('deve autenticar via cookie HttpOnly tempera_access_token quando header Authorization estiver ausente', async () => {
+      const decodedMock = { uid: 'user-cookie-123', email: 'cookie@tempera.com.br' };
+      mockFirebaseAuth.verifyIdToken.mockResolvedValue(decodedMock);
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/test-auth',
+        headers: {
+          cookie: 'tempera_access_token=cookie-firebase-jwt-abc',
+        },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json().user).toEqual(decodedMock);
+      expect(mockFirebaseAuth.verifyIdToken).toHaveBeenCalledWith('cookie-firebase-jwt-abc');
     });
 
     it('deve ignorar token inválido sem quebrar a requisição (tratando como anônimo)', async () => {

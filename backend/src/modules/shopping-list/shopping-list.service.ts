@@ -23,8 +23,16 @@ export class ShoppingListService {
    * Obtém a lista de compras do usuário com métricas e itens agrupados por categoria.
    */
   async getList(uid: string): Promise<ShoppingListSummary> {
-    const snapshot = await this.getUserShoppingCollection(uid).orderBy('createdAt', 'desc').get();
-    const items = snapshot.docs.map((doc) => doc.data() as ShoppingListItem);
+    let items: ShoppingListItem[] = [];
+    try {
+      const snapshot = await this.getUserShoppingCollection(uid).orderBy('createdAt', 'desc').get();
+      items = snapshot.docs.map((doc) => doc.data() as ShoppingListItem);
+    } catch {
+      const snapshot = await this.getUserShoppingCollection(uid).get();
+      items = snapshot.docs
+        .map((doc) => doc.data() as ShoppingListItem)
+        .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    }
 
     const totalItems = items.length;
     const checkedItems = items.filter((i) => i.checked).length;
@@ -118,20 +126,30 @@ export class ShoppingListService {
    * mesclando e somando quantidades de ingredientes equivalentes já existentes na lista.
    */
   async addRecipeIngredients(uid: string, dto: AddRecipeToShoppingListDTO): Promise<ShoppingListItem[]> {
-    const recipe = await recipesService.getById(dto.recipeId, uid);
+    const fetchedRecipe = await recipesService.getById(dto.recipeId, uid);
+    const customIngredients = Array.isArray(dto.ingredients) ? dto.ingredients : [];
 
-    if (!recipe) {
+    if (!fetchedRecipe && customIngredients.length === 0) {
       throw AppError.notFound('Receita não encontrada.', ErrorCode.RECIPE_NOT_FOUND);
     }
+
+    const recipeId = fetchedRecipe?.id || dto.recipeId;
+    const recipeTitle = fetchedRecipe?.title || dto.recipeTitle || 'Receita Tempera';
+    const baseIngredients =
+      customIngredients.length > 0
+        ? customIngredients
+        : Array.isArray(fetchedRecipe?.ingredients)
+          ? fetchedRecipe!.ingredients
+          : [];
+
     const now = new Date().toISOString();
     const collection = this.getUserShoppingCollection(uid);
 
     // Filtrar ingredientes selecionados (ou usar todos se não especificado)
-    const allIngredients = Array.isArray(recipe.ingredients) ? recipe.ingredients : [];
-    let targetIngredients = allIngredients;
+    let targetIngredients = baseIngredients;
     if (dto.selectedIngredients?.length) {
       const selectedSet = new Set(dto.selectedIngredients.map((i) => normalizeShoppingItemKey(i)));
-      targetIngredients = allIngredients.filter((ing) =>
+      targetIngredients = baseIngredients.filter((ing) =>
         Boolean(ing?.name && selectedSet.has(normalizeShoppingItemKey(ing.name)))
       );
     }
@@ -173,8 +191,8 @@ export class ShoppingListService {
           ...existing,
           quantity: mergedQuantity,
           checked: false,
-          sourceRecipeId: recipe.id,
-          sourceRecipeTitle: recipe.title,
+          sourceRecipeId: recipeId,
+          sourceRecipeTitle: recipeTitle,
           updatedAt: now,
         };
         batch.set(collection.doc(existing.id), updated, { merge: true });
@@ -190,8 +208,8 @@ export class ShoppingListService {
           quantity: ing.quantity,
           category,
           checked: false,
-          sourceRecipeId: recipe.id,
-          sourceRecipeTitle: recipe.title,
+          sourceRecipeId: recipeId,
+          sourceRecipeTitle: recipeTitle,
           createdAt: now,
           updatedAt: now,
         };

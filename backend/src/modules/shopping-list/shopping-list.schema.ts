@@ -46,7 +46,17 @@ export type CreateShoppingItemDTO = z.input<typeof createShoppingItemSchema>;
 // Schema para adicionar ingredientes de uma receita inteira
 export const addRecipeToShoppingListSchema = z.object({
   recipeId: z.string().min(1, 'ID da receita é obrigatório'),
+  recipeTitle: z.string().max(120).transform(sanitizeText).optional(),
   selectedIngredients: z.array(z.string().transform(sanitizeText)).optional(), // Se não enviado, adiciona todos
+  ingredients: z
+    .array(
+      z.object({
+        name: z.string().min(1).max(100).transform(sanitizeText),
+        quantity: z.string().min(1).max(50).transform(sanitizeText),
+      })
+    )
+    .max(50)
+    .optional(),
 });
 
 export type AddRecipeToShoppingListDTO = z.input<typeof addRecipeToShoppingListSchema>;

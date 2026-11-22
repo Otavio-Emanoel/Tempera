@@ -327,4 +327,41 @@ describe('ReviewsService (Avaliações e Feedbacks Inclusivos)', () => {
       ).rejects.toThrow(AppError);
     });
   });
+
+  describe('updateReview', () => {
+    it('deve permitir ao autor atualizar sua avaliação e recalcular a média', async () => {
+      const updated = await reviewsService.updateReview(
+        'recipe-456',
+        'user-review-123',
+        'user-review-123',
+        false,
+        { rating: 4, comment: 'Ficou ainda melhor com menos sal.' }
+      );
+
+      expect(mockReviewDoc.set).toHaveBeenCalled();
+      expect(updated.rating).toBe(4);
+      expect(updated.comment).toBe('Ficou ainda melhor com menos sal.');
+    });
+
+    it('deve permitir a um ADMIN editar qualquer avaliação', async () => {
+      const updated = await reviewsService.updateReview(
+        'recipe-456',
+        'user-review-123',
+        'admin-99',
+        true,
+        { comment: 'Comentário moderado pela equipe.' }
+      );
+
+      expect(mockReviewDoc.set).toHaveBeenCalled();
+      expect(updated.comment).toBe('Comentário moderado pela equipe.');
+    });
+
+    it('deve impedir outro usuário comum de editar avaliação alheia', async () => {
+      await expect(
+        reviewsService.updateReview('recipe-456', 'user-review-123', 'user-invasor', false, {
+          rating: 1,
+        })
+      ).rejects.toThrow(AppError);
+    });
+  });
 });

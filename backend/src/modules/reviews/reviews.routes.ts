@@ -4,6 +4,7 @@ import {
   getReviewsSummaryHandler,
   getMyReviewHandler,
   deleteReviewHandler,
+  updateReviewHandler,
 } from './reviews.controller.js';
 
 const reviewResponseSchema = {
@@ -137,7 +138,34 @@ export async function reviewsRoutes(app: FastifyInstance) {
     },
   }, createOrUpdateReviewHandler);
 
-  // 4. Remover avaliação da receita
+  // 4. Atualizar avaliação específica (próprio autor ou Admin)
+  app.put('/:id/reviews/:targetUserId', {
+    onRequest: [app.authenticate],
+    schema: {
+      tags: ['Reviews'],
+      summary: 'Atualiza a avaliação da receita (próprio autor ou Admin)',
+      security: [{ bearerAuth: [] }],
+      params: {
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          targetUserId: { type: 'string' },
+        },
+      },
+      body: {
+        type: 'object',
+        properties: {
+          rating: { type: 'number', minimum: 1, maximum: 5 },
+          comment: { type: 'string' },
+          inclusiveTags: { type: 'array', items: { type: 'string' } },
+          photoUrl: { type: 'string' },
+        },
+      },
+      response: { 200: reviewResponseSchema },
+    },
+  }, updateReviewHandler);
+
+  // 5. Remover avaliação da receita
   app.delete('/:id/reviews', {
     onRequest: [app.authenticate],
     schema: {

@@ -1,7 +1,7 @@
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import { reviewsService } from './reviews.service.js';
 import { authService } from '../auth/auth.service.js';
-import { createReviewSchema, listReviewsQuerySchema } from './reviews.schema.js';
+import { createReviewSchema, listReviewsQuerySchema, updateReviewSchema } from './reviews.schema.js';
 import { AppError } from '../../errors/AppError.js';
 import { ErrorCode } from '../../errors/errorCodes.js';
 
@@ -60,4 +60,29 @@ export async function deleteReviewHandler(request: FastifyRequest, reply: Fastif
 
   await reviewsService.deleteReview(id, targetUid, request.user.uid, isAdmin);
   return reply.status(204).send();
+}
+
+export async function updateReviewHandler(request: FastifyRequest, reply: FastifyReply) {
+  const { id, targetUserId } = request.params as { id: string; targetUserId: string };
+  const bodyValidation = updateReviewSchema.safeParse(request.body ?? {});
+
+  if (!bodyValidation.success) {
+    const error = AppError.badRequest(
+      'Dados de atualização da avaliação inválidos.',
+      ErrorCode.VALIDATION_ERROR,
+      bodyValidation.error.format()
+    );
+    return reply.status(400).send(error.toJSON());
+  }
+
+  const isAdmin = Boolean(request.user?.admin === true || request.user?.role === 'ADMIN');
+  const updated = await reviewsService.updateReview(
+    id,
+    targetUserId,
+    request.user.uid,
+    isAdmin,
+    bodyValidation.data
+  );
+
+  return reply.status(200).send(updated);
 }

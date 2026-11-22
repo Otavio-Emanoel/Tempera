@@ -2,6 +2,8 @@ import type { FastifyInstance } from 'fastify';
 import {
   createRecipeHandler,
   listRecipesHandler,
+  listMyRecipesHandler,
+  matchRecipesByIngredientsHandler,
   getRecipeHandler,
   updateRecipeHandler,
   deleteRecipeHandler,
@@ -68,6 +70,10 @@ const recipeResponseSchema = {
     recommendationReason: { type: 'string' },
     createdAt: { type: 'string' },
     updatedAt: { type: 'string' },
+    gamification: {
+      type: 'object',
+      additionalProperties: true,
+    },
   },
 };
 
@@ -183,6 +189,64 @@ export async function recipesRoutes(app: FastifyInstance) {
       },
     },
   }, getForYouHandler);
+
+  app.get('/mine', {
+    onRequest: [app.authenticate],
+    schema: {
+      tags: ['Recipes'],
+      summary: 'Lista todas as receitas criadas pelo usuário autenticado',
+      security: [{ bearerAuth: [] }],
+      response: {
+        200: {
+          description: 'Receitas do criador autenticado',
+          type: 'object',
+          properties: {
+            items: { type: 'array', items: recipeResponseSchema },
+          },
+        },
+      },
+    },
+  }, listMyRecipesHandler);
+
+  app.post('/match-ingredients', {
+    onRequest: [app.optionalAuthenticate],
+    schema: {
+      tags: ['Recipes'],
+      summary: 'Busca receitas reais no banco de dados compatíveis com os ingredientes da geladeira',
+      security: [{ bearerAuth: [] }],
+      body: {
+        type: 'object',
+        required: ['ingredients'],
+        properties: {
+          ingredients: { type: 'array', items: { type: 'string' } },
+          limit: { type: 'number', default: 10 },
+        },
+      },
+      response: {
+        200: {
+          description: 'Receitas encontradas no banco por compatibilidade de ingredientes',
+          type: 'object',
+          properties: {
+            matchedFromDatabase: { type: 'boolean' },
+            searchedIngredients: { type: 'array', items: { type: 'string' } },
+            items: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  ...recipeResponseSchema.properties,
+                  matchedIngredients: { type: 'array', items: { type: 'string' } },
+                  missingIngredients: { type: 'array', items: { type: 'string' } },
+                  matchPercentage: { type: 'number' },
+                  matchedCount: { type: 'number' },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  }, matchRecipesByIngredientsHandler);
 
   app.get('/:id', {
     onRequest: [app.optionalAuthenticate],

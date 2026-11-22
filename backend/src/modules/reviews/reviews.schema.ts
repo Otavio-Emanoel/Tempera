@@ -92,6 +92,18 @@ export type CreateReviewDTO = {
   photoUrl?: string;
 };
 
+export const updateReviewSchema = createReviewSchema.partial().refine(
+  (data) => Object.keys(data).length > 0,
+  { message: 'Informe pelo menos um campo para atualizar a avaliação.' }
+);
+
+export type UpdateReviewDTO = {
+  rating?: number;
+  comment?: string;
+  inclusiveTags?: (InclusiveFeedbackTag | string)[];
+  photoUrl?: string;
+};
+
 // Schema de listagem de avaliações
 export const listReviewsQuerySchema = z.object({
   limit: z.coerce.number().int().positive().max(100).optional().default(20),

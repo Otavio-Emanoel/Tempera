@@ -5,14 +5,19 @@ import type {
   CompleteRecipeDTO,
   CompleteRecipeResponse,
   ListAchievementsResponse,
+  RecipeCreationGamificationResult,
   UserAchievementStatus,
 } from './gamification.schema.js';
+import type { RecipeNutrition } from '../recipes/recipes.schema.js';
 import type { UserProfile } from '../auth/auth.schema.js';
 import { AppError } from '../../errors/AppError.js';
 import { ErrorCode } from '../../errors/errorCodes.js';
 
 export const BASE_RECIPE_POINTS = 50;
 export const HANDS_FREE_BONUS_POINTS = 20;
+export const BASE_RECIPE_CREATION_POINTS = 30;
+export const NUTRITION_FIELD_POINTS = 5;
+export const COMPLETE_NUTRITION_BONUS = 10;
 
 export const ACHIEVEMENTS_CATALOG: AchievementDefinition[] = [
   {
@@ -54,6 +59,22 @@ export const ACHIEVEMENTS_CATALOG: AchievementDefinition[] = [
     icon: '👑',
     category: 'milestone',
     points: 250,
+  },
+  {
+    id: 'RECIPE_CREATOR',
+    title: 'Chef Criador',
+    description: 'Compartilhou sua primeira receita autoral com a comunidade Tempera!',
+    icon: '✍️',
+    category: 'milestone',
+    points: 80,
+  },
+  {
+    id: 'NUTRITION_PRO',
+    title: 'Mestre Nutricional',
+    description: 'Preencheu a tabela nutricional completa (5 campos) ao criar uma receita!',
+    icon: '🥗',
+    category: 'nutrition',
+    points: 60,
   },
 ];
 
@@ -261,6 +282,85 @@ export class GamificationService {
       newAchievementsUnlocked: newlyUnlocked,
       totalAchievementsUnlocked: updatedAchievementsList.length,
       nanoFeedbackMessage: nanoMessage,
+    };
+  }
+
+  /**
+   * Concede pontos e desbloqueia conquistas ao criar uma receita (com bônus por dados nutricionais).
+   */
+  async awardRecipeCreationPoints(
+    uid: string,
+    recipe: { id: string; title: string; nutrition?: RecipeNutrition }
+  ): Promise<RecipeCreationGamificationResult> {
+    const db = this.getDb();
+    const userRef = db.collection('users').doc(uid);
+    const userDoc = await userRef.get();
+    const profile = (userDoc.data() as Partial<UserProfile> | undefined) || {};
+
+    const now = new Date().toISOString();
+    const prevCreatedCount = (profile as { createdRecipesCount?: number }).createdRecipesCount || 0;
+    const newCreatedCount = prevCreatedCount + 1;
+    const currentAchievements = new Set(profile.achievements || []);
+    const newlyUnlocked: AchievementDefinition[] = [];
+
+    const nutrition = recipe.nutrition;
+    const nutritionFieldsCount = nutrition
+      ? [nutrition.calories, nutrition.carbs, nutrition.protein, nutrition.fat, nutrition.fiber].filter(
+          (v) => typeof v === 'string' && v.trim().length > 0
+        ).length
+      : 0;
+
+    if (!currentAchievements.has('RECIPE_CREATOR')) {
+      const def = ACHIEVEMENTS_CATALOG.find((a) => a.id === 'RECIPE_CREATOR');
+      if (def) {
+        currentAchievements.add('RECIPE_CREATOR');
+        newlyUnlocked.push(def);
+      }
+    }
+
+    if (nutritionFieldsCount === 5 && !currentAchievements.has('NUTRITION_PRO')) {
+      const def = ACHIEVEMENTS_CATALOG.find((a) => a.id === 'NUTRITION_PRO');
+      if (def) {
+        currentAchievements.add('NUTRITION_PRO');
+        newlyUnlocked.push(def);
+      }
+    }
+
+    const alreadyUnlockedPoints = ACHIEVEMENTS_CATALOG.reduce(
+      (sum, def) => (currentAchievements.has(def.id) && !newlyUnlocked.some((u) => u.id === def.id) ? sum + def.points : sum),
+      0
+    );
+    const prevCompletedCount = profile.completedRecipesCount || 0;
+    const baselinePoints =
+      typeof profile.points === 'number'
+        ? profile.points
+        : prevCompletedCount * BASE_RECIPE_POINTS + alreadyUnlockedPoints;
+
+    const nutritionPoints =
+      nutritionFieldsCount * NUTRITION_FIELD_POINTS +
+      (nutritionFieldsCount === 5 ? COMPLETE_NUTRITION_BONUS : 0);
+    const achievementBonusPoints = newlyUnlocked.reduce((sum, a) => sum + a.points, 0);
+    const pointsEarned = BASE_RECIPE_CREATION_POINTS + nutritionPoints + achievementBonusPoints;
+    const totalPoints = baselinePoints + pointsEarned;
+    const levelInfo = calculateChefLevel(totalPoints);
+
+    await userRef.set(
+      {
+        createdRecipesCount: newCreatedCount,
+        points: totalPoints,
+        achievements: Array.from(currentAchievements),
+        updatedAt: now,
+      },
+      { merge: true }
+    );
+
+    return {
+      pointsEarned,
+      totalPoints,
+      level: levelInfo.level,
+      levelTitle: levelInfo.levelTitle,
+      newAchievementsUnlocked: newlyUnlocked,
+      nutritionFieldsCount,
     };
   }
 

@@ -316,7 +316,7 @@ Diretrizes Obrigatórias de Precisão e Segurança Alimentar:
           estimatedTimeMinutes: 3,
         },
       ],
-      tags: ['rapido', 'pratico', 'geladeira'],
+      tags: ['Rápido', 'Prático', 'Geladeira'],
       nutrition: {
         calories: '230 kcal',
         protein: '6g',

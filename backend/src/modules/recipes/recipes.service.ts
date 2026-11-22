@@ -9,6 +9,19 @@ export interface ListRecipesResult {
   nextCursor: string | null;
 }
 
+export interface MatchedRecipeItem extends Recipe {
+  matchedIngredients: string[];
+  missingIngredients: string[];
+  matchPercentage: number;
+  matchedCount: number;
+}
+
+export interface MatchRecipesResult {
+  matchedFromDatabase: true;
+  searchedIngredients: string[];
+  items: MatchedRecipeItem[];
+}
+
 export interface NextStepResult {
   finished: boolean;
   step: RecipeStep | null;
@@ -333,6 +346,112 @@ export class RecipesService {
     const nextCursor = snapshot.docs.length === pageLimit && lastDoc ? (lastDoc.data() as Recipe).titleLower ?? null : null;
 
     return { items, nextCursor };
+  }
+
+  /**
+   * Lista as receitas criadas por um usuário específico (mais recentes primeiro).
+   */
+  async listByCreator(uid: string, limit: number = 50): Promise<Recipe[]> {
+    let items: Recipe[] = [];
+    try {
+      const snapshot = await this.collection
+        .where('createdBy', '==', uid)
+        .orderBy('createdAt', 'desc')
+        .limit(limit)
+        .get();
+      items = snapshot.docs.map((doc) => doc.data() as Recipe);
+    } catch {
+      const snapshot = await this.collection.where('createdBy', '==', uid).limit(limit).get();
+      items = snapshot.docs
+        .map((doc) => doc.data() as Recipe)
+        .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    }
+    return items;
+  }
+
+  /**
+   * Busca receitas reais cadastradas no banco de dados que contenham os ingredientes informados.
+   */
+  async matchByIngredients(
+    ingredients: string[],
+    userProfile?: UserProfile | null,
+    limit: number = 10
+  ): Promise<MatchRecipesResult> {
+    const cleanedSearched = Array.from(
+      new Set(ingredients.map((item) => item.trim()).filter(Boolean))
+    );
+
+    const normalizeToken = (val: string) => {
+      const norm = normalizeText(val)
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return norm.length > 3 && norm.endsWith('s') ? norm.slice(0, -1) : norm;
+    };
+
+    const searchedPairs = cleanedSearched.map((raw) => ({
+      raw,
+      norm: normalizeToken(raw),
+    }));
+
+    const snapshot = await this.collection.limit(120).get();
+    let recipes = snapshot.docs.map((doc) => doc.data() as Recipe);
+
+    if (userProfile) {
+      recipes = recipes.filter(
+        (recipe) =>
+          !hasIntersection(recipe.allergens, userProfile.dietaryRestrictions) &&
+          !hasIntersection(recipe.textureTags, userProfile.textureAversions)
+      );
+    }
+
+    const matches: MatchedRecipeItem[] = [];
+
+    for (const recipe of recipes) {
+      const recipeIngredients = Array.isArray(recipe.ingredients) ? recipe.ingredients : [];
+      if (recipeIngredients.length === 0) continue;
+
+      const matchedIngredients: string[] = [];
+      const missingIngredients: string[] = [];
+
+      for (const ing of recipeIngredients) {
+        const ingNorm = normalizeToken(ing.name || '');
+        if (!ingNorm) continue;
+        const isMatched = searchedPairs.some(
+          ({ norm }) => norm && (ingNorm.includes(norm) || norm.includes(ingNorm))
+        );
+        if (isMatched) {
+          matchedIngredients.push(ing.name);
+        } else {
+          missingIngredients.push(ing.name);
+        }
+      }
+
+      if (matchedIngredients.length === 0) continue;
+
+      const matchedCount = matchedIngredients.length;
+      const matchPercentage = Math.round((matchedCount / recipeIngredients.length) * 100);
+
+      matches.push({
+        ...recipe,
+        matchedIngredients,
+        missingIngredients,
+        matchPercentage,
+        matchedCount,
+      });
+    }
+
+    matches.sort((a, b) => {
+      if (b.matchedCount !== a.matchedCount) return b.matchedCount - a.matchedCount;
+      if (b.matchPercentage !== a.matchPercentage) return b.matchPercentage - a.matchPercentage;
+      return (b.averageRating ?? 0) - (a.averageRating ?? 0);
+    });
+
+    return {
+      matchedFromDatabase: true,
+      searchedIngredients: cleanedSearched,
+      items: matches.slice(0, limit),
+    };
   }
 
   /**

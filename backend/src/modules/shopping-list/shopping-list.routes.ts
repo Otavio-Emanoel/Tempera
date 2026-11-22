@@ -93,7 +93,19 @@ export async function shoppingListRoutes(app: FastifyInstance) {
         required: ['recipeId'],
         properties: {
           recipeId: { type: 'string' },
+          recipeTitle: { type: 'string' },
           selectedIngredients: { type: 'array', items: { type: 'string' } },
+          ingredients: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['name', 'quantity'],
+              properties: {
+                name: { type: 'string' },
+                quantity: { type: 'string' },
+              },
+            },
+          },
         },
       },
       response: {

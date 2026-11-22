@@ -5,6 +5,13 @@ import { updateProfileSchema, registerSchema, loginSchema, googleAuthSchema, upd
 import { AppError } from '../../errors/AppError.js';
 import { ErrorCode } from '../../errors/errorCodes.js';
 import { inferMimeTypeFromMagicBytes } from '../media/media.validator.js';
+import { getFirebaseAuth } from '../../config/firebase.js';
+import {
+  clearSessionCookies,
+  extractAccessToken,
+  extractRefreshToken,
+  setSessionCookies,
+} from '../../utils/sessionCookies.js';
 
 function getBaseUrl(request: FastifyRequest): string {
   const protocol =
@@ -32,6 +39,7 @@ export async function registerHandler(request: FastifyRequest, reply: FastifyRep
   const result = await authService.register(bodyValidation.data);
   const baseUrl = getBaseUrl(request);
   result.user = authService.normalizeUserProfile(result.user, baseUrl);
+  setSessionCookies(reply, request, { idToken: result.idToken, refreshToken: result.refreshToken });
   return reply.status(201).send(result);
 }
 
@@ -50,6 +58,7 @@ export async function loginHandler(request: FastifyRequest, reply: FastifyReply)
   const result = await authService.login(bodyValidation.data);
   const baseUrl = getBaseUrl(request);
   result.user = authService.normalizeUserProfile(result.user, baseUrl);
+  setSessionCookies(reply, request, { idToken: result.idToken, refreshToken: result.refreshToken });
   return reply.status(200).send(result);
 }
 
@@ -68,6 +77,7 @@ export async function googleAuthHandler(request: FastifyRequest, reply: FastifyR
   const result = await authService.googleAuth(bodyValidation.data);
   const baseUrl = getBaseUrl(request);
   result.user = authService.normalizeUserProfile(result.user, baseUrl);
+  setSessionCookies(reply, request, { idToken: result.idToken, refreshToken: result.refreshToken });
   return reply.status(200).send(result);
 }
 
@@ -183,14 +193,35 @@ export async function removeAvatarHandler(request: FastifyRequest, reply: Fastif
 }
 
 export async function refreshTokenHandler(request: FastifyRequest, reply: FastifyReply) {
-  const { refreshToken } = (request.body as { refreshToken?: string }) || {};
+  const refreshToken = extractRefreshToken(request);
   if (!refreshToken) {
     const error = AppError.badRequest('O refreshToken é obrigatório.', ErrorCode.VALIDATION_ERROR);
     return reply.status(400).send(error.toJSON());
   }
 
   const result = await authService.refreshToken(refreshToken);
+  setSessionCookies(reply, request, { idToken: result.idToken, refreshToken: result.refreshToken });
   return reply.status(200).send(result);
+}
+
+export async function logoutHandler(request: FastifyRequest, reply: FastifyReply) {
+  const token = extractAccessToken(request);
+  if (token) {
+    try {
+      const decoded = await getFirebaseAuth().verifyIdToken(token);
+      if (decoded?.uid) {
+        await authService.revokeSessionTokens(decoded.uid);
+      }
+    } catch {
+      // Logout sempre limpa cookies da sessão mesmo se o token já estiver expirado
+    }
+  }
+
+  clearSessionCookies(reply, request);
+  return reply.status(200).send({
+    success: true,
+    message: 'Sessão encerrada com sucesso.',
+  });
 }
 
 export async function exportMyDataHandler(request: FastifyRequest, reply: FastifyReply) {
@@ -201,6 +232,7 @@ export async function exportMyDataHandler(request: FastifyRequest, reply: Fastif
 
 export async function deleteMyAccountHandler(request: FastifyRequest, reply: FastifyReply) {
   const result = await authService.deleteAccount(request.user.uid);
+  clearSessionCookies(reply, request);
   return reply.status(200).send({
     success: true,
     message: 'Conta e dados pessoais excluídos permanentemente conforme Art. 18, VI da LGPD.',

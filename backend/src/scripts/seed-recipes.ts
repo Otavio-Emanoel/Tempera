@@ -557,7 +557,7 @@ const sampleRecipes: CreateRecipeDTO[] = [
       { order: 2, instruction: 'Refogue o frango desfiado com tomate, milho e temperos a gosto.', estimatedTimeMinutes: 8 },
       { order: 3, instruction: 'Recheie a torta e asse por mais 20 minutos até as bordas dourarem.', estimatedTimeMinutes: 20 },
     ],
-    tags: ['sem-gluten', 'proteico', 'almoco', 'lanche', 'pratico'],
+    tags: ['sem-gluten', 'proteico', 'almoco', 'lanche', 'Prático'],
     allergens: [],
     textureTags: ['crocante', 'macio'],
     difficultyLevel: CulinaryLiteracyLevel.INTERMEDIATE,

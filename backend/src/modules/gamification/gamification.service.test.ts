@@ -114,6 +114,40 @@ describe('GamificationService', () => {
       expect(result.level).toBe(3);
       expect(result.newAchievementsUnlocked.map((a) => a.id)).toEqual(['INCLUSIVE_CHEF']);
     });
+
+    it('deve conceder pontos base e bônus nutricionais ao criar uma receita', async () => {
+      mockUserDoc.get.mockResolvedValue({
+        exists: true,
+        data: () => ({
+          uid: 'user-123',
+          createdRecipesCount: 0,
+          completedRecipesCount: 0,
+          points: 0,
+          achievements: [],
+        }),
+      });
+
+      const result = await gamificationService.awardRecipeCreationPoints('user-123', {
+        id: 'new-recipe-1',
+        title: 'Bolo de Cenoura Integral',
+        nutrition: {
+          calories: '240 kcal',
+          carbs: '32g',
+          protein: '6g',
+          fat: '9g',
+          fiber: '4g',
+        },
+      });
+
+      expect(result.nutritionFieldsCount).toBe(5);
+      // 30 base + (5 * 5) + 10 bônus completo + 80 RECIPE_CREATOR + 60 NUTRITION_PRO = 205
+      expect(result.pointsEarned).toBe(205);
+      expect(result.totalPoints).toBe(205);
+      expect(result.newAchievementsUnlocked.map((a) => a.id)).toEqual([
+        'RECIPE_CREATOR',
+        'NUTRITION_PRO',
+      ]);
+    });
   });
 
   describe('listAchievements', () => {
@@ -129,7 +163,7 @@ describe('GamificationService', () => {
 
       const result = await gamificationService.listAchievements('user-123');
 
-      expect(result.total).toBe(5);
+      expect(result.total).toBe(7);
       expect(result.unlockedCount).toBe(1);
       expect(result.points).toBe(150);
       expect(result.level).toBe(2);

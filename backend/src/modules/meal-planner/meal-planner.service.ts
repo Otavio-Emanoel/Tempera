@@ -122,16 +122,16 @@ export class MealPlannerService {
     const recipes = feed.items;
 
     const breakfastList = recipes.filter((r) =>
-      (r.tags || []).some((t) => ['cafe-da-manha', 'panqueca', 'smoothie', 'rapido', 'ovos', 'frutas'].includes(t.toLowerCase()))
+      (r.tags || []).some((t) => ['cafe-da-manha', 'café da manhã', 'panqueca', 'smoothie', 'rapido', 'rápido', 'ovos', 'frutas'].includes(t.toLowerCase()))
     );
     const lunchList = recipes.filter((r) =>
-      (r.tags || []).some((t) => ['almoco', 'proteico', 'prato-principal', 'refeicao-completa', 'arroz', 'feijao', 'frango'].includes(t.toLowerCase()))
+      (r.tags || []).some((t) => ['almoco', 'almoço', 'proteico', 'prato-principal', 'refeicao-completa', 'arroz', 'feijao', 'feijão', 'frango'].includes(t.toLowerCase()))
     );
     const dinnerList = recipes.filter((r) =>
       (r.tags || []).some((t) => ['jantar', 'leve', 'sopa', 'salada', 'grelhado'].includes(t.toLowerCase()))
     );
     const snackList = recipes.filter((r) =>
-      (r.tags || []).some((t) => ['lanche', 'snack', 'sobremesa', 'frutas', 'rapido', 'smoothie', 'suco', 'doce'].includes(t.toLowerCase()))
+      (r.tags || []).some((t) => ['lanche', 'snack', 'sobremesa', 'frutas', 'rapido', 'rápido', 'smoothie', 'suco', 'doce'].includes(t.toLowerCase()))
     );
 
     const plan = createEmptyWeeklyPlan();

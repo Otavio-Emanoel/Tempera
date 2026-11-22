@@ -37,6 +37,15 @@ export interface CompleteRecipeResponse {
   nanoFeedbackMessage: string;
 }
 
+export interface RecipeCreationGamificationResult {
+  pointsEarned: number;
+  totalPoints: number;
+  level: number;
+  levelTitle: string;
+  newAchievementsUnlocked: AchievementDefinition[];
+  nutritionFieldsCount: number;
+}
+
 export interface ListAchievementsResponse {
   total: number;
   unlockedCount: number;

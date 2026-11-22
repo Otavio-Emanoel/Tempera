@@ -18,6 +18,8 @@ vi.mock('../../config/firebase.js', () => ({
 vi.mock('./recipes.service.js', () => ({
   recipesService: {
     list: vi.fn(),
+    listByCreator: vi.fn(),
+    matchByIngredients: vi.fn(),
     getById: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
@@ -366,6 +368,55 @@ describe('Recipes Routes Integration (Fastify Inject)', () => {
         false,
         'Chef Vídeo'
       );
+    });
+  });
+
+  describe('GET /recipes/mine & POST /recipes/match-ingredients', () => {
+    it('deve retornar as receitas criadas pelo usuário autenticado em GET /recipes/mine', async () => {
+      mockFirebaseAuth.verifyIdToken.mockResolvedValueOnce({ uid: 'author-123' } as any);
+      vi.mocked(recipesService.listByCreator).mockResolvedValueOnce([sampleRecipe as any]);
+
+      const response = await app.inject({
+        method: 'GET',
+        url: '/recipes/mine',
+        headers: {
+          authorization: 'Bearer valid-token',
+        },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json().items).toHaveLength(1);
+      expect(recipesService.listByCreator).toHaveBeenCalledWith('author-123');
+    });
+
+    it('deve buscar receitas reais do banco em POST /recipes/match-ingredients', async () => {
+      vi.mocked(recipesService.matchByIngredients).mockResolvedValueOnce({
+        matchedFromDatabase: true,
+        searchedIngredients: ['Palmito', 'Leite de coco'],
+        items: [
+          {
+            ...(sampleRecipe as any),
+            matchedIngredients: ['Palmito pupunha', 'Leite de coco'],
+            missingIngredients: [],
+            matchPercentage: 100,
+            matchedCount: 2,
+          },
+        ],
+      });
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/recipes/match-ingredients',
+        payload: {
+          ingredients: ['Palmito', 'Leite de coco'],
+        },
+      });
+
+      expect(response.statusCode).toBe(200);
+      const json = response.json();
+      expect(json.matchedFromDatabase).toBe(true);
+      expect(json.items).toHaveLength(1);
+      expect(json.items[0].matchPercentage).toBe(100);
     });
   });
 });

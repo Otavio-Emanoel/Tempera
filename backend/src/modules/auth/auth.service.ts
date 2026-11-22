@@ -579,6 +579,14 @@ export class AuthService {
     };
   }
 
+  async revokeSessionTokens(uid: string): Promise<void> {
+    try {
+      await getFirebaseAuth().revokeRefreshTokens(uid);
+    } catch {
+      // Melhor esforço: se o emulador ou Firebase rejeitar/expirar, cookies ainda são limpos
+    }
+  }
+
   /**
    * Renova o token de acesso (idToken) a partir de um refreshToken válido.
    */

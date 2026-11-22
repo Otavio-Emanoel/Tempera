@@ -7,6 +7,7 @@ import {
   type ListReviewsQueryDTO,
   type RecipeReview,
   type RecipeReviewsSummary,
+  type UpdateReviewDTO,
   InclusiveFeedbackTag,
   INCLUSIVE_TAG_LABELS,
   normalizeInclusiveTag,
@@ -271,6 +272,53 @@ export class ReviewsService {
     const doc = await this.getReviewsCollection(recipeId).doc(uid).get();
     if (!doc.exists) return null;
     return this.normalizeReviewDoc(doc.data() as RecipeReview);
+  }
+
+  /**
+   * Atualiza uma avaliação específica (autor original ou Admin).
+   */
+  async updateReview(
+    recipeId: string,
+    targetUid: string,
+    requesterUid: string,
+    isAdmin: boolean,
+    dto: UpdateReviewDTO
+  ): Promise<RecipeReview> {
+    if (targetUid !== requesterUid && !isAdmin) {
+      throw AppError.forbidden('Você não tem permissão para editar esta avaliação.', ErrorCode.AUTH_FORBIDDEN_ADMIN);
+    }
+
+    const recipeSnapshot = await this.getRecipeDoc(recipeId).get();
+    if (!recipeSnapshot.exists) {
+      throw AppError.notFound('Receita não encontrada.', ErrorCode.RECIPE_NOT_FOUND);
+    }
+
+    const docRef = this.getReviewsCollection(recipeId).doc(targetUid);
+    const doc = await docRef.get();
+    if (!doc.exists) {
+      throw AppError.notFound('Avaliação não encontrada.', ErrorCode.NOT_FOUND);
+    }
+
+    const existing = this.normalizeReviewDoc(doc.data() as RecipeReview);
+    const now = new Date().toISOString();
+
+    const updated: RecipeReview = {
+      ...existing,
+      rating: dto.rating !== undefined ? this.toSafeRating(dto.rating) : existing.rating,
+      comment: dto.comment !== undefined ? (dto.comment || null) : existing.comment,
+      inclusiveTags:
+        dto.inclusiveTags !== undefined
+          ? (dto.inclusiveTags.map((t) => normalizeInclusiveTag(t)) as InclusiveFeedbackTag[])
+          : existing.inclusiveTags,
+      photoUrl: dto.photoUrl !== undefined ? (dto.photoUrl || null) : existing.photoUrl,
+      updatedAt: now,
+    };
+
+    await docRef.set(updated, { merge: true });
+    await this.recalculateRecipeRating(recipeId);
+
+    const hydrated = await this.hydrateAuthorProfiles([updated]);
+    return hydrated[0] || updated;
   }
 
   /**

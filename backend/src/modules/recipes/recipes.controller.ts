@@ -2,12 +2,14 @@ import type { FastifyRequest, FastifyReply } from 'fastify';
 import { recipesService } from './recipes.service.js';
 import { forYouService } from './for-you.service.js';
 import { authService } from '../auth/auth.service.js';
+import { gamificationService } from '../gamification/gamification.service.js';
 import {
   createRecipeSchema,
   updateRecipeSchema,
   listRecipesQuerySchema,
   nextStepQuerySchema,
   forYouQuerySchema,
+  matchRecipesByIngredientsSchema,
 } from './recipes.schema.js';
 import { AppError } from '../../errors/AppError.js';
 import { ErrorCode } from '../../errors/errorCodes.js';
@@ -39,7 +41,48 @@ export async function createRecipeHandler(request: FastifyRequest, reply: Fastif
     userProfile.displayName
   );
 
-  return reply.status(201).send(recipe);
+  let gamification: Awaited<ReturnType<typeof gamificationService.awardRecipeCreationPoints>> | undefined;
+  try {
+    gamification = await gamificationService.awardRecipeCreationPoints(request.user.uid, recipe);
+  } catch {
+    // Pontuação é complementar: nunca bloqueia criação da receita
+  }
+
+  return reply.status(201).send({
+    ...recipe,
+    ...(gamification ? { gamification } : {}),
+  });
+}
+
+export async function listMyRecipesHandler(request: FastifyRequest, reply: FastifyReply) {
+  if (!request.user) {
+    const error = AppError.unauthorized('Requer autenticação prévia.', ErrorCode.AUTH_UNAUTHORIZED);
+    return reply.status(401).send(error.toJSON());
+  }
+
+  const items = await recipesService.listByCreator(request.user.uid);
+  return reply.status(200).send({ items });
+}
+
+export async function matchRecipesByIngredientsHandler(request: FastifyRequest, reply: FastifyReply) {
+  const bodyValidation = matchRecipesByIngredientsSchema.safeParse(request.body ?? {});
+
+  if (!bodyValidation.success) {
+    const error = AppError.badRequest(
+      'Informe ao menos um ingrediente válido para buscar receitas.',
+      ErrorCode.VALIDATION_ERROR,
+      bodyValidation.error.format()
+    );
+    return reply.status(400).send(error.toJSON());
+  }
+
+  const userProfile = request.user ? await authService.getOrCreateProfile(request.user) : null;
+  const result = await recipesService.matchByIngredients(
+    bodyValidation.data.ingredients,
+    userProfile,
+    bodyValidation.data.limit
+  );
+  return reply.status(200).send(result);
 }
 
 export async function listRecipesHandler(request: FastifyRequest, reply: FastifyReply) {

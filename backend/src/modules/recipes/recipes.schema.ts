@@ -141,3 +141,14 @@ export const nextStepQuerySchema = z.object({
 });
 
 export type NextStepQueryDTO = z.input<typeof nextStepQuerySchema>;
+
+// Busca de receitas no banco por ingredientes disponíveis (Geladeira / Despensa)
+export const matchRecipesByIngredientsSchema = z.object({
+  ingredients: z
+    .array(z.string().min(1, 'Ingrediente inválido').max(60, 'Nome de ingrediente muito longo').transform(sanitizeText))
+    .min(1, 'Informe pelo menos 1 ingrediente disponível')
+    .max(20, 'Máximo de 20 ingredientes por busca'),
+  limit: z.coerce.number().int().positive().max(30).optional().default(10),
+});
+
+export type MatchRecipesByIngredientsDTO = z.input<typeof matchRecipesByIngredientsSchema>;

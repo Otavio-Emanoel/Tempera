@@ -401,4 +401,68 @@ describe('RecipesService', () => {
       expect(mockDocRef.delete).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe('matchByIngredients', () => {
+    it('deve ranquear receitas reais do banco compatíveis com os ingredientes da geladeira', async () => {
+      mockQuery.get.mockResolvedValueOnce({
+        docs: [
+          {
+            data: () => ({
+              id: 'r1',
+              title: 'Omelete de Tomate',
+              titleLower: 'omelete de tomate',
+              description: '',
+              ingredients: [
+                { name: 'Ovos', quantity: '2 unidades' },
+                { name: 'Tomate', quantity: '1 unidade' },
+                { name: 'Queijo', quantity: '50g' },
+              ],
+              steps: [{ order: 1, instruction: 'Bata os ovos' }],
+              tags: ['Rápido'],
+              allergens: [],
+              textureTags: [],
+              difficultyLevel: CulinaryLiteracyLevel.BEGINNER,
+              averageRating: 4.9,
+              isOfficial: true,
+              authorName: 'Chef Tempera',
+              createdBy: 'admin',
+              createdAt: '',
+              updatedAt: '',
+            }),
+          },
+          {
+            data: () => ({
+              id: 'r2',
+              title: 'Vitamina de Banana',
+              titleLower: 'vitamina de banana',
+              description: '',
+              ingredients: [
+                { name: 'Banana', quantity: '2 unidades' },
+                { name: 'Leite vegetal', quantity: '200ml' },
+              ],
+              steps: [{ order: 1, instruction: 'Bata tudo' }],
+              tags: [],
+              allergens: [],
+              textureTags: [],
+              difficultyLevel: CulinaryLiteracyLevel.BEGINNER,
+              isOfficial: true,
+              authorName: 'Chef Tempera',
+              createdBy: 'admin',
+              createdAt: '',
+              updatedAt: '',
+            }),
+          },
+        ],
+      });
+
+      const result = await recipesService.matchByIngredients(['ovo', 'tomate'], null, 10);
+
+      expect(result.matchedFromDatabase).toBe(true);
+      expect(result.items).toHaveLength(1);
+      expect(result.items[0].id).toBe('r1');
+      expect(result.items[0].matchedCount).toBe(2);
+      expect(result.items[0].matchPercentage).toBe(67);
+      expect(result.items[0].missingIngredients).toEqual(['Queijo']);
+    });
+  });
 });
