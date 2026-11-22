@@ -7,7 +7,17 @@ import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import SubscriptionPlanCards from '../../components/subscription/SubscriptionPlanCards';
 import PixCheckoutModal from '../../components/subscription/PixCheckoutModal';
 import { api } from '../../services/api';
+import { tokenStorage } from '../../services/tokenStorage';
 import type { PixChargeResponse, SubscriptionPlan, SubscriptionStatus } from '../../types/api';
+
+function isUserAuthenticated(): boolean {
+  if (tokenStorage.isGuest()) return false;
+  const storage = tokenStorage as typeof tokenStorage & { isAuthenticated?: () => boolean };
+  if (typeof storage.isAuthenticated === 'function') {
+    return storage.isAuthenticated();
+  }
+  return Boolean(tokenStorage.getToken());
+}
 
 export default function SubscriptionPage() {
   const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'annual'>('monthly');
@@ -19,17 +29,20 @@ export default function SubscriptionPage() {
   const [pixModalData, setPixModalData] = useState<PixChargeResponse | null>(null);
   const [isGeneratingPix, setIsGeneratingPix] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
-  const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
 
   const loadSubscriptionData = useCallback(async () => {
-    try {
-      const [plansRes, statusRes] = await Promise.all([
-        api.payments.getPlans(),
-        api.payments.getSubscriptionStatus(),
-      ]);
-      setPlans(plansRes.plans || []);
-      setSubscriptionStatus(statusRes);
-    } catch {
+    const [plansRes, statusRes] = await Promise.allSettled([
+      api.payments.getPlans(),
+      isUserAuthenticated() ? api.payments.getSubscriptionStatus() : Promise.reject(new Error('GUEST')),
+    ]);
+
+    if (plansRes.status === 'fulfilled') {
+      setPlans(plansRes.value.plans || []);
+    }
+
+    if (statusRes.status === 'fulfilled') {
+      setSubscriptionStatus(statusRes.value);
+    } else {
       setSubscriptionStatus((prev) =>
         prev ?? {
           tier: 'FREE',
@@ -43,7 +56,7 @@ export default function SubscriptionPage() {
   }, []);
 
   useEffect(() => {
-    loadSubscriptionData();
+    void loadSubscriptionData();
   }, [loadSubscriptionData]);
 
   const monthlyPlan = plans.find((p) => p.id === 'tempera-chef-monthly' || p.period === 'monthly');
@@ -55,10 +68,14 @@ export default function SubscriptionPage() {
     subscriptionStatus?.paymentProvider === 'asaas' && !subscriptionStatus?.hasCpfCnpj
   );
 
-  // Gerar cobrança PIX
+  // Gerar cobrança PIX real via Asaas
   const handleGeneratePix = async () => {
     setCheckoutError(null);
-    setCheckoutNotice(null);
+
+    if (!isUserAuthenticated()) {
+      setCheckoutError('Faça login ou crie sua conta para gerar a cobrança PIX e ativar sua assinatura.');
+      return;
+    }
 
     const digits = cpfCnpj.replace(/\D/g, '');
     if (needsCpfCnpj && digits.length !== 11 && digits.length !== 14) {
@@ -76,25 +93,20 @@ export default function SubscriptionPage() {
           setTimeout(() => reject(new Error('Tempo limite ao gerar cobrança PIX. Tente novamente.')), 15000)
         ),
       ]);
-      if (pix.sandboxMode) {
-        setCheckoutNotice(
-          pix.provider === 'asaas'
-            ? 'Ambiente Asaas Sandbox: use "Simular Pagamento" abaixo ou pague na fatura de testes.'
-            : 'Modo de Demonstração (Sandbox): Gateway simulado para testes locais.'
-        );
-      }
       setPixModalData(pix);
-    } catch (err: any) {
-      setCheckoutError(
-        err?.message || 'Não foi possível gerar a cobrança PIX agora. Verifique seu login e tente novamente.'
-      );
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error && err.message
+          ? err.message
+          : 'Não foi possível gerar a cobrança PIX agora. Verifique seu login e tente novamente.';
+      setCheckoutError(message);
     } finally {
       setIsGeneratingPix(false);
     }
   };
 
   const handlePaymentApproved = useCallback(() => {
-    loadSubscriptionData();
+    void loadSubscriptionData();
   }, [loadSubscriptionData]);
 
   return (
@@ -162,7 +174,6 @@ export default function SubscriptionPage() {
         {pixModalData && (
           <PixCheckoutModal
             pixModalData={pixModalData}
-            checkoutNotice={checkoutNotice}
             onClose={() => setPixModalData(null)}
             onPaymentApproved={handlePaymentApproved}
           />

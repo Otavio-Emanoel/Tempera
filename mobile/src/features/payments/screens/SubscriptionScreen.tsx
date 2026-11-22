@@ -41,7 +41,6 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
   const [pixCharge, setPixCharge] = useState<PixChargeResponse | null>(null);
   const [qrLoadFailed, setQrLoadFailed] = useState(false);
   const [isGeneratingPix, setIsGeneratingPix] = useState(false);
-  const [isSimulatingApproval, setIsSimulatingApproval] = useState(false);
   const [isCheckingStatus, setIsCheckingStatus] = useState(false);
   const [statusHint, setStatusHint] = useState<string | null>(null);
 
@@ -174,22 +173,9 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
     }
   };
 
-  const handleApprovePix = async () => {
-    if (!pixCharge) return;
-    try {
-      setIsSimulatingApproval(true);
-      await api.payments.mockApprove(pixCharge.paymentId);
-      await refreshAfterApproval();
-    } catch (err: any) {
-      Alert.alert('Erro', err?.message || 'Falha ao aprovar pagamento.');
-    } finally {
-      setIsSimulatingApproval(false);
-    }
-  };
-
   const handleRewardedAd = async () => {
     try {
-      const res = await api.payments.rewardedAdUnlock();
+      await api.payments.rewardedAdUnlock();
       Alert.alert(
         'Crédito Extra Desbloqueado!',
         'Você assistiu ao vídeo de demonstração e ganhou +1 crédito de IA gratuito para hoje!'
@@ -414,10 +400,8 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
               })()}
 
               {(() => {
-                const pixCode =
-                  pixCharge?.pixCopiaECola ||
-                  pixCharge?.qrCodePayload ||
-                  '00020126580014br.gov.bcb.pix...';
+                const pixCode = pixCharge?.pixCopiaECola || pixCharge?.qrCodePayload || '';
+                if (!pixCode) return null;
                 return (
                   <>
                     <View style={styles.pixPayloadBox}>
@@ -446,7 +430,7 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
                 {isCheckingStatus ? (
                   <ActivityIndicator size="small" color="#0C0A09" />
                 ) : (
-                  <Text style={styles.checkStatusBtnText}>Já paguei — Verificar agora</Text>
+                  <Text style={styles.checkStatusBtnText}>Já paguei • Verificar agora</Text>
                 )}
               </TouchableOpacity>
 
@@ -461,21 +445,6 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
               )}
 
               {statusHint && <Text style={styles.statusHintText}>{statusHint}</Text>}
-
-              {pixCharge?.sandboxMode !== false && (
-                <TouchableOpacity
-                  style={[styles.simulateBtn, isSimulatingApproval && styles.buttonDisabled]}
-                  onPress={handleApprovePix}
-                  disabled={isSimulatingApproval}
-                  activeOpacity={0.8}
-                >
-                  {isSimulatingApproval ? (
-                    <ActivityIndicator size="small" color="#0C0A09" />
-                  ) : (
-                    <Text style={styles.simulateBtnText}>Simular Pagamento Aprovado (Sandbox)</Text>
-                  )}
-                </TouchableOpacity>
-              )}
             </View>
           </View>
         </View>
@@ -886,25 +855,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontFamily: 'monospace',
     color: '#6B7280',
-  },
-  simulateBtn: {
-    width: '100%',
-    backgroundColor: '#22C55E',
-    borderWidth: 2.5,
-    borderColor: '#0C0A09',
-    borderRadius: 12,
-    paddingVertical: 12,
-    alignItems: 'center',
-    marginTop: 6,
-    shadowColor: '#0C0A09',
-    shadowOffset: { width: 2, height: 2 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-  },
-  simulateBtnText: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#0C0A09',
   },
   cpfCard: {
     backgroundColor: '#FFFFFF',

@@ -7,24 +7,21 @@ import type { PixChargeResponse } from '../../types/api';
 
 interface PixCheckoutModalProps {
   pixModalData: PixChargeResponse;
-  checkoutNotice: string | null;
   onClose: () => void;
   onPaymentApproved: () => void;
 }
 
 /**
- * Modal de checkout PIX com QR Code real do Asaas, polling automático e link da fatura.
+ * Modal de checkout PIX com QR Code do Asaas, polling automático e link da fatura.
  */
 export default function PixCheckoutModal({
   pixModalData,
-  checkoutNotice,
   onClose,
   onPaymentApproved,
 }: PixCheckoutModalProps) {
   const [copiedPix, setCopiedPix] = useState(false);
   const [qrLoadError, setQrLoadError] = useState(false);
   const [isCheckingStatus, setIsCheckingStatus] = useState(false);
-  const [isMockApproving, setIsMockApproving] = useState(false);
   const [paymentSuccess, setPaymentSuccess] = useState(false);
   const [terminalStatus, setTerminalStatus] = useState<'expired' | 'cancelled' | null>(null);
   const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
@@ -79,9 +76,13 @@ export default function PixCheckoutModal({
         } else if (manual) {
           setStatusFeedback('Pagamento ainda pendente. Assim que compensar, liberaremos automaticamente.');
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (manual) {
-          setStatusFeedback(err?.message || 'Não foi possível verificar o status agora.');
+          const message =
+            err instanceof Error && err.message
+              ? err.message
+              : 'Não foi possível verificar o status agora.';
+          setStatusFeedback(message);
         }
       } finally {
         if (manual) setIsCheckingStatus(false);
@@ -95,7 +96,7 @@ export default function PixCheckoutModal({
     if (paymentSuccess || terminalStatus || !pixModalData.paymentId) return;
 
     const intervalId = setInterval(() => {
-      checkPaymentStatus(false);
+      void checkPaymentStatus(false);
     }, 4000);
 
     return () => clearInterval(intervalId);
@@ -105,25 +106,10 @@ export default function PixCheckoutModal({
   const handleCopyCode = () => {
     const code = pixModalData.pixCopiaECola || pixModalData.qrCodePayload;
     if (!code) return;
-    navigator.clipboard.writeText(code);
+    void navigator.clipboard.writeText(code);
     setCopiedPix(true);
     if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     copyTimerRef.current = setTimeout(() => setCopiedPix(false), 2500);
-  };
-
-  // Simular aprovação Sandbox (Mock ou Asaas Sandbox)
-  const handleApproveSandbox = async () => {
-    setIsMockApproving(true);
-    setStatusFeedback(null);
-
-    try {
-      await api.payments.mockApprove(pixModalData.paymentId);
-      triggerApprovalSuccess();
-    } catch (err: any) {
-      setStatusFeedback(err?.message || 'Falha ao simular aprovação no Sandbox.');
-    } finally {
-      setIsMockApproving(false);
-    }
   };
 
   const rawQrBase64 = pixModalData.pixQrCodeBase64 || pixModalData.qrCodeBase64 || '';
@@ -132,6 +118,7 @@ export default function PixCheckoutModal({
       ? rawQrBase64
       : `data:image/png;base64,${rawQrBase64}`
     : '';
+  const copiaEColaCode = pixModalData.pixCopiaECola || pixModalData.qrCodePayload || '';
 
   return (
     <div
@@ -177,13 +164,7 @@ export default function PixCheckoutModal({
               </h3>
             </div>
 
-            {checkoutNotice && (
-              <div className="bg-[#FEF08A] neo-border-sm p-2.5 rounded-xl text-[11px] font-bold text-[#0C0A09] text-left">
-                {checkoutNotice}
-              </div>
-            )}
-
-            {/* QR CODE REAL OU FALLBACK */}
+            {/* QR CODE DO ASAAS */}
             <div className="w-48 h-48 mx-auto bg-[#FFF9F2] neo-border rounded-2xl flex flex-col items-center justify-center p-2 relative overflow-hidden">
               {qrImageSrc && !qrLoadError ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -204,24 +185,27 @@ export default function PixCheckoutModal({
             </div>
 
             {/* BOTÃO COPIA E COLA */}
-            <button
-              onClick={handleCopyCode}
-              className="w-full bg-[#FFF9F2] hover:bg-[#FED74C] text-[#0C0A09] p-3 rounded-xl neo-border-sm font-display text-xs font-black flex items-center justify-center gap-2 cursor-pointer transition-colors"
-            >
-              <Copy className="w-4 h-4" />
-              <span>{copiedPix ? '✓ Código Copiado!' : 'Copiar Código PIX Copia-e-Cola'}</span>
-            </button>
+            {copiaEColaCode && (
+              <button
+                type="button"
+                onClick={handleCopyCode}
+                className="w-full bg-[#FFF9F2] hover:bg-[#FED74C] text-[#0C0A09] p-3 rounded-xl neo-border-sm font-display text-xs font-black flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              >
+                <Copy className="w-4 h-4" />
+                <span>{copiedPix ? '✓ Código Copiado!' : 'Copiar Código PIX Copia-e-Cola'}</span>
+              </button>
+            )}
 
             {/* VERIFICAR PAGAMENTO & LINK DA FATURA */}
             <div className="grid grid-cols-1 gap-2">
               <button
                 type="button"
-                onClick={() => checkPaymentStatus(true)}
+                onClick={() => void checkPaymentStatus(true)}
                 disabled={isCheckingStatus || Boolean(terminalStatus)}
                 className="w-full bg-[#FED74C] hover:bg-[#F5C52C] text-[#0C0A09] py-2.5 px-3 rounded-xl neo-border-sm font-display text-xs font-black flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition-transform disabled:opacity-60"
               >
                 <RefreshCw className={`w-4 h-4 ${isCheckingStatus ? 'animate-spin' : ''}`} />
-                <span>{isCheckingStatus ? 'Verificando...' : 'Já paguei — Verificar agora'}</span>
+                <span>{isCheckingStatus ? 'Verificando...' : 'Já paguei • Verificar agora'}</span>
               </button>
 
               {pixModalData.invoiceUrl && (
@@ -244,22 +228,6 @@ export default function PixCheckoutModal({
                 } neo-border-sm p-2.5 rounded-xl text-[11px] font-bold text-left`}
               >
                 {statusFeedback}
-              </div>
-            )}
-
-            {/* BOTÃO SANDBOX (EXIBIDO APENAS EM AMBIENTE SANDBOX / MOCK) */}
-            {pixModalData.sandboxMode && !terminalStatus && (
-              <div className="pt-2 border-t space-y-2">
-                <span className="text-[10px] font-bold text-[#787878] block">
-                  Ambiente de Testes (Sandbox):
-                </span>
-                <button
-                  onClick={handleApproveSandbox}
-                  disabled={isMockApproving}
-                  className="w-full bg-[#16A34A] hover:bg-[#15803D] text-white py-2.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer active:scale-95 transition-transform disabled:opacity-60"
-                >
-                  {isMockApproving ? 'Confirmando no Sandbox...' : '✓ Simular Pagamento Aprovado (Sandbox)'}
-                </button>
               </div>
             )}
           </>
