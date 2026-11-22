@@ -20,7 +20,7 @@ interface CreateRecipeStepsStepProps {
 }
 
 /**
- * Etapa 3 do assistente de criação: lista ordenada de etapas de preparo com tempo e vídeo por passo.
+ * Etapa 3 do assistente de criação: lista ordenada (base 1) de etapas de preparo com tempo e vídeo por passo.
  */
 export default function CreateRecipeStepsStep({
   steps,
@@ -63,84 +63,101 @@ export default function CreateRecipeStepsStep({
 
   return (
     <div className="space-y-3">
-      {steps.map((step, index) => (
-        <article key={index} className="rounded-xl border border-[#0C0A09]/10 bg-[#FFF9F2] p-3.5 sm:p-4">
-          <div className="mb-2.5 flex items-center justify-between gap-3">
-            <span className="flex items-center gap-2 text-xs font-black text-[#0C0A09]"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FED74C]">{step.order}</span>Passo {step.order}</span>
-            <div className="flex items-center gap-2">
-              <label className="relative flex items-center">
-                <Clock className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#8D877E]" />
-                <input
-                  aria-label={`Tempo do passo ${step.order}`}
-                  type="number"
-                  min={1}
-                  max={240}
-                  value={step.estimatedTimeMinutes || 5}
-                  onChange={(e) =>
-                    onStepsChange((current) =>
-                      current.map((item, itemIndex) =>
-                        itemIndex === index ? { ...item, estimatedTimeMinutes: Number(e.target.value) } : item
+      {steps.map((step, index) => {
+        const displayOrder = index + 1;
+        return (
+          <article key={index} className="rounded-xl border border-[#0C0A09]/10 bg-[#FFF9F2] p-3.5 sm:p-4">
+            <div className="mb-2.5 flex items-center justify-between gap-3">
+              <span className="flex items-center gap-2 text-xs font-black text-[#0C0A09]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FED74C]">
+                  {displayOrder}
+                </span>
+                Passo {displayOrder}
+              </span>
+              <div className="flex items-center gap-2">
+                <label className="relative flex items-center">
+                  <Clock className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#8D877E]" />
+                  <input
+                    aria-label={`Tempo do passo ${displayOrder}`}
+                    type="number"
+                    min={1}
+                    max={240}
+                    value={step.estimatedTimeMinutes || 5}
+                    onChange={(e) =>
+                      onStepsChange((current) =>
+                        current.map((item, itemIndex) =>
+                          itemIndex === index ? { ...item, estimatedTimeMinutes: Number(e.target.value) } : item
+                        )
                       )
-                    )
-                  }
-                  className="w-22 rounded-lg border border-[#0C0A09]/15 bg-white py-2 pl-8 pr-2 text-xs font-bold text-[#0C0A09] outline-none focus:border-[#F57820]"
-                />
-              </label>
-              {steps.length > 1 && (
-                <button type="button" onClick={() => handleRemoveStep(index)} aria-label={`Remover passo ${step.order}`} className="flex h-8 w-8 items-center justify-center rounded-lg text-[#9A5147] transition hover:bg-[#FEE2E2]">
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              )}
+                    }
+                    className="w-22 rounded-lg border border-[#0C0A09]/15 bg-white py-2 pl-8 pr-2 text-xs font-bold text-[#0C0A09] outline-none focus:border-[#F57820]"
+                  />
+                </label>
+                {steps.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveStep(index)}
+                    aria-label={`Remover passo ${displayOrder}`}
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-[#9A5147] transition hover:bg-[#FEE2E2]"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-          <textarea
-            aria-label={`Instrução do passo ${step.order}`}
-            placeholder="Descreva o que fazer nesta etapa..."
-            value={step.instruction}
-            onChange={(e) =>
-              onStepsChange((current) =>
-                current.map((item, itemIndex) =>
-                  itemIndex === index ? { ...item, instruction: e.target.value } : item
-                )
-              )
-            }
-            rows={2}
-            className={`${inputClassName} resize-y bg-white`}
-          />
-          <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:items-center">
-            <input
-              aria-label={`Vídeo do passo ${step.order}`}
-              type="url"
-              placeholder="Vídeo do passo (opcional: MP4 ou YouTube)"
-              value={step.videoUrl || ''}
+            <textarea
+              aria-label={`Instrução do passo ${displayOrder}`}
+              placeholder="Descreva o que fazer nesta etapa..."
+              value={step.instruction}
               onChange={(e) =>
                 onStepsChange((current) =>
                   current.map((item, itemIndex) =>
-                    itemIndex === index ? { ...item, videoUrl: e.target.value } : item
+                    itemIndex === index ? { ...item, order: displayOrder, instruction: e.target.value } : item
                   )
                 )
               }
-              className={`${inputClassName} flex-1 bg-white py-2 text-xs`}
+              rows={2}
+              className={`${inputClassName} resize-y bg-white`}
             />
-            <label className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border-2 border-[#0C0A09] bg-[#FED74C] px-3 py-2 text-[11px] font-black text-[#0C0A09] transition hover:bg-[#FDE047]">
-              <Upload className="h-3.5 w-3.5" />
-              <span>{uploadingStepIdx === index ? 'Enviando...' : 'Vídeo do passo'}</span>
+            <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:items-center">
               <input
-                type="file"
-                accept="video/mp4,video/quicktime,video/webm"
-                disabled={uploadingStepIdx === index}
-                className="sr-only"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = '';
-                  if (file) void handleUploadStepVideoFile(index, file);
-                }}
+                aria-label={`Vídeo do passo ${displayOrder}`}
+                type="url"
+                placeholder="Vídeo do passo (opcional: MP4 ou YouTube)"
+                value={step.videoUrl || ''}
+                onChange={(e) =>
+                  onStepsChange((current) =>
+                    current.map((item, itemIndex) =>
+                      itemIndex === index ? { ...item, order: displayOrder, videoUrl: e.target.value } : item
+                    )
+                  )
+                }
+                className={`${inputClassName} flex-1 bg-white py-2 text-xs`}
               />
-            </label>
-          </div>
-        </article>
-      ))}
-      <button type="button" onClick={handleAddStep} className="mt-2 inline-flex items-center gap-2 rounded-lg border-2 border-dashed border-[#E1A16E] px-3.5 py-2.5 text-xs font-black text-[#A84B12] transition hover:bg-[#FFF1E0]">
+              <label className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border-2 border-[#0C0A09] bg-[#FED74C] px-3 py-2 text-[11px] font-black text-[#0C0A09] transition hover:bg-[#FDE047]">
+                <Upload className="h-3.5 w-3.5" />
+                <span>{uploadingStepIdx === index ? 'Enviando...' : 'Vídeo do passo'}</span>
+                <input
+                  type="file"
+                  accept="video/mp4,video/quicktime,video/webm"
+                  disabled={uploadingStepIdx === index}
+                  className="sr-only"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = '';
+                    if (file) void handleUploadStepVideoFile(index, file);
+                  }}
+                />
+              </label>
+            </div>
+          </article>
+        );
+      })}
+      <button
+        type="button"
+        onClick={handleAddStep}
+        className="mt-2 inline-flex items-center gap-2 rounded-lg border-2 border-dashed border-[#E1A16E] px-3.5 py-2.5 text-xs font-black text-[#A84B12] transition hover:bg-[#FFF1E0]"
+      >
         <Plus className="h-4 w-4" /> Adicionar passo
       </button>
     </div>

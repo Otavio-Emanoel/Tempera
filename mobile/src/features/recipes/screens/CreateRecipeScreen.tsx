@@ -20,6 +20,8 @@ import {
   CameraIcon,
   PlayIcon,
   CheckIcon,
+  TrophyIcon,
+  FlameIcon,
 } from '../../../components/common/VectorIcons';
 import { AlertModal } from '../../../components/common/AlertModal';
 import { RecipeVideoModal } from '../../../components/common/RecipeVideoModal';
@@ -33,7 +35,7 @@ import {
   type SavedItemEntry,
 } from '../../../utils/itemCatalog';
 import api from '../../../services/api';
-import type { DifficultyLevel } from '../../../types/api';
+import type { DifficultyLevel, Nutrition } from '../../../types/api';
 import { useAuth } from '../../../contexts/AuthContext';
 import { GuestLockView } from '../../../components/common/GuestLockView';
 
@@ -47,6 +49,7 @@ const MOBILE_COVER_TEMPLATES = [
 
 interface CreateRecipeScreenProps {
   navigation: any;
+  route?: { params?: { recipeId?: string } };
 }
 
 interface StepDraft {
@@ -56,13 +59,69 @@ interface StepDraft {
   showVideoInput: boolean;
 }
 
-export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigation }) => {
-  const { isGuest } = useAuth();
+const MOBILE_TAG_LABELS: Record<string, string> = {
+  pratico: 'Prático',
+  pratica: 'Prática',
+  rapido: 'Rápido',
+  rapida: 'Rápida',
+  'sem-gluten': 'Sem Glúten',
+  semgluten: 'Sem Glúten',
+  'sem-lactose': 'Zero Lactose',
+  'zero-lactose': 'Zero Lactose',
+  semlactose: 'Zero Lactose',
+  vegano: 'Vegano',
+  vegan: 'Vegano',
+  vegetariano: 'Vegetariano',
+  vegetarian: 'Vegetariano',
+  'low-carb': 'Low Carb',
+  lowcarb: 'Low Carb',
+  'sem-acucar': 'Sem Açúcar',
+  semacucar: 'Sem Açúcar',
+  'baixo-sodio': 'Baixo Sódio',
+  baixosodio: 'Baixo Sódio',
+  proteico: 'Proteico',
+  'textura-macia': 'Textura Macia',
+  'cafe-da-manha': 'Café da Manhã',
+  almoco: 'Almoço',
+  lanche: 'Lanche',
+  jantar: 'Jantar',
+  sobremesa: 'Sobremesa',
+};
+
+const formatMobileTag = (raw: string): string => {
+  const stripped = String(raw || '').replace(/^#+/, '').trim();
+  if (!stripped) return '';
+  const norm = stripped
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[_\s]+/g, '-');
+  if (MOBILE_TAG_LABELS[norm]) return MOBILE_TAG_LABELS[norm];
+  return stripped
+    .split(/[\s_-]+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+};
+
+export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigation, route }) => {
+  const { isGuest, user } = useAuth();
+  const editingRecipeId = route?.params?.recipeId;
+  const isEditMode = Boolean(editingRecipeId);
+
+  const [loadingRecipe, setLoadingRecipe] = useState(Boolean(editingRecipeId));
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [timeMin, setTimeMin] = useState('25');
   const [servings, setServings] = useState('2');
   const [difficulty, setDifficulty] = useState<DifficultyLevel>('BEGINNER');
+
+  // Nutrição opcional (aumenta pontuação de gamificação na criação)
+  const [nutritionCalories, setNutritionCalories] = useState('');
+  const [nutritionCarbs, setNutritionCarbs] = useState('');
+  const [nutritionProtein, setNutritionProtein] = useState('');
+  const [nutritionFat, setNutritionFat] = useState('');
+  const [nutritionFiber, setNutritionFiber] = useState('');
 
   // Mídia da receita (Foto de capa, galeria extra, Vídeo principal e vídeos extras)
   const [imageUrl, setImageUrl] = useState('');
@@ -91,7 +150,7 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
   ]);
 
   // Tags
-  const [selectedTags, setSelectedTags] = useState<string[]>(['Sem Glúten']);
+  const [selectedTags, setSelectedTags] = useState<string[]>(['Sem Glúten', 'Prático']);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [alertState, setAlertState] = useState<{
@@ -128,7 +187,129 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
     if (callback) callback();
   };
 
-  const availableTags = ['Sem Glúten', 'Zero Lactose', 'Vegano', 'Textura Macia', 'Low Carb', 'Rápida', 'Proteico'];
+  const availableTags = [
+    'Sem Glúten',
+    'Zero Lactose',
+    'Vegano',
+    'Vegetariano',
+    'Low Carb',
+    'Sem Açúcar',
+    'Baixo Sódio',
+    'Proteico',
+    'Rápido',
+    'Prático',
+    'Textura Macia',
+    'Café da Manhã',
+    'Almoço',
+    'Lanche',
+    'Jantar',
+    'Sobremesa',
+  ];
+
+  const filledNutritionCount = [
+    nutritionCalories,
+    nutritionCarbs,
+    nutritionProtein,
+    nutritionFat,
+    nutritionFiber,
+  ].filter((v) => v.trim().length > 0).length;
+  const estimatedCreationPoints =
+    30 + filledNutritionCount * 5 + (filledNutritionCount === 5 ? 10 : 0);
+
+  useEffect(() => {
+    if (!editingRecipeId || isGuest) {
+      setLoadingRecipe(false);
+      return;
+    }
+
+    let cancelled = false;
+    const loadExistingRecipe = async () => {
+      try {
+        setLoadingRecipe(true);
+        const existing = await api.recipes.getById(editingRecipeId);
+        if (cancelled) return;
+
+        if (
+          user &&
+          user.role !== 'ADMIN' &&
+          existing.createdBy &&
+          existing.createdBy !== user.uid
+        ) {
+          showAlert(
+            'Sem Permissão',
+            'Apenas quem criou esta receita ou um administrador pode editá-la.',
+            'angry',
+            () => handleBack()
+          );
+          return;
+        }
+
+        setTitle(existing.title || '');
+        setDescription(existing.description || '');
+        setTimeMin(String(existing.estimatedTimeMinutes || 25));
+        setServings(String(existing.servings || 2));
+        setDifficulty(existing.difficultyLevel || 'BEGINNER');
+        setImageUrl(existing.imageUrl || '');
+        setGalleryImages(
+          (existing.images || []).filter((img) => Boolean(img) && img !== existing.imageUrl)
+        );
+        setVideoUrl(existing.videoUrl || '');
+        setExtraVideos(
+          (existing.videos || []).filter((vid) => Boolean(vid) && vid !== existing.videoUrl)
+        );
+
+        const cleanedTags = Array.from(
+          new Set((existing.tags || []).map(formatMobileTag).filter(Boolean))
+        );
+        setSelectedTags(cleanedTags.length > 0 ? cleanedTags : ['Sem Glúten']);
+
+        setNutritionCalories(existing.nutrition?.calories || '');
+        setNutritionCarbs(existing.nutrition?.carbs || '');
+        setNutritionProtein(existing.nutrition?.protein || '');
+        setNutritionFat(existing.nutrition?.fat || '');
+        setNutritionFiber(existing.nutrition?.fiber || '');
+
+        if (existing.ingredients && existing.ingredients.length > 0) {
+          setIngredients(
+            existing.ingredients.map((ing) => ({
+              name: ing.name || '',
+              quantity: ing.quantity || '',
+            }))
+          );
+        }
+
+        if (existing.steps && existing.steps.length > 0) {
+          const sortedSteps = [...existing.steps].sort(
+            (a, b) => (a.order ?? 0) - (b.order ?? 0)
+          );
+          setSteps(
+            sortedSteps.map((st) => ({
+              instruction: st.instruction || '',
+              estimatedTimeMinutes: String(st.estimatedTimeMinutes || 5),
+              videoUrl: st.videoUrl || '',
+              showVideoInput: Boolean(st.videoUrl),
+            }))
+          );
+        }
+      } catch (err: any) {
+        if (!cancelled) {
+          showAlert(
+            'Erro ao Carregar',
+            err?.message || 'Não foi possível carregar os dados da receita para edição.',
+            'angry',
+            () => handleBack()
+          );
+        }
+      } finally {
+        if (!cancelled) setLoadingRecipe(false);
+      }
+    };
+
+    loadExistingRecipe();
+    return () => {
+      cancelled = true;
+    };
+  }, [editingRecipeId, isGuest]);
 
   /**
    * Seleciona foto ou vídeo pela câmera/galeria e envia para `/api/media/upload`.
@@ -357,7 +538,19 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
         })
         .catch(() => {});
 
-      const created = await api.recipes.create({
+      const cleanTags = Array.from(
+        new Set(selectedTags.map(formatMobileTag).filter(Boolean))
+      );
+
+      const nutritionPayload: Partial<Nutrition> = {};
+      if (nutritionCalories.trim()) nutritionPayload.calories = nutritionCalories.trim();
+      if (nutritionCarbs.trim()) nutritionPayload.carbs = nutritionCarbs.trim();
+      if (nutritionProtein.trim()) nutritionPayload.protein = nutritionProtein.trim();
+      if (nutritionFat.trim()) nutritionPayload.fat = nutritionFat.trim();
+      if (nutritionFiber.trim()) nutritionPayload.fiber = nutritionFiber.trim();
+      const hasNutrition = Object.keys(nutritionPayload).length > 0;
+
+      const payload = {
         title: title.trim(),
         description: description.trim() || 'Receita inclusiva compartilhada pela comunidade Tempera.',
         difficultyLevel: difficulty,
@@ -367,7 +560,8 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
         images: resolvedExtraImages,
         videoUrl: normalizedVideoUrl,
         videos: resolvedExtraVideos,
-        tags: selectedTags,
+        tags: cleanTags,
+        ...(hasNutrition ? { nutrition: nutritionPayload as Nutrition } : {}),
         ingredients: normalizedIngredients,
         steps: validSteps.map((st, idx) => ({
           order: idx + 1,
@@ -375,20 +569,47 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
           estimatedTimeMinutes: Math.max(1, parseInt(st.estimatedTimeMinutes, 10) || 5),
           videoUrl: resolveMediaUrl(st.videoUrl.trim()),
         })),
-      });
+      };
 
-      showAlert(
-        'Receita Publicada!',
-        `Sua receita "${created.title}" já está disponível no catálogo do Tempera!`,
-        'success',
-        () => {
-          if (created?.id) {
-            navigation.replace('RecipeDetail', { recipeId: created.id });
-          } else {
-            handleBack();
+      if (isEditMode && editingRecipeId) {
+        const updated = await api.recipes.update(editingRecipeId, payload);
+        showAlert(
+          'Receita Atualizada!',
+          `As alterações em "${updated?.title || title.trim()}" foram salvas com sucesso!`,
+          'success',
+          () => {
+            navigation.replace('RecipeDetail', { recipeId: updated?.id || editingRecipeId });
           }
-        }
-      );
+        );
+      } else {
+        const created = await api.recipes.create(payload);
+        const gamif = created.gamification;
+        const unlockedList = gamif?.newAchievementsUnlocked || [];
+        const achievementsLine =
+          unlockedList.length > 0
+            ? `\n\nConquistas desbloqueadas: ${unlockedList
+                .map((a) => `${a.title} (+${a.points} pts)`)
+                .join(', ')}`
+            : '';
+        const gamificationSummary = gamif
+          ? `\n\n+${gamif.pointsEarned} pts ganhos · Total: ${gamif.totalPoints} pts (Nível ${gamif.level}${
+              gamif.levelTitle ? ` · ${gamif.levelTitle}` : ''
+            })${achievementsLine}`
+          : '';
+
+        showAlert(
+          'Receita Publicada!',
+          `Sua receita "${created.title}" já está disponível no catálogo do Tempera!${gamificationSummary}`,
+          'success',
+          () => {
+            if (created?.id) {
+              navigation.replace('RecipeDetail', { recipeId: created.id });
+            } else {
+              handleBack();
+            }
+          }
+        );
+      }
     } catch (err: any) {
       showAlert('Erro ao Publicar', err?.message || 'Não foi possível salvar a receita.', 'angry');
     } finally {
@@ -443,6 +664,27 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
   }
 
   const resolvedCoverPreview = resolveMediaUrl(imageUrl);
+  const tagOptions = Array.from(new Set([...availableTags, ...selectedTags.map(formatMobileTag).filter(Boolean)]));
+
+  if (loadingRecipe) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.topBar}>
+          <TouchableOpacity style={styles.backBtn} onPress={handleBack} activeOpacity={0.7}>
+            <CloseIcon size={18} color="#0C0A09" />
+          </TouchableOpacity>
+          <Text style={styles.topBarTitle}>Editar Receita</Text>
+          <View style={{ width: 38 }} />
+        </View>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+          <ActivityIndicator size="large" color={theme.colors.primary} />
+          <Text style={{ fontSize: 14, fontWeight: '700', color: '#4B5563' }}>
+            Carregando dados da receita...
+          </Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -466,7 +708,7 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
         <TouchableOpacity style={styles.backBtn} onPress={handleBack} activeOpacity={0.7}>
           <CloseIcon size={18} color="#0C0A09" />
         </TouchableOpacity>
-        <Text style={styles.topBarTitle}>Criar Nova Receita</Text>
+        <Text style={styles.topBarTitle}>{isEditMode ? 'Editar Receita' : 'Criar Nova Receita'}</Text>
         <View style={{ width: 38 }} />
       </View>
 
@@ -836,8 +1078,9 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Tags de Inclusão Alimentar</Text>
           <View style={styles.tagsRow}>
-            {availableTags.map((tag) => {
-              const isSelected = selectedTags.includes(tag);
+            {tagOptions.map((tag) => {
+              const normalizedSelected = selectedTags.map(formatMobileTag);
+              const isSelected = normalizedSelected.includes(tag);
               return (
                 <TouchableOpacity
                   key={tag}
@@ -849,6 +1092,94 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
                 </TouchableOpacity>
               );
             })}
+          </View>
+        </View>
+
+        {/* Informações Nutricionais (Opcional) + Medidor de Pontos */}
+        <View style={styles.card}>
+          <View style={styles.cardHeaderWithBtn}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <FlameIcon size={16} color="#EA580C" />
+              <Text style={styles.cardTitle}>Tabela Nutricional (Opcional)</Text>
+            </View>
+          </View>
+
+          {!isEditMode && (
+            <View style={styles.nutritionGamificationBox}>
+              <View style={styles.gamificationHeaderRow}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
+                  <TrophyIcon size={15} color="#B45309" />
+                  <Text style={styles.gamificationTitle}>Pontuação ao Publicar</Text>
+                </View>
+                <View style={styles.gamificationPtsBadge}>
+                  <Text style={styles.gamificationPtsText}>+{estimatedCreationPoints} pts</Text>
+                </View>
+              </View>
+              <View style={styles.gamificationProgressTrack}>
+                <View
+                  style={[
+                    styles.gamificationProgressFill,
+                    { width: `${Math.min(100, Math.round((estimatedCreationPoints / 65) * 100))}%` },
+                  ]}
+                />
+              </View>
+              <Text style={styles.gamificationHint}>
+                +30 base pela receita · +5 por campo nutricional · +10 bônus ao completar os 5 campos ({filledNutritionCount}/5)
+              </Text>
+            </View>
+          )}
+
+          <View style={styles.nutritionInputsGrid}>
+            <View style={styles.nutritionFieldBox}>
+              <Text style={styles.fieldLabel}>Calorias</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="ex: 320 kcal"
+                placeholderTextColor="#9CA3AF"
+                value={nutritionCalories}
+                onChangeText={setNutritionCalories}
+              />
+            </View>
+            <View style={styles.nutritionFieldBox}>
+              <Text style={styles.fieldLabel}>Carboidratos</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="ex: 28g"
+                placeholderTextColor="#9CA3AF"
+                value={nutritionCarbs}
+                onChangeText={setNutritionCarbs}
+              />
+            </View>
+            <View style={styles.nutritionFieldBox}>
+              <Text style={styles.fieldLabel}>Proteínas</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="ex: 24g"
+                placeholderTextColor="#9CA3AF"
+                value={nutritionProtein}
+                onChangeText={setNutritionProtein}
+              />
+            </View>
+            <View style={styles.nutritionFieldBox}>
+              <Text style={styles.fieldLabel}>Gorduras</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="ex: 12g"
+                placeholderTextColor="#9CA3AF"
+                value={nutritionFat}
+                onChangeText={setNutritionFat}
+              />
+            </View>
+            <View style={styles.nutritionFieldBox}>
+              <Text style={styles.fieldLabel}>Fibras</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="ex: 5g"
+                placeholderTextColor="#9CA3AF"
+                value={nutritionFiber}
+                onChangeText={setNutritionFiber}
+              />
+            </View>
           </View>
         </View>
 
@@ -1074,7 +1405,9 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
           {isSubmitting ? (
             <ActivityIndicator size="small" color="#0C0A09" />
           ) : (
-            <Text style={styles.submitBtnText}>Salvar e Publicar Receita</Text>
+            <Text style={styles.submitBtnText}>
+              {isEditMode ? 'Salvar Alterações' : 'Salvar e Publicar Receita'}
+            </Text>
           )}
         </TouchableOpacity>
       </ScrollView>
@@ -1554,5 +1887,64 @@ const styles = StyleSheet.create({
   },
   buttonDisabled: {
     opacity: 0.6,
+  },
+  nutritionGamificationBox: {
+    backgroundColor: '#FFFBEB',
+    borderWidth: 2,
+    borderColor: theme.colors.blackContour,
+    borderRadius: 12,
+    padding: 10,
+    gap: 6,
+  },
+  gamificationHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  gamificationTitle: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: theme.colors.blackContour,
+  },
+  gamificationPtsBadge: {
+    backgroundColor: theme.colors.primary,
+    borderWidth: 1.5,
+    borderColor: theme.colors.blackContour,
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  gamificationPtsText: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: theme.colors.blackContour,
+  },
+  gamificationProgressTrack: {
+    height: 8,
+    backgroundColor: '#E5E7EB',
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: theme.colors.blackContour,
+    overflow: 'hidden',
+  },
+  gamificationProgressFill: {
+    height: '100%',
+    backgroundColor: '#22C55E',
+  },
+  gamificationHint: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#78350F',
+    lineHeight: 15,
+  },
+  nutritionInputsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  nutritionFieldBox: {
+    width: '47%',
+    flexGrow: 1,
   },
 });

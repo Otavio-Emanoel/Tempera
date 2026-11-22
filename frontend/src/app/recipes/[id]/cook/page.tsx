@@ -59,7 +59,7 @@ export default function CookingModePage({ params }: PageProps) {
       <CookingStepStageCard
         currentStep={session.currentStep}
         currentStepIndex={session.currentStepIndex}
-        stepsCount={session.stepsCount}
+        stepsCount={Math.max(1, session.stepsCount)}
         timerSeconds={session.timerSeconds}
         isTimerRunning={session.isTimerRunning}
         onToggleTimer={session.toggleTimer}

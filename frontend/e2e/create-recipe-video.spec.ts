@@ -23,7 +23,7 @@ test.describe('Criação e Reprodução de Receita com Vídeo (E2E Real)', () =>
     const email = `e2e.video.${uniqueSuffix}@tempera.app`;
     const recipeTitle = `Bowls de Legumes Assados E2E ${uniqueSuffix}`;
 
-    const regRes = await request.post(`${API_URL}/auth/register`, {
+    const regRes = await page.request.post(`${API_URL}/auth/register`, {
       data: {
         displayName: 'Chef Video E2E',
         email,
@@ -38,17 +38,13 @@ test.describe('Criação e Reprodução de Receita com Vídeo (E2E Real)', () =>
       refreshToken?: string;
       user: Record<string, unknown>;
     };
-    const authToken = regJson.idToken || regJson.customToken || regJson.token;
-    expect(authToken).toBeTruthy();
 
     await page.addInitScript(
-      ({ token, refreshToken, user }) => {
-        if (token) localStorage.setItem('tempera_auth_token', token);
-        if (refreshToken) localStorage.setItem('tempera_refresh_token', refreshToken);
-        localStorage.setItem('tempera_user_profile', JSON.stringify(user));
+      ({ user }) => {
+        sessionStorage.setItem('tempera_user_data', JSON.stringify(user));
         localStorage.removeItem('tempera_is_guest');
       },
-      { token: authToken, refreshToken: regJson.refreshToken, user: regJson.user }
+      { user: regJson.user }
     );
 
     await page.goto('/recipes/create');
@@ -150,9 +146,7 @@ test.describe('Criação e Reprodução de Receita com Vídeo (E2E Real)', () =>
 
     // Limpeza da receita temporária de teste E2E para manter o catálogo organizado
     if (createdRecipe.id) {
-      const delRes = await request.delete(`${API_URL}/recipes/${createdRecipe.id}`, {
-        headers: { Authorization: `Bearer ${authToken}` },
-      });
+      const delRes = await page.request.delete(`${API_URL}/recipes/${createdRecipe.id}`);
       expect(delRes.status()).toBe(204);
     }
   });

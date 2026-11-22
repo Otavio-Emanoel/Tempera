@@ -466,7 +466,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
         {/* Contador do Passo */}
         <View style={styles.stepBadge}>
           <Text style={styles.stepBadgeText}>
-            PASSO {steps.length > 0 ? currentStepIdx + 1 : 0} DE {steps.length}
+            PASSO {steps.length > 0 ? currentStepIdx + 1 : 1} DE {Math.max(steps.length, 1)}
           </Text>
         </View>
 

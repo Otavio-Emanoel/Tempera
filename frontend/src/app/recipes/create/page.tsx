@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Sparkles, Trophy } from 'lucide-react';
 import AppHeader from '../../../components/layout/AppHeader';
 import ApiStatusBanner from '../../../components/layout/ApiStatusBanner';
 import CreateRecipeBasicStep, {
@@ -21,8 +21,10 @@ import CreateRecipeLivePreview, {
   CreateRecipeStepHeader,
 } from '../../../components/recipes/create/CreateRecipeLivePreview';
 import { api } from '../../../services/api';
+import type { Nutrition, RecipeCreationGamification } from '../../../types/api';
 import { loadSavedCatalog, recordSavedItem, type SavedItemEntry } from '../../../utils/itemCatalog';
 import { resolveMediaUrl } from '../../../utils/mediaUrl';
+import { parseRecipeTagsInput } from '../../../utils/recipeFormatting';
 
 const INPUT_CLASS_NAME =
   'w-full rounded-xl border-2 border-[#0C0A09]/15 bg-[#FFF9F2] px-3.5 py-3 text-sm font-semibold text-[#0C0A09] outline-none transition focus:border-[#F57820] focus:ring-2 focus:ring-[#F57820]/15';
@@ -43,16 +45,28 @@ function resolveUniqueMedia(urls: string[], excluded: string | undefined, limit:
   ).slice(0, limit);
 }
 
+function buildOptionalNutrition(nutrition: Nutrition): Nutrition | undefined {
+  const entries = (Object.entries(nutrition) as Array<[keyof Nutrition, string]>)
+    .map(([key, value]) => [key, value.trim()] as const)
+    .filter(([, value]) => value.length > 0);
+  if (entries.length === 0) return undefined;
+  return Object.fromEntries(entries) as unknown as Nutrition;
+}
+
 export default function CreateRecipePage() {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [createdReward, setCreatedReward] = useState<{
+    recipeId: string;
+    recipeTitle: string;
+    gamification: RecipeCreationGamification;
+  } | null>(null);
+  const redirectTimerRef = useRef<number | null>(null);
 
-  // Estados do formulário
   const [form, setForm] = useState<BasicRecipeFormState>(INITIAL_BASIC_FORM);
 
-  // Ingredientes
   const [ingredients, setIngredients] = useState<IngredientDraft[]>([
     { name: 'Peito de frango em cubos', quantity: '300g' },
     { name: 'Azeite de oliva extravirgem', quantity: '2 colheres de sopa' },
@@ -62,14 +76,26 @@ export default function CreateRecipePage() {
 
   useEffect(() => {
     setCatalog(loadSavedCatalog());
+    return () => {
+      if (redirectTimerRef.current) {
+        window.clearTimeout(redirectTimerRef.current);
+      }
+    };
   }, []);
 
-  // Etapas
   const [steps, setSteps] = useState<StepDraft[]>([
     { order: 1, instruction: 'Higienize bem todos os ingredientes e corte em pedaços uniformes.', estimatedTimeMinutes: 5, videoUrl: '' },
     { order: 2, instruction: 'Aqueça a frigideira com azeite e doure o alho por 1 minuto.', estimatedTimeMinutes: 2, videoUrl: '' },
     { order: 3, instruction: 'Adicione o frango e os temperos, cozinhando em fogo médio até dourar.', estimatedTimeMinutes: 10, videoUrl: '' },
   ]);
+
+  const navigateToCreatedRecipe = (recipeId: string) => {
+    if (redirectTimerRef.current) {
+      window.clearTimeout(redirectTimerRef.current);
+      redirectTimerRef.current = null;
+    }
+    router.push(`/recipes/${recipeId}`);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -112,9 +138,10 @@ export default function CreateRecipePage() {
 
     setIsSubmitting(true);
     try {
-      const parsedTags = form.tagsInput.split(',').map((t) => t.trim()).filter(Boolean);
+      const parsedTags = parseRecipeTagsInput(form.tagsInput);
       const resolvedCover = form.imageUrl.trim() ? resolveMediaUrl(form.imageUrl.trim()) || form.imageUrl.trim() : null;
       const resolvedMainVideo = form.videoUrl.trim() ? resolveMediaUrl(form.videoUrl.trim()) || form.videoUrl.trim() : undefined;
+      const nutritionPayload = buildOptionalNutrition(form.nutrition);
 
       const created = await api.recipes.create({
         title: form.title,
@@ -127,16 +154,29 @@ export default function CreateRecipePage() {
         videoUrl: resolvedMainVideo,
         videos: resolveUniqueMedia(form.extraVideos, resolvedMainVideo, 5),
         tags: parsedTags,
+        ...(nutritionPayload ? { nutrition: nutritionPayload } : {}),
         ingredients: validIngredients,
-        steps: validSteps.map((step) => ({
-          order: step.order,
+        steps: validSteps.map((step, idx) => ({
+          order: idx + 1,
           instruction: step.instruction.trim(),
           estimatedTimeMinutes: Number(step.estimatedTimeMinutes) || 5,
           videoUrl: step.videoUrl?.trim() ? resolveMediaUrl(step.videoUrl.trim()) || step.videoUrl.trim() : null,
         })),
       });
 
-      router.push(`/recipes/${created.id || ''}`);
+      const targetId = created.id || '';
+      if (created.gamification) {
+        setCreatedReward({
+          recipeId: targetId,
+          recipeTitle: created.title || form.title,
+          gamification: created.gamification,
+        });
+        redirectTimerRef.current = window.setTimeout(() => {
+          router.push(`/recipes/${targetId}`);
+        }, 2000);
+      } else {
+        router.push(`/recipes/${targetId}`);
+      }
     } catch (error) {
       setErrorMessage(error instanceof Error ? error.message : 'Não foi possível publicar a receita. Tente novamente.');
     } finally {
@@ -159,6 +199,54 @@ export default function CreateRecipePage() {
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
         <CreateRecipeStepHeader currentStep={currentStep} onStepSelect={setCurrentStep} onBack={handleBack} />
+
+        {createdReward && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mb-6 rounded-2xl border-2 border-[#0C0A09] bg-[#FED74C] p-5 shadow-[5px_5px_0_#0C0A09] animate-spring-pop"
+          >
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1 rounded-full border-2 border-[#0C0A09] bg-white px-2.5 py-0.5 text-xs font-black text-[#0C0A09]">
+                    <Trophy className="h-3.5 w-3.5 text-[#F57820]" />
+                    Receita publicada!
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#0C0A09] px-3 py-0.5 text-xs font-black text-[#FED74C]">
+                    <Sparkles className="h-3.5 w-3.5" />
+                    +{createdReward.gamification.pointsEarned} pts
+                  </span>
+                </div>
+                <p className="font-display text-base font-black text-[#0C0A09]">
+                  {createdReward.recipeTitle} já está no ar! Você soma {createdReward.gamification.totalPoints} pts (Nível{' '}
+                  {createdReward.gamification.level} · {createdReward.gamification.levelTitle}).
+                </p>
+                {createdReward.gamification.newAchievementsUnlocked.length > 0 && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {createdReward.gamification.newAchievementsUnlocked.map((ach) => (
+                      <span
+                        key={ach.id}
+                        className="inline-flex items-center gap-1 rounded-lg border-2 border-[#0C0A09] bg-[#DCFCE7] px-2.5 py-1 text-xs font-black text-[#15803D]"
+                      >
+                        <span>{ach.icon}</span>
+                        <span>{ach.title}</span>
+                        <span>(+{ach.points} pts)</span>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => navigateToCreatedRecipe(createdReward.recipeId)}
+                className="shrink-0 rounded-xl border-2 border-[#0C0A09] bg-[#0C0A09] px-4 py-2.5 text-xs font-black text-white shadow-[2px_2px_0_#F57820] hover:bg-[#2A2725] cursor-pointer"
+              >
+                Ver receita agora
+              </button>
+            </div>
+          </div>
+        )}
 
         {errorMessage && (
           <div role="alert" className="mb-5 rounded-xl border-2 border-[#DC2626]/20 bg-[#FEE2E2] p-3.5 text-sm font-bold text-[#B91C1C] animate-spring-pop">
@@ -211,14 +299,14 @@ export default function CreateRecipePage() {
                 <button
                   type="button"
                   onClick={() => (currentStep === 1 ? handleBack() : setCurrentStep((step) => step - 1))}
-                  className="inline-flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-black text-[#55514C] transition hover:bg-[#F5F1EA]"
+                  className="inline-flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-black text-[#55514C] transition hover:bg-[#F5F1EA] cursor-pointer"
                 >
                   <ArrowLeft className="h-4 w-4" /> {currentStep === 1 ? 'Cancelar' : 'Anterior'}
                 </button>
                 <button
                   type="submit"
-                  disabled={isSubmitting}
-                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-[#0C0A09] bg-[#F57820] px-5 py-2.5 text-xs font-black text-white shadow-[3px_3px_0_#0C0A09] transition duration-150 hover:-translate-y-0.5 hover:bg-[#D8620D] hover:shadow-[4px_5px_0_#0C0A09] disabled:cursor-wait disabled:opacity-60 sm:px-6"
+                  disabled={isSubmitting || Boolean(createdReward)}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border-2 border-[#0C0A09] bg-[#F57820] px-5 py-2.5 text-xs font-black text-white shadow-[3px_3px_0_#0C0A09] transition duration-150 hover:-translate-y-0.5 hover:bg-[#D8620D] hover:shadow-[4px_5px_0_#0C0A09] disabled:cursor-wait disabled:opacity-60 sm:px-6 cursor-pointer"
                 >
                   {isSubmitting ? 'Publicando...' : currentStep === 3 ? <><Check className="h-4 w-4" /> Publicar receita</> : <>Continuar <ArrowRight className="h-4 w-4" /></>}
                 </button>
@@ -235,6 +323,8 @@ export default function CreateRecipePage() {
             servings={form.servings}
             ingredientsCount={ingredients.length}
             stepsCount={steps.length}
+            tagsInput={form.tagsInput}
+            nutrition={form.nutrition}
           />
         </div>
       </main>

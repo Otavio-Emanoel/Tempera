@@ -3,17 +3,26 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import {
+  Award,
   Clock,
+  Flame,
   Image as ImageIcon,
   Plus,
+  Sparkles,
   Upload,
   Users,
   Video,
   X,
 } from 'lucide-react';
 import { api } from '../../../services/api';
-import type { DifficultyLevel } from '../../../types/api';
+import type { DifficultyLevel, Nutrition } from '../../../types/api';
 import { extractYouTubeVideoId, resolveMediaUrl } from '../../../utils/mediaUrl';
+import {
+  calculateCreationGamificationPreview,
+  formatRecipeTags,
+  normalizeTagToken,
+  parseRecipeTagsInput,
+} from '../../../utils/recipeFormatting';
 import TemperaVideoPlayer from '../TemperaVideoPlayer';
 import { RECIPE_COVER_TEMPLATES } from './CreateRecipeLivePreview';
 
@@ -30,6 +39,7 @@ export interface BasicRecipeFormState {
   extraVideos: string[];
   extraVideoUrlDraft: string;
   tagsInput: string;
+  nutrition: Nutrition;
 }
 
 export const INITIAL_BASIC_FORM: BasicRecipeFormState = {
@@ -44,14 +54,40 @@ export const INITIAL_BASIC_FORM: BasicRecipeFormState = {
   videoUrl: '',
   extraVideos: [],
   extraVideoUrlDraft: '',
-  tagsInput: 'Sem Glúten, Zero Lactose, Rápido',
+  tagsInput: 'Sem Glúten, Zero Lactose, Rápido, Prático',
+  nutrition: {
+    calories: '',
+    carbs: '',
+    protein: '',
+    fat: '',
+    fiber: '',
+  },
 };
+
+const SUGGESTED_RECIPE_TAGS = [
+  'Sem Glúten',
+  'Zero Lactose',
+  'Rápido',
+  'Prático',
+  'Vegano',
+  'Vegetariano',
+  'Low Carb',
+  'Sem Açúcar',
+  'Baixo Sódio',
+  'Proteico',
+  'Café da Manhã',
+  'Almoço',
+  'Lanche',
+  'Jantar',
+  'Sobremesa',
+];
 
 interface CreateRecipeBasicStepProps {
   form: BasicRecipeFormState;
   onFormChange: React.Dispatch<React.SetStateAction<BasicRecipeFormState>>;
   inputClassName: string;
   onError: (message: string) => void;
+  showGamificationMeter?: boolean;
 }
 
 function appendUniqueItems(prev: string[], additions: string[], limit: number): string[] {
@@ -59,13 +95,14 @@ function appendUniqueItems(prev: string[], additions: string[], limit: number): 
 }
 
 /**
- * Etapa 1 do assistente de criação: informações essenciais, tags e uploads de fotos/vídeos.
+ * Etapa 1 do assistente de criação/edição: dados básicos, tags limpas, nutrição + gamificação e mídia.
  */
 export default function CreateRecipeBasicStep({
   form,
   onFormChange,
   inputClassName,
   onError,
+  showGamificationMeter = true,
 }: CreateRecipeBasicStepProps) {
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [isUploadingGalleryImage, setIsUploadingGalleryImage] = useState(false);
@@ -74,9 +111,31 @@ export default function CreateRecipeBasicStep({
 
   const resolvedPreviewVideo = resolveMediaUrl(form.videoUrl.trim());
   const previewYouTubeId = extractYouTubeVideoId(resolvedPreviewVideo);
+  const parsedTagTokens = new Set(parseRecipeTagsInput(form.tagsInput).map(normalizeTagToken));
+  const gamificationPreview = calculateCreationGamificationPreview(form.nutrition);
 
   const updateField = <K extends keyof BasicRecipeFormState>(key: K, value: BasicRecipeFormState[K]) => {
     onFormChange((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const updateNutritionField = (field: keyof Nutrition, value: string) => {
+    onFormChange((prev) => ({
+      ...prev,
+      nutrition: {
+        ...prev.nutrition,
+        [field]: value,
+      },
+    }));
+  };
+
+  const toggleSuggestedTag = (tag: string) => {
+    const current = parseRecipeTagsInput(form.tagsInput);
+    const targetToken = normalizeTagToken(tag);
+    const exists = current.some((item) => normalizeTagToken(item) === targetToken);
+    const next = exists
+      ? current.filter((item) => normalizeTagToken(item) !== targetToken)
+      : formatRecipeTags([...current, tag]);
+    updateField('tagsInput', next.join(', '));
   };
 
   const uploadSingleMedia = async (
@@ -121,50 +180,243 @@ export default function CreateRecipeBasicStep({
   return (
     <div className="space-y-5">
       <div>
-        <label htmlFor="recipe-title" className="mb-1.5 block text-xs font-black text-[#0C0A09]">Nome da receita <span className="text-[#D8620D]">*</span></label>
-        <input id="recipe-title" type="text" placeholder="Ex.: Frango com laranja e gengibre" value={form.title} onChange={(e) => updateField('title', e.target.value)} className={inputClassName} />
+        <label htmlFor="recipe-title" className="mb-1.5 block text-xs font-black text-[#0C0A09]">
+          Nome da receita <span className="text-[#D8620D]">*</span>
+        </label>
+        <input
+          id="recipe-title"
+          type="text"
+          placeholder="Ex.: Frango com laranja e gengibre"
+          value={form.title}
+          onChange={(e) => updateField('title', e.target.value)}
+          className={inputClassName}
+        />
       </div>
 
       <div>
-        <label htmlFor="recipe-description" className="mb-1.5 block text-xs font-black text-[#0C0A09]">Descrição <span className="text-[#D8620D]">*</span></label>
-        <textarea id="recipe-description" placeholder="Sabor, textura ou uma dica que ajude outras pessoas a preparar." value={form.description} onChange={(e) => updateField('description', e.target.value)} rows={3} className={`${inputClassName} resize-y`} />
+        <label htmlFor="recipe-description" className="mb-1.5 block text-xs font-black text-[#0C0A09]">
+          Descrição <span className="text-[#D8620D]">*</span>
+        </label>
+        <textarea
+          id="recipe-description"
+          placeholder="Sabor, textura ou uma dica que ajude outras pessoas a preparar."
+          value={form.description}
+          onChange={(e) => updateField('description', e.target.value)}
+          rows={3}
+          className={`${inputClassName} resize-y`}
+        />
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <label className="block text-xs font-black text-[#0C0A09">
+        <label className="block text-xs font-black text-[#0C0A09]">
           Dificuldade
-          <select value={form.difficultyLevel} onChange={(e) => updateField('difficultyLevel', e.target.value as DifficultyLevel)} className={`${inputClassName} mt-1.5`}>
+          <select
+            value={form.difficultyLevel}
+            onChange={(e) => updateField('difficultyLevel', e.target.value as DifficultyLevel)}
+            className={`${inputClassName} mt-1.5`}
+          >
             <option value="BEGINNER">Iniciante</option>
-            <option value="INTERMEDIATE">Intermediária</option>
-            <option value="ADVANCED">Avançada</option>
+            <option value="INTERMEDIATE">Intermediário</option>
+            <option value="ADVANCED">Avançado</option>
           </select>
         </label>
-        <label className="block text-xs font-black text-[#0C0A09">
+        <label className="block text-xs font-black text-[#0C0A09]">
           Tempo (min)
           <span className="relative mt-1.5 block">
             <Clock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8D877E]" />
-            <input type="number" min={5} max={240} value={form.estimatedTimeMinutes} onChange={(e) => updateField('estimatedTimeMinutes', Number(e.target.value))} className={`${inputClassName} pl-9`} />
+            <input
+              type="number"
+              min={1}
+              max={720}
+              value={form.estimatedTimeMinutes}
+              onChange={(e) => updateField('estimatedTimeMinutes', Number(e.target.value))}
+              className={`${inputClassName} pl-9`}
+            />
           </span>
         </label>
-        <label className="block text-xs font-black text-[#0C0A09">
+        <label className="block text-xs font-black text-[#0C0A09]">
           Porções
           <span className="relative mt-1.5 block">
             <Users className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8D877E]" />
-            <input type="number" min={1} max={20} value={form.servings} onChange={(e) => updateField('servings', Number(e.target.value))} className={`${inputClassName} pl-9`} />
+            <input
+              type="number"
+              min={1}
+              max={100}
+              value={form.servings}
+              onChange={(e) => updateField('servings', Number(e.target.value))}
+              className={`${inputClassName} pl-9`}
+            />
           </span>
         </label>
       </div>
 
-      <div>
-        <label htmlFor="recipe-tags" className="mb-1.5 block text-xs font-black text-[#0C0A09]">Tags e restrições</label>
-        <input id="recipe-tags" type="text" placeholder="Sem glúten, vegetariana, rápida" value={form.tagsInput} onChange={(e) => updateField('tagsInput', e.target.value)} className={inputClassName} />
+      {/* TAGS E RESTRIÇÕES */}
+      <div className="space-y-2.5">
+        <div>
+          <label htmlFor="recipe-tags" className="mb-1.5 block text-xs font-black text-[#0C0A09]">
+            Tags e categorias <span className="font-medium text-[#787878]">(separe por vírgula ou clique nos chips)</span>
+          </label>
+          <input
+            id="recipe-tags"
+            type="text"
+            placeholder="Sem Glúten, Zero Lactose, Rápido, Prático"
+            value={form.tagsInput}
+            onChange={(e) => updateField('tagsInput', e.target.value.replace(/#/g, ''))}
+            className={inputClassName}
+          />
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {SUGGESTED_RECIPE_TAGS.map((tag) => {
+            const isSelected = parsedTagTokens.has(normalizeTagToken(tag));
+            return (
+              <button
+                key={tag}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => toggleSuggestedTag(tag)}
+                className={`rounded-lg border px-2.5 py-1 text-[11px] font-black transition cursor-pointer ${
+                  isSelected
+                    ? 'border-[#0C0A09] bg-[#FED74C] text-[#0C0A09] shadow-[2px_2px_0_#0C0A09]'
+                    : 'border-[#0C0A09]/15 bg-[#FFF9F2] text-[#4A4640] hover:bg-white'
+                }`}
+              >
+                {isSelected ? `✓ ${tag}` : `+ ${tag}`}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
+      {/* INFORMAÇÃO NUTRICIONAL (OPCIONAL) + MEDIDOR DE GAMIFICAÇÃO */}
+      <div className="rounded-2xl border-2 border-[#0C0A09] bg-[#FFF9F2] p-4 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 className="flex items-center gap-1.5 text-xs font-black text-[#0C0A09]">
+              <Flame className="h-4 w-4 text-[#F57820]" />
+              <span>Tabela Nutricional por Porção</span>
+              <span className="rounded-md bg-white px-2 py-0.5 text-[10px] font-bold text-[#787878] border border-[#0C0A09]/15">
+                Opcional
+              </span>
+            </h3>
+            <p className="mt-0.5 text-[11px] font-medium text-[#787878]">
+              Ajuda pessoas com restrições alimentares e metas nutricionais.
+            </p>
+          </div>
+          {showGamificationMeter && (
+            <span className="inline-flex items-center gap-1.5 rounded-xl border-2 border-[#0C0A09] bg-[#FED74C] px-3 py-1 text-xs font-black text-[#0C0A09] shadow-[2px_2px_0_#0C0A09]">
+              <Sparkles className="h-3.5 w-3.5 text-[#D8620D]" />
+              <span>+{gamificationPreview.totalPoints} pts previstos</span>
+            </span>
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          <label htmlFor="nutrition-calories" className="block text-[11px] font-black text-[#0C0A09]">
+            Calorias
+            <input
+              id="nutrition-calories"
+              type="text"
+              maxLength={30}
+              placeholder="Ex: 350 kcal"
+              value={form.nutrition.calories}
+              onChange={(e) => updateNutritionField('calories', e.target.value)}
+              className={`${inputClassName} mt-1 bg-white py-2 text-xs`}
+            />
+          </label>
+          <label htmlFor="nutrition-carbs" className="block text-[11px] font-black text-[#0C0A09]">
+            Carboidratos
+            <input
+              id="nutrition-carbs"
+              type="text"
+              maxLength={30}
+              placeholder="Ex: 28g"
+              value={form.nutrition.carbs}
+              onChange={(e) => updateNutritionField('carbs', e.target.value)}
+              className={`${inputClassName} mt-1 bg-white py-2 text-xs`}
+            />
+          </label>
+          <label htmlFor="nutrition-protein" className="block text-[11px] font-black text-[#0C0A09]">
+            Proteínas
+            <input
+              id="nutrition-protein"
+              type="text"
+              maxLength={30}
+              placeholder="Ex: 24g"
+              value={form.nutrition.protein}
+              onChange={(e) => updateNutritionField('protein', e.target.value)}
+              className={`${inputClassName} mt-1 bg-white py-2 text-xs`}
+            />
+          </label>
+          <label htmlFor="nutrition-fat" className="block text-[11px] font-black text-[#0C0A09]">
+            Gorduras
+            <input
+              id="nutrition-fat"
+              type="text"
+              maxLength={30}
+              placeholder="Ex: 10g"
+              value={form.nutrition.fat}
+              onChange={(e) => updateNutritionField('fat', e.target.value)}
+              className={`${inputClassName} mt-1 bg-white py-2 text-xs`}
+            />
+          </label>
+          <label htmlFor="nutrition-fiber" className="col-span-2 block text-[11px] font-black text-[#0C0A09] sm:col-span-1">
+            Fibras
+            <input
+              id="nutrition-fiber"
+              type="text"
+              maxLength={30}
+              placeholder="Ex: 6g"
+              value={form.nutrition.fiber}
+              onChange={(e) => updateNutritionField('fiber', e.target.value)}
+              className={`${inputClassName} mt-1 bg-white py-2 text-xs`}
+            />
+          </label>
+        </div>
+
+        {showGamificationMeter && (
+          <div className="rounded-xl border border-[#0C0A09]/15 bg-white p-3 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-[#0C0A09]">
+              <span className="flex items-center gap-1.5">
+                <Award className="h-3.5 w-3.5 text-[#F57820]" />
+                <span>
+                  Base: <strong>+30 pts</strong> · Nutrição ({gamificationPreview.filledCount}/5):{' '}
+                  <strong>+{gamificationPreview.nutritionPoints} pts</strong>
+                  {gamificationPreview.completeBonus > 0 ? (
+                    <span className="text-[#16A34A]"> · Bônus completo +10 pts!</span>
+                  ) : (
+                    <span className="text-[#787878]"> · Complete os 5 para +10 pts bônus</span>
+                  )}
+                </span>
+              </span>
+              <span className="font-black text-[#D8620D]">
+                {gamificationPreview.totalPoints}/{gamificationPreview.maxPoints} pts
+              </span>
+            </div>
+            <div className="h-2.5 w-full overflow-hidden rounded-full border border-[#0C0A09] bg-[#FFF9F2]">
+              <div
+                className={`h-full transition-all duration-300 ${
+                  gamificationPreview.filledCount === 5 ? 'bg-[#16A34A]' : 'bg-[#F57820]'
+                }`}
+                style={{ width: `${Math.round((gamificationPreview.totalPoints / gamificationPreview.maxPoints) * 100)}%` }}
+              />
+            </div>
+            <p className="text-[10px] font-bold text-[#68645E]">
+              Pode desbloquear conquistas extras ao publicar: <strong>✍️ Chef Criador (+80 pts)</strong>
+              {gamificationPreview.filledCount === 5
+                ? ' e 🥗 Mestre Nutricional (+60 pts) prontos!'
+                : ' e 🥗 Mestre Nutricional (+60 pts ao preencher os 5 campos).'}
+            </p>
+          </div>
+        )}
+      </div>
+
+      {/* MÍDIA DA RECEITA */}
       <div className="space-y-4">
         <div>
           <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
             <label htmlFor="recipe-image" className="flex items-center gap-1.5 text-xs font-black text-[#0C0A09]">
-              <ImageIcon className="h-3.5 w-3.5 text-[#D8620D]" /> Foto de capa <span className="font-medium text-[#8D877E]">(upload ou URL)</span>
+              <ImageIcon className="h-3.5 w-3.5 text-[#D8620D]" /> Foto de capa{' '}
+              <span className="font-medium text-[#8D877E]">(upload ou URL)</span>
             </label>
             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-2 border-[#0C0A09] bg-[#FED74C] px-2.5 py-1 text-[11px] font-black text-[#0C0A09] transition hover:bg-[#FDE047]">
               <Upload className="h-3.5 w-3.5" />
@@ -178,14 +430,23 @@ export default function CreateRecipeBasicStep({
                   const file = e.target.files?.[0];
                   e.target.value = '';
                   if (file) {
-                    void uploadSingleMedia(file, setIsUploadingImage, 'Falha ao enviar foto de capa.', (url) => updateField('imageUrl', url));
+                    void uploadSingleMedia(file, setIsUploadingImage, 'Falha ao enviar foto de capa.', (url) =>
+                      updateField('imageUrl', url)
+                    );
                   }
                 }}
               />
             </label>
           </div>
           <div className="flex gap-2">
-            <input id="recipe-image" type="url" placeholder="https://... ou escolha um modelo abaixo" value={form.imageUrl} onChange={(e) => updateField('imageUrl', e.target.value)} className={inputClassName} />
+            <input
+              id="recipe-image"
+              type="url"
+              placeholder="https://... ou escolha um modelo abaixo"
+              value={form.imageUrl}
+              onChange={(e) => updateField('imageUrl', e.target.value)}
+              className={inputClassName}
+            />
             {form.imageUrl.trim() && (
               <button
                 type="button"
@@ -305,7 +566,8 @@ export default function CreateRecipeBasicStep({
         <div className="rounded-xl border border-[#0C0A09]/10 bg-[#FFF9F2] p-3.5">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <label htmlFor="recipe-video" className="flex items-center gap-1.5 text-xs font-black text-[#0C0A09]">
-              <Video className="h-3.5 w-3.5 text-[#F57820]" /> Vídeo da receita <span className="font-medium text-[#8D877E]">(MP4/MOV/WebM até 50MB ou YouTube)</span>
+              <Video className="h-3.5 w-3.5 text-[#F57820]" /> Vídeo da receita{' '}
+              <span className="font-medium text-[#8D877E]">(MP4/MOV/WebM até 50MB ou YouTube)</span>
             </label>
             <div className="flex items-center gap-2">
               {form.videoUrl && (
@@ -330,7 +592,9 @@ export default function CreateRecipeBasicStep({
                     const file = e.target.files?.[0];
                     e.target.value = '';
                     if (file) {
-                      void uploadSingleMedia(file, setIsUploadingVideo, 'Falha ao enviar vídeo da receita.', (url) => updateField('videoUrl', url));
+                      void uploadSingleMedia(file, setIsUploadingVideo, 'Falha ao enviar vídeo da receita.', (url) =>
+                        updateField('videoUrl', url)
+                      );
                     }
                   }}
                 />

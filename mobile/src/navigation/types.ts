@@ -28,7 +28,7 @@ export type RootStackParamList = {
   CookingHistory: undefined;
   Achievements: undefined;
   Subscription: undefined;
-  CreateRecipe: undefined;
+  CreateRecipe: { recipeId?: string } | undefined;
 };
 
 declare global {
