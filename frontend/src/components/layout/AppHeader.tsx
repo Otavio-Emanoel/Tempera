@@ -1,49 +1,96 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   Utensils,
   Calendar,
   ShoppingCart,
   Refrigerator,
   Trophy,
-  History,
   Crown,
   User,
   PlusCircle,
   ShieldAlert,
   Menu,
   X,
-  RotateCcwClock
+  RotateCcwClock,
+  LogOut,
+  LogIn,
 } from 'lucide-react';
+import { api } from '../../services/api';
 import { tokenStorage } from '../../services/tokenStorage';
 import type { UserProfile } from '../../types/api';
 import { resolveAvatarUrl } from '../../utils/avatarUrl';
 
+const emptySubscribe = () => () => {};
+
 export const AppHeader: React.FC = () => {
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [user, setUser] = useState<UserProfile | null>(() => tokenStorage.getUser<UserProfile>());
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [isGuest, setIsGuest] = useState(false);
+  const [hasSession, setHasSession] = useState(false);
   const [notificationCount, setNotificationCount] = useState<number>(0);
-  
-  // Estado para garantir que a renderização condicional do avatar ocorra apenas no client
-  const [isMounted, setIsMounted] = useState(false);
+  const isLoggingOutRef = useRef(false);
+
+  // Detecta montagem no cliente sem disparo síncrono de setState em useEffect
+  const isMounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
 
   useEffect(() => {
-    setIsMounted(true);
-  }, []);
+    let active = true;
+
+    const syncSessionState = () => {
+      if (!active || isLoggingOutRef.current) return;
+      const guest = tokenStorage.isGuest();
+      const cachedUser = tokenStorage.getUser<UserProfile>();
+      setIsGuest(guest);
+      setUser(guest ? null : cachedUser);
+      setHasSession(!guest && tokenStorage.isAuthenticated());
+    };
+
+    queueMicrotask(syncSessionState);
+
+    if (
+      pathname !== '/profile' &&
+      !tokenStorage.isGuest() &&
+      !tokenStorage.getUser<UserProfile>()
+    ) {
+      api.auth
+        .getMe()
+        .then((me) => {
+          if (!active || isLoggingOutRef.current || tokenStorage.isGuest()) return;
+          setUser(me);
+          setIsGuest(false);
+          setHasSession(true);
+        })
+        .catch(() => {
+          syncSessionState();
+        });
+    }
+
+    return () => {
+      active = false;
+    };
+  }, [pathname]);
 
   React.useEffect(() => {
-    try {
-      const stored = localStorage.getItem('tempera_unread_notifications');
-      if (stored) {
-        const parsed = parseInt(stored, 10);
-        if (!Number.isNaN(parsed)) setNotificationCount(parsed);
-      }
-    } catch {}
+    queueMicrotask(() => {
+      try {
+        const stored = localStorage.getItem('tempera_unread_notifications');
+        if (stored) {
+          const parsed = parseInt(stored, 10);
+          if (!Number.isNaN(parsed)) setNotificationCount(parsed);
+        }
+      } catch {}
+    });
 
     const handleNotificationUpdate = (e: Event) => {
       const customEvent = e as CustomEvent<number>;
@@ -63,15 +110,34 @@ export const AppHeader: React.FC = () => {
   React.useEffect(() => {
     const handleProfileUpdate = (e: Event) => {
       const customEvent = e as CustomEvent<UserProfile>;
+      const guest = tokenStorage.isGuest();
+      setIsGuest(guest);
+      if (guest) {
+        setUser(null);
+        setHasSession(false);
+        return;
+      }
       if (customEvent.detail) {
         setUser(customEvent.detail);
+        setHasSession(true);
       } else {
         setUser(tokenStorage.getUser<UserProfile>());
+        setHasSession(tokenStorage.isAuthenticated());
       }
     };
     window.addEventListener('user-profile-updated', handleProfileUpdate);
     return () => window.removeEventListener('user-profile-updated', handleProfileUpdate);
   }, []);
+
+  const handleLogout = async () => {
+    isLoggingOutRef.current = true;
+    await api.auth.logout();
+    setUser(null);
+    setIsGuest(false);
+    setHasSession(false);
+    setMobileMenuOpen(false);
+    router.replace('/login');
+  };
 
   const navLinks = [
     { href: '/feed', label: 'Início', icon: Utensils },
@@ -86,7 +152,7 @@ export const AppHeader: React.FC = () => {
   return (
     <header className="w-full bg-white neo-border-b sticky top-0 z-40 shadow-xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-        
+
         {/* LOGO & BRANDING */}
         <Link href="/feed" className="flex items-center gap-2.5 group flex-shrink-0">
           <div className="relative w-10 h-10 neo-border-sm rounded-xl overflow-hidden neo-shadow-sm bg-[#FED74C] flex items-center justify-center group-hover:rotate-6 transition-transform duration-200">
@@ -166,16 +232,40 @@ export const AppHeader: React.FC = () => {
             }`}
           >
             <div className="w-7 h-7 rounded-lg bg-[#FED74C] neo-border-sm flex items-center justify-center overflow-hidden">
-  {isMounted && user?.photoURL ? (
-    <Image src={resolveAvatarUrl(user.photoURL)} alt="Avatar" width={28} height={28} className="object-cover" unoptimized />
-  ) : (
-    <User className="w-4 h-4 text-[#0C0A09]" />
-  )}
-</div>
+              {isMounted && user?.photoURL ? (
+                <Image src={resolveAvatarUrl(user.photoURL)} alt="Avatar" width={28} height={28} className="object-cover" unoptimized />
+              ) : (
+                <User className="w-4 h-4 text-[#0C0A09]" />
+              )}
+            </div>
             <span className="hidden md:inline max-w-[100px] truncate">
-  {isMounted ? (user?.displayName || 'Cozinheiro') : 'Cozinheiro'}
-</span>
+              {isMounted ? (isGuest ? 'Visitante' : user?.displayName || 'Cozinheiro') : 'Cozinheiro'}
+            </span>
           </Link>
+
+          {/* BOTÃO SAIR (AUTENTICADO) OU ENTRAR (VISITANTE) */}
+          {isMounted && !isGuest && hasSession && (
+            <button
+              type="button"
+              onClick={handleLogout}
+              aria-label="Sair"
+              title="Sair da conta"
+              className="hidden sm:flex items-center gap-1.5 bg-[#FEE2E2] hover:bg-[#FCA5A5] text-[#DC2626] px-2.5 py-1.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer transition-transform active:scale-95"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden xl:inline">Sair</span>
+            </button>
+          )}
+
+          {isMounted && isGuest && (
+            <Link
+              href="/login"
+              className="hidden sm:flex items-center gap-1.5 bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-2.5 py-1.5 rounded-xl neo-border-sm font-display text-xs font-black transition-transform active:scale-95"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              <span>Entrar</span>
+            </Link>
+          )}
 
           {/* MOBILE HAMBURGER BUTTON */}
           <button
@@ -235,6 +325,16 @@ export const AppHeader: React.FC = () => {
               <PlusCircle className="w-4 h-4" />
               <span>Criar Nova Receita</span>
             </Link>
+            {isMounted && !isGuest && hasSession && (
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex items-center justify-center gap-2 bg-[#FEE2E2] text-[#DC2626] p-2.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>Sair</span>
+              </button>
+            )}
           </div>
         </div>
       )}

@@ -1,19 +1,29 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import RegisterScreen from '../../components/auth/RegisterScreen';
-import { tokenStorage } from '../../services/tokenStorage';
+import { checkHasActiveSession } from '../../components/auth/authShared';
 
 export default function RegisterPage() {
   const router = useRouter();
+  const [isCheckingSession, setIsCheckingSession] = useState(true);
 
   useEffect(() => {
-    // Se o usuário já estiver logado, redireciona diretamente para o feed
-    const token = tokenStorage.getToken();
-    if (token) {
-      router.replace('/feed');
-    }
+    let active = true;
+
+    checkHasActiveSession().then((hasSession) => {
+      if (!active) return;
+      if (hasSession) {
+        router.replace('/feed');
+        return;
+      }
+      setIsCheckingSession(false);
+    });
+
+    return () => {
+      active = false;
+    };
   }, [router]);
 
   const handleBack = () => {
@@ -35,6 +45,17 @@ export default function RegisterPage() {
   const handleRegisterSuccess = () => {
     router.push('/feed');
   };
+
+  if (isCheckingSession) {
+    return (
+      <main className="relative min-h-screen w-full flex items-center justify-center bg-[#FFF9F2] text-[#0C0A09]">
+        <div
+          aria-label="Verificando sessão"
+          className="w-8 h-8 border-3 border-[#0C0A09] border-t-[#F57820] rounded-full animate-spin"
+        />
+      </main>
+    );
+  }
 
   return (
     <main className="relative min-h-screen w-full flex flex-col bg-[#FFF9F2] text-[#0C0A09]">

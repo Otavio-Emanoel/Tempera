@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { NanoMascot } from '../mascot/NanoMascot';
+import { enterIsolatedGuestMode } from './authShared';
 
 interface AuthChoiceScreenProps {
   onNavigateToLogin?: () => void;
@@ -17,8 +18,20 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
 }) => {
   const [laughState, setLaughState] = useState<'idle' | 'laughing' | 'recovering'>('idle');
   const [isHovered, setIsHovered] = useState(false);
-  const [laughText, setLaughText] = useState('HAHAHAHA!!');
+  const [laughText, setLaughText] = useState('Vamos cozinhar!');
   const [showToast, setShowToast] = useState(false);
+  const [isEnteringGuest, setIsEnteringGuest] = useState(false);
+
+  const handleGuestAccess = async () => {
+    if (!onNavigateToGuest || isEnteringGuest) return;
+    setIsEnteringGuest(true);
+    try {
+      await enterIsolatedGuestMode();
+      onNavigateToGuest();
+    } finally {
+      setIsEnteringGuest(false);
+    }
+  };
 
   const handleNanoClick = () => {
     if (laughState !== 'idle') return;
@@ -129,10 +142,11 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
         {/* BOTÃO 3: VISITANTE */}
         {onNavigateToGuest && (
           <button
-            onClick={onNavigateToGuest}
-            className="mt-1 text-xs sm:text-sm font-bold text-[#787878] hover:text-[#F57820] underline decoration-2 underline-offset-4 cursor-pointer transition-colors"
+            onClick={handleGuestAccess}
+            disabled={isEnteringGuest}
+            className="mt-1 text-xs sm:text-sm font-bold text-[#787878] hover:text-[#F57820] disabled:opacity-50 underline decoration-2 underline-offset-4 cursor-pointer transition-colors"
           >
-            Explorar como visitante
+            {isEnteringGuest ? 'Preparando acesso...' : 'Explorar como visitante'}
           </button>
         )}
       </div>
@@ -140,13 +154,13 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
       {/* 3. RODAPÉ DA TELA */}
       <footer className="z-10 text-center pt-2 flex flex-col items-center gap-1">
         <p className="text-xs font-semibold text-[#787878]">
-          TCC • Culinária Acessível com Inteligência Artificial
+          Tempera — Culinária Acessível
         </p>
         <Link
           href="/goal"
           className="text-xs font-black text-[#F57820] hover:underline font-display"
         >
-          Ver Landing Page do Projeto (/goal) →
+          Conheça o projeto Tempera →
         </Link>
       </footer>
     </div>

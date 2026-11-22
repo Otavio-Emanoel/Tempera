@@ -125,9 +125,10 @@ export default function ProfilePage() {
     }
   };
 
-  const handleLogout = () => {
-    api.auth.logout();
-    router.push('/');
+  const handleLogout = async () => {
+    await api.auth.logout();
+    setProfile(null);
+    router.replace('/login');
   };
 
   return (

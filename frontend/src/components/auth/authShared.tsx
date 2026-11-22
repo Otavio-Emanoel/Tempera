@@ -4,8 +4,38 @@ import React, { useCallback, useState } from 'react';
 import Image from 'next/image';
 import { ArrowLeft } from 'lucide-react';
 import { AlertModal } from '../common/AlertModal';
+import { api } from '../../services/api';
+import { tokenStorage } from '../../services/tokenStorage';
 
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Verifica se há uma sessão autenticada ativa (em memória/sessionStorage ou via cookie HttpOnly).
+ */
+export async function checkHasActiveSession(): Promise<boolean> {
+  if (tokenStorage.isGuest()) {
+    return false;
+  }
+
+  if (tokenStorage.isAuthenticated()) {
+    return true;
+  }
+
+  try {
+    await api.auth.getMe();
+    return !tokenStorage.isGuest();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Encerra qualquer sessão/cookie anterior antes de iniciar o modo visitante isolado.
+ */
+export async function enterIsolatedGuestMode(): Promise<void> {
+  await api.auth.logout();
+  tokenStorage.setGuestMode(true);
+}
 
 export type AuthAlertVariant = 'angry' | 'success' | 'info' | 'confused';
 
@@ -170,7 +200,7 @@ export function AuthScreenShell({
       {/* RODAPÉ DA TELA */}
       <footer className="z-10 text-center py-4">
         <p className="text-xs font-semibold text-[#787878]">
-          TCC • Culinária Acessível com Inteligência Artificial
+          Tempera — Culinária Acessível
         </p>
       </footer>
     </div>

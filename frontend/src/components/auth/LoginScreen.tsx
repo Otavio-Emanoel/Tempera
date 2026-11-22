@@ -3,7 +3,7 @@
 import React from 'react';
 import { AuthBrandSidePanel } from './AuthBrandSidePanel';
 import { LoginFormCard } from './LoginFormCard';
-import { AuthScreenShell, useAuthAlert } from './authShared';
+import { AuthScreenShell, enterIsolatedGuestMode, useAuthAlert } from './authShared';
 
 interface LoginScreenProps {
   onBack?: () => void;
@@ -24,6 +24,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 }) => {
   const { alertConfig, showAlert, closeAlert } = useAuthAlert();
 
+  const handleGuestAccess = async () => {
+    await enterIsolatedGuestMode();
+    onNavigateToGuest?.();
+  };
+
   return (
     <AuthScreenShell
       variant="login"
@@ -38,7 +43,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
       <LoginFormCard
         onShowAlert={showAlert}
         onNavigateToRegister={onNavigateToRegister}
-        onNavigateToGuest={onNavigateToGuest}
+        onNavigateToGuest={onNavigateToGuest ? handleGuestAccess : undefined}
         onLoginSuccess={onLoginSuccess}
       />
     </AuthScreenShell>

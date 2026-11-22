@@ -3,6 +3,7 @@
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   Home,
   Sparkles,
@@ -10,7 +11,9 @@ import {
   User,
   Search,
   Lock,
+  LogOut,
 } from 'lucide-react';
+import { api } from '../../services/api';
 import type { NavTab } from './feedConstants';
 
 interface FeedTopNavbarProps {
@@ -18,6 +21,7 @@ interface FeedTopNavbarProps {
   isGuest: boolean;
   onTabChange: (tab: NavTab) => void;
   onNavigateToRegister?: () => void;
+  onLogout?: () => void;
 }
 
 const TOP_NAV_ITEMS: Array<{
@@ -42,7 +46,19 @@ export default function FeedTopNavbar({
   isGuest,
   onTabChange,
   onNavigateToRegister,
+  onLogout,
 }: FeedTopNavbarProps) {
+  const router = useRouter();
+
+  const handleLogout = async () => {
+    await api.auth.logout();
+    if (onLogout) {
+      onLogout();
+    } else {
+      router.replace('/login');
+    }
+  };
+
   return (
     <header className="w-full bg-[#FFFFFF] neo-border-b px-4 sm:px-8 py-3.5 sticky top-0 z-30 flex items-center justify-between shadow-xs">
       {/* LOGO TEMPERA */}
@@ -79,7 +95,7 @@ export default function FeedTopNavbar({
           href="/goal"
           className="px-3 py-2 text-xs font-black text-[#F57820] hover:underline font-display transition-transform hover:scale-105"
         >
-          /goal
+          Sobre
         </Link>
       </div>
 
@@ -94,12 +110,23 @@ export default function FeedTopNavbar({
             <span>Criar Conta</span>
           </button>
         ) : (
-          <button
-            onClick={() => onTabChange('profile')}
-            className="w-10 h-10 bg-[#FED74C] neo-border neo-shadow-sm rounded-full flex items-center justify-center font-black text-sm text-[#0C0A09] hover:scale-110 active:scale-95 transition-all duration-200 cursor-pointer"
-          >
-            TP
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => onTabChange('profile')}
+              className="w-10 h-10 bg-[#FED74C] neo-border neo-shadow-sm rounded-full flex items-center justify-center font-black text-sm text-[#0C0A09] hover:scale-110 active:scale-95 transition-all duration-200 cursor-pointer"
+            >
+              TP
+            </button>
+            <button
+              type="button"
+              onClick={handleLogout}
+              aria-label="Sair"
+              className="bg-[#FEE2E2] hover:bg-[#FCA5A5] active:scale-95 text-[#DC2626] font-black text-xs px-3 py-2 rounded-xl neo-border-sm transition-all duration-200 cursor-pointer font-display flex items-center gap-1.5"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span>Sair</span>
+            </button>
+          </div>
         )}
       </div>
     </header>

@@ -1,29 +1,39 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import SplashScreen from '../components/splash/SplashScreen';
 import AuthChoiceScreen from '../components/auth/AuthChoiceScreen';
 import LoginScreen from '../components/auth/LoginScreen';
 import RegisterScreen from '../components/auth/RegisterScreen';
-import { tokenStorage } from '../services/tokenStorage';
+import { checkHasActiveSession } from '../components/auth/authShared';
 
 type ScreenState = 'splash' | 'authChoice' | 'login' | 'register';
 
 export default function Home() {
   const router = useRouter();
   const [currentScreen, setCurrentScreen] = useState<ScreenState>('splash');
+  const sessionCheckRef = useRef<Promise<boolean> | null>(null);
 
   useEffect(() => {
-    const token = tokenStorage.getToken();
-    if (token) {
-      router.replace('/feed');
-    }
+    let active = true;
+    const promise = checkHasActiveSession();
+    sessionCheckRef.current = promise;
+
+    promise.then((hasSession) => {
+      if (active && hasSession) {
+        router.replace('/feed');
+      }
+    });
+
+    return () => {
+      active = false;
+    };
   }, [router]);
 
-  const handleInitializationComplete = () => {
-    const token = tokenStorage.getToken();
-    if (token) {
+  const handleInitializationComplete = async () => {
+    const hasSession = await (sessionCheckRef.current ?? checkHasActiveSession());
+    if (hasSession) {
       router.replace('/feed');
       return;
     }

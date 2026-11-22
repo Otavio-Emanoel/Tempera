@@ -31,7 +31,7 @@ const BRAND_PANEL_CONFIG: Record<AuthBrandSidePanelVariant, BrandPanelVariantCon
     laughs: [
       'Bem-vindo ao Tempera!',
       'Vamos criar sua conta!',
-      'Receitas incríveis por IA!',
+      'Receitas sob medida para você!',
       'Vamos cozinhar juntos!',
     ],
     title: 'Junte-se ao Tempera',
@@ -45,20 +45,20 @@ const BRAND_PANEL_CONFIG: Record<AuthBrandSidePanelVariant, BrandPanelVariantCon
   },
   login: {
     minHeightClass: 'min-h-[520px]',
-    initialLaughText: 'HAHAHAHA!!',
+    initialLaughText: 'Pronto para cozinhar?',
     laughs: [
-      'HAHAHAHA!!',
       'Pronto para cozinhar?',
       'O Tempera está te esperando!',
+      'Vamos cozinhar juntos!',
       'Vamos lá! Faça seu login!',
     ],
     title: 'Sua Cozinha Assistida',
     description:
       'Acesse suas receitas personalizadas, comandos de voz e navegação por gestos das mãos sem sujar a tela!',
     badges: [
-      { label: 'Gestos MediaPipe', icon: <Hand className="w-3.5 h-3.5 text-[#0284C7]" /> },
+      { label: 'Gestos sem Toque', icon: <Hand className="w-3.5 h-3.5 text-[#0284C7]" /> },
       { label: 'Controle por Voz', icon: <Mic className="w-3.5 h-3.5 text-[#0C0A09]" /> },
-      { label: 'IA Tempera', icon: <Sparkles className="w-3.5 h-3.5 text-[#F57820]" /> },
+      { label: 'Receitas Adaptadas', icon: <Sparkles className="w-3.5 h-3.5 text-[#F57820]" /> },
     ],
   },
 };

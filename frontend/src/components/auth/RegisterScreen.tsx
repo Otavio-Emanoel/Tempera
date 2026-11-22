@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { TermsModal } from './TermsModal';
 import { AuthBrandSidePanel } from './AuthBrandSidePanel';
 import { RegisterFormCard } from './RegisterFormCard';
-import { AuthScreenShell, useAuthAlert } from './authShared';
+import { AuthScreenShell, enterIsolatedGuestMode, useAuthAlert } from './authShared';
 
 interface RegisterScreenProps {
   onBack?: () => void;
@@ -26,6 +26,11 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
   const { alertConfig, showAlert, closeAlert } = useAuthAlert();
+
+  const handleGuestAccess = async () => {
+    await enterIsolatedGuestMode();
+    onNavigateToGuest?.();
+  };
 
   return (
     <AuthScreenShell
@@ -52,7 +57,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
         onOpenTermsModal={() => setIsTermsModalOpen(true)}
         onShowAlert={showAlert}
         onNavigateToLogin={onNavigateToLogin}
-        onNavigateToGuest={onNavigateToGuest}
+        onNavigateToGuest={onNavigateToGuest ? handleGuestAccess : undefined}
         onRegisterSuccess={onRegisterSuccess}
       />
     </AuthScreenShell>

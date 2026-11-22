@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { api } from '../../services/api';
 import { authenticateWithGoogleWeb } from '../../services/googleAuth';
+import { tokenStorage } from '../../services/tokenStorage';
 import { EMAIL_REGEX, GoogleLogoIcon, type ShowAuthAlert } from './authShared';
 
 interface RegisterFormCardProps {
@@ -12,7 +13,7 @@ interface RegisterFormCardProps {
   onOpenTermsModal: () => void;
   onShowAlert: ShowAuthAlert;
   onNavigateToLogin?: () => void;
-  onNavigateToGuest?: () => void;
+  onNavigateToGuest?: () => void | Promise<void>;
   onRegisterSuccess?: () => void;
 }
 
@@ -114,6 +115,7 @@ export const RegisterFormCard: React.FC<RegisterFormCardProps> = ({
         lgpdConsent: buildLgpdConsent(),
       });
 
+      tokenStorage.setGuestMode(false);
       setIsLoading(false);
       if (onRegisterSuccess) {
         onRegisterSuccess();
@@ -151,6 +153,7 @@ export const RegisterFormCard: React.FC<RegisterFormCardProps> = ({
     try {
       await authenticateWithGoogleWeb(buildLgpdConsent());
 
+      tokenStorage.setGuestMode(false);
       setIsLoading(false);
       if (onRegisterSuccess) {
         onRegisterSuccess();
@@ -386,8 +389,18 @@ export const RegisterFormCard: React.FC<RegisterFormCardProps> = ({
 
         {onNavigateToGuest && (
           <button
-            onClick={onNavigateToGuest}
-            className="text-xs font-bold text-[#787878] hover:text-[#0C0A09] underline cursor-pointer mt-1"
+            type="button"
+            disabled={isLoading}
+            onClick={async () => {
+              if (isLoading) return;
+              setIsLoading(true);
+              try {
+                await onNavigateToGuest();
+              } finally {
+                setIsLoading(false);
+              }
+            }}
+            className="text-xs font-bold text-[#787878] hover:text-[#0C0A09] disabled:opacity-50 underline cursor-pointer mt-1"
           >
             Continuar sem conta (Modo Visitante)
           </button>

@@ -12,11 +12,11 @@ interface AuthContextType {
   isLoading: boolean;
   user: UserProfile | null;
   authInitialRoute: AuthInitialRoute;
-  enterAsGuest: () => void;
+  enterAsGuest: () => Promise<void>;
   login: (email: string, pass: string) => Promise<void>;
   register: (data: RegisterDTO) => Promise<void>;
   googleAuth: (data?: GoogleAuthDTO) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
   navigateToAuth: (screen: 'Login' | 'Register' | 'AuthChoice') => void;
   finishAuthSuccess: () => void;
   setProfileUser: (user: UserProfile | null) => void;
@@ -92,7 +92,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     };
   }, []);
 
-  const enterAsGuest = () => {
+  const enterAsGuest = async () => {
+    try {
+      await api.auth.logout();
+    } catch {
+      // Garante transição limpa para visitante mesmo em falha de rede
+    }
     tokenStorage.setIsGuest(true);
     setIsGuest(true);
     setUser(null);
@@ -138,8 +143,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     setIsAuthenticated(true);
   };
 
-  const logout = () => {
-    tokenStorage.removeToken();
+  const logout = async () => {
+    try {
+      await api.auth.logout();
+    } catch {
+      // Garante limpeza local mesmo em falha de rede
+    }
     tokenStorage.setIsGuest(false);
     setIsGuest(false);
     setUser(null);

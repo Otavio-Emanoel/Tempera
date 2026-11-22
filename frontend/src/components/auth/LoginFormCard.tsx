@@ -4,12 +4,13 @@ import React, { useState } from 'react';
 import { Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { api } from '../../services/api';
 import { authenticateWithGoogleWeb } from '../../services/googleAuth';
+import { tokenStorage } from '../../services/tokenStorage';
 import { EMAIL_REGEX, GoogleLogoIcon, type ShowAuthAlert } from './authShared';
 
 interface LoginFormCardProps {
   onShowAlert: ShowAuthAlert;
   onNavigateToRegister?: () => void;
-  onNavigateToGuest?: () => void;
+  onNavigateToGuest?: () => void | Promise<void>;
   onLoginSuccess?: () => void;
 }
 
@@ -64,6 +65,7 @@ export const LoginFormCard: React.FC<LoginFormCardProps> = ({
     setIsLoading(true);
     try {
       await authenticateWithGoogleWeb();
+      tokenStorage.setGuestMode(false);
       setIsLoading(false);
       if (onLoginSuccess) {
         onLoginSuccess();
@@ -97,6 +99,7 @@ export const LoginFormCard: React.FC<LoginFormCardProps> = ({
         password,
       });
 
+      tokenStorage.setGuestMode(false);
       setIsLoading(false);
       if (onLoginSuccess) {
         onLoginSuccess();
@@ -115,6 +118,16 @@ export const LoginFormCard: React.FC<LoginFormCardProps> = ({
           ? err.message
           : 'E-mail ou senha incorretos. Por favor, tente novamente.';
       onShowAlert('Falha no Login', errorMessage, 'Tentar Novamente', 'confused');
+    }
+  };
+
+  const handleGuestClick = async () => {
+    if (!onNavigateToGuest || isLoading) return;
+    setIsLoading(true);
+    try {
+      await onNavigateToGuest();
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -260,8 +273,10 @@ export const LoginFormCard: React.FC<LoginFormCardProps> = ({
 
         {onNavigateToGuest && (
           <button
-            onClick={onNavigateToGuest}
-            className="text-xs font-bold text-[#787878] hover:text-[#0C0A09] underline cursor-pointer mt-1"
+            type="button"
+            disabled={isLoading}
+            onClick={handleGuestClick}
+            className="text-xs font-bold text-[#787878] hover:text-[#0C0A09] disabled:opacity-50 underline cursor-pointer mt-1"
           >
             Continuar sem conta (Modo Visitante)
           </button>
