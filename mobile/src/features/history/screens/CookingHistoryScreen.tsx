@@ -20,33 +20,82 @@ import {
   TrashIcon,
   HeartIcon,
   ArrowRightIcon,
+  EditIcon,
+  PlusIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import { resolveMediaUrl } from '../../../utils/mediaUrl';
+import { useAuth } from '../../../contexts/AuthContext';
 import type { HistoryItem, HistoryStats, Recipe } from '../../../types/api';
+
+const MOBILE_HISTORY_TAG_LABELS: Record<string, string> = {
+  pratico: 'Prático',
+  pratica: 'Prática',
+  rapido: 'Rápido',
+  rapida: 'Rápida',
+  'sem-gluten': 'Sem Glúten',
+  semgluten: 'Sem Glúten',
+  'sem-lactose': 'Sem Lactose',
+  'zero-lactose': 'Zero Lactose',
+  semlactose: 'Sem Lactose',
+  vegano: 'Vegano',
+  vegetariano: 'Vegetariano',
+  'low-carb': 'Low Carb',
+  'sem-acucar': 'Sem Açúcar',
+  'baixo-sodio': 'Baixo Sódio',
+  proteico: 'Proteico',
+  'textura-macia': 'Textura Macia',
+  'cafe-da-manha': 'Café da Manhã',
+  almoco: 'Almoço',
+  lanche: 'Lanche',
+  jantar: 'Jantar',
+  sobremesa: 'Sobremesa',
+};
+
+const formatHistoryTag = (raw: string): string => {
+  const stripped = String(raw || '').replace(/^#+/, '').trim();
+  if (!stripped) return '';
+  const norm = stripped
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[_\s]+/g, '-');
+  if (MOBILE_HISTORY_TAG_LABELS[norm]) return MOBILE_HISTORY_TAG_LABELS[norm];
+  return stripped
+    .split(/[\s_-]+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+};
 
 interface CookingHistoryScreenProps {
   navigation: any;
 }
 
 export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navigation }) => {
+  const { isGuest, isAuthenticated } = useAuth();
   const [items, setItems] = useState<HistoryItem[]>([]);
   const [savedRecipes, setSavedRecipes] = useState<Recipe[]>([]);
+  const [myRecipes, setMyRecipes] = useState<Recipe[]>([]);
+  const [activeTab, setActiveTab] = useState<'all' | 'created' | 'saved' | 'history'>('all');
   const [stats, setStats] = useState<HistoryStats | null>(null);
   const [loading, setLoading] = useState(true);
 
   const loadHistory = useCallback(async () => {
     try {
       setLoading(true);
-      const [listRes, statsRes, favRes] = await Promise.allSettled([
+      const canFetchMine = !isGuest && isAuthenticated;
+      const [listRes, statsRes, favRes, mineRes] = await Promise.allSettled([
         api.history.list(),
         api.history.getStats(),
         api.favorites.list(),
+        canFetchMine ? api.recipes.listMine() : Promise.resolve({ items: [] as Recipe[] }),
       ]);
 
       if (listRes.status === 'fulfilled') setItems(listRes.value.items);
       if (statsRes.status === 'fulfilled') setStats(statsRes.value);
       if (favRes.status === 'fulfilled') setSavedRecipes(favRes.value.items || []);
+      if (mineRes.status === 'fulfilled') setMyRecipes(mineRes.value.items || []);
 
       if (listRes.status === 'rejected' && statsRes.status === 'rejected') {
         throw listRes.reason || statsRes.reason;
@@ -56,7 +105,7 @@ export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navi
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isGuest, isAuthenticated]);
 
   useFocusEffect(
     useCallback(() => {
@@ -72,6 +121,28 @@ export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navi
     } catch {
       setSavedRecipes(previous);
     }
+  };
+
+  const handleDeleteMyRecipe = (rec: Recipe) => {
+    Alert.alert(
+      'Excluir Receita?',
+      `Tem certeza que deseja apagar "${rec.title}"? Essa ação não pode ser desfeita.`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Excluir',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await api.recipes.delete(rec.id);
+              setMyRecipes((cur) => cur.filter((item) => item.id !== rec.id));
+            } catch (err: any) {
+              Alert.alert('Erro', err?.message || 'Não foi possível excluir a receita.');
+            }
+          },
+        },
+      ]
+    );
   };
 
   const handleDeleteHistoryItem = (item: HistoryItem) => {
@@ -124,8 +195,8 @@ export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navi
               <Text style={styles.metricLabel}>Pratos Preparados</Text>
             </View>
             <View style={[styles.metricCard, { backgroundColor: '#FED74C' }]}>
-              <Text style={styles.metricNumber}>{stats.cookedThisMonth}</Text>
-              <Text style={styles.metricLabel}>Cozinhados no Mês</Text>
+              <Text style={styles.metricNumber}>{myRecipes.length}</Text>
+              <Text style={styles.metricLabel}>Receitas Criadas</Text>
             </View>
             <View style={[styles.metricCard, { backgroundColor: '#FEE2E2' }]}>
               <Text style={styles.metricNumber}>{savedRecipes.length}</Text>
@@ -134,8 +205,140 @@ export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navi
           </View>
         )}
 
+        {/* Abas de Visualização */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.tabsBar}
+        >
+          {[
+            { id: 'all' as const, label: 'Tudo' },
+            { id: 'created' as const, label: `Minhas Receitas Criadas (${myRecipes.length})` },
+            { id: 'saved' as const, label: `Pratos Salvos (${savedRecipes.length})` },
+            { id: 'history' as const, label: `Histórico (${items.length})` },
+          ].map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <TouchableOpacity
+                key={tab.id}
+                style={[styles.tabPill, active && styles.tabPillActive]}
+                onPress={() => setActiveTab(tab.id)}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.tabPillText, active && styles.tabPillTextActive]}>
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
+        {/* Seção: Minhas Receitas Criadas */}
+        {(activeTab === 'all' || activeTab === 'created') && (
+          <View style={styles.savedSection}>
+            <View style={styles.savedHeaderRow}>
+              <View style={styles.savedTitleLeft}>
+                <ChefHatIcon size={16} color="#EA580C" />
+                <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>
+                  Minhas Receitas Criadas ({myRecipes.length})
+                </Text>
+              </View>
+              {!isGuest && isAuthenticated && (
+                <TouchableOpacity
+                  style={styles.newRecipeBtn}
+                  onPress={() => navigation.navigate('CreateRecipe')}
+                  activeOpacity={0.8}
+                >
+                  <PlusIcon size={13} color="#0C0A09" />
+                  <Text style={styles.newRecipeBtnText}>Nova</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {myRecipes.length === 0 ? (
+              <View style={styles.savedEmptyBox}>
+                <Text style={styles.savedEmptyText}>
+                  {isGuest || !isAuthenticated
+                    ? 'Faça login para criar e gerenciar suas próprias receitas inclusivas.'
+                    : 'Você ainda não publicou nenhuma receita autoral. Que tal compartilhar a primeira?'}
+                </Text>
+              </View>
+            ) : (
+              <View style={styles.savedList}>
+                {myRecipes.map((rec) => {
+                  const thumb = resolveMediaUrl(rec.imageUrl);
+                  const cleanTags = Array.from(
+                    new Set((rec.tags || []).map(formatHistoryTag).filter(Boolean))
+                  ).slice(0, 3);
+                  return (
+                    <View key={rec.id} style={styles.createdCard}>
+                      <TouchableOpacity
+                        style={styles.savedCardTouch}
+                        onPress={() => navigation.navigate('RecipeDetail', { recipeId: rec.id })}
+                        activeOpacity={0.8}
+                      >
+                        {thumb ? (
+                          <Image source={{ uri: thumb }} style={styles.savedThumb} />
+                        ) : (
+                          <View style={[styles.savedThumb, styles.savedThumbPlaceholder]}>
+                            <ChefHatIcon size={20} color="#0C0A09" />
+                          </View>
+                        )}
+                        <View style={styles.savedInfo}>
+                          <Text style={styles.savedTitle} numberOfLines={2}>
+                            {rec.title}
+                          </Text>
+                          <Text style={styles.savedMeta}>
+                            {rec.estimatedTimeMinutes || 25} min · {rec.servings || 2} porções
+                          </Text>
+                          {cleanTags.length > 0 && (
+                            <View style={styles.tagsWrap}>
+                              {cleanTags.map((tg, idx) => (
+                                <View key={idx} style={styles.miniTag}>
+                                  <Text style={styles.miniTagText}>{tg}</Text>
+                                </View>
+                              ))}
+                            </View>
+                          )}
+                        </View>
+                      </TouchableOpacity>
+                      <View style={styles.createdActionsRow}>
+                        <TouchableOpacity
+                          style={styles.createdActionBtn}
+                          onPress={() => navigation.navigate('RecipeDetail', { recipeId: rec.id })}
+                          activeOpacity={0.8}
+                        >
+                          <ArrowRightIcon size={13} color="#0C0A09" />
+                          <Text style={styles.createdActionText}>Ver</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={[styles.createdActionBtn, { backgroundColor: '#FEF9C3' }]}
+                          onPress={() => navigation.navigate('CreateRecipe', { recipeId: rec.id })}
+                          activeOpacity={0.8}
+                        >
+                          <EditIcon size={13} color="#0C0A09" />
+                          <Text style={styles.createdActionText}>Editar</Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={[styles.createdActionBtn, { backgroundColor: '#FEE2E2' }]}
+                          onPress={() => handleDeleteMyRecipe(rec)}
+                          activeOpacity={0.8}
+                        >
+                          <TrashIcon size={13} color="#B91C1C" />
+                          <Text style={[styles.createdActionText, { color: '#B91C1C' }]}>Excluir</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+          </View>
+        )}
+
         {/* Seção de Pratos Salvos (Favoritos) */}
-        <View style={styles.savedSection}>
+        {(activeTab === 'all' || activeTab === 'saved') && (
+          <View style={styles.savedSection}>
           <View style={styles.savedHeaderRow}>
             <View style={styles.savedTitleLeft}>
               <HeartIcon size={16} color="#DC2626" filled />
@@ -192,10 +395,11 @@ export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navi
               })}
             </View>
           )}
-        </View>
+          </View>
+        )}
 
         {/* Galeria Visual de Fotos */}
-        {stats && stats.recentPhotos && stats.recentPhotos.length > 0 && (
+        {activeTab === 'all' && stats && stats.recentPhotos && stats.recentPhotos.length > 0 && (
           <View style={styles.galleryCard}>
             <Text style={styles.sectionTitle}>Galeria do Chef</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.galleryScroll}>
@@ -216,79 +420,85 @@ export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navi
         )}
 
         {/* Timeline dos Preparos */}
-        <Text style={styles.sectionTitle}>Linha do Tempo Culinária</Text>
+        {(activeTab === 'all' || activeTab === 'history') && (
+          <>
+            <Text style={styles.sectionTitle}>Linha do Tempo Culinária</Text>
 
-        {loading ? (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={theme.colors.primary} />
-            <Text style={styles.loadingText}>Carregando pratos...</Text>
-          </View>
-        ) : items.length === 0 ? (
-          <View style={styles.emptyContainer}>
-            <View style={{ marginBottom: 8 }}>
-              <ChefHatIcon size={36} color="#0C0A09" />
-            </View>
-            <Text style={styles.emptyTitle}>Nenhum prato registrado ainda</Text>
-            <Text style={styles.emptySubtitle}>
-              Ao finalizar uma receita no Modo Cozinha, ela aparecerá aqui automaticamente!
-            </Text>
-            <TouchableOpacity
-              style={styles.emptyCtaButton}
-              onPress={() => navigation.navigate('Main', { screen: 'FeedTab' })}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.emptyCtaText}>Explorar Receitas no Feed</Text>
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <View style={styles.itemsList}>
-            {items.map((item) => (
-              <View key={item.id} style={styles.historyCard}>
-                <View style={styles.historyHeader}>
-                  <Text style={styles.recipeTitle}>{item.recipeTitle}</Text>
-                  <View style={styles.headerActionsRight}>
-                    <View style={styles.timeBadge}>
-                      <ClockIcon size={12} color="#787878" />
-                      <Text style={styles.timeBadgeText}>
-                        {new Date(item.cookedAt).toLocaleDateString('pt-BR')}
-                      </Text>
-                    </View>
-                    <TouchableOpacity
-                      style={styles.deleteHistoryBtn}
-                      onPress={() => handleDeleteHistoryItem(item)}
-                      activeOpacity={0.75}
-                      accessibilityLabel={`Excluir registro de ${item.recipeTitle}`}
-                    >
-                      <TrashIcon size={14} color="#EF4444" />
-                    </TouchableOpacity>
-                  </View>
-                </View>
-
-                {item.notes && <Text style={styles.notesText}>"{item.notes}"</Text>}
-
-                <View style={styles.historyFooter}>
-                  <View style={styles.footerLeftBadges}>
-                    {item.timeSpentMinutes ? (
-                      <Text style={styles.timeSpentText}>{item.timeSpentMinutes} min dedicados</Text>
-                    ) : null}
-                    {item.usedHandsFree && (
-                      <View style={styles.handsFreeBadge}>
-                        <HandGestureIcon size={11} color="#0C0A09" />
-                        <Text style={styles.handsFreeBadgeText}>Hands-Free</Text>
-                      </View>
-                    )}
-                  </View>
-                  <View style={styles.tagsWrap}>
-                    {item.tags?.map((tag, idx) => (
-                      <View key={idx} style={styles.miniTag}>
-                        <Text style={styles.miniTagText}>{tag}</Text>
-                      </View>
-                    ))}
-                  </View>
-                </View>
+            {loading ? (
+              <View style={styles.loadingContainer}>
+                <ActivityIndicator size="large" color={theme.colors.primary} />
+                <Text style={styles.loadingText}>Carregando pratos...</Text>
               </View>
-            ))}
-          </View>
+            ) : items.length === 0 ? (
+              <View style={styles.emptyContainer}>
+                <View style={{ marginBottom: 8 }}>
+                  <ChefHatIcon size={36} color="#0C0A09" />
+                </View>
+                <Text style={styles.emptyTitle}>Nenhum prato registrado ainda</Text>
+                <Text style={styles.emptySubtitle}>
+                  Ao finalizar uma receita no Modo Cozinha, ela aparecerá aqui automaticamente!
+                </Text>
+                <TouchableOpacity
+                  style={styles.emptyCtaButton}
+                  onPress={() => navigation.navigate('Main', { screen: 'FeedTab' })}
+                  activeOpacity={0.8}
+                >
+                  <Text style={styles.emptyCtaText}>Explorar Receitas no Feed</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View style={styles.itemsList}>
+                {items.map((item) => (
+                  <View key={item.id} style={styles.historyCard}>
+                    <View style={styles.historyHeader}>
+                      <Text style={styles.recipeTitle}>{item.recipeTitle}</Text>
+                      <View style={styles.headerActionsRight}>
+                        <View style={styles.timeBadge}>
+                          <ClockIcon size={12} color="#787878" />
+                          <Text style={styles.timeBadgeText}>
+                            {new Date(item.cookedAt).toLocaleDateString('pt-BR')}
+                          </Text>
+                        </View>
+                        <TouchableOpacity
+                          style={styles.deleteHistoryBtn}
+                          onPress={() => handleDeleteHistoryItem(item)}
+                          activeOpacity={0.75}
+                          accessibilityLabel={`Excluir registro de ${item.recipeTitle}`}
+                        >
+                          <TrashIcon size={14} color="#EF4444" />
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+
+                    {item.notes && <Text style={styles.notesText}>"{item.notes}"</Text>}
+
+                    <View style={styles.historyFooter}>
+                      <View style={styles.footerLeftBadges}>
+                        {item.timeSpentMinutes ? (
+                          <Text style={styles.timeSpentText}>{item.timeSpentMinutes} min dedicados</Text>
+                        ) : null}
+                        {item.usedHandsFree && (
+                          <View style={styles.handsFreeBadge}>
+                            <HandGestureIcon size={11} color="#0C0A09" />
+                            <Text style={styles.handsFreeBadgeText}>Hands-Free</Text>
+                          </View>
+                        )}
+                      </View>
+                      <View style={styles.tagsWrap}>
+                        {Array.from(
+                          new Set((item.tags || []).map(formatHistoryTag).filter(Boolean))
+                        ).map((tag, idx) => (
+                          <View key={idx} style={styles.miniTag}>
+                            <Text style={styles.miniTagText}>{tag}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            )}
+          </>
         )}
       </ScrollView>
     </SafeAreaView>
@@ -638,5 +848,82 @@ const styles = StyleSheet.create({
     borderColor: '#0C0A09',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  tabsBar: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingVertical: 2,
+  },
+  tabPill: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  tabPillActive: {
+    backgroundColor: '#FED74C',
+  },
+  tabPillText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#4B5563',
+  },
+  tabPillTextActive: {
+    color: '#0C0A09',
+    fontWeight: '900',
+  },
+  newRecipeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FED74C',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 9,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  newRecipeBtnText: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: '#0C0A09',
+  },
+  createdCard: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2.5,
+    borderColor: '#0C0A09',
+    borderRadius: 14,
+    padding: 10,
+    gap: 10,
+    shadowColor: '#0C0A09',
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+  },
+  createdActionsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingTop: 6,
+    borderTopWidth: 1.5,
+    borderTopColor: '#F3F4F6',
+  },
+  createdActionBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    backgroundColor: '#FAFAF9',
+    borderWidth: 1.8,
+    borderColor: '#0C0A09',
+    borderRadius: 8,
+    paddingVertical: 7,
+  },
+  createdActionText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#0C0A09',
   },
 });
