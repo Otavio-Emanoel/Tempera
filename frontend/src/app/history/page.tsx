@@ -40,6 +40,11 @@ export default function HistoryPage() {
   const [isDeletingRecipe, setIsDeletingRecipe] = useState(false);
 
   useEffect(() => {
+    const queryTab = new URLSearchParams(window.location.search).get('tab')?.toUpperCase();
+    if (queryTab === 'MINE' || queryTab === 'SAVED' || queryTab === 'TIMELINE' || queryTab === 'ALL') {
+      setActiveTab(queryTab);
+    }
+
     const loadHistory = async () => {
       setIsLoading(true);
       const authed = isSessionAuthenticated();

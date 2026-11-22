@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowRight, Check, Sparkles, Trophy } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Check, Sparkles, Trophy } from 'lucide-react';
 import AppHeader from '../../../components/layout/AppHeader';
 import ApiStatusBanner from '../../../components/layout/ApiStatusBanner';
 import CreateRecipeBasicStep, {
@@ -198,6 +199,16 @@ export default function CreateRecipePage() {
       <ApiStatusBanner />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
+        <div className="mb-4 flex flex-wrap items-center justify-end gap-2">
+          <Link
+            href="/history?tab=MINE"
+            className="inline-flex items-center gap-2 rounded-xl border-2 border-[#0C0A09] bg-white px-3.5 py-2 text-xs font-black text-[#0C0A09] shadow-[2px_2px_0_#0C0A09] transition-colors hover:bg-[#FED74C]"
+          >
+            <BookOpen className="h-3.5 w-3.5 text-[#F57820]" />
+            <span>Minhas Receitas Criadas</span>
+          </Link>
+        </div>
+
         <CreateRecipeStepHeader currentStep={currentStep} onStepSelect={setCurrentStep} onBack={handleBack} />
 
         {createdReward && (
