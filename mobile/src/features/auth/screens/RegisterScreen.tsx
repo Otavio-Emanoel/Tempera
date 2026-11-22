@@ -765,7 +765,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
             {/* RODAPÉ */}
             <View style={styles.footer}>
               <Text style={styles.footerText}>
-                Tempera • Culinária Acessível com Inteligência Artificial
+                Tempera — Culinária Acessível
               </Text>
             </View>
           </Animated.View>

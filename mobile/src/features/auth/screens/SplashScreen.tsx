@@ -23,7 +23,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   const [state, setState] = useState<SplashState>({
     isReady: false,
     statusMessage: 'Inicializando o Tempera...',
-    version: 'v1.0.0 (TCC)',
+    version: 'v1.0.0',
   });
 
   // Valores de Animação de Entrada para o Mascote Nano
@@ -456,7 +456,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
             <Text style={styles.brandTitle}>Tempera</Text>
           </View>
           <Text style={styles.brandTagline}>
-            Sua cozinha assistida por IA, voz e gestos
+            Culinária acessível com voz, gestos e autonomia
           </Text>
         </Animated.View>
 

@@ -427,7 +427,7 @@ export const GuestSurveyOfferScreen: React.FC<GuestSurveyOfferScreenProps> = ({
           {/* RODAPÉ */}
           <View style={styles.footer}>
             <Text style={styles.footerText}>
-              TCC • Culinária Acessível e Inclusiva
+              Tempera — Culinária Acessível e Inclusiva
             </Text>
           </View>
         </Animated.View>

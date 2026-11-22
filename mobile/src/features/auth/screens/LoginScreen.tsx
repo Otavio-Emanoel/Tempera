@@ -524,7 +524,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             >
               <Text style={styles.headingTitle}>Entrar na sua conta</Text>
               <Text style={styles.headingSubtitle}>
-                Digite suas credenciais para acessar suas receitas e preferências por IA.
+                Digite suas credenciais para acessar suas receitas e preferências.
               </Text>
             </Animated.View>
 
@@ -640,7 +640,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
             {/* RODAPÉ */}
             <View style={styles.footer}>
               <Text style={styles.footerText}>
-                Tempera • Culinária Acessível com Inteligência Artificial
+                Tempera — Culinária Acessível
               </Text>
             </View>
           </Animated.View>

@@ -13,7 +13,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 }) => {
   // Estados da Tela
   const [statusMessage, setStatusMessage] = useState('Inicializando o Tempera...');
-  const [version] = useState('v1.0.0 (TCC)');
+  const [version] = useState('v1.0.0');
   const [isReady, setIsReady] = useState(false);
 
   // Estados de Animação do Mascote Nano
@@ -146,7 +146,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
           {/* Slogan */}
           <p className="text-white font-bold text-sm sm:text-base md:text-lg max-w-xs sm:max-w-md drop-shadow-[0_1.5px_1.5px_rgba(12,10,9,0.8)] font-display">
-            Sua cozinha assistida por IA, voz e gestos
+            Culinária acessível com voz, gestos e autonomia
           </p>
         </div>
 
