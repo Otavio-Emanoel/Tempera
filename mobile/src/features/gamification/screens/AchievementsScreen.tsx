@@ -22,6 +22,8 @@ import {
   ShoppingCartIcon,
   FlameIcon,
   StarIcon,
+  EditIcon,
+  BowlIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import type { AchievementsResponse, Achievement } from '../../../types/api';
@@ -63,6 +65,12 @@ const renderAchievementIcon = (icon: string, id?: string) => {
   }
   if (normalized === '👑' || idUpper === 'MASTER_CHEF') {
     return <TrophyIcon size={22} color="#0C0A09" />;
+  }
+  if (normalized === '✍️' || idUpper === 'RECIPE_CREATOR') {
+    return <EditIcon size={22} color="#0C0A09" />;
+  }
+  if (normalized === '🥗' || idUpper === 'NUTRITION_PRO') {
+    return <BowlIcon size={22} color="#0C0A09" />;
   }
   return <StarIcon size={22} color="#0C0A09" />;
 };
