@@ -27,14 +27,14 @@ export default function GoalPage() {
               Tempera
             </span>
             <span className="text-[10px] font-bold text-[#F57820] uppercase tracking-wider">
-              Projeto /goal & TCC
+              Culinária Acessível
             </span>
           </div>
         </Link>
 
         <div className="flex items-center gap-3">
           <Link
-            href="/"
+            href="/feed"
             className="bg-[#FED74C] hover:bg-[#E5C038] active:scale-95 text-[#0C0A09] font-black text-xs sm:text-sm px-4 py-2.5 rounded-xl neo-border neo-shadow-sm transition-all duration-200 cursor-pointer font-display flex items-center gap-2"
           >
             <span>Ir para o Feed</span>
@@ -43,16 +43,16 @@ export default function GoalPage() {
         </div>
       </header>
 
-      {/* 2. HERO PRINCIPAL DO OBJETIVO DO PROJETO */}
+      {/* 2. HERO PRINCIPAL DO TEMPERA */}
       <GoalHeroSection />
 
-      {/* 3. WIDGET SIMULADOR INTERATIVO "O QUE TEM NA MINHA GELADEIRA?" */}
+      {/* 3. WIDGET DE BUSCA REAL POR INGREDIENTES */}
       <GoalFridgeSimulator />
 
       {/* 4. SEÇÃO DE RECURSOS E DIFERENCIAIS */}
       <GoalFeaturesGrid />
 
-      {/* RODAPÉ E CRÉDITOS DO PROJETO DE TCC */}
+      {/* RODAPÉ INSTITUCIONAL */}
       <footer className="w-full bg-[#0C0A09] text-white py-12 px-4 sm:px-6 lg:px-8 mt-auto neo-border-t">
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
           <div>
@@ -67,13 +67,20 @@ export default function GoalPage() {
               <span className="font-black text-2xl text-[#FED74C] font-display">Tempera</span>
             </div>
             <p className="text-xs text-zinc-400 font-medium max-w-sm">
-              Trabalho de Conclusão de Curso (TCC) • Etec Peruíbe • Centro Paula Souza
+              Culinária acessível, inclusiva e prática para cozinhar com autonomia no dia a dia.
             </p>
           </div>
 
-          <div className="text-xs text-zinc-400 font-medium">
-            <p className="font-bold text-white mb-1">Tecnologias Utilizadas:</p>
-            <p>Next.js 16 • React 19 • Fastify TypeScript • MediaPipe Hands • Expo React Native</p>
+          <div className="flex items-center gap-5 text-xs text-zinc-300 font-bold">
+            <Link href="/feed" className="hover:text-[#FED74C] transition-colors">
+              Explorar Receitas
+            </Link>
+            <Link href="/login" className="hover:text-[#FED74C] transition-colors">
+              Entrar
+            </Link>
+            <Link href="/register" className="hover:text-[#FED74C] transition-colors">
+              Criar Conta
+            </Link>
           </div>
         </div>
       </footer>

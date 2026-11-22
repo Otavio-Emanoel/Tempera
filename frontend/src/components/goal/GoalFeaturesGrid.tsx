@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Hand, Mic, Sparkles, Eye, ArrowRight } from 'lucide-react';
+import { Hand, Mic, UtensilsCrossed, Eye, ArrowRight } from 'lucide-react';
 
 interface GoalFeature {
   title: string;
@@ -15,7 +15,7 @@ const GOAL_FEATURES: GoalFeature[] = [
   {
     title: 'Navegação por Gestos',
     description:
-      'Utilizando visões computacionais avançadas do MediaPipe Hands, avance passos de receitas apenas acenando a mão diante da câmera sem encostar na tela.',
+      'Avance ou volte os passos de cada receita apenas movimentando a mão diante da câmera, sem precisar encostar na tela.',
     tag: 'Sem sujeira na tela',
     iconBoxClassName: 'w-14 h-14 bg-[#FED74C] neo-border rounded-2xl flex items-center justify-center text-2xl mb-4',
     icon: <Hand className="w-7 h-7 text-[#0C0A09]" />,
@@ -23,23 +23,23 @@ const GOAL_FEATURES: GoalFeature[] = [
   {
     title: 'Comandos por Voz Nativos',
     description:
-      'Interaja com o assistente por Web Speech API. Peça para repetir instruções, listar ingredientes ou ajustar o tempo do cronômetro oralmente.',
+      'Controle o preparo falando naturalmente: peça para repetir instruções, listar ingredientes ou consultar o tempo de cada etapa.',
     tag: 'Hands-Free Culinário',
     iconBoxClassName: 'w-14 h-14 bg-[#F57820] neo-border rounded-2xl flex items-center justify-center text-2xl mb-4 text-white',
     icon: <Mic className="w-7 h-7 text-white" />,
   },
   {
-    title: 'Inteligência Culinária IA',
+    title: 'Adaptação Inteligente',
     description:
-      'Algoritmos inteligentes do Tempera adaptam substituições de ingredientes para intolerâncias, alergias ou dietas especiais.',
+      'Filtros e sugestões personalizadas para intolerâncias, alergias alimentares, aversões a texturas e aproveitamento da sua despensa.',
     tag: 'Receitas Personalizadas',
     iconBoxClassName: 'w-14 h-14 bg-[#FED74C] neo-border rounded-2xl flex items-center justify-center text-2xl mb-4',
-    icon: <Sparkles className="w-7 h-7 text-[#F57820]" />,
+    icon: <UtensilsCrossed className="w-7 h-7 text-[#F57820]" />,
   },
   {
-    title: 'Acessibilidade Neo-Brutalist',
+    title: 'Acessibilidade Visual',
     description:
-      'Design com alto contraste WCAG AAA, contornos pretos sólidos e tamanhos de texto dinâmicos facilitando a leitura de pessoas com baixa visão.',
+      'Interface com alto contraste, contornos nítidos e opção de fonte ampliada para facilitar a leitura durante todo o preparo.',
     tag: 'Acessibilidade Total',
     iconBoxClassName: 'w-14 h-14 bg-[#0C0A09] neo-border rounded-2xl flex items-center justify-center text-2xl mb-4 text-white',
     icon: <Eye className="w-7 h-7 text-white" />,
@@ -47,14 +47,14 @@ const GOAL_FEATURES: GoalFeature[] = [
 ];
 
 /**
- * Grade de recursos e diferenciais de acessibilidade e IA da página /goal.
+ * Grade de recursos e diferenciais de acessibilidade da landing page.
  */
 export default function GoalFeaturesGrid() {
   return (
     <section id="recursos" className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
       <div className="text-center mb-12">
         <h2 className="text-3xl sm:text-4xl md:text-5xl font-black text-[#0C0A09] font-display tracking-tight mb-3">
-          Por que o Tempera é revolucionário?
+          Por que o Tempera faz a diferença?
         </h2>
         <p className="text-sm sm:text-base text-[#4A4A4A] font-medium max-w-xl mx-auto">
           Desenvolvido para eliminar barreiras na cozinha com usabilidade e acessibilidade total.

@@ -2,51 +2,47 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { Hand, Mic, Sparkles, Trophy } from 'lucide-react';
+import { Search, Trophy } from 'lucide-react';
 import { NanoMascot } from '../mascot/NanoMascot';
 
-type MascotState = 'idle' | 'happy' | 'laughing' | 'recovering';
+const NANO_CULINARY_TIPS = [
+  'Oi! Eu sou o Nano, seu parceiro na cozinha!',
+  'Dica: use os comandos de voz para cozinhar sem sujar a tela.',
+  'Busque receitas com o que já tem na geladeira e evite desperdícios.',
+  'Ative alto contraste ou fonte ampliada no seu perfil quando precisar.',
+  'Confira sempre os alérgenos e texturas indicados em cada receita.',
+];
 
 /**
- * Seção Hero da página /goal com apresentação do projeto e interação com o mascote Nano.
+ * Seção Hero da landing page com apresentação do Tempera e interação estável com o mascote Nano.
  */
 export default function GoalHeroSection() {
-  const [mascotState, setMascotState] = useState<MascotState>('idle');
-  const [mascotToast, setMascotToast] = useState('Oi! Eu sou o Nano!');
-  const recoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [tipIndex, setTipIndex] = useState(0);
+  const [isReacting, setIsReacting] = useState(false);
+  const reactTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     return () => {
-      if (recoverTimerRef.current) clearTimeout(recoverTimerRef.current);
-      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+      if (reactTimerRef.current) clearTimeout(reactTimerRef.current);
     };
   }, []);
 
-  const handlePlaygroundMascot = (state: 'happy' | 'laughing') => {
-    if (mascotState !== 'idle') return;
-    setMascotState(state);
-
-    if (state === 'happy') {
-      setMascotToast('Vamos cozinhar juntas receitas deliciosas!');
-    } else {
-      setMascotToast('HAHAHAHA!! Adoro cozinhar sem sujar as mãos!');
-    }
-
-    recoverTimerRef.current = setTimeout(() => setMascotState('recovering'), 1200);
-    resetTimerRef.current = setTimeout(() => {
-      setMascotState('idle');
-      setMascotToast('Oi! Eu sou o Nano!');
-    }, 1800);
+  const handleNanoClick = () => {
+    setTipIndex((prev) => (prev + 1) % NANO_CULINARY_TIPS.length);
+    setIsReacting(true);
+    if (reactTimerRef.current) clearTimeout(reactTimerRef.current);
+    reactTimerRef.current = setTimeout(() => {
+      setIsReacting(false);
+    }, 700);
   };
 
   return (
     <section className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16 flex flex-col lg:flex-row items-center justify-between gap-12">
-      {/* Lado Esquerdo: Textos do /goal */}
+      {/* Lado Esquerdo: Apresentação do Tempera */}
       <div className="flex-1 text-center lg:text-left">
         <div className="inline-flex items-center gap-2 bg-[#F57820] text-white neo-border-sm px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-wider font-display mb-4">
           <Trophy className="w-4 h-4 text-white" />
-          <span>Objetivo do Projeto (/goal)</span>
+          <span>Objetivo do Projeto</span>
         </div>
 
         <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-[#0C0A09] font-display tracking-tight leading-tight mb-4">
@@ -54,7 +50,7 @@ export default function GoalHeroSection() {
         </h1>
 
         <p className="text-sm sm:text-base md:text-lg font-medium text-[#4A4A4A] max-w-2xl leading-relaxed mb-8">
-          O <strong className="text-[#0C0A09] font-black">Tempera</strong> é um ecossistema de gastronomia adaptativa criado por estudantes da Etec Peruíbe para ajudar pessoas com intolerâncias alimentares e deficiências motoras/visuais a cozinhar com autonomia total sem tocar na tela do dispositivo.
+          O <strong className="text-[#0C0A09] font-black">Tempera</strong> é uma plataforma de gastronomia adaptativa criada para ajudar pessoas com restrições alimentares, aversões sensoriais e necessidades motoras ou visuais a cozinhar com autonomia, sem precisar tocar na tela do dispositivo.
         </p>
 
         <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4">
@@ -62,8 +58,8 @@ export default function GoalHeroSection() {
             href="#simulador"
             className="bg-[#F57820] hover:bg-[#D8620D] active:scale-95 text-white font-black text-sm sm:text-base px-6 py-3.5 rounded-2xl neo-border neo-shadow font-display transition-all duration-200 cursor-pointer flex items-center gap-2"
           >
-            <span>Testar Simulador de IA</span>
-            <Sparkles className="w-4 h-4" />
+            <span>Buscar Receitas</span>
+            <Search className="w-4 h-4" />
           </a>
 
           <Link
@@ -73,51 +69,39 @@ export default function GoalHeroSection() {
             Abrir Aplicativo
           </Link>
         </div>
-
-        {/* Badges de Destaque com Ícones Vetoriais */}
-        <div className="mt-10 flex flex-wrap items-center justify-center lg:justify-start gap-3">
-          <span className="bg-[#FFFFFF] neo-border-sm px-3.5 py-1.5 rounded-full text-xs font-bold text-[#0C0A09] flex items-center gap-1.5">
-            <Hand className="w-3.5 h-3.5 text-[#0284C7]" />
-            <span>MediaPipe Hands</span>
-          </span>
-          <span className="bg-[#FFFFFF] neo-border-sm px-3.5 py-1.5 rounded-full text-xs font-bold text-[#0C0A09] flex items-center gap-1.5">
-            <Mic className="w-3.5 h-3.5 text-[#0C0A09]" />
-            <span>Web Speech API</span>
-          </span>
-          <span className="bg-[#FFFFFF] neo-border-sm px-3.5 py-1.5 rounded-full text-xs font-bold text-[#0C0A09] flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-[#F57820]" />
-            <span>IA Culinária Tempera</span>
-          </span>
-        </div>
       </div>
 
-      {/* Lado Direito: Mascote Nano Interativo na Hero */}
-      <div className="w-full lg:w-auto flex flex-col items-center justify-center relative">
-        <div className="bg-[#FED74C] neo-border neo-shadow-lg rounded-3xl p-8 sm:p-12 flex flex-col items-center relative transform hover:rotate-1 transition-transform">
-          {/* Toast do Nano */}
-          <div className="bg-[#0C0A09] text-[#FED74C] font-black text-xs sm:text-sm px-5 py-2 rounded-full neo-border neo-shadow-sm mb-6 animate-spring-pop">
-            <span>{mascotToast}</span>
+      {/* Lado Direito: Mascote Nano Interativo com dimensões fixas para evitar deslocamento de layout */}
+      <div className="w-full lg:w-auto flex flex-col items-center justify-center shrink-0">
+        <div className="w-full max-w-[360px] sm:w-[360px] h-[390px] sm:h-[400px] bg-[#FED74C] neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8 flex flex-col items-center justify-between relative shrink-0">
+          {/* Balão de Dicas com altura e largura fixas */}
+          <div
+            aria-live="polite"
+            className="w-full h-16 bg-[#0C0A09] text-[#FED74C] font-black text-xs sm:text-sm px-4 py-2 rounded-2xl neo-border neo-shadow-sm flex items-center justify-center text-center overflow-hidden shrink-0"
+          >
+            <span className="line-clamp-2 leading-snug">{NANO_CULINARY_TIPS[tipIndex]}</span>
           </div>
 
-          {/* Avatar Mascot */}
+          {/* Container fixo do Mascote (apenas transform scale ao clicar/hover) */}
           <button
-            onClick={() => handlePlaygroundMascot('laughing')}
-            className="cursor-pointer focus:outline-none transition-transform hover:scale-105 active:scale-95"
-            title="Clique no Nano!"
+            type="button"
+            onClick={handleNanoClick}
+            className="w-44 h-44 flex items-center justify-center cursor-pointer focus:outline-none transition-transform duration-200 hover:scale-105 active:scale-95 shrink-0"
+            aria-label="Toque no Nano para ver uma dica culinária"
+            title="Toque no Nano para ver outra dica!"
           >
             <NanoMascot
-              eyesOpen={mascotState === 'idle' || mascotState === 'happy'}
+              eyesOpen={!isReacting}
               showSweat={false}
               hatTilted={false}
-              isLaughing={mascotState === 'laughing'}
-              isRecovering={mascotState === 'recovering'}
-              isFloating={mascotState === 'idle'}
-              scale={1.1}
+              isWiggling={isReacting}
+              isFloating={!isReacting}
+              scale={1.05}
             />
           </button>
 
-          <span className="mt-4 text-xs font-black text-[#0C0A09] bg-white px-3 py-1 rounded-full neo-border-sm font-display">
-            Toque no Nano para interagir!
+          <span className="text-xs font-black text-[#0C0A09] bg-white px-3.5 py-1.5 rounded-full neo-border-sm font-display shrink-0">
+            Toque no Nano para ver uma dica!
           </span>
         </div>
       </div>
