@@ -4,12 +4,12 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
+  Pressable,
   ScrollView,
   Animated,
   Easing,
   PanResponder,
   Platform,
-  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -47,13 +47,14 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
   const heroExitY = useRef(new Animated.Value(0)).current;
   const cardExitY = useRef(new Animated.Value(0)).current;
 
-  // 2. Drag Handlers
+  // 2. Drag Handlers (só capturam gesto se houver movimento real)
   const cardPan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const cardPanResponder = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderMove: (evt, gestureState) => {
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_, gestureState) =>
+        Math.abs(gestureState.dx) > 8 || Math.abs(gestureState.dy) > 8,
+      onPanResponderMove: (_, gestureState) => {
         cardPan.setValue({
           x: gestureState.dx * 0.22,
           y: gestureState.dy * 0.22,
@@ -67,21 +68,38 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
           useNativeDriver: true,
         }).start();
       },
+      onPanResponderTerminate: () => {
+        Animated.spring(cardPan, {
+          toValue: { x: 0, y: 0 },
+          friction: 4,
+          tension: 90,
+          useNativeDriver: true,
+        }).start();
+      },
     })
   ).current;
 
   const titlePan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const titlePanResponder = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderMove: (evt, gestureState) => {
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_, gestureState) =>
+        Math.abs(gestureState.dx) > 8 || Math.abs(gestureState.dy) > 8,
+      onPanResponderMove: (_, gestureState) => {
         titlePan.setValue({
           x: gestureState.dx * 0.25,
           y: gestureState.dy * 0.25,
         });
       },
       onPanResponderRelease: () => {
+        Animated.spring(titlePan, {
+          toValue: { x: 0, y: 0 },
+          friction: 4,
+          tension: 90,
+          useNativeDriver: true,
+        }).start();
+      },
+      onPanResponderTerminate: () => {
         Animated.spring(titlePan, {
           toValue: { x: 0, y: 0 },
           friction: 4,
@@ -115,109 +133,48 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
     }
   };
 
-  // BOTÃO 1 (CADASTRO)
-  const btn1Pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  // BOTÃO 1 (CADASTRO) - Animações de feedback no toque
   const btn1Scale = useRef(new Animated.Value(1)).current;
   const btn1ArrowX = useRef(new Animated.Value(0)).current;
   const btn1ArrowScale = useRef(new Animated.Value(1)).current;
 
-  const btn1PanResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderGrant: () => {
-        Animated.parallel([
-          Animated.timing(btn1Scale, { toValue: 0.93, duration: 90, useNativeDriver: true }),
-          Animated.timing(btn1ArrowX, { toValue: 12, duration: 100, useNativeDriver: true }),
-          Animated.timing(btn1ArrowScale, { toValue: 1.3, duration: 100, useNativeDriver: true }),
-        ]).start();
-      },
-      onPanResponderMove: (evt, gestureState) => {
-        btn1Pan.setValue({
-          x: gestureState.dx * 0.35,
-          y: gestureState.dy * 0.35,
-        });
-      },
-      onPanResponderRelease: (evt, gestureState) => {
-        const dragDistance = Math.sqrt(gestureState.dx * gestureState.dx + gestureState.dy * gestureState.dy);
+  const handleBtn1PressIn = () => {
+    Animated.parallel([
+      Animated.timing(btn1Scale, { toValue: 0.94, duration: 80, useNativeDriver: true }),
+      Animated.timing(btn1ArrowX, { toValue: 10, duration: 90, useNativeDriver: true }),
+      Animated.timing(btn1ArrowScale, { toValue: 1.25, duration: 90, useNativeDriver: true }),
+    ]).start();
+  };
 
-        Animated.parallel([
-          Animated.spring(btn1Pan, { toValue: { x: 0, y: 0 }, friction: 4, tension: 90, useNativeDriver: true }),
-          Animated.spring(btn1Scale, { toValue: 1, friction: 4, tension: 110, useNativeDriver: true }),
-          Animated.spring(btn1ArrowX, { toValue: 0, friction: 5, tension: 90, useNativeDriver: true }),
-          Animated.spring(btn1ArrowScale, { toValue: 1, friction: 5, tension: 90, useNativeDriver: true }),
-        ]).start();
+  const handleBtn1PressOut = () => {
+    Animated.parallel([
+      Animated.spring(btn1Scale, { toValue: 1, friction: 4, tension: 110, useNativeDriver: true }),
+      Animated.spring(btn1ArrowX, { toValue: 0, friction: 5, tension: 90, useNativeDriver: true }),
+      Animated.spring(btn1ArrowScale, { toValue: 1, friction: 5, tension: 90, useNativeDriver: true }),
+    ]).start();
+  };
 
-        if (dragDistance < 12) {
-          handleRegisterPress();
-        }
-      },
-    })
-  ).current;
-
-  // BOTÃO 2 (LOGIN)
-  const btn2Pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  // BOTÃO 2 (LOGIN) - Animações de feedback no toque
   const btn2Scale = useRef(new Animated.Value(1)).current;
 
-  const btn2PanResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderGrant: () => {
-        Animated.timing(btn2Scale, { toValue: 0.93, duration: 90, useNativeDriver: true }).start();
-      },
-      onPanResponderMove: (evt, gestureState) => {
-        btn2Pan.setValue({
-          x: gestureState.dx * 0.35,
-          y: gestureState.dy * 0.35,
-        });
-      },
-      onPanResponderRelease: (evt, gestureState) => {
-        const dragDistance = Math.sqrt(gestureState.dx * gestureState.dx + gestureState.dy * gestureState.dy);
+  const handleBtn2PressIn = () => {
+    Animated.timing(btn2Scale, { toValue: 0.94, duration: 80, useNativeDriver: true }).start();
+  };
 
-        Animated.parallel([
-          Animated.spring(btn2Pan, { toValue: { x: 0, y: 0 }, friction: 4, tension: 90, useNativeDriver: true }),
-          Animated.spring(btn2Scale, { toValue: 1, friction: 4, tension: 110, useNativeDriver: true }),
-        ]).start();
+  const handleBtn2PressOut = () => {
+    Animated.spring(btn2Scale, { toValue: 1, friction: 4, tension: 110, useNativeDriver: true }).start();
+  };
 
-        if (dragDistance < 12) {
-          handleLoginPress();
-        }
-      },
-    })
-  ).current;
-
-  // BOTÃO 3 (ENTRAR SEM CONTA / VISITANTE)
-  const btn3Pan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
+  // BOTÃO 3 (ENTRAR SEM CONTA / VISITANTE) - Animações de feedback no toque
   const btn3Scale = useRef(new Animated.Value(1)).current;
 
-  const btn3PanResponder = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderGrant: () => {
-        Animated.timing(btn3Scale, { toValue: 0.93, duration: 90, useNativeDriver: true }).start();
-      },
-      onPanResponderMove: (evt, gestureState) => {
-        btn3Pan.setValue({
-          x: gestureState.dx * 0.35,
-          y: gestureState.dy * 0.35,
-        });
-      },
-      onPanResponderRelease: (evt, gestureState) => {
-        const dragDistance = Math.sqrt(gestureState.dx * gestureState.dx + gestureState.dy * gestureState.dy);
+  const handleBtn3PressIn = () => {
+    Animated.timing(btn3Scale, { toValue: 0.94, duration: 80, useNativeDriver: true }).start();
+  };
 
-        Animated.parallel([
-          Animated.spring(btn3Pan, { toValue: { x: 0, y: 0 }, friction: 4, tension: 90, useNativeDriver: true }),
-          Animated.spring(btn3Scale, { toValue: 1, friction: 4, tension: 110, useNativeDriver: true }),
-        ]).start();
-
-        if (dragDistance < 12) {
-          handleGuestClick();
-        }
-      },
-    })
-  ).current;
+  const handleBtn3PressOut = () => {
+    Animated.spring(btn3Scale, { toValue: 1, friction: 4, tension: 110, useNativeDriver: true }).start();
+  };
 
   // 3. ANIMAÇÃO DE RISO DO NANO
   const nanoLaughRotate = useRef(new Animated.Value(0)).current;
@@ -357,19 +314,6 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
     outputRange: ['-10deg', '0deg', '10deg'],
   });
 
-  const btn1Rotate = btn1Pan.x.interpolate({
-    inputRange: [-100, 0, 100],
-    outputRange: ['-10deg', '0deg', '10deg'],
-  });
-  const btn2Rotate = btn2Pan.x.interpolate({
-    inputRange: [-100, 0, 100],
-    outputRange: ['-10deg', '0deg', '10deg'],
-  });
-  const btn3Rotate = btn3Pan.x.interpolate({
-    inputRange: [-100, 0, 100],
-    outputRange: ['-10deg', '0deg', '10deg'],
-  });
-
   const beakRotateDeg = beakLaughRotate.interpolate({
     inputRange: [-1, 0, 1],
     outputRange: ['35deg', '45deg', '55deg'],
@@ -409,243 +353,253 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
       {/* MODAL DE AVISO DE ENTRADA COMO VISITANTE / SEM CONTA */}
       <GuestWarningModal
         visible={isGuestModalVisible}
-        onClose={() => setIsGuestModalVisible(false)} // Clicar fora APENAS FECHA
-        onConfirm={handleConfirmGuest} // Clicar em "Entendi" ENTRA como visitante
+        onClose={() => setIsGuestModalVisible(false)}
+        onConfirm={handleConfirmGuest}
       />
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         <Animated.View style={[styles.content, { opacity: screenFadeAnim }]}>
-        {/* HERO SECTION RESPONSIVA COM SAÍDA ANIMADA */}
-        <Animated.View
-          style={[
-            styles.heroSection,
-            {
-              transform: [
-                { translateY: Animated.add(nanoEntranceY, heroExitY) },
-                { scale: nanoEntranceScale },
-              ],
-            },
-          ]}
-        >
-          {/* Toast de Risada Flutuante */}
+          {/* HERO SECTION RESPONSIVA COM SAÍDA ANIMADA */}
           <Animated.View
             style={[
-              styles.laughBadge,
+              styles.heroSection,
               {
-                opacity: laughBadgeOpacity,
-                transform: [{ translateY: laughBadgeY }],
+                transform: [
+                  { translateY: Animated.add(nanoEntranceY, heroExitY) },
+                  { scale: nanoEntranceScale },
+                ],
               },
             ]}
           >
-            <Text style={styles.laughBadgeText}>{laughText}</Text>
-          </Animated.View>
-
-          {/* AVATAR NANO CLICÁVEL */}
-          <TouchableOpacity
-            activeOpacity={0.9}
-            onPress={handleNanoPress}
-            accessibilityRole="button"
-            accessibilityLabel="Toque no mascote Nano para fazê-lo rir"
-          >
+            {/* Toast de Risada Flutuante */}
             <Animated.View
               style={[
-                styles.nanoBadgeContainer,
+                styles.laughBadge,
                 {
-                  transform: [
-                    { scale: nanoLaughScale },
-                    { rotate: nanoRotateDeg },
-                  ],
+                  opacity: laughBadgeOpacity,
+                  transform: [{ translateY: laughBadgeY }],
                 },
               ]}
             >
-              <View style={styles.miniHatTop} />
-              <View style={styles.miniHatBase} />
+              <Text style={styles.laughBadgeText}>{laughText}</Text>
+            </Animated.View>
 
-              <View style={styles.nanoFaceMini}>
-                {/* Lágrimas de Riso */}
-                <Animated.View
-                  style={[
-                    styles.tearLeft,
-                    {
-                      opacity: tearOpacityAnim,
-                      transform: [
-                        { translateX: leftTearX },
-                        { translateY: leftTearY },
-                      ],
-                    },
-                  ]}
-                >
-                  <View style={styles.tearDropInner} />
-                </Animated.View>
+            {/* AVATAR NANO CLICÁVEL */}
+            <TouchableOpacity
+              activeOpacity={0.9}
+              onPress={handleNanoPress}
+              accessibilityRole="button"
+              accessibilityLabel="Toque no mascote Nano para fazê-lo rir"
+            >
+              <Animated.View
+                style={[
+                  styles.nanoBadgeContainer,
+                  {
+                    transform: [
+                      { scale: nanoLaughScale },
+                      { rotate: nanoRotateDeg },
+                    ],
+                  },
+                ]}
+              >
+                <View style={styles.miniHatTop} />
+                <View style={styles.miniHatBase} />
 
-                <Animated.View
-                  style={[
-                    styles.tearRight,
-                    {
-                      opacity: tearOpacityAnim,
-                      transform: [
-                        { translateX: rightTearX },
-                        { translateY: rightTearY },
-                      ],
-                    },
-                  ]}
-                >
-                  <View style={styles.tearDropInner} />
-                </Animated.View>
+                <View style={styles.nanoFaceMini}>
+                  {/* Lágrimas de Riso */}
+                  <Animated.View
+                    style={[
+                      styles.tearLeft,
+                      {
+                        opacity: tearOpacityAnim,
+                        transform: [
+                          { translateX: leftTearX },
+                          { translateY: leftTearY },
+                        ],
+                      },
+                    ]}
+                  >
+                    <View style={styles.tearDropInner} />
+                  </Animated.View>
 
-                {/* OLHOS DO NANO */}
-                {isLaughing ? (
-                  <View style={styles.eyesRowMini}>
-                    <View style={styles.happyClosedEyeArc} />
-                    <View style={styles.happyClosedEyeArc} />
-                  </View>
-                ) : (
-                  <View style={styles.eyesRowMini}>
-                    <View style={styles.eyeMini}>
-                      <View style={styles.eyeReflectionMini} />
+                  <Animated.View
+                    style={[
+                      styles.tearRight,
+                      {
+                        opacity: tearOpacityAnim,
+                        transform: [
+                          { translateX: rightTearX },
+                          { translateY: rightTearY },
+                        ],
+                      },
+                    ]}
+                  >
+                    <View style={styles.tearDropInner} />
+                  </Animated.View>
+
+                  {/* OLHOS DO NANO */}
+                  {isLaughing ? (
+                    <View style={styles.eyesRowMini}>
+                      <View style={styles.happyClosedEyeArc} />
+                      <View style={styles.happyClosedEyeArc} />
                     </View>
-                    <View style={styles.eyeMini}>
-                      <View style={styles.eyeReflectionMini} />
+                  ) : (
+                    <View style={styles.eyesRowMini}>
+                      <View style={styles.eyeMini}>
+                        <View style={styles.eyeReflectionMini} />
+                      </View>
+                      <View style={styles.eyeMini}>
+                        <View style={styles.eyeReflectionMini} />
+                      </View>
                     </View>
-                  </View>
-                )}
+                  )}
 
-                {/* BICO EM LOSANGO */}
-                <Animated.View
-                  style={[
-                    styles.beakMini,
-                    {
-                      transform: [
-                        { rotate: beakRotateDeg },
-                        { scale: beakLaughScale },
-                      ],
-                    },
-                  ]}
-                />
+                  {/* BICO EM LOSANGO */}
+                  <Animated.View
+                    style={[
+                      styles.beakMini,
+                      {
+                        transform: [
+                          { rotate: beakRotateDeg },
+                          { scale: beakLaughScale },
+                        ],
+                      },
+                    ]}
+                  />
+                </View>
+              </Animated.View>
+            </TouchableOpacity>
+
+            {/* BADGE DO TÍTULO TEMPERA */}
+            <Animated.View
+              {...titlePanResponder.panHandlers}
+              style={{
+                zIndex: 30,
+                transform: [
+                  { translateX: titlePan.x },
+                  { translateY: titlePan.y },
+                  { rotate: titleRotate },
+                ],
+              }}
+            >
+              <View style={styles.titleBadge}>
+                <Text style={styles.brandTitle}>Tempera</Text>
               </View>
             </Animated.View>
-          </TouchableOpacity>
 
-          {/* BADGE DO TÍTULO TEMPERA */}
-          <Animated.View
-            {...titlePanResponder.panHandlers}
-            style={{
-              zIndex: 30,
-              transform: [
-                { translateX: titlePan.x },
-                { translateY: titlePan.y },
-                { rotate: titleRotate },
-              ],
-            }}
-          >
-            <View style={styles.titleBadge}>
-              <Text style={styles.brandTitle}>Tempera</Text>
-            </View>
+            <Text style={styles.welcomeHeading}>Sua cozinha inteligente</Text>
+            <Text style={styles.welcomeSubtitle}>
+              Toque no Nano ou puxe os cards para interagir!
+            </Text>
           </Animated.View>
 
-          <Text style={styles.welcomeHeading}>Sua cozinha inteligente</Text>
-          <Text style={styles.welcomeSubtitle}>
-            Toque no Nano ou puxe os cards e botões para interagir!
-          </Text>
-        </Animated.View>
-
-        {/* CARD PRINCIPAL ARRASTÁVEL COM SAÍDA ANIMADA */}
-        <Animated.View
-          {...cardPanResponder.panHandlers}
-          style={[
-            styles.actionCard,
-            {
-              opacity: cardFadeAnim,
-              transform: [
-                { translateY: Animated.add(Animated.add(cardEntranceY, cardPan.y), cardExitY) },
-                { translateX: cardPan.x },
-                { rotate: cardRotate },
-                { scaleX: cardStretchX },
-                { scaleY: cardStretchY },
-                { scale: cardEntranceScale },
-              ],
-            },
-          ]}
-        >
-          <Text style={styles.actionTitle}>Como deseja começar?</Text>
-
-          {/* BOTÃO 1: CRIAR CONTA */}
+          {/* CARD PRINCIPAL ARRASTÁVEL COM SAÍDA ANIMADA */}
           <Animated.View
-            {...btn1PanResponder.panHandlers}
+            {...cardPanResponder.panHandlers}
             style={[
-              styles.primaryButton,
+              styles.actionCard,
               {
+                opacity: cardFadeAnim,
                 transform: [
-                  { translateX: btn1Pan.x },
-                  { translateY: btn1Pan.y },
-                  { rotate: btn1Rotate },
-                  { scale: btn1Scale },
+                  { translateY: Animated.add(Animated.add(cardEntranceY, cardPan.y), cardExitY) },
+                  { translateX: cardPan.x },
+                  { rotate: cardRotate },
+                  { scaleX: cardStretchX },
+                  { scaleY: cardStretchY },
+                  { scale: cardEntranceScale },
                 ],
               },
             ]}
           >
-            <Text style={styles.primaryButtonText}>Criar minha conta</Text>
-            <Animated.View
-              style={[
-                styles.buttonArrowBadge,
-                {
-                  transform: [
-                    { translateX: btn1ArrowX },
-                    { scale: btn1ArrowScale },
-                  ],
-                },
-              ]}
+            <Text style={styles.actionTitle}>Como deseja começar?</Text>
+
+            {/* BOTÃO 1: CRIAR CONTA */}
+            <Pressable
+              onPress={handleRegisterPress}
+              onPressIn={handleBtn1PressIn}
+              onPressOut={handleBtn1PressOut}
+              accessibilityRole="button"
+              accessibilityLabel="Criar minha conta"
             >
-              <Text style={styles.buttonArrowText}>→</Text>
-            </Animated.View>
+              <Animated.View
+                style={[
+                  styles.primaryButton,
+                  {
+                    transform: [{ scale: btn1Scale }],
+                  },
+                ]}
+              >
+                <Text style={styles.primaryButtonText}>Criar minha conta</Text>
+                <Animated.View
+                  style={[
+                    styles.buttonArrowBadge,
+                    {
+                      transform: [
+                        { translateX: btn1ArrowX },
+                        { scale: btn1ArrowScale },
+                      ],
+                    },
+                  ]}
+                >
+                  <Text style={styles.buttonArrowText}>→</Text>
+                </Animated.View>
+              </Animated.View>
+            </Pressable>
+
+            {/* BOTÃO 2: FAZER LOGIN */}
+            <Pressable
+              onPress={handleLoginPress}
+              onPressIn={handleBtn2PressIn}
+              onPressOut={handleBtn2PressOut}
+              style={{ marginTop: theme.spacing.md }}
+              accessibilityRole="button"
+              accessibilityLabel="Já tenho uma conta"
+            >
+              <Animated.View
+                style={[
+                  styles.secondaryButton,
+                  {
+                    transform: [{ scale: btn2Scale }],
+                  },
+                ]}
+              >
+                <Text style={styles.secondaryButtonText}>Já tenho uma conta</Text>
+              </Animated.View>
+            </Pressable>
+
+            {/* BOTÃO 3: ENTRAR SEM CONTA (VISITANTE) */}
+            <Pressable
+              onPress={handleGuestClick}
+              onPressIn={handleBtn3PressIn}
+              onPressOut={handleBtn3PressOut}
+              style={{ marginTop: theme.spacing.md }}
+              accessibilityRole="button"
+              accessibilityLabel="Entrar sem conta"
+            >
+              <Animated.View
+                style={[
+                  styles.guestChoiceButton,
+                  {
+                    transform: [{ scale: btn3Scale }],
+                  },
+                ]}
+              >
+                <Text style={styles.guestChoiceButtonText}>Entrar sem conta</Text>
+              </Animated.View>
+            </Pressable>
           </Animated.View>
 
-          {/* BOTÃO 2: FAZER LOGIN */}
-          <Animated.View
-            {...btn2PanResponder.panHandlers}
-            style={[
-              styles.secondaryButton,
-              {
-                marginTop: theme.spacing.md,
-                transform: [
-                  { translateX: btn2Pan.x },
-                  { translateY: btn2Pan.y },
-                  { rotate: btn2Rotate },
-                  { scale: btn2Scale },
-                ],
-              },
-            ]}
-          >
-            <Text style={styles.secondaryButtonText}>Já tenho uma conta</Text>
-          </Animated.View>
-
-          {/* BOTÃO 3: ENTRAR SEM CONTA (VISITANTE) */}
-          <Animated.View
-            {...btn3PanResponder.panHandlers}
-            style={[
-              styles.guestChoiceButton,
-              {
-                marginTop: theme.spacing.md,
-                transform: [
-                  { translateX: btn3Pan.x },
-                  { translateY: btn3Pan.y },
-                  { rotate: btn3Rotate },
-                  { scale: btn3Scale },
-                ],
-              },
-            ]}
-          >
-            <Text style={styles.guestChoiceButtonText}>Entrar sem conta</Text>
-          </Animated.View>
+          {/* RODAPÉ */}
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>
+              TCC • Culinária Acessível e Inclusiva
+            </Text>
+          </View>
         </Animated.View>
-
-        {/* RODAPÉ */}
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>
-            TCC • Culinária Acessível e Inclusiva
-          </Text>
-        </View>
-      </Animated.View>
       </ScrollView>
     </SafeAreaView>
   );
