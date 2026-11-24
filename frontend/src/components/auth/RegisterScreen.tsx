@@ -24,6 +24,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   onRegisterSuccess,
 }) => {
   const [acceptTerms, setAcceptTerms] = useState(false);
+  const [sensitiveHealthConsent, setSensitiveHealthConsent] = useState(true);
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
   const { alertConfig, showAlert, closeAlert } = useAuthAlert();
 
@@ -43,7 +44,14 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
         <TermsModal
           isOpen={isTermsModalOpen}
           onClose={() => setIsTermsModalOpen(false)}
-          onAccept={() => setAcceptTerms(true)}
+          sensitiveHealthConsent={sensitiveHealthConsent}
+          onChangeSensitiveHealthConsent={setSensitiveHealthConsent}
+          onAccept={(acceptedSensitiveConsent) => {
+            setAcceptTerms(true);
+            if (typeof acceptedSensitiveConsent === 'boolean') {
+              setSensitiveHealthConsent(acceptedSensitiveConsent);
+            }
+          }}
         />
       }
     >
@@ -53,6 +61,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
       {/* 2. PAINEL DIREITO (FORMULÁRIO DE CADASTRO RESPONSIVO) */}
       <RegisterFormCard
         acceptTerms={acceptTerms}
+        sensitiveHealthConsent={sensitiveHealthConsent}
         onAcceptTermsChange={setAcceptTerms}
         onOpenTermsModal={() => setIsTermsModalOpen(true)}
         onShowAlert={showAlert}

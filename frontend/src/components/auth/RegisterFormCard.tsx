@@ -9,6 +9,7 @@ import { EMAIL_REGEX, GoogleLogoIcon, type ShowAuthAlert } from './authShared';
 
 interface RegisterFormCardProps {
   acceptTerms: boolean;
+  sensitiveHealthConsent?: boolean;
   onAcceptTermsChange: (accepted: boolean) => void;
   onOpenTermsModal: () => void;
   onShowAlert: ShowAuthAlert;
@@ -23,6 +24,7 @@ interface RegisterFormCardProps {
  */
 export const RegisterFormCard: React.FC<RegisterFormCardProps> = ({
   acceptTerms,
+  sensitiveHealthConsent = true,
   onAcceptTermsChange,
   onOpenTermsModal,
   onShowAlert,
@@ -35,7 +37,6 @@ export const RegisterFormCard: React.FC<RegisterFormCardProps> = ({
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [sensitiveHealthConsent, setSensitiveHealthConsent] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   const buildLgpdConsent = () => ({
@@ -323,23 +324,6 @@ export const RegisterFormCard: React.FC<RegisterFormCardProps> = ({
             <span className="underline decoration-2 underline-offset-2 text-[#1E3A8A]">
               Termos de Uso e Privacidade
             </span>
-          </label>
-        </div>
-
-        {/* CONSENTIMENTO ESPECÍFICO LGPD ART. 11 (DADOS SENSÍVEIS DE SAÚDE) */}
-        <div className="flex items-start gap-2.5 px-1">
-          <input
-            type="checkbox"
-            id="sensitiveHealthConsent"
-            checked={sensitiveHealthConsent}
-            onChange={(e) => setSensitiveHealthConsent(e.target.checked)}
-            className="w-4 h-4 mt-0.5 border-2 border-[#0C0A09] rounded accent-[#FED74C] cursor-pointer flex-shrink-0"
-          />
-          <label
-            htmlFor="sensitiveHealthConsent"
-            className="text-[11px] font-semibold text-[#4A4A4A] cursor-pointer leading-snug select-none"
-          >
-            Autorizo o uso de minhas restrições alimentares, condições de saúde e aversões sensoriais para personalizar receitas (LGPD Art. 11 — opcional).
           </label>
         </div>
 

@@ -6,8 +6,10 @@ import { LawyerNanoMascot } from '../mascot/LawyerNanoMascot';
 export interface TermsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAccept?: () => void;
+  onAccept?: (sensitiveHealthConsent?: boolean) => void;
   readOnly?: boolean;
+  sensitiveHealthConsent?: boolean;
+  onChangeSensitiveHealthConsent?: (value: boolean) => void;
 }
 
 const LAWYER_QUOTES = [
@@ -22,9 +24,15 @@ export const TermsModal: React.FC<TermsModalProps> = ({
   onClose,
   onAccept,
   readOnly = false,
+  sensitiveHealthConsent = true,
+  onChangeSensitiveHealthConsent,
 }) => {
   const [quoteIndex, setQuoteIndex] = useState(0);
   const [isAgreeHovered, setIsAgreeHovered] = useState(false);
+  const [uncontrolledConsent, setUncontrolledConsent] = useState(sensitiveHealthConsent);
+  const effectiveSensitiveConsent = onChangeSensitiveHealthConsent
+    ? sensitiveHealthConsent
+    : uncontrolledConsent;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -178,6 +186,29 @@ export const TermsModal: React.FC<TermsModalProps> = ({
           </div>
         </div>
 
+        {/* CONSENTIMENTO ESPECÍFICO LGPD ART. 11 (DADOS SENSÍVEIS DE SAÚDE) DENTRO DOS TERMOS */}
+        {!readOnly && (
+          <label
+            htmlFor="termsSensitiveHealthConsent"
+            className="mt-3 flex items-start gap-2.5 rounded-xl bg-[#FFF9F2] neo-border-sm p-3 cursor-pointer select-none text-left"
+          >
+            <input
+              type="checkbox"
+              id="termsSensitiveHealthConsent"
+              checked={effectiveSensitiveConsent}
+              onChange={(e) => {
+                const nextValue = e.target.checked;
+                setUncontrolledConsent(nextValue);
+                onChangeSensitiveHealthConsent?.(nextValue);
+              }}
+              className="w-4 h-4 mt-0.5 border-2 border-[#0C0A09] rounded accent-[#FED74C] cursor-pointer flex-shrink-0"
+            />
+            <span className="text-[11px] font-semibold text-[#4A4A4A] leading-snug">
+              Autorizo o uso de minhas restrições alimentares, condições de saúde e aversões sensoriais para personalizar receitas (LGPD Art. 11 — opcional).
+            </span>
+          </label>
+        )}
+
         {/* RODAPÉ DO MODAL COM BOTÕES DE AÇÃO */}
         <div className="pt-4 flex flex-col sm:flex-row gap-2.5 mt-1 border-t-2 border-zinc-100">
           <button
@@ -194,7 +225,8 @@ export const TermsModal: React.FC<TermsModalProps> = ({
               onMouseEnter={() => setIsAgreeHovered(true)}
               onMouseLeave={() => setIsAgreeHovered(false)}
               onClick={() => {
-                onAccept();
+                onChangeSensitiveHealthConsent?.(effectiveSensitiveConsent);
+                onAccept(effectiveSensitiveConsent);
                 onClose();
               }}
               className="w-full sm:w-2/3 bg-[#FED74C] hover:bg-[#E5C038] text-[#0C0A09] font-black text-sm sm:text-base py-2.5 px-4 rounded-xl neo-border neo-shadow transition-transform active:scale-95 cursor-pointer font-display flex items-center justify-center gap-2"

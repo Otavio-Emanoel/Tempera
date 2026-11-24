@@ -30,8 +30,12 @@ test.describe('Cadastro e Modal de Termos com Nano Advogado', () => {
     await expect(page.getByText(/Nano Advogado diz:/i)).toBeHidden();
     await expect(checkbox).not.toBeChecked();
 
-    // Abrir novamente e aprovar os termos
+    // Abrir novamente e verificar checkbox opcional de restrições dentro dos Termos
     await checkbox.click();
+    const sensitiveCheckbox = page.locator('#termsSensitiveHealthConsent');
+    await expect(sensitiveCheckbox).toBeVisible();
+    await expect(sensitiveCheckbox).toBeChecked();
+
     const approveBtn = page.getByRole('button', { name: /Li e Concordo com os Termos/i });
     await expect(approveBtn).toBeVisible();
     await approveBtn.click();
