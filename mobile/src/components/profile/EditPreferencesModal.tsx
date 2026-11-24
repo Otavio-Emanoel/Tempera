@@ -13,6 +13,7 @@ import {
 import { theme } from '../../constants/theme';
 import { CloseIcon, CheckIcon } from '../common/VectorIcons';
 import api from '../../services/api';
+import { sanitizeErrorMessage } from '../../utils/friendlyError';
 import type { DifficultyLevel, UserProfile } from '../../types/api';
 
 const DISEASE_OPTIONS = [
@@ -159,7 +160,10 @@ export const EditPreferencesModal: React.FC<EditPreferencesModalProps> = ({
       onUpdated(updated);
       onClose();
     } catch (err: any) {
-      Alert.alert('Erro ao Salvar', err?.message || 'Não foi possível atualizar suas preferências.');
+      Alert.alert(
+        'Erro ao Salvar',
+        sanitizeErrorMessage(err, 'Não foi possível atualizar suas preferências agora.', 'perfil')
+      );
     } finally {
       setSaving(false);
     }

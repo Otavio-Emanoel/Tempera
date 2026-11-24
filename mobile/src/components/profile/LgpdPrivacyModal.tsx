@@ -15,6 +15,7 @@ import { theme } from '../../constants/theme';
 import { CloseIcon, LockIcon, ShieldAlertIcon, TrashIcon, InfoCircleIcon } from '../common/VectorIcons';
 import { TermsModal } from '../common/TermsModal';
 import api from '../../services/api';
+import { sanitizeErrorMessage } from '../../utils/friendlyError';
 import type { UserLgpdConsent, UserProfile } from '../../types/api';
 
 interface LgpdPrivacyModalProps {
@@ -56,7 +57,14 @@ export const LgpdPrivacyModal: React.FC<LgpdPrivacyModalProps> = ({
         const data = await api.auth.getConsent();
         setConsent(data);
       } catch (err: any) {
-        Alert.alert('Privacidade', err?.message || 'Não foi possível consultar seu registro de consentimento.');
+        Alert.alert(
+          'Privacidade',
+          sanitizeErrorMessage(
+            err,
+            'Não foi possível consultar seu registro de consentimento.',
+            'perfil'
+          )
+        );
       } finally {
         setLoading(false);
       }
@@ -76,7 +84,10 @@ export const LgpdPrivacyModal: React.FC<LgpdPrivacyModalProps> = ({
         onProfileUpdated(result.profile);
       }
     } catch (err: any) {
-      Alert.alert('Erro LGPD', err?.message || 'Falha ao atualizar preferências de privacidade.');
+      Alert.alert(
+        'Privacidade',
+        sanitizeErrorMessage(err, 'Falha ao atualizar preferências de privacidade.', 'perfil')
+      );
     } finally {
       setUpdatingConsent(false);
     }
@@ -117,7 +128,10 @@ export const LgpdPrivacyModal: React.FC<LgpdPrivacyModalProps> = ({
         message: jsonContent,
       });
     } catch (err: any) {
-      Alert.alert('Exportação LGPD', err?.message || 'Não foi possível exportar seus dados.');
+      Alert.alert(
+        'Exportação de Dados',
+        sanitizeErrorMessage(err, 'Não foi possível exportar seus dados.', 'perfil')
+      );
     } finally {
       setExporting(false);
     }
@@ -148,7 +162,10 @@ export const LgpdPrivacyModal: React.FC<LgpdPrivacyModalProps> = ({
                       onClose();
                       onAccountDeleted();
                     } catch (err: any) {
-                      Alert.alert('Erro ao Excluir', err?.message || 'Não foi possível excluir sua conta.');
+                      Alert.alert(
+                        'Erro ao Excluir',
+                        sanitizeErrorMessage(err, 'Não foi possível excluir sua conta.', 'perfil')
+                      );
                     } finally {
                       setDeleting(false);
                     }

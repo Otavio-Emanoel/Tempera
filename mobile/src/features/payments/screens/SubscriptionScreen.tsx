@@ -23,6 +23,7 @@ import {
   PlayIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
+import { sanitizeErrorMessage } from '../../../utils/friendlyError';
 import type { SubscriptionPlan, SubscriptionStatus, PixChargeResponse } from '../../../types/api';
 
 interface SubscriptionScreenProps {
@@ -79,7 +80,7 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
         setPlans(plansData.plans);
         setStatus(statusData);
       } catch (err: any) {
-        Alert.alert('Erro', err?.message || 'Falha ao carregar planos.');
+        Alert.alert('Erro', sanitizeErrorMessage(err, 'Falha ao carregar planos.', 'pagamento'));
       } finally {
         setLoading(false);
       }
@@ -120,7 +121,13 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
         }
       } catch (err: any) {
         if (manual) {
-          setStatusHint(err?.message || 'Não foi possível consultar o status agora.');
+          setStatusHint(
+            sanitizeErrorMessage(
+              err,
+              'Não foi possível consultar o status agora.',
+              'pagamento'
+            )
+          );
         }
       } finally {
         if (manual) setIsCheckingStatus(false);
@@ -142,7 +149,7 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
     if (needsCpfCnpj && digits.length !== 11 && digits.length !== 14) {
       Alert.alert(
         'CPF/CNPJ Necessário',
-        'Informe um CPF (11 dígitos) ou CNPJ (14 dígitos) válido para emitir o PIX pelo Asaas.'
+        'Informe um CPF (11 dígitos) ou CNPJ (14 dígitos) válido para emitir o PIX.'
       );
       return;
     }
@@ -155,7 +162,10 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
       setPixCharge(charge);
       setPixModalVisible(true);
     } catch (err: any) {
-      Alert.alert('Erro PIX', err?.message || 'Não foi possível gerar a cobrança PIX.');
+      Alert.alert(
+        'Erro PIX',
+        sanitizeErrorMessage(err, 'Não foi possível gerar a cobrança PIX.', 'pagamento')
+      );
     } finally {
       setIsGeneratingPix(false);
     }
@@ -169,7 +179,10 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
         message: payload,
       });
     } catch (err: any) {
-      Alert.alert('Erro', err?.message || 'Não foi possível compartilhar o código PIX.');
+      Alert.alert(
+        'Erro',
+        sanitizeErrorMessage(err, 'Não foi possível compartilhar o código PIX.', 'pagamento')
+      );
     }
   };
 
@@ -183,7 +196,10 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
       const updatedStatus = await api.payments.getSubscriptionStatus();
       setStatus(updatedStatus);
     } catch (err: any) {
-      Alert.alert('Erro', err?.message || 'Não foi possível resgatar o bônus.');
+      Alert.alert(
+        'Erro',
+        sanitizeErrorMessage(err, 'Não foi possível resgatar o bônus.', 'pagamento')
+      );
     }
   };
 
@@ -319,7 +335,7 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
         {/* CPF / CNPJ para Asaas quando ainda não cadastrado */}
         {needsCpfCnpj && (
           <View style={styles.cpfCard}>
-            <Text style={styles.cpfLabel}>CPF ou CNPJ (exigido pelo Asaas para emitir PIX)</Text>
+            <Text style={styles.cpfLabel}>CPF ou CNPJ (obrigatório para emitir o PIX)</Text>
             <TextInput
               style={styles.cpfInput}
               value={cpfCnpj}
@@ -440,7 +456,7 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
                   onPress={() => Linking.openURL(pixCharge.invoiceUrl!)}
                   activeOpacity={0.8}
                 >
-                  <Text style={styles.invoiceBtnText}>Abrir Fatura no Asaas</Text>
+                  <Text style={styles.invoiceBtnText}>Abrir Fatura do PIX</Text>
                 </TouchableOpacity>
               )}
 

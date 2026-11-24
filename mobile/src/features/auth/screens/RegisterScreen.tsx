@@ -20,6 +20,7 @@ import { AlertModal } from '../../../components/common/AlertModal';
 import { TermsModal } from '../../../components/common/TermsModal';
 import { api } from '../../../services/api';
 import { authenticateWithGoogleMobile } from '../../../services/googleAuth';
+import { sanitizeErrorMessage } from '../../../utils/friendlyError';
 
 // COMPONENTES VETORIAIS DO ÍCONE DE OLHO (DENTRO DO INPUT DE SENHA - SEM EMOJI)
 const EyeIcon = ({ color = theme.colors.blackContour }: { color?: string }) => (
@@ -416,7 +417,11 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
       );
     } catch (err: any) {
       setIsLoading(false);
-      const errorMessage = err?.message || 'Não foi possível criar sua conta. Por favor, tente novamente.';
+      const errorMessage = sanitizeErrorMessage(
+        err,
+        'Não foi possível criar sua conta. Por favor, tente novamente.',
+        'autenticacao'
+      );
       showAlert('Falha no Cadastro', errorMessage, 'confused', 'Tentar Novamente');
     }
   };
@@ -448,7 +453,11 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
       }
     } catch (err: any) {
       setIsLoading(false);
-      const errorMessage = err?.message || 'Não foi possível concluir o cadastro com a conta Google.';
+      const errorMessage = sanitizeErrorMessage(
+        err,
+        'Não foi possível concluir o cadastro com a conta Google.',
+        'autenticacao'
+      );
       showAlert('Falha no Cadastro com Google', errorMessage, 'confused', 'Tentar Novamente');
     }
   };

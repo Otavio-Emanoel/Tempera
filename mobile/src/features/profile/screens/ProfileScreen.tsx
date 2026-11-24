@@ -44,6 +44,7 @@ import { AvatarViewModal } from '../../../components/profile/AvatarViewModal';
 import { EditPreferencesModal } from '../../../components/profile/EditPreferencesModal';
 import { LgpdPrivacyModal } from '../../../components/profile/LgpdPrivacyModal';
 import { resolveAvatarUrl } from '../../../utils/avatarUrl';
+import { sanitizeErrorMessage } from '../../../utils/friendlyError';
 
 interface ProfileScreenProps {
   navigation: any;
@@ -101,7 +102,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
         setAlertConfig({
           visible: true,
           title: 'Erro ao Carregar',
-          message: err?.message || 'Falha ao carregar perfil.',
+          message: sanitizeErrorMessage(err, 'Falha ao carregar perfil.', 'perfil'),
           variant: 'angry',
         });
       } finally {
@@ -143,7 +144,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
       setAlertConfig({
         visible: true,
         title: 'Câmera Indisponível',
-        message: err.message || 'Não foi possível abrir a câmera.',
+        message: sanitizeErrorMessage(err, 'Não foi possível abrir a câmera.', 'perfil'),
         variant: 'confused',
       });
     }
@@ -177,7 +178,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
       setAlertConfig({
         visible: true,
         title: 'Galeria Indisponível',
-        message: err.message || 'Não foi possível abrir a galeria de fotos.',
+        message: sanitizeErrorMessage(err, 'Não foi possível abrir a galeria de fotos.', 'perfil'),
         variant: 'confused',
       });
     }
@@ -242,7 +243,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
       setAlertConfig({
         visible: true,
         title: 'Falha ao Salvar Foto',
-        message: err.message || 'Falha ao enviar a foto de perfil.',
+        message: sanitizeErrorMessage(err, 'Falha ao enviar a foto de perfil.', 'midia'),
         variant: 'confused',
       });
     } finally {
@@ -269,7 +270,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
       setAlertConfig({
         visible: true,
         title: 'Falha ao Atualizar',
-        message: err.message || 'Falha ao atualizar avatar.',
+        message: sanitizeErrorMessage(err, 'Falha ao atualizar avatar.', 'perfil'),
         variant: 'confused',
       });
     } finally {
@@ -308,7 +309,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
               setAlertConfig({
                 visible: true,
                 title: 'Falha ao Remover',
-                message: err.message || 'Falha ao remover foto de perfil.',
+                message: sanitizeErrorMessage(err, 'Falha ao remover foto de perfil.', 'perfil'),
                 variant: 'confused',
               });
             } finally {
@@ -674,7 +675,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
             </View>
             <View style={styles.menuTextContainer}>
               <Text style={styles.menuItemTitle}>Calibração de Gestos Hands-Free</Text>
-              <Text style={styles.menuItemSub}>Testar câmera e IA do MediaPipe para o Modo Cozinha</Text>
+              <Text style={styles.menuItemSub}>Testar câmera e controle por gestos para o Modo Cozinha</Text>
             </View>
             <ArrowRightIcon size={16} color="#0C0A09" />
           </TouchableOpacity>

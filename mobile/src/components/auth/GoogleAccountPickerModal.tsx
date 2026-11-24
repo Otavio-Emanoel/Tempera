@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { theme } from '../../constants/theme';
+import { sanitizeErrorMessage } from '../../utils/friendlyError';
 
 const DEVICE_GOOGLE_ACCOUNTS_KEY = '@tempera_google_device_accounts';
 
@@ -92,7 +93,13 @@ export const GoogleAccountPickerModal: React.FC<GoogleAccountPickerModalProps> =
       await persistAccountOnDevice(account);
       onClose();
     } catch (err: any) {
-      setErrorText(err?.message || 'Não foi possível entrar com esta conta.');
+      setErrorText(
+        sanitizeErrorMessage(
+          err,
+          'Não foi possível entrar com esta conta. Tente novamente.',
+          'autenticacao'
+        )
+      );
     } finally {
       setSubmitting(false);
     }
