@@ -3,6 +3,7 @@
 import React, { useRef, useEffect, useState, useImperativeHandle, forwardRef, useMemo } from 'react';
 import { getMediaPipeHtml } from '../../services/mediapipe/mediaPipeHtml';
 import type { MediaPipeBridgeMessage } from '../../services/mediapipe/types';
+import { sanitizeErrorMessage } from '../../utils/friendlyError';
 
 export interface MediaPipeGestureBridgeRef {
   simulateGesture: (gesture: string) => void;
@@ -42,8 +43,12 @@ export const MediaPipeGestureBridge = forwardRef<MediaPipeGestureBridgeRef, Medi
           const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
           if (data && data.type && ['READY', 'GESTURE', 'HAND_STATUS', 'ERROR'].includes(data.type)) {
             if (data.type === 'ERROR') {
-              setCameraError(data.error || 'Erro na câmera');
-              onError?.(data.error);
+              const safeError = sanitizeErrorMessage(
+                data.error,
+                'Não foi possível ativar a câmera agora.'
+              );
+              setCameraError(safeError);
+              onError?.(safeError);
             }
             onMessage(data as MediaPipeBridgeMessage);
           }
@@ -69,7 +74,7 @@ export const MediaPipeGestureBridge = forwardRef<MediaPipeGestureBridgeRef, Medi
           srcDoc={html}
           className="w-full h-full border-0 block bg-[#0C0A09]"
           allow="camera; microphone"
-          title="Tempera MediaPipe View"
+          title="Câmera de controle por gestos"
         />
         {cameraError && (
           <div

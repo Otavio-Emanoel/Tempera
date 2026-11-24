@@ -8,7 +8,7 @@ export const getMediaPipeHtml = (): string => `
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Tempera MediaPipe Engine</title>
+  <title>Controle por Gestos Tempera</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
     html, body {
@@ -128,7 +128,7 @@ export const getMediaPipeHtml = (): string => `
     </div>
 
     <div id="gesture_flash"></div>
-    <div id="loading_msg">Iniciando câmera e MediaPipe...</div>
+    <div id="loading_msg">Iniciando câmera e leitura de gestos...</div>
   </div>
 
   <script>
@@ -412,10 +412,10 @@ export const getMediaPipeHtml = (): string => `
           if (loadingMsg) {
             loadingMsg.innerHTML = '<div style="color:#FED74C;font-weight:800;font-size:11px;padding:8px;text-align:center;">' +
               'Câmera não suportada neste navegador.<br>' +
-              '<span style="font-size:9px;color:#FFF9F2;font-weight:600;">Use os botões de simulação abaixo.</span>' +
+              '<span style="font-size:9px;color:#FFF9F2;font-weight:600;">Use os botões abaixo para navegar.</span>' +
               '</div>';
           }
-          sendToApp({ type: 'ERROR', error: 'Câmera não suportada neste navegador' });
+          sendToApp({ type: 'ERROR', error: 'Câmera não suportada neste navegador.' });
           sendToApp({ type: 'READY' });
           return;
         }
@@ -434,26 +434,34 @@ export const getMediaPipeHtml = (): string => `
               sendToApp({ type: 'READY' });
             })
             .catch(function(err) {
-              var errorMsg = (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError'))
-                ? 'Permissão de câmera negada. Habilite nas permissões do navegador.'
-                : ((err && err.message) || 'Acesso à webcam indisponível.');
+              var isDenied = err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError');
+              var isMissing = err && (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError');
+              var errorMsg = isDenied
+                ? 'Permissão de câmera negada. Libere o acesso à câmera nas configurações do navegador.'
+                : isMissing
+                  ? 'Nenhuma câmera foi encontrada neste dispositivo.'
+                  : 'Não foi possível ativar a câmera agora.';
               if (loadingMsg) {
                 loadingMsg.innerHTML = '<div style="color:#FED74C;font-weight:800;font-size:11px;padding:8px;text-align:center;">' +
                   'Permissão de Câmera Necessária<br>' +
-                  '<span style="font-size:9px;color:#FFF9F2;font-weight:600;">' + errorMsg + '<br>Ou use os botões de teste rápido.</span>' +
+                  '<span style="font-size:9px;color:#FFF9F2;font-weight:600;">' + errorMsg + '<br>Use os botões abaixo para navegar.</span>' +
                   '</div>';
               }
               sendToApp({ type: 'ERROR', error: errorMsg });
               sendToApp({ type: 'READY' });
             });
         } catch (err) {
-          var catchMsg = (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError'))
-            ? 'Permissão de câmera negada.'
-            : ((err && err.message) || 'Erro ao inicializar câmera.');
+          var isCatchDenied = err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError');
+          var isCatchMissing = err && (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError');
+          var catchMsg = isCatchDenied
+            ? 'Permissão de câmera negada. Libere o acesso à câmera nas configurações do navegador.'
+            : isCatchMissing
+              ? 'Nenhuma câmera foi encontrada neste dispositivo.'
+              : 'Não foi possível ativar a câmera agora.';
           if (loadingMsg) {
             loadingMsg.innerHTML = '<div style="color:#FED74C;font-weight:800;font-size:11px;padding:8px;text-align:center;">' +
-              'Modo Demonstração Ativo<br>' +
-              '<span style="font-size:9px;color:#FFF9F2;font-weight:600;">' + catchMsg + '<br>Use os botões de teste rápido.</span>' +
+              'Câmera Indisponível<br>' +
+              '<span style="font-size:9px;color:#FFF9F2;font-weight:600;">' + catchMsg + '<br>Use os botões abaixo para navegar.</span>' +
               '</div>';
           }
           sendToApp({ type: 'ERROR', error: catchMsg });

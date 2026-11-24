@@ -149,10 +149,14 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
         'not-allowed': 'Permissão do microfone negada. Autorize o acesso no navegador.',
         'service-not-allowed': 'Reconhecimento de voz bloqueado pelo navegador.',
         'audio-capture': 'Nenhum microfone encontrado ou disponível no dispositivo.',
-        network: 'Erro de rede no reconhecimento de voz. Use Chrome ou Edge com conexão ativa.',
+        'language-not-supported': 'Reconhecimento de voz em português não está disponível neste navegador.',
+        'bad-grammar': 'Não foi possível compreender o comando de voz. Tente falar novamente.',
+        aborted: 'Reconhecimento de voz interrompido. Toque no microfone para retomar.',
+        network: 'Sem conexão para o reconhecimento de voz. Verifique sua internet e tente novamente.',
       };
 
-      const mappedMessage = errorMessages[errCode] || `Erro no controle de voz: ${errCode}`;
+      const mappedMessage =
+        errorMessages[errCode] || 'Não foi possível usar o controle de voz agora. Tente novamente.';
       if (fatalErrors.has(errCode)) {
         shouldListenRef.current = false;
         setIsListening(false);

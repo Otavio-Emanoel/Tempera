@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
+import { sanitizeErrorMessage } from '../../utils/friendlyError';
 import type {
   GestureType,
   HandStatus,
@@ -75,7 +76,7 @@ export function useMediaPipeGestures(options: MediaPipeGestureHookOptions = {}) 
           handleGestureDetected(msg.gesture);
           break;
         case 'ERROR':
-          setError(msg.error);
+          setError(sanitizeErrorMessage(msg.error, 'Não foi possível ativar a câmera agora.'));
           break;
       }
     },
