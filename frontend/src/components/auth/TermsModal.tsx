@@ -25,7 +25,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({
   onClose,
   onAccept,
   readOnly = false,
-  sensitiveHealthConsent = true,
+  sensitiveHealthConsent = false,
   onChangeSensitiveHealthConsent,
 }) => {
   const [quoteIndex, setQuoteIndex] = useState(0);

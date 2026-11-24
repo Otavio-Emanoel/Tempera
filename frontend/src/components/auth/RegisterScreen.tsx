@@ -24,7 +24,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   onRegisterSuccess,
 }) => {
   const [acceptTerms, setAcceptTerms] = useState(false);
-  const [sensitiveHealthConsent, setSensitiveHealthConsent] = useState(true);
+  const [sensitiveHealthConsent, setSensitiveHealthConsent] = useState(false);
   const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
   const { alertConfig, showAlert, closeAlert } = useAuthAlert();
 

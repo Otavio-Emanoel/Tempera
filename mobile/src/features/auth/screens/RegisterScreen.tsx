@@ -98,7 +98,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [acceptTerms, setAcceptTerms] = useState(false);
-  const [sensitiveHealthConsent, setSensitiveHealthConsent] = useState(true);
+  const [sensitiveHealthConsent, setSensitiveHealthConsent] = useState(false);
   const [isTermsModalVisible, setIsTermsModalVisible] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 

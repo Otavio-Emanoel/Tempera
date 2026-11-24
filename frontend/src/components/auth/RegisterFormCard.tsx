@@ -24,7 +24,7 @@ interface RegisterFormCardProps {
  */
 export const RegisterFormCard: React.FC<RegisterFormCardProps> = ({
   acceptTerms,
-  sensitiveHealthConsent = true,
+  sensitiveHealthConsent = false,
   onAcceptTermsChange,
   onOpenTermsModal,
   onShowAlert,
