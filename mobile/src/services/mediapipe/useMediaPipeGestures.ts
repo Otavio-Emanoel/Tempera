@@ -8,6 +8,7 @@ import type {
   MediaPipeGestureHookOptions,
 } from './types';
 import type { MediaPipeGestureBridgeRef } from './MediaPipeGestureBridge';
+import { sanitizeErrorMessage } from '../../utils/friendlyError';
 
 export function useMediaPipeGestures(options: MediaPipeGestureHookOptions = {}) {
   const {
@@ -100,7 +101,7 @@ export function useMediaPipeGestures(options: MediaPipeGestureHookOptions = {}) 
           handleGestureDetected(msg.gesture);
           break;
         case 'ERROR':
-          setError(msg.error);
+          setError(sanitizeErrorMessage(msg.error, 'Não foi possível ativar a câmera agora.'));
           break;
       }
     },

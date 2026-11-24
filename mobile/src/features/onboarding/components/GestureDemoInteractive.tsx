@@ -143,7 +143,7 @@ export const GestureDemoInteractive: React.FC = () => {
         >
           <View style={styles.calibrateCameraContent}>
             <CameraIcon size={16} color="#0C0A09" />
-            <Text style={styles.calibrateCameraText}>Calibrar Câmera (MediaPipe)</Text>
+            <Text style={styles.calibrateCameraText}>Calibrar Câmera</Text>
           </View>
         </TouchableOpacity>
       </View>

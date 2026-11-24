@@ -327,7 +327,7 @@ export const getVoiceHtml = (options?: VoiceHtmlOptions): string => {
           var timer = setTimeout(function() {
             if (!settled) {
               settled = true;
-              reject(new Error('Timeout loading script: ' + url));
+              reject(new Error('Tempo limite ao carregar recursos de voz.'));
             }
           }, timeoutMs || 15000);
 
@@ -339,14 +339,14 @@ export const getVoiceHtml = (options?: VoiceHtmlOptions): string => {
               voskScriptLoaded = true;
               resolve(true);
             } else {
-              reject(new Error('Vosk global not defined after script load'));
+              reject(new Error('Não foi possível preparar o controle de voz.'));
             }
           };
           script.onerror = function() {
             if (settled) return;
             settled = true;
             clearTimeout(timer);
-            reject(new Error('Failed to load script: ' + url));
+            reject(new Error('Não foi possível carregar os recursos de voz.'));
           };
           document.head.appendChild(script);
         });
@@ -387,7 +387,7 @@ export const getVoiceHtml = (options?: VoiceHtmlOptions): string => {
               if (!settled) {
                 settled = true;
                 try { model.terminate(); } catch(e) {}
-                reject(new Error('Timeout loading model: ' + modelUrl));
+                reject(new Error('Tempo limite ao carregar o modelo de voz.'));
               }
             }, timeoutMs || 45000);
 
@@ -399,25 +399,25 @@ export const getVoiceHtml = (options?: VoiceHtmlOptions): string => {
                 resolve(model);
               } else {
                 try { model.terminate(); } catch(e) {}
-                reject(new Error('Model load returned false'));
+                reject(new Error('Não foi possível inicializar o modelo de voz.'));
               }
             });
 
-            model.on('error', function(msg) {
+            model.on('error', function() {
               if (settled) return;
               settled = true;
               clearTimeout(timer);
               try { model.terminate(); } catch(e) {}
-              reject(new Error((msg && msg.error) || 'Model worker error'));
+              reject(new Error('Não foi possível inicializar o reconhecimento de voz.'));
             });
 
             if (model.worker) {
-              model.worker.addEventListener('error', function(err) {
+              model.worker.addEventListener('error', function() {
                 if (settled) return;
                 settled = true;
                 clearTimeout(timer);
                 try { model.terminate(); } catch(e) {}
-                reject(new Error((err && err.message) || 'Worker crash'));
+                reject(new Error('Não foi possível inicializar o reconhecimento de voz.'));
               });
             }
           } catch (err) {
@@ -646,14 +646,14 @@ export const getVoiceHtml = (options?: VoiceHtmlOptions): string => {
               sendToApp({ type: 'VOICE_LISTENING_STATE', isListening: true });
             }
           })
-          .catch(function(err) {
+          .catch(function() {
             sendToApp({ type: 'VOICE_PROCESSING', isProcessing: false });
             isListening = false;
             shouldKeepListening = false;
             sendToApp({ type: 'VOICE_LISTENING_STATE', isListening: false });
             sendToApp({
               type: 'VOICE_ERROR',
-              error: 'Falha ao carregar motor de voz offline: ' + (err && err.message ? err.message : 'erro desconhecido')
+              error: 'Não foi possível iniciar o controle de voz agora. Tente novamente.'
             });
           });
       }
@@ -761,14 +761,14 @@ export const getVoiceHtml = (options?: VoiceHtmlOptions): string => {
               sendToApp({ type: 'VOICE_LISTENING_STATE', isListening: true });
             });
           })
-          .catch(function(err) {
+          .catch(function() {
             sendToApp({ type: 'VOICE_PROCESSING', isProcessing: false });
             isListening = false;
             shouldKeepListening = false;
             sendToApp({ type: 'VOICE_LISTENING_STATE', isListening: false });
             sendToApp({
               type: 'VOICE_ERROR',
-              error: 'Permissão ou acesso ao microfone: ' + (err && err.message ? err.message : 'verifique as permissões.')
+              error: 'Permissão de microfone necessária. Libere o acesso ao microfone nas configurações do aparelho.'
             });
           });
       }

@@ -378,9 +378,20 @@ export const VoiceRecognitionBridge = forwardRef<
           return;
         }
         if (event?.error !== 'no-speech') {
+          const nativeErrorMessages: Record<string, string> = {
+            audio: 'Não foi possível captar áudio pelo microfone. Verifique se o microfone está livre.',
+            network: 'Sem conexão para o reconhecimento de voz. Verifique sua internet.',
+            'network-timeout': 'A conexão demorou para responder ao comando de voz. Tente novamente.',
+            'language-not-supported': 'Idioma português indisponível para reconhecimento de voz neste aparelho.',
+            busy: 'O microfone está ocupado no momento. Aguarde um instante e tente novamente.',
+            'no-match': 'Não consegui entender o que foi dito. Tente falar novamente.',
+          };
+          const mappedError =
+            (event?.error && nativeErrorMessages[String(event.error)]) ||
+            'Não foi possível usar o reconhecimento de voz agora. Tente novamente.';
           onMessage({
             type: 'VOICE_ERROR',
-            error: event?.message || 'Erro no reconhecimento de voz',
+            error: mappedError,
           });
         }
       });

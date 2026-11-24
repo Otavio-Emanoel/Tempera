@@ -81,7 +81,7 @@ export const GestureCalibrationModal: React.FC<GestureCalibrationModalProps> = (
               </View>
               <View>
                 <Text style={styles.modalTitle}>Calibração de Gestos</Text>
-                <Text style={styles.modalSubtitle}>MediaPipe Hands-Free AI</Text>
+                <Text style={styles.modalSubtitle}>Controle por Gestos Hands-Free</Text>
               </View>
             </View>
 

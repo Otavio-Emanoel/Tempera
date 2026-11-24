@@ -8,6 +8,7 @@ import type {
 } from './types';
 import type { VoiceRecognitionBridgeRef } from './VoiceRecognitionBridge';
 import { parseVoiceCommand } from './voiceService';
+import { sanitizeErrorMessage } from '../../utils/friendlyError';
 
 export function useVoiceControl(options: VoiceControlOptions = {}) {
   const {
@@ -154,11 +155,16 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
         case 'VOICE_COMMAND':
           executeCommand(msg.command, msg.transcript, msg.confidence);
           break;
-        case 'VOICE_ERROR':
-          setError(msg.error);
-          onError?.(msg.error);
+        case 'VOICE_ERROR': {
+          const safeError = sanitizeErrorMessage(
+            msg.error,
+            'Não foi possível usar o controle de voz agora.'
+          );
+          setError(safeError);
+          onError?.(safeError);
           setTimeout(() => setError(null), 4500);
           break;
+        }
       }
     },
     [enabled, executeCommand, onTranscriptChange, onError]

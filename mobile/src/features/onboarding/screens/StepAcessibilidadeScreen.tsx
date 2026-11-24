@@ -116,7 +116,7 @@ export const StepAcessibilidadeScreen: React.FC<StepAcessibilidadeScreenProps> =
             cameraEnabled={cameraEnabled}
             micEnabled={micEnabled}
             title="Passo 4: Cozinha Sem As Mãos"
-            subtitle="Ative o controle por gestos (MediaPipe) e comandos de voz para cozinhar sem sujar a tela!"
+            subtitle="Ative o controle por gestos e comandos de voz para cozinhar sem sujar a tela!"
           />
 
           <ScrollView
@@ -142,7 +142,7 @@ export const StepAcessibilidadeScreen: React.FC<StepAcessibilidadeScreenProps> =
 
               {/* CARD CÂMERA MEDIAPIPE */}
               <PermissionToggleCard
-                title="Gestos com Câmera (MediaPipe)"
+                title="Gestos com Câmera"
                 subtitle="Navegue pelos passos da receita acenando a mão perto da câmera do celular!"
                 icon={<CameraIcon size={20} color={theme.colors.blackContour} />}
                 enabled={cameraEnabled}

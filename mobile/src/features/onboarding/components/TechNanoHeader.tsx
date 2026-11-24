@@ -20,7 +20,7 @@ export const TechNanoHeader: React.FC<TechNanoHeaderProps> = ({
   cameraEnabled,
   micEnabled,
   title = 'Passo 4: Cozinha Sem As Mãos',
-  subtitle = 'Ative os controles de câmera (MediaPipe) e voz para navegar pelas receitas sem sujar a tela!',
+  subtitle = 'Ative os controles de câmera e voz para navegar pelas receitas sem sujar a tela!',
 }) => {
   // Animações de Reação do Tech Nano
   const waveHandAnim = useRef(new Animated.Value(0)).current;

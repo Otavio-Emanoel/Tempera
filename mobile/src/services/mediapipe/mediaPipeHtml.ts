@@ -156,7 +156,7 @@ export const getMediaPipeHtml = (): string => `
     </div>
 
     <div id="gesture_flash"></div>
-    <div id="loading_msg">Iniciando câmera e MediaPipe...</div>
+    <div id="loading_msg">Iniciando câmera e leitura de gestos...</div>
   </div>
 
   <script>
@@ -493,8 +493,8 @@ export const getMediaPipeHtml = (): string => `
         if (!hasGetUserMedia) {
           if (loadingMsg) {
             loadingMsg.innerHTML = '<div style="color:#FED74C;font-weight:800;font-size:11px;padding:8px;text-align:center;">' +
-              'Modo Demonstração Ativo<br>' +
-              '<span style="font-size:9px;color:#FFF9F2;font-weight:600;">Câmera do WebView restrita no Expo Go.<br>Use os botões de simulação abaixo.</span>' +
+              'Câmera Indisponível<br>' +
+              '<span style="font-size:9px;color:#FFF9F2;font-weight:600;">Câmera indisponível neste modo.<br>Use os botões abaixo para navegar.</span>' +
               '</div>';
           }
           sendToApp({ type: 'READY' });
@@ -514,11 +514,11 @@ export const getMediaPipeHtml = (): string => `
             .then(function() {
               sendToApp({ type: 'READY' });
             })
-            .catch(function(err) {
+            .catch(function() {
               if (loadingMsg) {
                 loadingMsg.innerHTML = '<div style="color:#FED74C;font-weight:800;font-size:11px;padding:8px;text-align:center;">' +
-                  'Modo Demonstração Ativo<br>' +
-                  '<span style="font-size:9px;color:#FFF9F2;font-weight:600;">' + (err.message || 'Permissão de câmera necessária') + '<br>Use os botões de teste rápido.</span>' +
+                  'Permissão de Câmera Necessária<br>' +
+                  '<span style="font-size:9px;color:#FFF9F2;font-weight:600;">Libere o acesso à câmera nas configurações do aparelho.<br>Use os botões abaixo para navegar.</span>' +
                   '</div>';
               }
               sendToApp({ type: 'READY' });
@@ -526,8 +526,8 @@ export const getMediaPipeHtml = (): string => `
         } catch (err) {
           if (loadingMsg) {
             loadingMsg.innerHTML = '<div style="color:#FED74C;font-weight:800;font-size:11px;padding:8px;text-align:center;">' +
-              'Modo Demonstração Ativo<br>' +
-              '<span style="font-size:9px;color:#FFF9F2;font-weight:600;">Use os botões de teste rápido.</span>' +
+              'Câmera Indisponível<br>' +
+              '<span style="font-size:9px;color:#FFF9F2;font-weight:600;">Use os botões abaixo para navegar.</span>' +
               '</div>';
           }
           sendToApp({ type: 'READY' });
