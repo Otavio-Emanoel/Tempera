@@ -24,6 +24,7 @@ import type { ShoppingListSummary, ShoppingItem, ShoppingCategory } from '../../
 import { useAuth } from '../../../contexts/AuthContext';
 import { GuestLockView } from '../../../components/common/GuestLockView';
 import { AlertModal } from '../../../components/common/AlertModal';
+import { sanitizeErrorMessage } from '../../../utils/friendlyError';
 import {
   autoCategorizeIngredient,
   CATEGORY_SHORT_LABELS,
@@ -107,7 +108,11 @@ export const ShoppingListScreen: React.FC = () => {
       setAlertConfig({
         visible: true,
         title: 'Erro ao carregar',
-        message: err?.message || 'Não foi possível carregar a lista de compras.',
+        message: sanitizeErrorMessage(
+          err,
+          'Não foi possível carregar a lista de compras.',
+          'lista'
+        ),
         variant: 'angry',
       });
     } finally {
@@ -142,7 +147,7 @@ export const ShoppingListScreen: React.FC = () => {
       setAlertConfig({
         visible: true,
         title: 'Opa! Algo deu errado',
-        message: err?.message || 'Falha ao atualizar o item da lista.',
+        message: sanitizeErrorMessage(err, 'Falha ao atualizar o item da lista.', 'lista'),
         variant: 'angry',
       });
       fetchShoppingList();
@@ -235,7 +240,11 @@ export const ShoppingListScreen: React.FC = () => {
       setAlertConfig({
         visible: true,
         title: 'Erro ao adicionar',
-        message: err?.message || 'Não foi possível adicionar o item à lista.',
+        message: sanitizeErrorMessage(
+          err,
+          'Não foi possível adicionar o item à lista.',
+          'lista'
+        ),
         variant: 'angry',
       });
     } finally {
@@ -329,7 +338,11 @@ export const ShoppingListScreen: React.FC = () => {
       setAlertConfig({
         visible: true,
         title: 'Erro ao atualizar',
-        message: err?.message || 'Não foi possível salvar a edição do item.',
+        message: sanitizeErrorMessage(
+          err,
+          'Não foi possível salvar a edição do item.',
+          'lista'
+        ),
         variant: 'angry',
       });
     } finally {
@@ -345,7 +358,11 @@ export const ShoppingListScreen: React.FC = () => {
       setAlertConfig({
         visible: true,
         title: 'Erro ao excluir',
-        message: err?.message || 'Não foi possível excluir o item da lista.',
+        message: sanitizeErrorMessage(
+          err,
+          'Não foi possível excluir o item da lista.',
+          'lista'
+        ),
         variant: 'angry',
       });
     }
@@ -379,7 +396,11 @@ export const ShoppingListScreen: React.FC = () => {
               setAlertConfig({
                 visible: true,
                 title: 'Erro ao limpar',
-                message: err?.message || 'Falha ao limpar itens concluídos.',
+                message: sanitizeErrorMessage(
+                  err,
+                  'Falha ao limpar itens concluídos.',
+                  'lista'
+                ),
                 variant: 'angry',
               });
             }

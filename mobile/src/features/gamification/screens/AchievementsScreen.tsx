@@ -26,6 +26,7 @@ import {
   BowlIcon,
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
+import { sanitizeErrorMessage } from '../../../utils/friendlyError';
 import type { AchievementsResponse, Achievement } from '../../../types/api';
 
 const ACHIEVEMENT_CATEGORIES = [
@@ -93,7 +94,12 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
           const res = await api.gamification.getAchievements();
           if (active) setData(res);
         } catch (err: any) {
-          if (active) Alert.alert('Erro', err?.message || 'Falha ao carregar conquistas.');
+          if (active) {
+            Alert.alert(
+              'Erro',
+              sanitizeErrorMessage(err, 'Falha ao carregar conquistas.', 'geral')
+            );
+          }
         } finally {
           if (active) setLoading(false);
         }

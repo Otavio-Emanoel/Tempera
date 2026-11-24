@@ -26,6 +26,7 @@ import { MOCK_RECIPES } from '../../../data/mockRecipes';
 import type { MatchedRecipe } from '../../../types/api';
 import { useAuth } from '../../../contexts/AuthContext';
 import { AlertModal } from '../../../components/common/AlertModal';
+import { sanitizeErrorMessage } from '../../../utils/friendlyError';
 import {
   getItemSuggestions,
   getRecentSavedItems,
@@ -286,14 +287,18 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
     } catch (err: any) {
       const isNetworkErr = err?.statusCode === 0 || err?.errorCode === 'NETWORK_ERROR' || err?.errorCode === 'TIMEOUT';
       if (isNetworkErr) {
-        setSearchNotice('Servidor offline no momento: exibindo receitas compatíveis do catálogo local.');
+        setSearchNotice('Sem conexão no momento: exibindo receitas compatíveis salvas no aplicativo.');
         setMatchedRecipes(matchLocalFallbackRecipes(selectedIngredients));
       } else {
         setMatchedRecipes([]);
         setAlertConfig({
           visible: true,
           title: 'Erro ao Buscar Receitas',
-          message: err?.message || 'Não foi possível consultar o catálogo de receitas agora. Tente novamente.',
+          message: sanitizeErrorMessage(
+            err,
+            'Não foi possível consultar o catálogo de receitas agora. Tente novamente.',
+            'carregar-receita'
+          ),
           variant: 'angry',
           buttonText: 'Entendi',
         });
@@ -339,7 +344,11 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
       setAlertConfig({
         visible: true,
         title: 'Não foi possível adicionar',
-        message: err?.message || 'Falha ao enviar os ingredientes faltantes para a Lista de Compras.',
+        message: sanitizeErrorMessage(
+          err,
+          'Falha ao enviar os ingredientes faltantes para a Lista de Compras.',
+          'exportar'
+        ),
         variant: 'angry',
         buttonText: 'Entendi',
       });

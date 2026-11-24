@@ -26,6 +26,7 @@ import {
 import { AlertModal } from '../../../components/common/AlertModal';
 import { RecipeVideoModal } from '../../../components/common/RecipeVideoModal';
 import { resolveMediaUrl } from '../../../utils/mediaUrl';
+import { sanitizeErrorMessage } from '../../../utils/friendlyError';
 import {
   getItemSuggestions,
   loadSavedCatalog,
@@ -295,7 +296,11 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
         if (!cancelled) {
           showAlert(
             'Erro ao Carregar',
-            err?.message || 'Não foi possível carregar os dados da receita para edição.',
+            sanitizeErrorMessage(
+              err,
+              'Não foi possível carregar os dados da receita para edição.',
+              'carregar-receita'
+            ),
             'angry',
             () => handleBack()
           );
@@ -370,7 +375,11 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
       const uploaded = await api.media.upload(formData, folder);
       onSuccess(uploaded.url);
     } catch (err: any) {
-      showAlert('Falha no Upload', err?.message || 'Não foi possível enviar o arquivo selecionado.', 'angry');
+      showAlert(
+        'Falha ao Enviar Arquivo',
+        sanitizeErrorMessage(err, 'Não foi possível enviar o arquivo selecionado.', 'midia'),
+        'angry'
+      );
     } finally {
       setUploadingTarget(null);
     }
@@ -611,7 +620,11 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
         );
       }
     } catch (err: any) {
-      showAlert('Erro ao Publicar', err?.message || 'Não foi possível salvar a receita.', 'angry');
+      showAlert(
+        'Erro ao Publicar',
+        sanitizeErrorMessage(err, 'Não foi possível salvar a receita.', 'receita'),
+        'angry'
+      );
     } finally {
       setIsSubmitting(false);
     }

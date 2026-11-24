@@ -32,6 +32,7 @@ import { VoiceFeedbackToast } from '../../../components/voice/VoiceFeedbackToast
 import { useAuth } from '../../../contexts/AuthContext';
 import { RecipeVideoModal } from '../../../components/common/RecipeVideoModal';
 import { resolveMediaUrl } from '../../../utils/mediaUrl';
+import { getFriendlyErrorMessage } from '../../../utils/friendlyError';
 
 interface CookingModeScreenProps {
   route: { params: { recipeId: string; recipe?: Recipe } };
@@ -130,8 +131,8 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
         }
       } catch (err: unknown) {
         if (!recipe && !cachedRecipe) {
-          const errorMessage = err instanceof Error ? err.message : 'Falha ao carregar passos da receita.';
-          Alert.alert('Modo Offline', `${errorMessage} Verifique sua conexão.`);
+          const friendly = getFriendlyErrorMessage(err, 'carregar-receita');
+          Alert.alert(friendly.title, friendly.message);
         }
       } finally {
         setLoading(false);

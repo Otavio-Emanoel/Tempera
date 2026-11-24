@@ -18,7 +18,7 @@ import { theme } from '../../../constants/theme';
 import { AlertModal } from '../../../components/common/AlertModal';
 import { RecipeVideoModal } from '../../../components/common/RecipeVideoModal';
 import { resolveMediaUrl } from '../../../utils/mediaUrl';
-import { getFriendlyErrorMessage } from '../../../utils/friendlyError';
+import { getFriendlyErrorMessage, sanitizeErrorMessage } from '../../../utils/friendlyError';
 import {
   ClockIcon,
   FlameIcon,
@@ -707,7 +707,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
       setAlertConfig({
         visible: true,
         title: friendly.title,
-        message: err?.message || friendly.message,
+        message: friendly.message,
         buttonText: friendly.buttonText,
         variant: 'angry',
         onClose: closeAlert,
@@ -769,7 +769,10 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
               }
               await loadReviews();
             } catch (err: any) {
-              Alert.alert('Erro', err?.message || 'Não foi possível excluir a avaliação.');
+              Alert.alert(
+                'Erro',
+                sanitizeErrorMessage(err, 'Não foi possível excluir a avaliação agora.', 'avaliar')
+              );
             }
           },
         },

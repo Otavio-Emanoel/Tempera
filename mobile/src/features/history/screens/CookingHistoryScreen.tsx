@@ -25,6 +25,7 @@ import {
 } from '../../../components/common/VectorIcons';
 import api from '../../../services/api';
 import { resolveMediaUrl } from '../../../utils/mediaUrl';
+import { sanitizeErrorMessage } from '../../../utils/friendlyError';
 import { useAuth } from '../../../contexts/AuthContext';
 import type { HistoryItem, HistoryStats, Recipe } from '../../../types/api';
 
@@ -101,7 +102,7 @@ export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navi
         throw listRes.reason || statsRes.reason;
       }
     } catch (err: any) {
-      Alert.alert('Erro', err?.message || 'Falha ao carregar histórico.');
+      Alert.alert('Erro', sanitizeErrorMessage(err, 'Falha ao carregar histórico.', 'geral'));
     } finally {
       setLoading(false);
     }
@@ -137,7 +138,10 @@ export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navi
               await api.recipes.delete(rec.id);
               setMyRecipes((cur) => cur.filter((item) => item.id !== rec.id));
             } catch (err: any) {
-              Alert.alert('Erro', err?.message || 'Não foi possível excluir a receita.');
+              Alert.alert(
+                'Erro',
+                sanitizeErrorMessage(err, 'Não foi possível excluir a receita.', 'receita')
+              );
             }
           },
         },
@@ -159,7 +163,10 @@ export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navi
               await api.history.delete(item.id);
               await loadHistory();
             } catch (err: any) {
-              Alert.alert('Erro', err?.message || 'Não foi possível remover o registro.');
+              Alert.alert(
+                'Erro',
+                sanitizeErrorMessage(err, 'Não foi possível remover o registro.', 'geral')
+              );
             }
           },
         },
