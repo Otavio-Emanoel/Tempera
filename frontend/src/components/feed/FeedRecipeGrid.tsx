@@ -85,6 +85,7 @@ export default function FeedRecipeGrid({
                     fill
                     className="object-cover"
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    unoptimized
                   />
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center bg-[#FED74C]/40 gap-1.5 px-4 text-center">

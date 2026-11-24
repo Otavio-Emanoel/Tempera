@@ -97,6 +97,7 @@ export default function FeedPageHero({
             sizes="(max-width: 1024px) 100vw, 384px"
             className="object-cover hover:scale-105 transition-transform duration-300"
             priority
+            unoptimized
           />
           {hasRecipeVideo(featuredRecipe) && (
             <div className="absolute top-3 right-3 inline-flex items-center gap-1.5 rounded-xl border-2 border-[#0C0A09] bg-[#FED74C] px-2.5 py-1 text-[11px] font-black text-[#0C0A09] shadow-sm">
