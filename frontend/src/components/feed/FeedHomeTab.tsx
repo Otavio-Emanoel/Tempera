@@ -55,8 +55,8 @@ export default function FeedHomeTab({
 
         {/* NANO MASCOTE MINI BANNER ANIMADO */}
         <div className="bg-[#FED74C] neo-border neo-shadow-sm rounded-3xl p-5 flex items-center gap-4 flex-shrink-0 max-w-xs transform hover:rotate-2 hover:scale-105 transition-all duration-300 cursor-pointer">
-          <div className="w-14 h-14 flex-shrink-0">
-            <NanoMascot scale={0.45} isFloating eyesOpen />
+          <div className="w-16 h-16 flex items-center justify-center flex-shrink-0">
+            <NanoMascot scale={0.34} showSweat={false} hatTilted={false} isFloating eyesOpen />
           </div>
           <div>
             <span className="text-xs font-black text-[#0C0A09] font-display block">

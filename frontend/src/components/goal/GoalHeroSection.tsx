@@ -96,7 +96,7 @@ export default function GoalHeroSection() {
               hatTilted={false}
               isWiggling={isReacting}
               isFloating={!isReacting}
-              scale={1.05}
+              scale={0.9}
             />
           </button>
 

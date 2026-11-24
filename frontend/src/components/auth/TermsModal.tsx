@@ -91,11 +91,11 @@ export const TermsModal: React.FC<TermsModalProps> = ({
 
         {/* CABEÇALHO DO NANO ADVOGADO ANIMADO */}
         <div className="flex flex-col sm:flex-row items-center gap-5 border-b-2 border-[#0C0A09] pb-4 mb-3 pt-2">
-          <div className="relative w-36 h-32 bg-[#EFF6FF] neo-border rounded-2xl neo-shadow-sm flex items-center justify-center flex-shrink-0 overflow-visible pt-3 pr-5 pb-2">
+          <div className="relative w-36 h-32 bg-[#EFF6FF] neo-border rounded-2xl neo-shadow-sm flex items-center justify-center flex-shrink-0 overflow-visible">
             <LawyerNanoMascot
               onTap={handleNanoTap}
               isCelebrating={isAgreeHovered}
-              scale={0.8}
+              scale={0.74}
             />
           </div>
 

@@ -19,8 +19,6 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   // Estados de Animação do Mascote Nano
   const [stage, setStage] = useState<'loading' | 'ready' | 'exiting'>('loading');
   const [eyesOpen, setEyesOpen] = useState(true);
-  const [showSweat, setShowSweat] = useState(true);
-  const [hatTilted, setHatTilted] = useState(true);
   const [isWiggling, setIsWiggling] = useState(false);
 
   // Função para forçar a conclusão imediatamente (ao tocar ou ao atingir o tempo limite)
@@ -28,7 +26,6 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     if (stage === 'exiting') return;
     setStatusMessage('Tudo pronto!');
     setIsReady(true);
-    setHatTilted(false);
     setIsWiggling(true);
     setStage('exiting');
 
@@ -40,26 +37,20 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   };
 
   useEffect(() => {
-    // 1. Desfaz gotinha de suor rapidamente
-    const timerSweat = setTimeout(() => {
-      setShowSweat(false);
-    }, 700);
-
-    // 2. Atualização de status 1
+    // 1. Atualização de status 1
     const timerMsg1 = setTimeout(() => {
       setStatusMessage('Preparando motor de voz e gestos...');
     }, 900);
 
-    // 3. Atualização de status 2
+    // 2. Atualização de status 2
     const timerMsg2 = setTimeout(() => {
       setStatusMessage('Carregando suas preferências culinárias...');
     }, 1600);
 
-    // 4. Conclusão Rápida e Direta (~2.4s)
+    // 3. Conclusão Rápida e Direta (~2.4s)
     const timerFinish = setTimeout(() => {
       setStatusMessage('Tudo pronto!');
       setIsReady(true);
-      setHatTilted(false);
       setIsWiggling(true);
       setStage('ready');
 
@@ -73,14 +64,14 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       }, 700);
     }, 2400);
 
-    // 5. Garantia de Segurança / Fallback no Celular (Caso o navegador celular congele o setTimeout)
+    // 4. Garantia de Segurança / Fallback no Celular (Caso o navegador celular congele o setTimeout)
     const fallbackTimer = setTimeout(() => {
       if (onInitializationComplete) {
         onInitializationComplete();
       }
     }, 3200);
 
-    // 6. Piscada dos Olhos
+    // 5. Piscada dos Olhos
     const blinkInterval = setInterval(() => {
       if (stage !== 'exiting') {
         setEyesOpen(false);
@@ -89,7 +80,6 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     }, 2000);
 
     return () => {
-      clearTimeout(timerSweat);
       clearTimeout(timerMsg1);
       clearTimeout(timerMsg2);
       clearTimeout(timerFinish);
@@ -124,10 +114,11 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         >
           <NanoMascot
             eyesOpen={eyesOpen}
-            showSweat={showSweat}
-            hatTilted={hatTilted}
+            showSweat={false}
+            hatTilted={false}
             isWiggling={isWiggling}
             isFloating={stage === 'loading' || stage === 'ready'}
+            scale={1}
           />
         </div>
 

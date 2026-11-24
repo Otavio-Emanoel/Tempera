@@ -190,8 +190,8 @@ export default function FeedSearchTab({
             />
           ) : (
             <div className="bg-[#FED74C] neo-border neo-shadow-lg rounded-3xl p-8 text-center flex flex-col items-center justify-center">
-              <div className="w-16 h-16 mb-4">
-                <NanoMascot scale={0.5} isFloating eyesOpen />
+              <div className="w-20 h-20 mb-3 flex items-center justify-center">
+                <NanoMascot scale={0.42} showSweat={false} hatTilted={false} isFloating eyesOpen />
               </div>
               <h4 className="text-2xl font-black text-[#0C0A09] font-display mb-2">
                 Nenhuma receita cadastrada especificamente nesta subcategoria ainda!
@@ -402,8 +402,8 @@ export default function FeedSearchTab({
               />
             ) : (
               <div className="bg-[#FED74C] neo-border neo-shadow-lg rounded-3xl p-8 text-center flex flex-col items-center justify-center animate-spring-pop">
-                <div className="w-16 h-16 mb-4">
-                  <NanoMascot scale={0.5} isFloating eyesOpen />
+                <div className="w-20 h-20 mb-3 flex items-center justify-center">
+                  <NanoMascot scale={0.42} showSweat={false} hatTilted={false} isFloating eyesOpen />
                 </div>
                 <h4 className="text-2xl font-black text-[#0C0A09] font-display mb-2">
                   Nenhuma receita encontrada para essa busca!

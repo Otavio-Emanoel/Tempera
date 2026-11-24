@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
+import { NanoMascot } from '../../components/mascot/NanoMascot';
 import { ApiError, api } from '../../services/api';
 import type { Achievement } from '../../types/api';
 import { isSessionAuthenticated } from '../../utils/recipeFormatting';
@@ -257,8 +258,8 @@ export default function AchievementsPage() {
               </div>
 
               {/* MASCOTE NANO COMEMORANDO */}
-              <div className="w-32 h-32 relative bg-white rounded-3xl neo-border neo-shadow-sm flex flex-col items-center justify-center flex-shrink-0">
-                <Trophy className="w-12 h-12 text-[#F57820]" />
+              <div className="w-32 h-36 relative bg-white rounded-3xl neo-border neo-shadow-sm flex flex-col items-center justify-center p-2 flex-shrink-0">
+                <NanoMascot scale={0.44} isWiggling isFloating />
                 <span className="text-xs font-black text-[#0C0A09] font-display mt-1">{points} pts</span>
                 <span className="absolute -bottom-2 -right-2 bg-[#F57820] text-white neo-border-sm text-[10px] font-black px-2 py-0.5 rounded-md">
                   Nível {level}
