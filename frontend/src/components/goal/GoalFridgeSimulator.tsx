@@ -13,6 +13,7 @@ import {
   Refrigerator,
 } from 'lucide-react';
 import { api } from '../../services/api';
+import { sanitizeErrorMessage } from '../../utils/friendlyError';
 import type { DifficultyLevel, MatchedRecipe } from '../../types/api';
 
 const INITIAL_INGREDIENTS = [
@@ -81,11 +82,13 @@ export default function GoalFridgeSimulator() {
       setMatchedRecipes(response.items || []);
       setHasSearched(true);
     } catch (err: unknown) {
-      const message =
-        err instanceof Error && err.message
-          ? err.message
-          : 'Não foi possível buscar receitas agora. Tente novamente em instantes.';
-      setSearchError(message);
+      setSearchError(
+        sanitizeErrorMessage(
+          err,
+          'Não foi possível buscar receitas agora. Tente novamente em instantes.',
+          'carregar-receita'
+        )
+      );
       setMatchedRecipes([]);
       setHasSearched(true);
     } finally {

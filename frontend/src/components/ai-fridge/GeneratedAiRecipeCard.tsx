@@ -16,6 +16,7 @@ import {
 import { api } from '../../services/api';
 import { tokenStorage } from '../../services/tokenStorage';
 import { resolveMediaUrl } from '../../utils/mediaUrl';
+import { sanitizeErrorMessage } from '../../utils/friendlyError';
 import {
   autoCategorizeIngredient,
   normalizeIngredientKey,
@@ -179,10 +180,11 @@ export default function GeneratedAiRecipeCard({
         },
       }));
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error && err.message
-          ? err.message
-          : 'Não foi possível adicionar os ingredientes faltantes agora.';
+      const msg = sanitizeErrorMessage(
+        err,
+        'Não foi possível adicionar os ingredientes faltantes agora.',
+        'exportar'
+      );
       setCartFeedback((prev) => ({
         ...prev,
         [recipe.id]: {

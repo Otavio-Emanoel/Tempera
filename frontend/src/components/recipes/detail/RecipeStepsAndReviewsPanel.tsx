@@ -6,6 +6,7 @@ import { Clock, Star, Utensils, MessageSquare, Play, Pencil, Trash2, Check, X } 
 import { api } from '../../../services/api';
 import type { Recipe, Review, ReviewsSummary, UserProfile } from '../../../types/api';
 import { resolveMediaUrl } from '../../../utils/mediaUrl';
+import { sanitizeErrorMessage } from '../../../utils/friendlyError';
 import {
   formatInclusiveTagLabel,
   getStoredUser,
@@ -143,9 +144,11 @@ export default function RecipeStepsAndReviewsPanel({
       setSelectedTags([]);
     } catch (err: unknown) {
       setReviewValidationError(
-        err instanceof Error && err.message
-          ? err.message
-          : 'Não foi possível publicar sua avaliação agora.'
+        sanitizeErrorMessage(
+          err,
+          'Não foi possível publicar sua avaliação agora.',
+          'avaliar'
+        )
       );
     } finally {
       setIsSubmittingReview(false);
@@ -192,9 +195,11 @@ export default function RecipeStepsAndReviewsPanel({
       setEditingReviewId(null);
     } catch (err: unknown) {
       setEditError(
-        err instanceof Error && err.message
-          ? err.message
-          : 'Não foi possível salvar a edição da avaliação.'
+        sanitizeErrorMessage(
+          err,
+          'Não foi possível salvar a edição da avaliação.',
+          'avaliar'
+        )
       );
     } finally {
       setIsSavingEdit(false);
@@ -212,9 +217,11 @@ export default function RecipeStepsAndReviewsPanel({
       await onReviewDeleted(review);
     } catch (err: unknown) {
       setReviewActionError(
-        err instanceof Error && err.message
-          ? err.message
-          : 'Não foi possível excluir a avaliação agora.'
+        sanitizeErrorMessage(
+          err,
+          'Não foi possível excluir a avaliação agora.',
+          'avaliar'
+        )
       );
     } finally {
       setIsDeletingReviewId(null);

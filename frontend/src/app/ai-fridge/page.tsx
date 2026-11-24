@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import { api } from '../../services/api';
+import { sanitizeErrorMessage } from '../../utils/friendlyError';
 import type { MatchedRecipe } from '../../types/api';
 import { MOCK_RECIPES } from '../../data/mockRecipes';
 import { toRecipe } from '../../components/feed/feedConstants';
@@ -99,14 +100,16 @@ export default function AiFridgePage() {
           : '';
 
       if (statusCode === 0 || errorCode === 'NETWORK_ERROR' || errorCode === 'OFFLINE_ERROR') {
-        setSearchNotice('Servidor indisponível no momento: exibindo receitas compatíveis do catálogo local.');
+        setSearchNotice('Sem conexão no momento: exibindo receitas compatíveis disponíveis no aplicativo.');
         setMatchedRecipes(matchLocalCatalogFallback(selectedIngredients));
       } else {
-        const message =
-          err instanceof Error && err.message
-            ? err.message
-            : 'Não foi possível buscar receitas no catálogo agora. Tente novamente.';
-        setSearchError(message);
+        setSearchError(
+          sanitizeErrorMessage(
+            err,
+            'Não foi possível buscar receitas agora. Tente novamente.',
+            'carregar-receita'
+          )
+        );
         setMatchedRecipes([]);
       }
     } finally {

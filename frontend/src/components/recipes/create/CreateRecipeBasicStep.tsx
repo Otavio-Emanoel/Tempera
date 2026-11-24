@@ -17,6 +17,7 @@ import {
 import { api } from '../../../services/api';
 import type { DifficultyLevel, Nutrition } from '../../../types/api';
 import { extractYouTubeVideoId, resolveMediaUrl } from '../../../utils/mediaUrl';
+import { sanitizeErrorMessage } from '../../../utils/friendlyError';
 import {
   calculateCreationGamificationPreview,
   formatRecipeTags,
@@ -150,7 +151,7 @@ export default function CreateRecipeBasicStep({
       const uploaded = await api.media.upload(file, 'recipes');
       onUploaded(resolveMediaUrl(uploaded.url) || uploaded.url);
     } catch (error) {
-      onError(error instanceof Error ? error.message : fallbackError);
+      onError(sanitizeErrorMessage(error, fallbackError, 'midia'));
     } finally {
       setUploading(false);
     }
@@ -171,7 +172,7 @@ export default function CreateRecipeBasicStep({
         galleryImages: appendUniqueItems(prev.galleryImages, added, 10),
       }));
     } catch (error) {
-      onError(error instanceof Error ? error.message : 'Falha ao enviar fotos extras da galeria.');
+      onError(sanitizeErrorMessage(error, 'Não foi possível enviar as fotos extras da galeria.', 'midia'));
     } finally {
       setIsUploadingGalleryImage(false);
     }
@@ -416,7 +417,7 @@ export default function CreateRecipeBasicStep({
           <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
             <label htmlFor="recipe-image" className="flex items-center gap-1.5 text-xs font-black text-[#0C0A09]">
               <ImageIcon className="h-3.5 w-3.5 text-[#D8620D]" /> Foto de capa{' '}
-              <span className="font-medium text-[#8D877E]">(upload ou URL)</span>
+              <span className="font-medium text-[#8D877E]">(envie do dispositivo ou cole um link)</span>
             </label>
             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-2 border-[#0C0A09] bg-[#FED74C] px-2.5 py-1 text-[11px] font-black text-[#0C0A09] transition hover:bg-[#FDE047]">
               <Upload className="h-3.5 w-3.5" />
@@ -518,7 +519,7 @@ export default function CreateRecipeBasicStep({
           <div className="flex gap-2">
             <input
               type="url"
-              placeholder="Cole URL de outra foto e clique em +"
+              placeholder="Cole o link de outra foto e clique em +"
               value={form.galleryUrlDraft}
               onChange={(e) => updateField('galleryUrlDraft', e.target.value)}
               className={`${inputClassName} bg-white`}

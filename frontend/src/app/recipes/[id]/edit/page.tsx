@@ -25,6 +25,7 @@ import { api } from '../../../../services/api';
 import type { Nutrition, Recipe, UserProfile } from '../../../../types/api';
 import { loadSavedCatalog, recordSavedItem, type SavedItemEntry } from '../../../../utils/itemCatalog';
 import { resolveMediaUrl } from '../../../../utils/mediaUrl';
+import { sanitizeErrorMessage } from '../../../../utils/friendlyError';
 import {
   formatRecipeTags,
   getStoredUser,
@@ -150,7 +151,13 @@ export default function EditRecipePage({ params }: PageProps) {
         );
       } catch (err) {
         if (!active) return;
-        setAccessError(err instanceof Error ? err.message : 'Não foi possível carregar a receita para edição.');
+        setAccessError(
+          sanitizeErrorMessage(
+            err,
+            'Não foi possível carregar a receita para edição.',
+            'carregar-receita'
+          )
+        );
       } finally {
         if (active) setIsLoading(false);
       }
@@ -231,7 +238,13 @@ export default function EditRecipePage({ params }: PageProps) {
 
       router.push(`/recipes/${recipe.id}`);
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Não foi possível salvar as alterações da receita.');
+      setErrorMessage(
+        sanitizeErrorMessage(
+          error,
+          'Não foi possível salvar as alterações da receita.',
+          'receita'
+        )
+      );
     } finally {
       setIsSubmitting(false);
     }

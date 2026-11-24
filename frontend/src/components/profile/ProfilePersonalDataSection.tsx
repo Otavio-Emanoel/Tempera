@@ -14,6 +14,7 @@ import { NANO_AVATAR_PRESETS } from '../../constants/nanoAvatars';
 import { api } from '../../services/api';
 import type { DifficultyLevel, UserProfile } from '../../types/api';
 import { resolveAvatarUrl } from '../../utils/avatarUrl';
+import { sanitizeErrorMessage } from '../../utils/friendlyError';
 import {
   dispatchProfileUpdatedEvent,
   validateAvatarFile,
@@ -86,8 +87,9 @@ export default function ProfilePersonalDataSection({
         '✓ Foto de perfil atualizada com sucesso!'
       );
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Falha ao processar e salvar foto de perfil.';
-      setAvatarError(errorMessage);
+      setAvatarError(
+        sanitizeErrorMessage(err, 'Falha ao processar e salvar foto de perfil.', 'perfil')
+      );
     } finally {
       setIsUploadingAvatar(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -114,8 +116,9 @@ export default function ProfilePersonalDataSection({
             '✓ Foto de perfil removida.'
           );
         } catch (err: unknown) {
-          const errorMessage = err instanceof Error ? err.message : 'Falha ao remover foto de perfil.';
-          setAvatarError(errorMessage);
+          setAvatarError(
+            sanitizeErrorMessage(err, 'Falha ao remover foto de perfil.', 'perfil')
+          );
         } finally {
           setIsUploadingAvatar(false);
         }
@@ -136,8 +139,9 @@ export default function ProfilePersonalDataSection({
         variant: 'success',
       });
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Falha ao atualizar avatar.';
-      setAvatarError(errorMessage);
+      setAvatarError(
+        sanitizeErrorMessage(err, 'Falha ao atualizar avatar.', 'perfil')
+      );
     } finally {
       setIsUploadingAvatar(false);
     }
@@ -192,7 +196,7 @@ export default function ProfilePersonalDataSection({
               Foto de Perfil do Cozinheiro
             </h3>
             <p className="text-xs text-[#787878] font-medium mt-0.5">
-              Envie uma foto em formato JPG, PNG, WebP ou HEIC (iPhone) (máx. 5MB). O Tempera converte automaticamente para WebP e ajusta para 512×512 sem metadados sensíveis.
+              Envie uma foto JPG, PNG, WebP ou HEIC (máx. 5MB). O Tempera ajusta a imagem automaticamente para o seu perfil.
             </p>
           </div>
 

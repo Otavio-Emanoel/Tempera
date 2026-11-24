@@ -22,6 +22,7 @@ import { NanoMascot } from '../../components/mascot/NanoMascot';
 import { ApiError, api } from '../../services/api';
 import type { Achievement } from '../../types/api';
 import { isSessionAuthenticated } from '../../utils/recipeFormatting';
+import { sanitizeErrorMessage } from '../../utils/friendlyError';
 
 const CATEGORY_LABELS: Record<string, string> = {
   milestone: 'Marcos',
@@ -94,9 +95,11 @@ export default function AchievementsPage() {
         setPoints(0);
       } else {
         setLoadError(
-          err instanceof Error && err.message
-            ? err.message
-            : 'Não foi possível carregar suas conquistas agora.'
+          sanitizeErrorMessage(
+            err,
+            'Não foi possível carregar suas conquistas agora.',
+            'geral'
+          )
         );
       }
     } finally {

@@ -151,7 +151,7 @@ export default function SlotRecipePickerModal({
               </p>
               {isOfflineFallback && (
                 <span className="rounded-lg bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-bold text-[#92400E]">
-                  Modo offline: exibindo receitas locais
+                  Sem conexão: exibindo receitas salvas no aplicativo
                 </span>
               )}
             </div>

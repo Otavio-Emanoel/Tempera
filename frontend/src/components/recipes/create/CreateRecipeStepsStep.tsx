@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Clock, Plus, Trash2, Upload } from 'lucide-react';
 import { api } from '../../../services/api';
 import { resolveMediaUrl } from '../../../utils/mediaUrl';
+import { sanitizeErrorMessage } from '../../../utils/friendlyError';
 
 export interface StepDraft {
   order: number;
@@ -55,7 +56,7 @@ export default function CreateRecipeStepsStep({
         current.map((item, itemIndex) => (itemIndex === index ? { ...item, videoUrl: finalUrl } : item))
       );
     } catch (error) {
-      onError(error instanceof Error ? error.message : `Falha ao enviar vídeo do passo ${index + 1}.`);
+      onError(sanitizeErrorMessage(error, `Não foi possível enviar o vídeo do passo ${index + 1}.`, 'midia'));
     } finally {
       setUploadingStepIdx(null);
     }

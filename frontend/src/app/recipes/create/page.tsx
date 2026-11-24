@@ -25,6 +25,7 @@ import { api } from '../../../services/api';
 import type { Nutrition, RecipeCreationGamification } from '../../../types/api';
 import { loadSavedCatalog, recordSavedItem, type SavedItemEntry } from '../../../utils/itemCatalog';
 import { resolveMediaUrl } from '../../../utils/mediaUrl';
+import { sanitizeErrorMessage } from '../../../utils/friendlyError';
 import { parseRecipeTagsInput } from '../../../utils/recipeFormatting';
 
 const INPUT_CLASS_NAME =
@@ -179,7 +180,13 @@ export default function CreateRecipePage() {
         router.push(`/recipes/${targetId}`);
       }
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'Não foi possível publicar a receita. Tente novamente.');
+      setErrorMessage(
+        sanitizeErrorMessage(
+          error,
+          'Não foi possível publicar a receita agora. Tente novamente.',
+          'receita'
+        )
+      );
     } finally {
       setIsSubmitting(false);
     }

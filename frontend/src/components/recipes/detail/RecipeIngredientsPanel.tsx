@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { Users, ShoppingCart, Check, Plus, Minus, AlertCircle } from 'lucide-react';
 import { api } from '../../../services/api';
+import { sanitizeErrorMessage } from '../../../utils/friendlyError';
 import type { Recipe } from '../../../types/api';
 import {
   isSessionAuthenticated,
@@ -84,9 +85,11 @@ export default function RecipeIngredientsPanel({ recipe }: RecipeIngredientsPane
       setTimeout(() => setShoppingListSuccess(''), 4500);
     } catch (err: unknown) {
       setShoppingListError(
-        err instanceof Error && err.message
-          ? err.message
-          : 'Não foi possível enviar os ingredientes para a lista de compras.'
+        sanitizeErrorMessage(
+          err,
+          'Não foi possível enviar os ingredientes para a lista de compras.',
+          'exportar'
+        )
       );
     } finally {
       setIsExporting(false);

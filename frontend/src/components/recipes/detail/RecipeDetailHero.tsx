@@ -19,6 +19,7 @@ import {
 import AlertModal from '../../common/AlertModal';
 import RecipeMediaCarousel from '../RecipeMediaCarousel';
 import { api } from '../../../services/api';
+import { sanitizeErrorMessage } from '../../../utils/friendlyError';
 import type { Recipe, UserProfile } from '../../../types/api';
 import {
   formatRecipeTags,
@@ -132,9 +133,11 @@ export default function RecipeDetailHero({
     } catch (err: unknown) {
       setShowDeleteConfirm(false);
       setDeleteError(
-        err instanceof Error && err.message
-          ? err.message
-          : 'Não foi possível excluir esta receita agora.'
+        sanitizeErrorMessage(
+          err,
+          'Não foi possível excluir esta receita agora.',
+          'receita'
+        )
       );
     } finally {
       setIsDeleting(false);
