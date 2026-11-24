@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { LawyerNanoMascot } from '../mascot/LawyerNanoMascot';
+import { ModalPortal } from '../common/ModalPortal';
 
 export interface TermsModalProps {
   isOpen: boolean;
@@ -60,67 +61,48 @@ export const TermsModal: React.FC<TermsModalProps> = ({
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="terms-modal-title"
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        width: '100vw',
-        height: '100vh',
-        zIndex: 9999,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '1rem',
-        backgroundColor: 'rgba(12, 10, 9, 0.75)',
-        backdropFilter: 'blur(5px)',
-        WebkitBackdropFilter: 'blur(5px)',
-      }}
-      className="animate-fade-in"
-      onClick={onClose}
-    >
-      {/* CARD DO MODAL NEO-BRUTALISTA */}
+    <ModalPortal>
       <div
-        className="relative w-full max-w-lg bg-[#FFFFFF] neo-border neo-shadow-lg rounded-3xl p-5 sm:p-7 flex flex-col max-h-[90vh] animate-spring-pop"
-        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="terms-modal-title"
+        className="fixed inset-0 z-[9999] flex items-center justify-center p-4 overflow-y-auto bg-[#0C0A09]/75 backdrop-blur-sm animate-fade-in"
+        onClick={onClose}
       >
-        {/* BOTÃO FECHAR (X) */}
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute top-4 right-4 w-9 h-9 bg-[#FFF9F2] hover:bg-[#FED74C] neo-border-sm rounded-full flex items-center justify-center font-black text-sm text-[#0C0A09] transition-colors cursor-pointer z-20"
-          aria-label="Fechar termos de uso"
+        {/* CARD DO MODAL NEO-BRUTALISTA */}
+        <div
+          className="relative w-full max-w-lg my-auto bg-[#FFFFFF] neo-border neo-shadow-lg rounded-3xl p-5 sm:p-7 flex flex-col max-h-[90dvh] animate-spring-pop"
+          onClick={(e) => e.stopPropagation()}
         >
-          ✕
-        </button>
+          {/* BOTÃO FECHAR (X) */}
+          <button
+            type="button"
+            onClick={onClose}
+            className="absolute top-4 right-4 w-9 h-9 bg-[#FFF9F2] hover:bg-[#FED74C] neo-border-sm rounded-full flex items-center justify-center font-black text-sm text-[#0C0A09] transition-colors cursor-pointer z-20"
+            aria-label="Fechar termos de uso"
+          >
+            ✕
+          </button>
 
-        {/* CABEÇALHO DO NANO ADVOGADO ANIMADO */}
-        <div className="flex flex-col sm:flex-row items-center gap-5 border-b-2 border-[#0C0A09] pb-4 mb-3 pt-2">
-          <div className="relative w-36 h-32 bg-[#EFF6FF] neo-border rounded-2xl neo-shadow-sm flex items-center justify-center flex-shrink-0 overflow-visible">
-            <LawyerNanoMascot
-              onTap={handleNanoTap}
-              isCelebrating={isAgreeHovered}
-              scale={0.74}
-            />
-          </div>
-
-          <div className="flex flex-col text-center sm:text-left">
-            <div className="inline-flex items-center justify-center sm:justify-start gap-1.5 mb-1">
-              <span className="bg-[#1E3A8A] text-[#FED74C] font-black text-[11px] px-2.5 py-0.5 rounded-full neo-border-sm uppercase tracking-wider">
-                Assessoria do Nano • v1.0.0
-              </span>
+          {/* CABEÇALHO DO NANO ADVOGADO ANIMADO */}
+          <div className="flex flex-col sm:flex-row items-center gap-5 border-b-2 border-[#0C0A09] pb-4 mb-3 pt-1 pr-0 sm:pr-8">
+            <div className="relative w-36 h-32 bg-[#EFF6FF] neo-border rounded-2xl neo-shadow-sm flex items-center justify-center flex-shrink-0 overflow-visible">
+              <LawyerNanoMascot
+                onTap={handleNanoTap}
+                isCelebrating={isAgreeHovered}
+                scale={0.74}
+              />
             </div>
-            <h2 id="terms-modal-title" className="text-xl sm:text-2xl font-black text-[#0C0A09] font-display leading-tight">
-              Termos de Uso e Privacidade
-            </h2>
-            <p className="text-xs font-semibold text-[#4A4A4A] mt-0.5">
-              Toque no Nano para bater o martelo! Tudo transparente e sem pegadinhas.
-            </p>
+
+            <div className="flex flex-col text-center sm:text-left">
+              <h2 id="terms-modal-title" className="text-xl sm:text-2xl font-black text-[#0C0A09] font-display leading-tight">
+                Termos de Uso e Privacidade
+              </h2>
+              <p className="text-xs font-semibold text-[#4A4A4A] mt-1">
+                Toque no Nano para bater o martelo! Tudo transparente e sem pegadinhas.
+              </p>
+            </div>
           </div>
-        </div>
 
         {/* BALÃOZINHO INTERATIVO DO NANO */}
         <div className="bg-[#FFF9F2] neo-border-sm rounded-xl p-3 mb-3 text-left transition-all">
@@ -237,6 +219,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({
         </div>
       </div>
     </div>
+    </ModalPortal>
   );
 };
 

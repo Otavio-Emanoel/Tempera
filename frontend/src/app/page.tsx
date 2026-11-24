@@ -65,7 +65,7 @@ export default function Home() {
   };
 
   return (
-    <main className="relative min-h-screen w-full flex flex-col bg-[#FFF9F2] text-[#0C0A09] overflow-hidden">
+    <main className="relative min-h-screen w-full flex flex-col bg-[#FFF9F2] text-[#0C0A09] overflow-x-hidden">
       <div className="w-full flex-1 flex flex-col transition-opacity duration-200">
         {currentScreen === 'splash' && (
           <SplashScreen onInitializationComplete={handleInitializationComplete} />

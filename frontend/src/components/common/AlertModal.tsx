@@ -59,10 +59,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
     <div
       style={{
         position: 'fixed',
-        top: 0,
-        left: 0,
-        width: '100vw',
-        height: '100vh',
+        inset: 0,
         zIndex: 9999,
         display: 'flex',
         alignItems: 'center',

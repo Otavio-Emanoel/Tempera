@@ -70,7 +70,7 @@ h1, h2, h3, .font-display {
   }
   100% {
     opacity: 1;
-    transform: translateY(0px) scale(1);
+    transform: none;
   }
 }
 
@@ -184,7 +184,7 @@ h1, h2, h3, .font-display {
 
 /* Utilitários de Animação CSS */
 .animate-page-enter {
-  animation: pageEnter 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  animation: pageEnter 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .animate-page-exit {

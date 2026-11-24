@@ -146,7 +146,7 @@ export function AuthScreenShell({
   const isLogin = variant === 'login';
 
   return (
-    <div className="min-h-screen min-h-[100dvh] w-full bg-[#FFF9F2] text-[#0C0A09] flex flex-col justify-between select-none animate-page-enter">
+    <div className="min-h-screen min-h-[100dvh] w-full bg-[#FFF9F2] text-[#0C0A09] flex flex-col justify-between overflow-x-hidden select-none animate-page-enter">
       {/* MODAL DE AVISO COM NANO FELIZ OU CONFUSO */}
       <AlertModal
         isOpen={alertConfig.isOpen}
@@ -193,7 +193,7 @@ export function AuthScreenShell({
       </header>
 
       {/* CONTAINER PRINCIPAL RESPONSIVO: SPLIT-SCREEN EM DESKTOP (lg:grid-cols-2) */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 lg:py-8 grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 lg:py-6 my-auto grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
         {children}
       </main>
 
