@@ -2,7 +2,8 @@ import { Platform } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
 import { DATA_SOURCE } from '../constants/env';
-import { api } from './api';
+import { api, ApiError } from './api';
+import { sanitizeErrorMessage } from '../utils/friendlyError';
 import type { UserProfile } from '../types/api';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -33,7 +34,7 @@ async function authenticateWithGoogleWebInBrowser(
   );
 
   if (!popup) {
-    throw new Error('O navegador bloqueou o popup do Google. Libere pop-ups e tente novamente.');
+    throw new Error('O navegador bloqueou a janela de login do Google. Permita a abertura de janelas e tente novamente.');
   }
 
   let started: { state: string; authUrl: string };
@@ -49,7 +50,13 @@ async function authenticateWithGoogleWebInBrowser(
     } catch {
       // ignora erro ao fechar janela
     }
-    throw err instanceof Error ? err : new Error('Não foi possível iniciar o login com o Google.');
+    throw new Error(
+      sanitizeErrorMessage(
+        err,
+        'Não foi possível iniciar o acesso com o Google. Tente novamente.',
+        'autenticacao'
+      )
+    );
   }
 
   const completionToken = await new Promise<string>((resolve, reject) => {
@@ -110,7 +117,13 @@ async function authenticateWithGoogleWebInBrowser(
           return;
         }
         if (session.status === 'error' || session.status === 'expired') {
-          finishError(session.error || 'A autenticação com o Google não foi concluída.');
+          finishError(
+            sanitizeErrorMessage(
+              session.error,
+              'Não foi possível concluir o acesso com o Google. Tente novamente.',
+              'autenticacao'
+            )
+          );
           return;
         }
       } catch {
@@ -172,11 +185,26 @@ async function authenticateWithGoogleNative(
           return session.completionToken;
         }
         if (session.status === 'error' || session.status === 'expired') {
-          throw new Error(session.error || 'A autenticação com o Google não foi concluída.');
+          throw new Error(
+            sanitizeErrorMessage(
+              session.error,
+              'Não foi possível concluir o acesso com o Google. Tente novamente.',
+              'autenticacao'
+            )
+          );
         }
-      } catch (err: any) {
-        if (err instanceof Error && !err.message.includes('Network') && !err.message.includes('fetch')) {
-          throw err;
+      } catch (err: unknown) {
+        const isTransientNetwork =
+          err instanceof ApiError &&
+          (err.statusCode === 0 || err.errorCode === 'NETWORK_ERROR' || err.errorCode === 'TIMEOUT');
+        if (!isTransientNetwork) {
+          throw new Error(
+            sanitizeErrorMessage(
+              err,
+              'Não foi possível concluir o acesso com o Google. Tente novamente.',
+              'autenticacao'
+            )
+          );
         }
       }
 
@@ -188,7 +216,13 @@ async function authenticateWithGoogleNative(
           return finalCheck.completionToken;
         }
         if (finalCheck.status === 'error' || finalCheck.status === 'expired') {
-          throw new Error(finalCheck.error || 'A autenticação com o Google não foi concluída.');
+          throw new Error(
+            sanitizeErrorMessage(
+              finalCheck.error,
+              'Não foi possível concluir o acesso com o Google. Tente novamente.',
+              'autenticacao'
+            )
+          );
         }
         throw new Error('Autenticação com o Google cancelada antes da conclusão.');
       }

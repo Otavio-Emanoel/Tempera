@@ -1,5 +1,6 @@
 import { DATA_SOURCE, API_BASE_URL } from '../constants/env';
 import { tokenStorage } from './tokenStorage';
+import { sanitizeErrorMessage } from '../utils/friendlyError';
 import { MOCK_RECIPES } from '../data/mockRecipes';
 import {
   autoCategorizeIngredient,
@@ -159,8 +160,16 @@ async function httpApiRequest<T>(
     }
 
     if (!response.ok) {
+      const friendlyMessage = sanitizeErrorMessage(
+        {
+          statusCode: response.status,
+          errorCode: data.errorCode,
+          message: data.message,
+        },
+        'Não foi possível concluir sua solicitação agora. Tente novamente em instantes.'
+      );
       throw new ApiError(
-        data.message || 'Ocorreu um erro ao comunicar com os servidores do Tempera.',
+        friendlyMessage,
         response.status,
         data.errorCode,
         data.details
@@ -173,14 +182,14 @@ async function httpApiRequest<T>(
     if (error instanceof ApiError) throw error;
     if (error?.name === 'AbortError') {
       throw new ApiError(
-        'A requisição demorou muito para responder. Verifique sua conexão com a internet.',
+        'A conexão demorou mais do que o esperado. Verifique sua internet e tente novamente.',
         408,
         'TIMEOUT'
       );
     }
     // Erro de rede estrito no modo API
     throw new ApiError(
-      'Não foi possível conectar ao servidor Tempera. Verifique sua conexão com a internet.',
+      'Não conseguimos conectar à internet. Verifique se o seu Wi-Fi ou dados móveis estão ligados e tente novamente.',
       0,
       'NETWORK_ERROR',
       error
@@ -659,20 +668,52 @@ export const api = {
       const headers: Record<string, string> = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const res = await fetch(`${API_BASE_URL}/auth/avatar`, {
-        method: 'POST',
-        headers,
-        body: formData,
-      });
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 25000);
 
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.message || 'Falha ao fazer upload da foto de perfil.');
+      try {
+        const res = await fetch(`${API_BASE_URL}/auth/avatar`, {
+          method: 'POST',
+          headers,
+          body: formData,
+          signal: controller.signal,
+        });
+        clearTimeout(timeoutId);
+
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({}));
+          const friendlyMessage = sanitizeErrorMessage(
+            {
+              statusCode: res.status,
+              errorCode: errorData.errorCode,
+              message: errorData.message,
+            },
+            'Não foi possível enviar a foto de perfil agora. Tente novamente.',
+            'midia'
+          );
+          throw new ApiError(friendlyMessage, res.status, errorData.errorCode, errorData.details);
+        }
+
+        const data = await res.json();
+        if (data.user) tokenStorage.setUser(data.user);
+        return data;
+      } catch (error: any) {
+        clearTimeout(timeoutId);
+        if (error instanceof ApiError) throw error;
+        if (error?.name === 'AbortError') {
+          throw new ApiError(
+            'A conexão demorou mais do que o esperado. Verifique sua internet e tente novamente.',
+            408,
+            'TIMEOUT'
+          );
+        }
+        throw new ApiError(
+          'Não conseguimos conectar à internet. Verifique se o seu Wi-Fi ou dados móveis estão ligados e tente novamente.',
+          0,
+          'NETWORK_ERROR',
+          error
+        );
       }
-
-      const data = await res.json();
-      if (data.user) tokenStorage.setUser(data.user);
-      return data;
     },
 
     removeAvatar: async (): Promise<{ user: UserProfile; message: string }> => {
@@ -1779,7 +1820,7 @@ export const api = {
     },
 
     mockApprove: async (paymentId: string): Promise<{ success: boolean; message: string }> => {
-      if (DATA_SOURCE === 'mock') return { success: true, message: 'Assinatura aprovada com sucesso no Sandbox!' };
+      if (DATA_SOURCE === 'mock') return { success: true, message: 'Assinatura ativada com sucesso!' };
       return httpApiRequest('/payments/mock/approve', { method: 'POST', body: JSON.stringify({ paymentId }) });
     },
 
@@ -1824,18 +1865,50 @@ export const api = {
       const headers: Record<string, string> = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const res = await fetch(`${API_BASE_URL}/media/upload?folder=${encodeURIComponent(folder)}`, {
-        method: 'POST',
-        headers,
-        body: formData,
-      });
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
 
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.message || 'Falha ao enviar arquivo de mídia.');
+      try {
+        const res = await fetch(`${API_BASE_URL}/media/upload?folder=${encodeURIComponent(folder)}`, {
+          method: 'POST',
+          headers,
+          body: formData,
+          signal: controller.signal,
+        });
+        clearTimeout(timeoutId);
+
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({}));
+          const friendlyMessage = sanitizeErrorMessage(
+            {
+              statusCode: res.status,
+              errorCode: errorData.errorCode,
+              message: errorData.message,
+            },
+            'Não foi possível enviar o arquivo agora. Tente novamente.',
+            'midia'
+          );
+          throw new ApiError(friendlyMessage, res.status, errorData.errorCode, errorData.details);
+        }
+
+        return res.json();
+      } catch (error: any) {
+        clearTimeout(timeoutId);
+        if (error instanceof ApiError) throw error;
+        if (error?.name === 'AbortError') {
+          throw new ApiError(
+            'A conexão demorou mais do que o esperado. Verifique sua internet e tente novamente.',
+            408,
+            'TIMEOUT'
+          );
+        }
+        throw new ApiError(
+          'Não conseguimos conectar à internet. Verifique se o seu Wi-Fi ou dados móveis estão ligados e tente novamente.',
+          0,
+          'NETWORK_ERROR',
+          error
+        );
       }
-
-      return res.json();
     },
   },
 };
