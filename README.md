@@ -42,3 +42,4 @@ Criamos scripts automáticos para Windows, Linux e macOS para facilitar a execu�
 * **🤖 Inteligência Artificial:** Google Gemini API + Ollama Local.
 * **🧪 Testes & Qualidade:** Vitest (229 testes unitários/integração) + Playwright E2E.
 * **📖 Documentação:** Swagger OpenAPI + Diagrama ER Acadêmico.
+
