@@ -44,9 +44,7 @@ export const ApiStatusBanner: React.FC = () => {
       <div className="flex items-center gap-2 max-w-4xl">
         <AlertTriangle className="w-4 h-4 text-[#F57820] flex-shrink-0" />
         <span>
-          <strong>Backend Fastify Desconectado:</strong> As telas estão ativas em modo de demonstração. Para conectar a API real, execute{' '}
-          <code className="bg-white px-1.5 py-0.5 rounded neo-border-sm font-mono text-[11px]">docker compose up</code> ou{' '}
-          <code className="bg-white px-1.5 py-0.5 rounded neo-border-sm font-mono text-[11px]">npm run dev</code> na pasta <code className="bg-white px-1 py-0.5 rounded neo-border-sm font-mono text-[11px]">backend/</code>.
+          <strong>Conexão instável no momento:</strong> Alguns recursos podem ficar indisponíveis até a reconexão. Toque em <strong>Reconectar</strong> para tentar novamente.
         </span>
       </div>
 

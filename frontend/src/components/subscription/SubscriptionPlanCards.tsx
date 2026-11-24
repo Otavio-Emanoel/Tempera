@@ -163,7 +163,7 @@ export default function SubscriptionPlanCards({
                 htmlFor="asaas-cpf-cnpj"
                 className="block text-[11px] font-black text-[#0C0A09] font-display"
               >
-                CPF ou CNPJ (exigido pelo Asaas para emitir PIX)
+                CPF ou CNPJ (obrigatório para emitir o PIX)
               </label>
               <input
                 id="asaas-cpf-cnpj"

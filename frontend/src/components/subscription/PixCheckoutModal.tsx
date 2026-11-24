@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Check, QrCode, Copy, X, RefreshCw, ExternalLink } from 'lucide-react';
 import { api } from '../../services/api';
+import { sanitizeErrorMessage } from '../../utils/friendlyError';
 import type { PixChargeResponse } from '../../types/api';
 
 interface PixCheckoutModalProps {
@@ -78,11 +79,13 @@ export default function PixCheckoutModal({
         }
       } catch (err: unknown) {
         if (manual) {
-          const message =
-            err instanceof Error && err.message
-              ? err.message
-              : 'Não foi possível verificar o status agora.';
-          setStatusFeedback(message);
+          setStatusFeedback(
+            sanitizeErrorMessage(
+              err,
+              'Não foi possível verificar o status do pagamento agora. Tente novamente em instantes.',
+              'pagamento'
+            )
+          );
         }
       } finally {
         if (manual) setIsCheckingStatus(false);
@@ -170,7 +173,7 @@ export default function PixCheckoutModal({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={qrImageSrc}
-                  alt="QR Code PIX Asaas"
+                  alt="QR Code PIX"
                   className="w-44 h-44 object-contain rounded-lg"
                   onError={() => setQrLoadError(true)}
                 />
@@ -216,7 +219,7 @@ export default function PixCheckoutModal({
                   className="w-full bg-white hover:bg-[#FFF9F2] text-[#0C0A09] py-2.5 px-3 rounded-xl neo-border-sm font-display text-xs font-black flex items-center justify-center gap-2 transition-colors"
                 >
                   <ExternalLink className="w-4 h-4 text-[#F57820]" />
-                  <span>Abrir Fatura no Asaas</span>
+                  <span>Abrir Fatura do PIX</span>
                 </a>
               )}
             </div>

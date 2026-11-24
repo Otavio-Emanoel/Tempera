@@ -8,6 +8,7 @@ import SubscriptionPlanCards from '../../components/subscription/SubscriptionPla
 import PixCheckoutModal from '../../components/subscription/PixCheckoutModal';
 import { api } from '../../services/api';
 import { tokenStorage } from '../../services/tokenStorage';
+import { sanitizeErrorMessage } from '../../utils/friendlyError';
 import type { PixChargeResponse, SubscriptionPlan, SubscriptionStatus } from '../../types/api';
 
 function isUserAuthenticated(): boolean {
@@ -95,11 +96,13 @@ export default function SubscriptionPage() {
       ]);
       setPixModalData(pix);
     } catch (err: unknown) {
-      const message =
-        err instanceof Error && err.message
-          ? err.message
-          : 'Não foi possível gerar a cobrança PIX agora. Verifique seu login e tente novamente.';
-      setCheckoutError(message);
+      setCheckoutError(
+        sanitizeErrorMessage(
+          err,
+          'Não foi possível gerar o código PIX agora. Tente novamente em alguns instantes.',
+          'pagamento'
+        )
+      );
     } finally {
       setIsGeneratingPix(false);
     }

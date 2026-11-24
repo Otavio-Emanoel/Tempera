@@ -6,6 +6,7 @@ import { api } from '../../services/api';
 import { authenticateWithGoogleWeb } from '../../services/googleAuth';
 import { tokenStorage } from '../../services/tokenStorage';
 import { EMAIL_REGEX, GoogleLogoIcon, type ShowAuthAlert } from './authShared';
+import { sanitizeErrorMessage } from '../../utils/friendlyError';
 
 interface RegisterFormCardProps {
   acceptTerms: boolean;
@@ -130,10 +131,11 @@ export const RegisterFormCard: React.FC<RegisterFormCardProps> = ({
       }
     } catch (err: unknown) {
       setIsLoading(false);
-      const errorMessage =
-        err instanceof Error
-          ? err.message
-          : 'Não foi possível criar sua conta. Por favor, tente novamente.';
+      const errorMessage = sanitizeErrorMessage(
+        err,
+        'Não foi possível criar sua conta. Por favor, tente novamente.',
+        'autenticacao'
+      );
       onShowAlert('Falha no Cadastro', errorMessage, 'Corrigir Dados', 'confused');
     }
   };
@@ -168,10 +170,11 @@ export const RegisterFormCard: React.FC<RegisterFormCardProps> = ({
       }
     } catch (err: unknown) {
       setIsLoading(false);
-      const errorMessage =
-        err instanceof Error
-          ? err.message
-          : 'Não foi possível concluir o cadastro com o Google.';
+      const errorMessage = sanitizeErrorMessage(
+        err,
+        'Não foi possível concluir o cadastro com o Google.',
+        'autenticacao'
+      );
       onShowAlert('Falha no Cadastro com Google', errorMessage, 'Entendi!', 'confused');
     }
   };

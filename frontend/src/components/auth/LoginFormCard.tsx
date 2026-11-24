@@ -6,6 +6,7 @@ import { api } from '../../services/api';
 import { authenticateWithGoogleWeb } from '../../services/googleAuth';
 import { tokenStorage } from '../../services/tokenStorage';
 import { EMAIL_REGEX, GoogleLogoIcon, type ShowAuthAlert } from './authShared';
+import { sanitizeErrorMessage } from '../../utils/friendlyError';
 
 interface LoginFormCardProps {
   onShowAlert: ShowAuthAlert;
@@ -79,8 +80,11 @@ export const LoginFormCard: React.FC<LoginFormCardProps> = ({
       }
     } catch (err: unknown) {
       setIsLoading(false);
-      const errorMessage =
-        err instanceof Error ? err.message : 'Não foi possível entrar com sua conta Google.';
+      const errorMessage = sanitizeErrorMessage(
+        err,
+        'Não foi possível entrar com sua conta Google.',
+        'autenticacao'
+      );
       onShowAlert('Falha no Login com Google', errorMessage, 'Entendi!', 'confused');
     }
   };
@@ -113,10 +117,11 @@ export const LoginFormCard: React.FC<LoginFormCardProps> = ({
       }
     } catch (err: unknown) {
       setIsLoading(false);
-      const errorMessage =
-        err instanceof Error
-          ? err.message
-          : 'E-mail ou senha incorretos. Por favor, tente novamente.';
+      const errorMessage = sanitizeErrorMessage(
+        err,
+        'E-mail ou senha incorretos. Por favor, tente novamente.',
+        'autenticacao'
+      );
       onShowAlert('Falha no Login', errorMessage, 'Tentar Novamente', 'confused');
     }
   };
