@@ -1,4 +1,5 @@
 import { api } from './api';
+import { sanitizeErrorMessage } from '../utils/friendlyError';
 import type { UserProfile } from '../types/api';
 
 export interface GoogleAuthConsentPayload {
@@ -35,7 +36,7 @@ export async function authenticateWithGoogleWeb(lgpdConsent?: GoogleAuthConsentP
   );
 
   if (!popup) {
-    throw new Error('O navegador bloqueou o popup do Google. Libere pop-ups para este site e tente novamente.');
+    throw new Error('O navegador bloqueou a janela de login do Google. Permita a abertura de janelas para este site e tente novamente.');
   }
 
   let started: { state: string; authUrl: string };
@@ -51,9 +52,13 @@ export async function authenticateWithGoogleWeb(lgpdConsent?: GoogleAuthConsentP
     } catch {
       // ignora erro ao fechar janela
     }
-    throw err instanceof Error
-      ? err
-      : new Error('Não foi possível iniciar o login com o Google.');
+    throw new Error(
+      sanitizeErrorMessage(
+        err,
+        'Não foi possível iniciar o acesso com o Google. Tente novamente.',
+        'autenticacao'
+      )
+    );
   }
 
   const completionToken = await new Promise<string>((resolve, reject) => {
@@ -116,7 +121,13 @@ export async function authenticateWithGoogleWeb(lgpdConsent?: GoogleAuthConsentP
           return;
         }
         if (session.status === 'error' || session.status === 'expired') {
-          finishError(session.error || 'A autenticação com o Google não foi concluída.');
+          finishError(
+            sanitizeErrorMessage(
+              session.error,
+              'Não foi possível concluir o acesso com o Google. Tente novamente.',
+              'autenticacao'
+            )
+          );
           return;
         }
       } catch {

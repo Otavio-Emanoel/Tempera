@@ -1,4 +1,5 @@
 import { tokenStorage } from './tokenStorage';
+import { sanitizeErrorMessage } from '../utils/friendlyError';
 import type {
   Recipe,
   UserProfile,
@@ -128,8 +129,16 @@ async function request<T>(
       if (response.status === 401) {
         tokenStorage.removeToken();
       }
+      const friendlyMessage = sanitizeErrorMessage(
+        {
+          statusCode: response.status,
+          errorCode: data.errorCode,
+          message: data.message,
+        },
+        'Não foi possível concluir sua solicitação agora. Tente novamente em instantes.'
+      );
       throw new ApiError(
-        data.message || `Erro na requisição (${response.status})`,
+        friendlyMessage,
         response.status,
         data.errorCode,
         data.details
@@ -144,7 +153,7 @@ async function request<T>(
     const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
     const message = isOffline
       ? 'Você está sem conexão com a internet. Verifique sua conexão e tente novamente.'
-      : 'Não foi possível conectar ao servidor Tempera API. Verifique sua rede ou tente novamente em instantes.';
+      : 'Não foi possível conectar no momento. Verifique sua conexão com a internet e tente novamente.';
     throw new ApiError(
       message,
       0,
@@ -970,19 +979,42 @@ export const api = {
       const headers: Record<string, string> = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
 
-      const res = await fetch(`${API_BASE_URL}/media/upload?folder=${encodeURIComponent(folder)}`, {
-        method: 'POST',
-        credentials: 'include',
-        headers,
-        body: formData,
-      });
+      try {
+        const res = await fetch(`${API_BASE_URL}/media/upload?folder=${encodeURIComponent(folder)}`, {
+          method: 'POST',
+          credentials: 'include',
+          headers,
+          body: formData,
+        });
 
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => ({}));
-        throw new ApiError(errorData.message || 'Falha ao realizar upload de mídia', res.status);
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({}));
+          const friendlyMessage = sanitizeErrorMessage(
+            {
+              statusCode: res.status,
+              errorCode: errorData.errorCode,
+              message: errorData.message,
+            },
+            'Não foi possível enviar o arquivo agora. Tente novamente.',
+            'midia'
+          );
+          throw new ApiError(friendlyMessage, res.status, errorData.errorCode, errorData.details);
+        }
+
+        return res.json();
+      } catch (error) {
+        if (error instanceof ApiError) {
+          throw error;
+        }
+        const isOffline = typeof navigator !== 'undefined' && !navigator.onLine;
+        throw new ApiError(
+          isOffline
+            ? 'Você está sem conexão com a internet. Verifique sua conexão e tente novamente.'
+            : 'Não foi possível enviar o arquivo agora. Verifique sua conexão e tente novamente.',
+          0,
+          isOffline ? 'OFFLINE_ERROR' : 'NETWORK_ERROR'
+        );
       }
-
-      return res.json();
     },
   },
 };
