@@ -1,4 +1,11 @@
-import React, { useRef, useEffect, useState, useMemo, useCallback } from 'react';
+import React, {
+  ComponentRef,
+  useRef,
+  useEffect,
+  useState,
+  useMemo,
+  useCallback,
+} from 'react';
 import {
   View,
   Text,
@@ -11,7 +18,7 @@ import {
 } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { BlurView } from 'expo-blur';
+import { BlurTargetView, BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { MainTabParamList } from './types';
 
@@ -57,409 +64,61 @@ const TAB_LABELS: Record<keyof MainTabParamList, string> = {
   ProfileTab: 'Perfil',
 };
 
-// ============================================================================
-// 1. COMPONENTE NATIVO DO IOS COM LIQUID GLASS (Apple HIG Standard)
-// Perfeito alinhamento com medição real de cada aba e Safe Area integrada.
-// ============================================================================
-const IosNativeLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
+type BlurTargetNode = ComponentRef<typeof View> | null;
+type BlurTargetNodesMap = Partial<Record<keyof MainTabParamList, BlurTargetNode>>;
+
+interface LiquidGlassTabBarProps extends BottomTabBarProps {
+  variant: TabBarMode;
+  blurTargetNodes: BlurTargetNodesMap;
+}
+
+const LiquidGlassTabBar: React.FC<LiquidGlassTabBarProps> = ({
+  state,
+  navigation,
+  variant,
+  blurTargetNodes,
+}) => {
   const insets = useSafeAreaInsets();
   const [barWidth, setBarWidth] = useState(360);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const [tabsLayout, setTabsLayout] = useState<{ [key: number]: { x: number; width: number } }>({});
+  const [tabsLayout, setTabsLayout] = useState<
+    Record<number, { x: number; width: number }>
+  >({});
 
-  const pillWidth = 60;
-  const pillHeight = 44;
+  const pillHeight = 52;
+  const horizontalInset = 8;
 
-  const getTabLeft = useCallback(
+  const getTabMetrics = useCallback(
     (index: number) => {
       const layout = tabsLayout[index];
-      if (layout && layout.width > 0) {
-        return layout.x + (layout.width - pillWidth) / 2;
-      }
-      const fallbackTabWidth = (barWidth - 24) / 5;
-      return 12 + fallbackTabWidth * index + (fallbackTabWidth - pillWidth) / 2;
+      const innerWidth = Math.max(0, barWidth - horizontalInset * 2);
+      const fallbackTabWidth =
+        innerWidth > 0 ? innerWidth / TAB_NAMES.length : 64;
+      const tabX =
+        layout && layout.width > 0
+          ? layout.x
+          : horizontalInset + fallbackTabWidth * index;
+      const tabWidth =
+        layout && layout.width > 0 ? layout.width : fallbackTabWidth;
+      const width = Math.max(58, Math.round(tabWidth - 6));
+      const left = tabX + (tabWidth - width) / 2;
+      return { left, width };
     },
-    [tabsLayout, pillWidth, barWidth]
+    [tabsLayout, barWidth]
   );
 
-  const slideAnim = useRef(new Animated.Value(getTabLeft(state.index))).current;
-  const stretchAnim = useRef(new Animated.Value(1)).current;
-  const pressAnim = useRef(new Animated.Value(1)).current;
+  const activeTabMetrics = getTabMetrics(state.index);
+  const pillWidth = activeTabMetrics.width;
 
-  const isDragging = useRef(false);
-  const currentX = useRef(getTabLeft(state.index));
-  const startX = useRef(getTabLeft(state.index));
-  const longPressTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    const listenerId = slideAnim.addListener(({ value }) => {
-      currentX.current = value;
-    });
-    return () => {
-      slideAnim.removeListener(listenerId);
-    };
-  }, [slideAnim]);
-
-  const isFirstMount = useRef(true);
-
-  // Atualiza posição da bolha assim que as abas forem medidas
-  useEffect(() => {
-    if (!isDragging.current && tabsLayout[state.index]) {
-      const targetX = getTabLeft(state.index);
-      slideAnim.setValue(targetX);
-    }
-  }, [tabsLayout, state.index, getTabLeft, slideAnim]);
-
-  useEffect(() => {
-    if (isFirstMount.current) {
-      isFirstMount.current = false;
-      return;
-    }
-    if (!isDragging.current) {
-      const targetX = getTabLeft(state.index);
-      Animated.parallel([
-        Animated.spring(slideAnim, {
-          toValue: targetX,
-          tension: 100,
-          friction: 12.5,
-          useNativeDriver: true,
-        }),
-        Animated.sequence([
-          Animated.timing(stretchAnim, {
-            toValue: 1.22,
-            duration: 130,
-            easing: Easing.out(Easing.quad),
-            useNativeDriver: true,
-          }),
-          Animated.spring(stretchAnim, {
-            toValue: 1.0,
-            tension: 130,
-            friction: 11,
-            useNativeDriver: true,
-          }),
-        ]),
-        Animated.sequence([
-          Animated.timing(pressAnim, {
-            toValue: 0.93,
-            duration: 90,
-            easing: Easing.out(Easing.quad),
-            useNativeDriver: true,
-          }),
-          Animated.spring(pressAnim, {
-            toValue: 1.0,
-            tension: 150,
-            friction: 12,
-            useNativeDriver: true,
-          }),
-        ]),
-      ]).start();
-    }
-  }, [state.index, getTabLeft, slideAnim, stretchAnim, pressAnim]);
-
-  const panResponder = useMemo(() => {
-    return PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onStartShouldSetPanResponderCapture: () => false,
-      onMoveShouldSetPanResponder: (_, gestureState) => Math.abs(gestureState.dx) > 3,
-      onMoveShouldSetPanResponderCapture: (_, gestureState) => Math.abs(gestureState.dx) > 3,
-      onPanResponderGrant: () => {
-        isDragging.current = true;
-        startX.current = currentX.current;
-
-        longPressTimeout.current = setTimeout(() => {
-          toggleTabBarMode();
-        }, 1200);
-
-        Animated.spring(pressAnim, {
-          toValue: 0.94,
-          tension: 300,
-          friction: 18,
-          useNativeDriver: true,
-        }).start();
-
-        Animated.spring(stretchAnim, {
-          toValue: 1.14,
-          tension: 240,
-          friction: 12,
-          useNativeDriver: true,
-        }).start();
-      },
-      onPanResponderMove: (_, gestureState) => {
-        if (Math.abs(gestureState.dx) > 6 && longPressTimeout.current) {
-          clearTimeout(longPressTimeout.current);
-          longPressTimeout.current = null;
-        }
-
-        const minX = getTabLeft(0);
-        const maxX = getTabLeft(4);
-        const nextX = Math.max(minX - 6, Math.min(maxX + 6, startX.current + gestureState.dx));
-        slideAnim.setValue(nextX);
-
-        const pillCenter = nextX + pillWidth / 2;
-        let closestIndex = 0;
-        let minDistance = Infinity;
-        for (let i = 0; i < 5; i++) {
-          const layout = tabsLayout[i];
-          const center = layout ? layout.x + layout.width / 2 : 8 + (barWidth - 16) / 5 * (i + 0.5);
-          const dist = Math.abs(pillCenter - center);
-          if (dist < minDistance) {
-            minDistance = dist;
-            closestIndex = i;
-          }
-        }
-        setHoveredIndex(closestIndex);
-      },
-      onPanResponderRelease: (evt, gestureState) => {
-        if (longPressTimeout.current) {
-          clearTimeout(longPressTimeout.current);
-          longPressTimeout.current = null;
-        }
-
-        isDragging.current = false;
-        setHoveredIndex(null);
-
-        Animated.spring(pressAnim, {
-          toValue: 1,
-          tension: 260,
-          friction: 14,
-          useNativeDriver: true,
-        }).start();
-
-        Animated.spring(stretchAnim, {
-          toValue: 1,
-          tension: 200,
-          friction: 11,
-          useNativeDriver: true,
-        }).start();
-
-        const isTap = Math.abs(gestureState.dx) < 6;
-        let targetIndex = 0;
-
-        if (isTap) {
-          const touchX = evt.nativeEvent.locationX;
-          let minDistance = Infinity;
-          for (let i = 0; i < 5; i++) {
-            const layout = tabsLayout[i];
-            const center = layout ? layout.x + layout.width / 2 : 8 + (barWidth - 16) / 5 * (i + 0.5);
-            const dist = Math.abs(touchX - center);
-            if (dist < minDistance) {
-              minDistance = dist;
-              targetIndex = i;
-            }
-          }
-        } else {
-          const projectedCenter = currentX.current + pillWidth / 2 + gestureState.vx * 35;
-          let minDistance = Infinity;
-          for (let i = 0; i < 5; i++) {
-            const layout = tabsLayout[i];
-            const center = layout ? layout.x + layout.width / 2 : 8 + (barWidth - 16) / 5 * (i + 0.5);
-            const dist = Math.abs(projectedCenter - center);
-            if (dist < minDistance) {
-              minDistance = dist;
-              targetIndex = i;
-            }
-          }
-        }
-
-        const targetX = getTabLeft(targetIndex);
-        Animated.spring(slideAnim, {
-          toValue: targetX,
-          velocity: isTap ? 0 : gestureState.vx,
-          tension: 110,
-          friction: 12.5,
-          useNativeDriver: true,
-        }).start();
-
-        const targetRoute = state.routes[targetIndex];
-        if (targetRoute && state.index !== targetIndex) {
-          const event = navigation.emit({
-            type: 'tabPress',
-            target: targetRoute.key,
-            canPreventDefault: true,
-          });
-
-          if (!event.defaultPrevented) {
-            navigation.navigate(targetRoute.name);
-          }
-        }
-      },
-      onPanResponderTerminate: () => {
-        if (longPressTimeout.current) {
-          clearTimeout(longPressTimeout.current);
-          longPressTimeout.current = null;
-        }
-        isDragging.current = false;
-        setHoveredIndex(null);
-        Animated.spring(pressAnim, { toValue: 1, tension: 260, friction: 14, useNativeDriver: true }).start();
-        Animated.spring(stretchAnim, { toValue: 1, tension: 200, friction: 11, useNativeDriver: true }).start();
-        const targetX = getTabLeft(state.index);
-        Animated.spring(slideAnim, { toValue: targetX, tension: 180, friction: 14, useNativeDriver: true }).start();
-      },
-    });
-  }, [getTabLeft, pillWidth, barWidth, tabsLayout, slideAnim, pressAnim, stretchAnim, state.routes, state.index, navigation]);
-
-  const handleLayout = (e: LayoutChangeEvent) => {
-    const width = e.nativeEvent.layout.width;
-    if (width > 0 && width !== barWidth) {
-      setBarWidth(width);
-    }
-  };
-
-  const handleTabLayout = (index: number, e: LayoutChangeEvent) => {
-    const { x, width } = e.nativeEvent.layout;
-    setTabsLayout((prev) => {
-      if (prev[index]?.x === x && prev[index]?.width === width) return prev;
-      return { ...prev, [index]: { x, width } };
-    });
-  };
-
-  const activeIndex = hoveredIndex !== null ? hoveredIndex : state.index;
-
-  const stretchY = stretchAnim.interpolate({
-    inputRange: [1, 1.25],
-    outputRange: [1, 0.88],
-  });
-
-  const bottomOffset = Platform.OS === 'ios'
-    ? Math.max(20, insets.bottom + 4)
-    : Math.max(16, insets.bottom + 6);
-
-  return (
-    <View
-      style={[
-        styles.nativeFloatingWrapper,
-        { bottom: bottomOffset },
-      ]}
-      pointerEvents="box-none"
-    >
-      <View style={styles.nativeShadowContainer} pointerEvents="box-none">
-        <View style={styles.nativeGlassBackground} pointerEvents="none">
-          <BlurView
-            intensity={Platform.OS === 'ios' ? 85 : 95}
-            tint="light"
-            style={StyleSheet.absoluteFill}
-          />
-          <View style={styles.nativeHairlineTop} />
-        </View>
-
-        <View
-          style={styles.nativeInteractiveArea}
-          onLayout={handleLayout}
-          {...panResponder.panHandlers}
-        >
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            styles.nativeSlidingPillOuter,
-            {
-              width: pillWidth,
-              height: pillHeight,
-              transform: [{ translateX: slideAnim }, { scale: pressAnim }],
-            },
-          ]}
-        >
-          <Animated.View
-            style={[
-              styles.nativeSlidingPillInner,
-              {
-                transform: [{ scaleX: stretchAnim }, { scaleY: stretchY }],
-              },
-            ]}
-          >
-            <View style={styles.nativePillShine} />
-          </Animated.View>
-        </Animated.View>
-
-        {TAB_NAMES.map((routeName, index) => {
-          const isTabActive = activeIndex === index;
-          const label = TAB_LABELS[routeName];
-
-          const renderIcon = () => {
-            const color = isTabActive ? '#0C0A09' : '#8E8E93';
-            switch (routeName) {
-              case 'FeedTab':
-                return <HomeIcon size={22} color={color} />;
-              case 'MealPlannerTab':
-                return <CalendarIcon size={22} color={color} />;
-              case 'AiFridgeTab':
-                return <FridgeIcon size={23} color={isTabActive ? '#D97706' : color} />;
-              case 'ShoppingListTab':
-                return <ShoppingCartIcon size={22} color={color} />;
-              case 'ProfileTab':
-                return <UserIcon size={22} color={color} />;
-              default:
-                return null;
-            }
-          };
-
-          return (
-            <View
-              key={routeName}
-              style={styles.nativeTabItem}
-              onLayout={(e) => handleTabLayout(index, e)}
-              pointerEvents="none"
-              accessibilityRole="button"
-              accessibilityState={{ selected: isTabActive }}
-              accessibilityLabel={label}
-            >
-              <View style={[styles.nativeTabContent, isTabActive && styles.nativeTabContentActive]}>
-                <View style={styles.nativeIconContainer}>
-                  {renderIcon()}
-                </View>
-                <Text
-                  numberOfLines={1}
-                  ellipsizeMode="tail"
-                  style={[
-                    styles.nativeTabLabel,
-                    isTabActive && styles.nativeTabLabelActive,
-                    routeName === 'AiFridgeTab' && isTabActive && styles.nativeFridgeLabelActive,
-                  ]}
-                >
-                  {label}
-                </Text>
-              </View>
-            </View>
-          );
-        })}
-      </View>
-    </View>
-  </View>
-);
-};
-
-// ============================================================================
-// 2. COMPONENTE ESTILIZADO TEMPERA (Floating Dock com Alinhamento Harmonioso)
-// Perfeito alinhamento das abas laterais e da aba da Geladeira, com medições reais.
-// ============================================================================
-const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
-  const insets = useSafeAreaInsets();
-  const [barWidth, setBarWidth] = useState(360);
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
-  const [tabsLayout, setTabsLayout] = useState<{ [key: number]: { x: number; width: number } }>({});
-
-  const pillWidth = 60;
-  const pillHeight = 44;
-
-  const getTabLeft = useCallback(
-    (index: number) => {
-      const layout = tabsLayout[index];
-      if (layout && layout.width > 0) {
-        return layout.x + (layout.width - pillWidth) / 2;
-      }
-      const fallbackTabWidth = (barWidth - 24) / 5;
-      return 12 + fallbackTabWidth * index + (fallbackTabWidth - pillWidth) / 2;
-    },
-    [tabsLayout, pillWidth, barWidth]
-  );
-
-  const slideAnim = useRef(new Animated.Value(getTabLeft(state.index))).current;
+  const slideAnim = useRef(new Animated.Value(activeTabMetrics.left)).current;
   const stretchAnim = useRef(new Animated.Value(1)).current;
   const pressAnim = useRef(new Animated.Value(1)).current;
   const wiggleAnim = useRef(new Animated.Value(0)).current;
 
   const isDragging = useRef(false);
-  const currentX = useRef(getTabLeft(state.index));
-  const startX = useRef(getTabLeft(state.index));
+  const currentX = useRef(activeTabMetrics.left);
+  const startX = useRef(activeTabMetrics.left);
+  const grantTouchX = useRef(0);
   const longPressTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -473,108 +132,139 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
 
   const isFirstMount = useRef(true);
 
-  // Atualiza posição da bolha imediatamente quando as abas forem medidas
   useEffect(() => {
     if (!isDragging.current && tabsLayout[state.index]) {
-      const targetX = getTabLeft(state.index);
-      slideAnim.setValue(targetX);
+      const targetLeft = getTabMetrics(state.index).left;
+      slideAnim.setValue(targetLeft);
     }
-  }, [tabsLayout, state.index, getTabLeft, slideAnim]);
+  }, [tabsLayout, state.index, getTabMetrics, slideAnim]);
 
   useEffect(() => {
     if (isFirstMount.current) {
       isFirstMount.current = false;
       return;
     }
+
     if (!isDragging.current) {
-      const targetX = getTabLeft(state.index);
+      const targetLeft = getTabMetrics(state.index).left;
       Animated.parallel([
         Animated.spring(slideAnim, {
-          toValue: targetX,
-          tension: 100,
-          friction: 12.5,
+          toValue: targetLeft,
+          tension: 115,
+          friction: 13,
           useNativeDriver: true,
         }),
         Animated.sequence([
           Animated.timing(stretchAnim, {
-            toValue: 1.24,
-            duration: 130,
+            toValue: 1.16,
+            duration: 120,
             easing: Easing.out(Easing.quad),
             useNativeDriver: true,
           }),
           Animated.spring(stretchAnim, {
-            toValue: 1.0,
-            tension: 130,
-            friction: 11,
-            useNativeDriver: true,
-          }),
-        ]),
-        Animated.sequence([
-          Animated.timing(pressAnim, {
-            toValue: 0.93,
-            duration: 90,
-            easing: Easing.out(Easing.quad),
-            useNativeDriver: true,
-          }),
-          Animated.spring(pressAnim, {
-            toValue: 1.0,
+            toValue: 1,
             tension: 150,
             friction: 12,
             useNativeDriver: true,
           }),
         ]),
-      ]).start();
-
-      if (state.index === 2) {
         Animated.sequence([
-          Animated.timing(wiggleAnim, {
+          Animated.timing(pressAnim, {
+            toValue: 0.95,
+            duration: 85,
+            easing: Easing.out(Easing.quad),
+            useNativeDriver: true,
+          }),
+          Animated.spring(pressAnim, {
             toValue: 1,
-            duration: 130,
-            easing: Easing.inOut(Easing.quad),
+            tension: 160,
+            friction: 12,
             useNativeDriver: true,
           }),
-          Animated.timing(wiggleAnim, {
-            toValue: -1,
-            duration: 150,
-            easing: Easing.inOut(Easing.quad),
-            useNativeDriver: true,
-          }),
-          Animated.spring(wiggleAnim, {
-            toValue: 0,
-            tension: 140,
-            friction: 8,
-            useNativeDriver: true,
-          }),
-        ]).start();
-      }
+        ]),
+      ]).start();
     }
-  }, [state.index, getTabLeft, slideAnim, stretchAnim, pressAnim, wiggleAnim]);
+
+    if (variant === 'styled' && TAB_NAMES[state.index] === 'AiFridgeTab') {
+      Animated.sequence([
+        Animated.timing(wiggleAnim, {
+          toValue: -1,
+          duration: 60,
+          useNativeDriver: true,
+        }),
+        Animated.timing(wiggleAnim, {
+          toValue: 1,
+          duration: 90,
+          useNativeDriver: true,
+        }),
+        Animated.timing(wiggleAnim, {
+          toValue: -0.5,
+          duration: 80,
+          useNativeDriver: true,
+        }),
+        Animated.spring(wiggleAnim, {
+          toValue: 0,
+          friction: 5,
+          tension: 130,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }
+  }, [state.index, variant, getTabMetrics, slideAnim, stretchAnim, pressAnim, wiggleAnim]);
+
+  const findClosestTabIndex = useCallback(
+    (xPos: number) => {
+      let closestIndex = 0;
+      let minDistance = Infinity;
+      const innerWidth = Math.max(0, barWidth - horizontalInset * 2);
+      const fallbackTabWidth =
+        innerWidth > 0 ? innerWidth / TAB_NAMES.length : 64;
+
+      for (let i = 0; i < TAB_NAMES.length; i++) {
+        const layout = tabsLayout[i];
+        const center =
+          layout && layout.width > 0
+            ? layout.x + layout.width / 2
+            : horizontalInset + fallbackTabWidth * (i + 0.5);
+        const dist = Math.abs(xPos - center);
+        if (dist < minDistance) {
+          minDistance = dist;
+          closestIndex = i;
+        }
+      }
+      return closestIndex;
+    },
+    [tabsLayout, barWidth]
+  );
 
   const panResponder = useMemo(() => {
     return PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onStartShouldSetPanResponderCapture: () => false,
-      onMoveShouldSetPanResponder: (_, gestureState) => Math.abs(gestureState.dx) > 3,
-      onMoveShouldSetPanResponderCapture: (_, gestureState) => Math.abs(gestureState.dx) > 3,
-      onPanResponderGrant: () => {
+      onMoveShouldSetPanResponder: (_, gestureState) =>
+        Math.abs(gestureState.dx) > 3,
+      onMoveShouldSetPanResponderCapture: (_, gestureState) =>
+        Math.abs(gestureState.dx) > 3,
+      onPanResponderGrant: (evt) => {
         isDragging.current = true;
         startX.current = currentX.current;
+        grantTouchX.current = evt.nativeEvent.locationX;
 
         longPressTimeout.current = setTimeout(() => {
           toggleTabBarMode();
         }, 1200);
 
         Animated.spring(pressAnim, {
-          toValue: 0.92,
-          tension: 300,
-          friction: 18,
+          toValue: 0.96,
+          tension: 280,
+          friction: 16,
           useNativeDriver: true,
         }).start();
 
         Animated.spring(stretchAnim, {
-          toValue: 1.15,
-          tension: 240,
-          friction: 12,
+          toValue: 1.1,
+          tension: 220,
+          friction: 13,
           useNativeDriver: true,
         }).start();
       },
@@ -584,24 +274,16 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
           longPressTimeout.current = null;
         }
 
-        const minX = getTabLeft(0);
-        const maxX = getTabLeft(4);
-        const nextX = Math.max(minX - 6, Math.min(maxX + 6, startX.current + gestureState.dx));
+        const minX = getTabMetrics(0).left;
+        const maxX = getTabMetrics(TAB_NAMES.length - 1).left;
+        const nextX = Math.max(
+          minX - 6,
+          Math.min(maxX + 6, startX.current + gestureState.dx)
+        );
         slideAnim.setValue(nextX);
 
         const pillCenter = nextX + pillWidth / 2;
-        let closestIndex = 0;
-        let minDistance = Infinity;
-        for (let i = 0; i < 5; i++) {
-          const layout = tabsLayout[i];
-          const center = layout ? layout.x + layout.width / 2 : 12 + (barWidth - 24) / 5 * (i + 0.5);
-          const dist = Math.abs(pillCenter - center);
-          if (dist < minDistance) {
-            minDistance = dist;
-            closestIndex = i;
-          }
-        }
-        setHoveredIndex(closestIndex);
+        setHoveredIndex(findClosestTabIndex(pillCenter));
       },
       onPanResponderRelease: (evt, gestureState) => {
         if (longPressTimeout.current) {
@@ -614,7 +296,7 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
 
         Animated.spring(pressAnim, {
           toValue: 1,
-          tension: 260,
+          tension: 240,
           friction: 14,
           useNativeDriver: true,
         }).start();
@@ -622,45 +304,27 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
         Animated.spring(stretchAnim, {
           toValue: 1,
           tension: 200,
-          friction: 11,
+          friction: 12,
           useNativeDriver: true,
         }).start();
 
         const isTap = Math.abs(gestureState.dx) < 6;
-        let targetIndex = 0;
+        const targetIndex = isTap
+          ? findClosestTabIndex(
+              typeof evt.nativeEvent.locationX === 'number'
+                ? evt.nativeEvent.locationX
+                : grantTouchX.current
+            )
+          : findClosestTabIndex(
+              currentX.current + pillWidth / 2 + gestureState.vx * 35
+            );
 
-        if (isTap) {
-          const touchX = evt.nativeEvent.locationX;
-          let minDistance = Infinity;
-          for (let i = 0; i < 5; i++) {
-            const layout = tabsLayout[i];
-            const center = layout ? layout.x + layout.width / 2 : 12 + (barWidth - 24) / 5 * (i + 0.5);
-            const dist = Math.abs(touchX - center);
-            if (dist < minDistance) {
-              minDistance = dist;
-              targetIndex = i;
-            }
-          }
-        } else {
-          const projectedCenter = currentX.current + pillWidth / 2 + gestureState.vx * 35;
-          let minDistance = Infinity;
-          for (let i = 0; i < 5; i++) {
-            const layout = tabsLayout[i];
-            const center = layout ? layout.x + layout.width / 2 : 12 + (barWidth - 24) / 5 * (i + 0.5);
-            const dist = Math.abs(projectedCenter - center);
-            if (dist < minDistance) {
-              minDistance = dist;
-              targetIndex = i;
-            }
-          }
-        }
-
-        const targetX = getTabLeft(targetIndex);
+        const targetLeft = getTabMetrics(targetIndex).left;
         Animated.spring(slideAnim, {
-          toValue: targetX,
+          toValue: targetLeft,
           velocity: isTap ? 0 : gestureState.vx,
-          tension: 110,
-          friction: 12.5,
+          tension: 115,
+          friction: 13,
           useNativeDriver: true,
         }).start();
 
@@ -684,13 +348,38 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
         }
         isDragging.current = false;
         setHoveredIndex(null);
-        Animated.spring(pressAnim, { toValue: 1, tension: 260, friction: 14, useNativeDriver: true }).start();
-        Animated.spring(stretchAnim, { toValue: 1, tension: 200, friction: 11, useNativeDriver: true }).start();
-        const targetX = getTabLeft(state.index);
-        Animated.spring(slideAnim, { toValue: targetX, tension: 180, friction: 14, useNativeDriver: true }).start();
+        Animated.spring(pressAnim, {
+          toValue: 1,
+          tension: 240,
+          friction: 14,
+          useNativeDriver: true,
+        }).start();
+        Animated.spring(stretchAnim, {
+          toValue: 1,
+          tension: 200,
+          friction: 12,
+          useNativeDriver: true,
+        }).start();
+        const targetLeft = getTabMetrics(state.index).left;
+        Animated.spring(slideAnim, {
+          toValue: targetLeft,
+          tension: 180,
+          friction: 14,
+          useNativeDriver: true,
+        }).start();
       },
     });
-  }, [getTabLeft, pillWidth, barWidth, tabsLayout, slideAnim, pressAnim, stretchAnim, state.routes, state.index, navigation]);
+  }, [
+    getTabMetrics,
+    findClosestTabIndex,
+    pillWidth,
+    slideAnim,
+    pressAnim,
+    stretchAnim,
+    state.routes,
+    state.index,
+    navigation,
+  ]);
 
   const handleLayout = (e: LayoutChangeEvent) => {
     const width = e.nativeEvent.layout.width;
@@ -708,6 +397,16 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
   };
 
   const activeIndex = hoveredIndex !== null ? hoveredIndex : state.index;
+  const activeRouteName = state.routes[state.index]?.name as
+    | keyof MainTabParamList
+    | undefined;
+  const activeBlurNode = activeRouteName
+    ? blurTargetNodes[activeRouteName] ?? null
+    : null;
+  const activeBlurTarget = useMemo(
+    () => ({ current: activeBlurNode }),
+    [activeBlurNode]
+  );
 
   const wiggleRotate = wiggleAnim.interpolate({
     inputRange: [-1, 0, 1],
@@ -715,33 +414,72 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
   });
 
   const stretchY = stretchAnim.interpolate({
-    inputRange: [1, 1.25],
-    outputRange: [1, 0.86],
+    inputRange: [1, 1.2],
+    outputRange: [1, 0.9],
   });
 
-  const bottomOffset = Platform.OS === 'ios'
-    ? Math.max(20, insets.bottom + 4)
-    : Math.max(16, insets.bottom + 6);
+  const bottomOffset =
+    Platform.OS === 'ios'
+      ? Math.max(18, insets.bottom + 4)
+      : Math.max(14, insets.bottom + 6);
+
+  const isStyled = variant === 'styled';
+  const glassTintColor =
+    Platform.OS === 'ios'
+      ? isStyled
+        ? 'rgba(255, 252, 247, 0.30)'
+        : 'rgba(255, 255, 255, 0.24)'
+      : Platform.OS === 'android'
+      ? activeBlurNode
+        ? 'rgba(255, 255, 255, 0.36)'
+        : 'rgba(255, 255, 255, 0.78)'
+      : 'rgba(255, 255, 255, 0.42)';
+
+  const blurIntensity =
+    Platform.OS === 'ios' ? 55 : Platform.OS === 'android' ? 50 : 45;
+  const blurTint =
+    Platform.OS === 'ios' ? 'systemUltraThinMaterialLight' : 'light';
 
   return (
-    <View style={[styles.floatingWrapper, { bottom: bottomOffset }]} pointerEvents="box-none">
-      <View style={styles.dockShadowContainer} pointerEvents="box-none">
-        <View style={styles.dockGlassBackground} pointerEvents="none">
+    <View
+      style={[styles.floatingWrapper, { bottom: bottomOffset }]}
+      pointerEvents="box-none"
+    >
+      <View style={styles.dockOuterContainer} pointerEvents="box-none">
+        {/* Camada de vidro líquido (blur real + refração de borda + reflexo especular) */}
+        <View style={styles.glassShell} pointerEvents="none">
           <BlurView
-            intensity={Platform.OS === 'ios' ? 85 : 95}
-            tint="light"
-            style={StyleSheet.absoluteFill}
+            intensity={blurIntensity}
+            tint={blurTint}
+            {...(Platform.OS === 'android'
+              ? {
+                  blurMethod: activeBlurNode
+                    ? ('dimezisBlurView' as const)
+                    : ('none' as const),
+                  blurTarget: activeBlurTarget,
+                  blurReductionFactor: 3,
+                }
+              : {})}
+            style={[StyleSheet.absoluteFill, styles.glassBlurRadius]}
           />
-          <View style={styles.specularTopLine} />
+          <View
+            style={[
+              StyleSheet.absoluteFill,
+              styles.glassTintLayer,
+              { backgroundColor: glassTintColor },
+            ]}
+          />
+          <View style={styles.glassSpecularRim} />
+          <View style={styles.glassTopHighlight} />
         </View>
 
         <View
-          style={styles.tabBarContainer}
+          style={styles.interactiveArea}
           onLayout={handleLayout}
-          hitSlop={{ top: 12, bottom: 8, left: 0, right: 0 }}
+          hitSlop={{ top: 10, bottom: 8, left: 0, right: 0 }}
           {...panResponder.panHandlers}
         >
-          {/* Pílula Deslizante Líquida Única (Liquid Glass Sliding Capsule) */}
+          {/* Cápsula deslizante refrativa (Liquid Glass Lens) */}
           <Animated.View
             pointerEvents="none"
             style={[
@@ -756,44 +494,52 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
             <Animated.View
               style={[
                 styles.slidingPillInner,
+                isStyled ? styles.slidingPillStyled : styles.slidingPillNative,
                 {
                   transform: [{ scaleX: stretchAnim }, { scaleY: stretchY }],
                 },
               ]}
             >
-              <View style={styles.pillSpecularShine} />
+              <View style={styles.pillTopSheen} />
             </Animated.View>
           </Animated.View>
 
-          {/* Renderização das 5 Abas Perfeitamente Alinhadas */}
           {TAB_NAMES.map((routeName, index) => {
             const isCenter = routeName === 'AiFridgeTab';
             const isTabActive = activeIndex === index;
             const label = TAB_LABELS[routeName];
+            const activeColor = isStyled ? '#F57820' : '#1C1917';
+            const inactiveColor = '#6B7280';
+            const iconColor = isTabActive ? activeColor : inactiveColor;
 
             const renderIcon = () => {
               if (isCenter) {
                 return (
                   <Animated.View
-                    style={{
-                      transform: [{ rotate: isTabActive ? wiggleRotate : '0deg' }],
-                    }}
+                    style={
+                      isStyled
+                        ? {
+                            transform: [
+                              { rotate: isTabActive ? wiggleRotate : '0deg' },
+                            ],
+                          }
+                        : undefined
+                    }
                   >
-                    <FridgeIcon size={24} color={isTabActive ? '#D97706' : '#8C8479'} />
+                    <FridgeIcon size={22} color={iconColor} />
                   </Animated.View>
                 );
               }
 
-              const color = isTabActive ? '#0C0A09' : '#8C8479';
               switch (routeName) {
                 case 'FeedTab':
-                  return <HomeIcon size={22} color={color} />;
+                  return <HomeIcon size={21} color={iconColor} />;
                 case 'MealPlannerTab':
-                  return <CalendarIcon size={22} color={color} />;
+                  return <CalendarIcon size={21} color={iconColor} />;
                 case 'ShoppingListTab':
-                  return <ShoppingCartIcon size={22} color={color} />;
+                  return <ShoppingCartIcon size={21} color={iconColor} />;
                 case 'ProfileTab':
-                  return <UserIcon size={22} color={color} />;
+                  return <UserIcon size={21} color={iconColor} />;
                 default:
                   return null;
               }
@@ -809,17 +555,20 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
                 accessibilityState={{ selected: isTabActive }}
                 accessibilityLabel={label}
               >
-                <View style={[styles.tabContentWrapper, isTabActive && styles.tabContentWrapperActive]}>
-                  <View style={styles.iconContainer}>
-                    {renderIcon()}
-                  </View>
+                <View
+                  style={[
+                    styles.tabContentWrapper,
+                    isTabActive && styles.tabContentWrapperActive,
+                  ]}
+                >
+                  <View style={styles.iconContainer}>{renderIcon()}</View>
                   <Text
                     numberOfLines={1}
                     ellipsizeMode="tail"
                     style={[
                       styles.tabLabel,
+                      { color: iconColor },
                       isTabActive && styles.tabLabelActive,
-                      isCenter && isTabActive && styles.fridgeLabelActive,
                     ]}
                   >
                     {label}
@@ -834,24 +583,58 @@ const StyledLiquidGlassTabBar: React.FC<BottomTabBarProps> = ({ state, navigatio
   );
 };
 
-// ============================================================================
-// COMPONENTE SELETOR / ROUTER DA NAVBAR
-// Escolhe automaticamente o componente nativo no iOS e permite alternar
-// ============================================================================
-const CustomTabBar: React.FC<BottomTabBarProps> = (props) => {
+interface CustomTabBarProps extends BottomTabBarProps {
+  blurTargetNodes: BlurTargetNodesMap;
+}
+
+const CustomTabBar: React.FC<CustomTabBarProps> = ({
+  blurTargetNodes,
+  ...props
+}) => {
   const { mode } = useTabBarMode();
-
-  if (mode === 'native') {
-    return <IosNativeLiquidGlassTabBar {...props} />;
-  }
-
-  return <StyledLiquidGlassTabBar {...props} />;
+  return (
+    <LiquidGlassTabBar
+      {...props}
+      variant={mode}
+      blurTargetNodes={blurTargetNodes}
+    />
+  );
 };
 
 export const MainTabNavigator: React.FC = () => {
+  const [blurTargetNodes, setBlurTargetNodes] = useState<BlurTargetNodesMap>({});
+
+  const refHandlers = useMemo(() => {
+    const createHandler =
+      (tabName: keyof MainTabParamList) => (node: BlurTargetNode) => {
+        setBlurTargetNodes((prev) => {
+          if (prev[tabName] === node) return prev;
+          return { ...prev, [tabName]: node };
+        });
+      };
+
+    return {
+      FeedTab: createHandler('FeedTab'),
+      MealPlannerTab: createHandler('MealPlannerTab'),
+      AiFridgeTab: createHandler('AiFridgeTab'),
+      ShoppingListTab: createHandler('ShoppingListTab'),
+      ProfileTab: createHandler('ProfileTab'),
+    };
+  }, []);
+
   return (
     <Tab.Navigator
-      tabBar={(props) => <CustomTabBar {...props} />}
+      tabBar={(props) => (
+        <CustomTabBar {...props} blurTargetNodes={blurTargetNodes} />
+      )}
+      screenLayout={({ route, children }) => (
+        <BlurTargetView
+          ref={refHandlers[route.name as keyof MainTabParamList]}
+          style={styles.blurTargetScreen}
+        >
+          {children}
+        </BlurTargetView>
+      )}
       screenOptions={{
         headerShown: false,
         animation: 'shift',
@@ -873,8 +656,12 @@ export const MainTabNavigator: React.FC = () => {
       <Tab.Screen name="FeedTab">
         {(props) => (
           <FeedScreen
-            onNavigateToRecipe={(recipeId) => props.navigation.navigate('RecipeDetail', { recipeId })}
-            onNavigateToCreateRecipe={() => props.navigation.navigate('CreateRecipe')}
+            onNavigateToRecipe={(recipeId) =>
+              props.navigation.navigate('RecipeDetail', { recipeId })
+            }
+            onNavigateToCreateRecipe={() =>
+              props.navigation.navigate('CreateRecipe')
+            }
           />
         )}
       </Tab.Screen>
@@ -882,8 +669,12 @@ export const MainTabNavigator: React.FC = () => {
       <Tab.Screen name="MealPlannerTab">
         {(props) => (
           <MealPlannerScreen
-            onNavigateToRecipe={(recipeId) => props.navigation.navigate('RecipeDetail', { recipeId })}
-            onNavigateToShoppingList={() => props.navigation.navigate('ShoppingListTab')}
+            onNavigateToRecipe={(recipeId) =>
+              props.navigation.navigate('RecipeDetail', { recipeId })
+            }
+            onNavigateToShoppingList={() =>
+              props.navigation.navigate('ShoppingListTab')
+            }
           />
         )}
       </Tab.Screen>
@@ -891,7 +682,9 @@ export const MainTabNavigator: React.FC = () => {
       <Tab.Screen name="AiFridgeTab">
         {(props) => (
           <AiFridgeScreen
-            onNavigateToRecipe={(recipeId) => props.navigation.navigate('RecipeDetail', { recipeId })}
+            onNavigateToRecipe={(recipeId) =>
+              props.navigation.navigate('RecipeDetail', { recipeId })
+            }
           />
         )}
       </Tab.Screen>
@@ -904,252 +697,157 @@ export const MainTabNavigator: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  // ==========================================
-  // ESTILOS NATIVOS DO IOS (HIG & Safe Area)
-  // ==========================================
-  nativeFloatingWrapper: {
-    position: 'absolute',
-    left: 14,
-    right: 14,
-    alignItems: 'center',
-    zIndex: 99,
-  },
-  nativeShadowContainer: {
-    width: '100%',
-    maxWidth: 480,
-    height: 64,
-    borderRadius: 34,
-    shadowColor: '#1F1404',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.16,
-    shadowRadius: 22,
-    elevation: 16,
-    backgroundColor: 'transparent',
-  },
-  nativeGlassBackground: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderRadius: 34,
-    overflow: 'hidden',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.75)',
-    borderTopColor: 'rgba(255, 255, 255, 0.95)',
-    borderBottomColor: 'rgba(255, 255, 255, 0.45)',
-    backgroundColor: Platform.OS === 'ios' ? 'rgba(255, 253, 248, 0.72)' : 'rgba(255, 250, 243, 0.92)',
-  },
-  nativeHairlineTop: {
-    position: 'absolute',
-    top: 1,
-    left: 32,
-    right: 32,
-    height: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.85)',
-    zIndex: 1,
-  },
-  nativeInteractiveArea: {
-    height: 64,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    position: 'relative',
-  },
-  nativeSlidingPillOuter: {
-    position: 'absolute',
-    top: 10,
-    left: 0,
-    zIndex: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  nativeSlidingPillInner: {
-    width: '100%',
-    height: '100%',
-    borderRadius: 22,
-    backgroundColor: 'rgba(254, 215, 76, 0.28)',
-    borderWidth: 1.2,
-    borderColor: 'rgba(254, 215, 76, 0.65)',
-    borderTopColor: 'rgba(255, 255, 255, 0.90)',
-    borderBottomColor: 'rgba(254, 215, 76, 0.40)',
-    shadowColor: '#FED74C',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.38,
-    shadowRadius: 7,
-    elevation: 4,
-    position: 'relative',
-  },
-  nativePillShine: {
-    position: 'absolute',
-    top: 2,
-    left: 8,
-    right: 8,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: 'rgba(255, 255, 255, 0.65)',
-  },
-  nativeTabItem: {
+  blurTargetScreen: {
     flex: 1,
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 10,
   },
-  nativeTabContent: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 1,
-    transform: [{ scale: 0.96 }],
-  },
-  nativeTabContentActive: {
-    transform: [{ scale: 1.04 }],
-  },
-  nativeIconContainer: {
-    width: 26,
-    height: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  nativeTabLabel: {
-    fontSize: 10,
-    fontWeight: '500',
-    color: '#8E8E93',
-    letterSpacing: -0.2,
-  },
-  nativeTabLabelActive: {
-    color: '#0C0A09',
-    fontWeight: '700',
-  },
-  nativeFridgeLabelActive: {
-    color: '#D97706',
-    fontWeight: '800',
-  },
-
-  // ==========================================
-  // ESTILOS ESTILIZADOS TEMPERA (Flutuante)
-  // ==========================================
   floatingWrapper: {
     position: 'absolute',
     left: 14,
     right: 14,
-    bottom: Platform.OS === 'ios' ? 24 : 16,
     alignItems: 'center',
     zIndex: 99,
   },
-  dockShadowContainer: {
+  dockOuterContainer: {
     width: '100%',
     maxWidth: 480,
     height: 64,
-    borderRadius: 34,
-    shadowColor: '#1F1404',
-    shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.16,
-    shadowRadius: 22,
-    elevation: 16,
+    borderRadius: 32,
     backgroundColor: 'transparent',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#0F172A',
+        shadowOffset: { width: 0, height: 10 },
+        shadowOpacity: 0.14,
+        shadowRadius: 20,
+      },
+      web: {
+        shadowColor: '#0F172A',
+        shadowOffset: { width: 0, height: 10 },
+        shadowOpacity: 0.12,
+        shadowRadius: 20,
+      },
+      default: {},
+    }),
   },
-  dockGlassBackground: {
+  glassShell: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    borderRadius: 34,
+    borderRadius: 32,
     overflow: 'hidden',
-    borderWidth: 1.5,
-    borderColor: 'rgba(255, 255, 255, 0.75)',
-    borderTopColor: 'rgba(255, 255, 255, 0.95)',
-    borderBottomColor: 'rgba(255, 255, 255, 0.45)',
-    backgroundColor: Platform.OS === 'ios' ? 'rgba(255, 253, 248, 0.72)' : 'rgba(255, 250, 243, 0.92)',
+    borderWidth: 1,
+    borderColor: 'rgba(15, 23, 42, 0.08)',
   },
-  specularTopLine: {
+  glassBlurRadius: {
+    borderRadius: 32,
+  },
+  glassTintLayer: {
+    borderRadius: 32,
+  },
+  glassSpecularRim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 32,
+    borderWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.85)',
+    borderLeftColor: 'rgba(255, 255, 255, 0.55)',
+    borderRightColor: 'rgba(255, 255, 255, 0.45)',
+    borderBottomColor: 'rgba(255, 255, 255, 0.25)',
+  },
+  glassTopHighlight: {
     position: 'absolute',
     top: 1,
-    left: 32,
-    right: 32,
+    left: 28,
+    right: 28,
     height: 1,
     backgroundColor: 'rgba(255, 255, 255, 0.85)',
-    zIndex: 1,
   },
-  tabBarContainer: {
+  interactiveArea: {
+    height: 64,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    height: 64,
+    paddingHorizontal: 8,
     position: 'relative',
   },
   slidingPillOuter: {
     position: 'absolute',
-    top: 10,
+    top: 6,
     left: 0,
     zIndex: 2,
-    elevation: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   slidingPillInner: {
     width: '100%',
     height: '100%',
-    borderRadius: 22,
-    backgroundColor: 'rgba(254, 215, 76, 0.36)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(254, 215, 76, 0.75)',
-    borderTopColor: 'rgba(255, 255, 255, 0.92)',
-    borderBottomColor: 'rgba(254, 215, 76, 0.45)',
-    shadowColor: '#FED74C',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.45,
-    shadowRadius: 8,
-    elevation: 2,
+    borderRadius: 26,
+    borderWidth: 1,
+    overflow: 'hidden',
     position: 'relative',
   },
-  pillSpecularShine: {
+  slidingPillNative: {
+    backgroundColor: 'rgba(255, 255, 255, 0.72)',
+    borderColor: 'rgba(255, 255, 255, 0.85)',
+    borderTopColor: 'rgba(255, 255, 255, 0.98)',
+    borderBottomColor: 'rgba(15, 23, 42, 0.07)',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+  },
+  slidingPillStyled: {
+    backgroundColor: 'rgba(255, 248, 240, 0.82)',
+    borderColor: 'rgba(245, 120, 32, 0.24)',
+    borderTopColor: 'rgba(255, 255, 255, 0.96)',
+    borderBottomColor: 'rgba(245, 120, 32, 0.14)',
+    shadowColor: '#F57820',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+  },
+  pillTopSheen: {
     position: 'absolute',
     top: 2,
-    left: 8,
-    right: 8,
-    height: 11,
-    borderRadius: 5.5,
-    backgroundColor: 'rgba(255, 255, 255, 0.62)',
+    left: 10,
+    right: 10,
+    height: 14,
+    borderRadius: 7,
+    backgroundColor: 'rgba(255, 255, 255, 0.28)',
   },
   tabItem: {
     flex: 1,
+    height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 10,
-    elevation: 4,
-    height: '100%',
   },
   tabContentWrapper: {
     alignItems: 'center',
     justifyContent: 'center',
     gap: 2,
-    transform: [{ scale: 0.96 }],
+    transform: [{ scale: 0.97 }],
   },
   tabContentWrapperActive: {
-    transform: [{ scale: 1.05 }],
+    transform: [{ scale: 1.03 }],
   },
   iconContainer: {
-    width: 28,
-    height: 28,
+    width: 24,
+    height: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
   tabLabel: {
     fontSize: 10,
     fontWeight: '600',
-    color: '#8C8479',
-    letterSpacing: 0.1,
+    letterSpacing: 0,
   },
   tabLabelActive: {
-    color: '#0C0A09',
-    fontWeight: '800',
-  },
-  fridgeLabelActive: {
-    color: '#D97706',
-    fontWeight: '900',
+    fontWeight: '700',
   },
 });
