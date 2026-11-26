@@ -592,13 +592,6 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
               </Animated.View>
             </Pressable>
           </Animated.View>
-
-          {/* RODAPÉ */}
-          <View style={styles.footer}>
-            <Text style={styles.footerText}>
-              Tempera - Culinária Acessível e Inclusiva
-            </Text>
-          </View>
         </Animated.View>
       </ScrollView>
     </SafeAreaView>
@@ -914,16 +907,6 @@ const styles = StyleSheet.create({
     fontSize: theme.typography.sizes.sm,
     fontWeight: theme.typography.weights.bold,
     color: theme.colors.textSecondary,
-  },
-
-  footer: {
-    paddingBottom: theme.spacing.xs,
-  },
-  footerText: {
-    fontSize: theme.typography.sizes.xs,
-    color: theme.colors.textMuted,
-    fontWeight: theme.typography.weights.medium,
-    textAlign: 'center',
   },
 });
 

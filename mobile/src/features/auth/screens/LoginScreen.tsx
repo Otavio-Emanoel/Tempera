@@ -128,7 +128,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
   // Rastreamento do BRILHO DO OLHO (Ponto Branco de Reflexo) para o último caractere digitado
   const glintX = useRef(new Animated.Value(0)).current;
-  const glintY = useRef(new Animated.Value(0)).current;
+  const glintY = useRef(new Animated.Value(-0.8)).current;
 
   // Animações de entrada e saída (Iniciam em 1 para prevenir tela branca)
   const screenFadeAnim = useRef(new Animated.Value(1)).current;
@@ -242,31 +242,33 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
   // GERENCIA AS REAÇÕES DO NANO AO FOCAR OU REVELAR A SENHA
   useEffect(() => {
-    if (isPasswordFocused) {
-      if (!showPassword) {
-        // MODO ESPIÃO DE PERTO: Para a caminhada, aproxima e direciona o brilho do olho pro cursor
-        stopWalkLoop();
+    if (showPassword) {
+      // MODO DISFARÇADO: Brilho branco sobe estritamente dentro do olho sem deslocar horizontalmente
+      Animated.parallel([
+        Animated.spring(glintX, { toValue: 0, friction: 6, tension: 90, useNativeDriver: true }),
+        Animated.spring(glintY, { toValue: -2.2, friction: 5, tension: 90, useNativeDriver: true }),
+        Animated.spring(nanoApproachY, { toValue: isPasswordFocused ? 10 : 0, friction: 6, tension: 80, useNativeDriver: true }),
+        Animated.spring(nanoApproachScale, { toValue: isPasswordFocused ? 1.15 : 1.0, friction: 5, tension: 90, useNativeDriver: true }),
+        Animated.spring(nanoTilt, { toValue: isPasswordFocused ? 0.8 : 0, friction: 5, tension: 80, useNativeDriver: true }),
+      ]).start();
 
-        Animated.parallel([
-          Animated.spring(nanoApproachY, { toValue: 36, friction: 6, tension: 85, useNativeDriver: true }),
-          Animated.spring(nanoApproachScale, { toValue: 1.3, friction: 5, tension: 90, useNativeDriver: true }),
-          Animated.spring(nanoTilt, { toValue: -0.7, friction: 5, tension: 80, useNativeDriver: true }),
-          Animated.spring(glintY, { toValue: 1.5, friction: 5, tension: 90, useNativeDriver: true }),
-        ]).start();
-
-        updateGlintTracking(password.length);
-      } else {
-        // MODO DISFARÇADO: Caminhada suave pelo topo com brilho do olho virado pro teto!
-        Animated.parallel([
-          Animated.spring(nanoApproachY, { toValue: 10, friction: 6, tension: 80, useNativeDriver: true }),
-          Animated.spring(nanoApproachScale, { toValue: 1.15, friction: 5, tension: 90, useNativeDriver: true }),
-          Animated.spring(nanoTilt, { toValue: 0.8, friction: 5, tension: 80, useNativeDriver: true }),
-          Animated.spring(glintY, { toValue: -2.5, friction: 5, tension: 90, useNativeDriver: true }),
-          Animated.spring(glintX, { toValue: 2.0, friction: 5, tension: 90, useNativeDriver: true }),
-        ]).start();
-
+      if (isPasswordFocused) {
         startWalkLoop();
+      } else {
+        stopWalkLoop();
       }
+    } else if (isPasswordFocused) {
+      // MODO ESPIÃO DE PERTO: Para a caminhada, aproxima e direciona o brilho do olho pro cursor
+      stopWalkLoop();
+
+      Animated.parallel([
+        Animated.spring(nanoApproachY, { toValue: 36, friction: 6, tension: 85, useNativeDriver: true }),
+        Animated.spring(nanoApproachScale, { toValue: 1.3, friction: 5, tension: 90, useNativeDriver: true }),
+        Animated.spring(nanoTilt, { toValue: -0.7, friction: 5, tension: 80, useNativeDriver: true }),
+        Animated.spring(glintY, { toValue: 1.8, friction: 5, tension: 90, useNativeDriver: true }),
+      ]).start();
+
+      updateGlintTracking(password.length);
     } else {
       // RESET COMPLETO: Nano volta ao topo na posição inicial
       stopWalkLoop();
@@ -276,7 +278,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         Animated.spring(nanoApproachScale, { toValue: 1.0, friction: 6, tension: 80, useNativeDriver: true }),
         Animated.spring(nanoTilt, { toValue: 0, friction: 6, tension: 80, useNativeDriver: true }),
         Animated.spring(glintX, { toValue: 0, friction: 6, tension: 80, useNativeDriver: true }),
-        Animated.spring(glintY, { toValue: 0, friction: 6, tension: 80, useNativeDriver: true }),
+        Animated.spring(glintY, { toValue: -0.8, friction: 6, tension: 80, useNativeDriver: true }),
       ]).start();
     }
   }, [isPasswordFocused, showPassword]);
@@ -285,8 +287,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const updateGlintTracking = (textLength: number) => {
     if (isPasswordFocused && !showPassword) {
       const maxChars = 16;
-      // Desloca o brilho do olho de -2.5px (início) até +2.5px (fim da linha de texto)
-      const targetX = Math.min(2.5, Math.max(-2.5, -2.5 + (textLength / maxChars) * 5));
+      // Desloca o brilho do olho dentro dos limites [-2.0, +2.0]
+      const targetX = Math.min(2.0, Math.max(-2.0, -2.0 + (textLength / maxChars) * 4));
       Animated.spring(glintX, { toValue: targetX, friction: 4, tension: 120, useNativeDriver: true }).start();
     }
   };
@@ -645,13 +647,6 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 </TouchableOpacity>
               </View>
             </Animated.View>
-
-            {/* RODAPÉ */}
-            <View style={styles.footer}>
-              <Text style={styles.footerText}>
-                Tempera — Culinária Acessível
-              </Text>
-            </View>
           </Animated.View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -760,9 +755,9 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 4.5,
     borderBottomLeftRadius: 2,
     borderBottomRightRadius: 2,
-    paddingTop: 1,
-    paddingRight: 1,
-    alignItems: 'flex-end',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
   eyeReflectionMini: {
     width: 3.5,
@@ -962,16 +957,6 @@ const styles = StyleSheet.create({
     color: theme.colors.blackContour,
     fontWeight: theme.typography.weights.bold,
     textDecorationLine: 'underline',
-  },
-
-  footer: {
-    paddingBottom: theme.spacing.xs,
-  },
-  footerText: {
-    fontSize: theme.typography.sizes.xs,
-    color: theme.colors.textMuted,
-    fontWeight: theme.typography.weights.medium,
-    textAlign: 'center',
   },
 });
 
