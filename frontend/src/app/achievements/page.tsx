@@ -20,8 +20,8 @@ import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import { NanoMascot } from '../../components/mascot/NanoMascot';
 import { ApiError, api } from '../../services/api';
+import { ensureAuthenticatedSession } from '../../services/authSession';
 import type { Achievement } from '../../types/api';
-import { isSessionAuthenticated } from '../../utils/recipeFormatting';
 import { sanitizeErrorMessage } from '../../utils/friendlyError';
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -55,7 +55,8 @@ export default function AchievementsPage() {
     setIsLoading(true);
     setLoadError('');
 
-    if (!isSessionAuthenticated()) {
+    const sessionUser = await ensureAuthenticatedSession();
+    if (!sessionUser) {
       setIsUnauthenticated(true);
       setAchievements([]);
       setUnlockedCount(0);
