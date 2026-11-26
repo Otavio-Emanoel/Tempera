@@ -865,13 +865,6 @@ export const api = {
       return request(`/payments/${encodeURIComponent(paymentId)}/status`);
     },
 
-    mockApprove: async (paymentId: string): Promise<{ success: boolean; message: string }> => {
-      return request('/payments/mock/approve', {
-        method: 'POST',
-        body: JSON.stringify({ paymentId }),
-      });
-    },
-
     rewardedAdUnlock: async (): Promise<{ success: boolean; bonusRemaining: number }> => {
       const raw = await request<Record<string, any>>('/payments/rewarded-ad-unlock', {
         method: 'POST',

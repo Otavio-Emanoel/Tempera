@@ -7,18 +7,9 @@ import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import SubscriptionPlanCards from '../../components/subscription/SubscriptionPlanCards';
 import PixCheckoutModal from '../../components/subscription/PixCheckoutModal';
 import { api } from '../../services/api';
-import { tokenStorage } from '../../services/tokenStorage';
+import { ensureAuthenticatedSession } from '../../services/authSession';
 import { sanitizeErrorMessage } from '../../utils/friendlyError';
 import type { PixChargeResponse, SubscriptionPlan, SubscriptionStatus } from '../../types/api';
-
-function isUserAuthenticated(): boolean {
-  if (tokenStorage.isGuest()) return false;
-  const storage = tokenStorage as typeof tokenStorage & { isAuthenticated?: () => boolean };
-  if (typeof storage.isAuthenticated === 'function') {
-    return storage.isAuthenticated();
-  }
-  return Boolean(tokenStorage.getToken());
-}
 
 export default function SubscriptionPage() {
   const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'annual'>('monthly');
@@ -32,9 +23,10 @@ export default function SubscriptionPage() {
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
 
   const loadSubscriptionData = useCallback(async () => {
+    const sessionUser = await ensureAuthenticatedSession();
     const [plansRes, statusRes] = await Promise.allSettled([
       api.payments.getPlans(),
-      isUserAuthenticated() ? api.payments.getSubscriptionStatus() : Promise.reject(new Error('GUEST')),
+      sessionUser ? api.payments.getSubscriptionStatus() : Promise.reject(new Error('GUEST')),
     ]);
 
     if (plansRes.status === 'fulfilled') {
@@ -73,7 +65,8 @@ export default function SubscriptionPage() {
   const handleGeneratePix = async () => {
     setCheckoutError(null);
 
-    if (!isUserAuthenticated()) {
+    const sessionUser = await ensureAuthenticatedSession();
+    if (!sessionUser) {
       setCheckoutError('Faça login ou crie sua conta para gerar a cobrança PIX e ativar sua assinatura.');
       return;
     }
