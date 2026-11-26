@@ -136,26 +136,9 @@ export const TimeNanoHeader: React.FC<TimeNanoHeaderProps> = ({
         ]}
       >
         <Animated.View style={{ transform: [{ rotate: nanoRotateDeg }], alignItems: 'center' }}>
-          {/* PILHA DINÂMICA DE PRATOS AO LADO DO NANO (ESCALA CONFORME AS PORÇÕES) */}
-          <View style={styles.plateStackSideContainer}>
-            {Array.from({ length: Math.min(portions, 5) }).map((_, index) => (
-              <Animated.View
-                key={index}
-                style={[
-                  styles.stackedPlateItem,
-                  {
-                    bottom: index * 4,
-                    transform: [{ scale: 1 - index * 0.05 }],
-                  },
-                ]}
-              />
-            ))}
-          </View>
-
-          {/* CHAPÉU DE TIMING COM RELÓGIO VETORIAL DOURADO NO TOPO */}
+          {/* CHAPÉU DE TIMING COM RELÓGIO NO TOPO */}
           <View style={styles.timeHatWrapper}>
             <View style={styles.timeHatTop}>
-              {/* MOSTRADOR DE RELÓGIO DE COZINHA ️ */}
               <View style={styles.clockDialFace}>
                 <Animated.View
                   style={[
@@ -180,13 +163,6 @@ export const TimeNanoHeader: React.FC<TimeNanoHeaderProps> = ({
               </View>
             </View>
             <View style={styles.beakNormal} />
-
-            {/* ÍCONE DINÂMICO DE VELOCIDADE NO PEITO DO NANO */}
-            {cookingTime === '15min' && (
-              <View style={styles.speedRayBadge}>
-                <View style={styles.lightningBoltVector} />
-              </View>
-            )}
           </View>
         </Animated.View>
       </Animated.View>
@@ -207,29 +183,9 @@ const styles = StyleSheet.create({
 
   nanoWrapper: {
     alignItems: 'center',
-    marginTop: -34,
-    marginBottom: theme.spacing.sm,
+    marginTop: 4,
+    marginBottom: 8,
     zIndex: 60,
-  },
-
-  /* PILHA DE PRATOS AO LADO */
-  plateStackSideContainer: {
-    position: 'absolute',
-    right: -24,
-    bottom: 4,
-    width: 32,
-    height: 32,
-    zIndex: 40,
-  },
-  stackedPlateItem: {
-    position: 'absolute',
-    left: 0,
-    width: 28,
-    height: 6,
-    backgroundColor: theme.colors.whiteChef,
-    borderWidth: 1.5,
-    borderColor: theme.colors.blackContour,
-    borderRadius: 3,
   },
 
   /* CHAPÉU COM RELÓGIO */
@@ -238,8 +194,8 @@ const styles = StyleSheet.create({
     zIndex: 25,
   },
   timeHatTop: {
-    width: 46,
-    height: 24,
+    width: 44,
+    height: 22,
     backgroundColor: theme.colors.whiteChef,
     borderWidth: 2,
     borderColor: theme.colors.blackContour,
@@ -249,9 +205,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   clockDialFace: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
+    width: 15,
+    height: 15,
+    borderRadius: 7.5,
     backgroundColor: theme.colors.primary,
     borderWidth: 1.5,
     borderColor: theme.colors.blackContour,
@@ -262,7 +218,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 2,
     width: 1.8,
-    height: 6,
+    height: 5.5,
     backgroundColor: theme.colors.blackContour,
     borderRadius: 1,
   },
@@ -273,7 +229,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.blackContour,
   },
   timeHatBase: {
-    width: 34,
+    width: 32,
     height: 6,
     backgroundColor: theme.colors.whiteChef,
     marginTop: -3,
@@ -284,36 +240,31 @@ const styles = StyleSheet.create({
 
   /* ROSTO DO NANO */
   nanoFaceTime: {
-    width: 72,
-    height: 56,
+    width: 66,
+    height: 52,
     backgroundColor: theme.colors.primary,
-    borderRadius: 28,
-    borderWidth: theme.borders.contour,
+    borderRadius: 26,
+    borderWidth: 2.5,
     borderColor: theme.colors.blackContour,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: -4,
     zIndex: 10,
-    shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 3, height: 3 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 5,
   },
 
   eyesRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    width: 32,
+    width: 30,
     marginBottom: 2,
     zIndex: 20,
   },
   eyeNormal: {
-    width: 12,
-    height: 13,
+    width: 11,
+    height: 12,
     backgroundColor: theme.colors.blackContour,
-    borderTopLeftRadius: 6,
-    borderTopRightRadius: 6,
+    borderTopLeftRadius: 5.5,
+    borderTopRightRadius: 5.5,
     borderBottomLeftRadius: 2.5,
     borderBottomRightRadius: 2.5,
     paddingTop: 1.5,
@@ -321,57 +272,37 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   eyeReflection: {
-    width: 3.5,
-    height: 3.5,
+    width: 3.2,
+    height: 3.2,
     backgroundColor: theme.colors.whiteChef,
-    borderRadius: 1.8,
+    borderRadius: 1.6,
   },
 
   beakNormal: {
-    width: 9,
-    height: 9,
+    width: 8,
+    height: 8,
     backgroundColor: theme.colors.secondary,
-    borderWidth: 1.8,
+    borderWidth: 1.6,
     borderColor: theme.colors.blackContour,
     transform: [{ rotate: '45deg' }],
   },
 
-  speedRayBadge: {
-    position: 'absolute',
-    bottom: -6,
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: theme.colors.secondary,
-    borderWidth: 1.5,
-    borderColor: theme.colors.blackContour,
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 30,
-  },
-  lightningBoltVector: {
-    width: 5,
-    height: 8,
-    backgroundColor: theme.colors.whiteChef,
-    transform: [{ skewX: '-15deg' }],
-  },
-
   /* TEXTOS DO PASSO */
   stepTitle: {
-    fontSize: theme.typography.sizes.lg,
-    fontWeight: theme.typography.weights.black,
-    color: theme.colors.blackContour,
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#1C1917',
     textAlign: 'center',
-    marginBottom: theme.spacing.xs,
+    marginBottom: 4,
   },
   stepSubtitle: {
-    fontSize: theme.typography.sizes.sm,
-    fontWeight: theme.typography.weights.medium,
-    color: theme.colors.textSecondary,
+    fontSize: 13.5,
+    fontWeight: '400',
+    color: '#57534E',
     textAlign: 'center',
     lineHeight: 19,
-    paddingHorizontal: theme.spacing.xs,
-    marginBottom: theme.spacing.md,
+    paddingHorizontal: 8,
+    marginBottom: 12,
   },
 });
 

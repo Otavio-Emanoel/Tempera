@@ -6,11 +6,9 @@ import {
   TouchableOpacity,
   Animated,
   ScrollView,
-  Platform,
   useWindowDimensions,
-  StatusBar as RNStatusBar,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { theme } from '../../../constants/theme';
 import { TimeNanoHeader, CookingTimeOption } from '../components/TimeNanoHeader';
@@ -47,6 +45,7 @@ export const StepPreferenciasScreen: React.FC<StepPreferenciasScreenProps> = ({
   const [portions, setPortions] = useState<number>(initialPortions);
   const [favoriteIngredients, setFavoriteIngredients] = useState<string[]>(initialFavoriteIngredients);
 
+  const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const isSmallDevice = width < 370 || height < 680;
 
@@ -102,29 +101,29 @@ export const StepPreferenciasScreen: React.FC<StepPreferenciasScreenProps> = ({
   };
 
   return (
-    <SafeAreaView style={styles.orangeContainer}>
+    <SafeAreaView style={styles.screenContainer} edges={['top']}>
       <StatusBar style="light" />
 
       <Animated.View style={[styles.mainLayout, { opacity: screenFadeAnim }]}>
         {/* ESPAÇADOR SUPERIOR COM BOTÃO VOLTAR */}
-        <View style={styles.topOrangeHeaderRow}>
+        <View style={styles.topHeaderRow}>
           {onBack && (
             <TouchableOpacity
-              style={styles.backButtonOrange}
+              style={styles.backButton}
               onPress={handleGoBack}
               activeOpacity={0.8}
               accessibilityRole="button"
               accessibilityLabel="Voltar ao passo anterior"
             >
-              <Text style={styles.backButtonOrangeText}>← Voltar</Text>
+              <Text style={styles.backButtonText}>← Voltar</Text>
             </TouchableOpacity>
           )}
         </View>
 
-        {/* CONTAINER BRANCO FLUTUANTE DE INTERAÇÃO */}
+        {/* FOLHA BRANCA FULL-WIDTH ESTENDIDA ATÉ A PARTE INFERIOR */}
         <Animated.View
           style={[
-            styles.whiteInteractiveCard,
+            styles.whiteSurface,
             {
               transform: [
                 { translateY: cardEntranceY },
@@ -133,12 +132,12 @@ export const StepPreferenciasScreen: React.FC<StepPreferenciasScreenProps> = ({
             },
           ]}
         >
-          {/* NANO REGENTE DO TEMPO & PORÇÕES SOBREPOSTO */}
+          {/* NANO REGENTE DO TEMPO & PORÇÕES */}
           <TimeNanoHeader
             cookingTime={cookingTime}
             portions={portions}
-            title="Passo 3: Seu Ritmo na Cozinha"
-            subtitle="Configure seu tempo disponível, porções e ingredientes favoritos!"
+            title="Seu Ritmo na Cozinha"
+            subtitle="Defina seu tempo de preparo, porções padrão e ingredientes favoritos para personalizar suas sugestões."
           />
 
           <ScrollView
@@ -146,7 +145,7 @@ export const StepPreferenciasScreen: React.FC<StepPreferenciasScreenProps> = ({
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
           >
-            {/* SEÇÃO 1: TEMPO DISPONÍVEL (COM ENTRADA ESCALONADA) */}
+            {/* SEÇÃO 1: TEMPO DISPONÍVEL */}
             <Animated.View
               style={{
                 opacity: section1Anim,
@@ -166,7 +165,7 @@ export const StepPreferenciasScreen: React.FC<StepPreferenciasScreenProps> = ({
               />
             </Animated.View>
 
-            {/* SEÇÃO 2: PORÇÕES / FAMÍLIA (COM ENTRADA ESCALONADA) */}
+            {/* SEÇÃO 2: PORÇÕES / FAMÍLIA */}
             <Animated.View
               style={{
                 opacity: section2Anim,
@@ -186,7 +185,7 @@ export const StepPreferenciasScreen: React.FC<StepPreferenciasScreenProps> = ({
               />
             </Animated.View>
 
-            {/* SEÇÃO 3: INGREDIENTES QUERIDINHOS (COM ENTRADA ESCALONADA) */}
+            {/* SEÇÃO 3: INGREDIENTES FAVORITOS */}
             <Animated.View
               style={{
                 opacity: section3Anim,
@@ -207,19 +206,19 @@ export const StepPreferenciasScreen: React.FC<StepPreferenciasScreenProps> = ({
             </Animated.View>
           </ScrollView>
 
-          {/* BOTÃO FINALIZAR PERFIL */}
-          <View style={styles.footerContainer}>
+          {/* RODAPÉ FIXO BRANCO ATÉ A BORDA INFERIOR */}
+          <View style={[styles.footerContainer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
             <TouchableOpacity
               activeOpacity={0.9}
               onPress={handleFinish}
               onPressIn={() => {
-                Animated.timing(btnScale, { toValue: 0.93, duration: 90, useNativeDriver: true }).start();
+                Animated.timing(btnScale, { toValue: 0.96, duration: 90, useNativeDriver: true }).start();
               }}
               onPressOut={() => {
-                Animated.spring(btnScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }).start();
+                Animated.spring(btnScale, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }).start();
               }}
               accessibilityRole="button"
-              accessibilityLabel="Concluir e Criar Perfil"
+              accessibilityLabel="Concluir e continuar"
             >
               <Animated.View
                 style={[
@@ -228,10 +227,10 @@ export const StepPreferenciasScreen: React.FC<StepPreferenciasScreenProps> = ({
                 ]}
               >
                 <Text style={styles.submitButtonText}>
-                  {isSmallDevice ? 'Continuar' : 'Concluir & Personalizar!'}
+                  {isSmallDevice ? 'Continuar' : 'Salvar e Continuar'}
                 </Text>
-                <View style={styles.submitArrowBadge}>
-                  <CheckIcon size={14} color="#0C0A09" />
+                <View style={styles.submitIconBadge}>
+                  <CheckIcon size={14} color="#FFFFFF" />
                 </View>
               </Animated.View>
             </TouchableOpacity>
@@ -242,102 +241,84 @@ export const StepPreferenciasScreen: React.FC<StepPreferenciasScreenProps> = ({
   );
 };
 
-const ANDROID_STATUS_BAR = Platform.OS === 'android' ? (RNStatusBar.currentHeight || 30) : 0;
-
 const styles = StyleSheet.create({
-  orangeContainer: {
+  screenContainer: {
     flex: 1,
     backgroundColor: theme.colors.secondary,
-    paddingTop: Platform.OS === 'android' ? ANDROID_STATUS_BAR + 10 : 0,
   },
   mainLayout: {
     flex: 1,
-    paddingHorizontal: theme.spacing.md,
-    paddingBottom: theme.spacing.sm,
+    paddingHorizontal: 0,
+    paddingBottom: 0,
   },
 
-  topOrangeHeaderRow: {
-    height: 40,
+  topHeaderRow: {
+    height: 44,
     justifyContent: 'center',
-    paddingHorizontal: theme.spacing.xs,
-    marginTop: Platform.OS === 'android' ? 4 : 2,
-    marginBottom: 8,
+    paddingHorizontal: 16,
+    marginBottom: 4,
     zIndex: 100,
   },
-  backButtonOrange: {
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: 4,
-    borderRadius: theme.borderRadius.sm,
+  backButton: {
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 999,
     alignSelf: 'flex-start',
-    borderWidth: 1.5,
-    borderColor: theme.colors.whiteChef,
   },
-  backButtonOrangeText: {
-    color: theme.colors.whiteChef,
-    fontSize: theme.typography.sizes.xs,
-    fontWeight: theme.typography.weights.bold,
+  backButtonText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
   },
 
-  whiteInteractiveCard: {
+  whiteSurface: {
     flex: 1,
-    backgroundColor: theme.colors.whiteChef,
-    borderRadius: 24,
-    paddingHorizontal: theme.spacing.lg,
-    paddingBottom: theme.spacing.md,
-    shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    elevation: 8,
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 0,
     zIndex: 10,
-    overflow: 'visible',
   },
 
   scrollContent: {
-    paddingTop: theme.spacing.xs,
-    paddingBottom: theme.spacing.md,
+    paddingTop: 4,
+    paddingBottom: 20,
   },
 
   footerContainer: {
-    paddingTop: theme.spacing.xs,
-    backgroundColor: theme.colors.whiteChef,
+    paddingTop: 12,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#F0ECE7',
   },
   submitButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: theme.colors.primary,
-    paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.lg,
-    borderRadius: theme.borderRadius.md,
-    borderWidth: theme.borders.contour,
-    borderColor: theme.colors.blackContour,
-    shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 4,
-    minHeight: 54,
+    backgroundColor: theme.colors.secondary,
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    borderRadius: 14,
+    minHeight: 52,
   },
   submitButtonText: {
-    fontSize: theme.typography.sizes.lg,
-    fontWeight: theme.typography.weights.black,
-    color: theme.colors.blackContour,
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
-  submitArrowBadge: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: theme.colors.blackContour,
+  submitIconBadge: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  submitArrowText: {
-    color: theme.colors.whiteChef,
-    fontSize: theme.typography.sizes.md,
-    fontWeight: theme.typography.weights.bold,
-    marginTop: -1,
   },
 });
 

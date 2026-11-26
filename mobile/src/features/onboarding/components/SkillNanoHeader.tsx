@@ -333,11 +333,11 @@ const styles = StyleSheet.create({
     zIndex: 50,
   },
 
-  /* NANO OVERLAP NO TOPO DO CARD BRANCO */
+  /* NANO NO TOPO DA SEÇÃO */
   nanoWrapper: {
     alignItems: 'center',
-    marginTop: -34,
-    marginBottom: theme.spacing.sm,
+    marginTop: 4,
+    marginBottom: 8,
     zIndex: 60,
   },
   skinContainer: {
@@ -766,20 +766,20 @@ const styles = StyleSheet.create({
 
   /* TEXTOS DO PASSO */
   stepTitle: {
-    fontSize: theme.typography.sizes.lg,
-    fontWeight: theme.typography.weights.black,
-    color: theme.colors.blackContour,
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#1C1917',
     textAlign: 'center',
-    marginBottom: theme.spacing.xs,
+    marginBottom: 4,
   },
   stepSubtitle: {
-    fontSize: theme.typography.sizes.sm,
-    fontWeight: theme.typography.weights.medium,
-    color: theme.colors.textSecondary,
+    fontSize: 13.5,
+    fontWeight: '400',
+    color: '#57534E',
     textAlign: 'center',
     lineHeight: 19,
-    paddingHorizontal: theme.spacing.xs,
-    marginBottom: theme.spacing.md,
+    paddingHorizontal: 8,
+    marginBottom: 12,
   },
 });
 

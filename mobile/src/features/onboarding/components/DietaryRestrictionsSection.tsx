@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { theme } from '../../../constants/theme';
 import { DietaryCard } from './DietaryCard';
 import {
@@ -7,74 +7,89 @@ import {
   RestrictionDetailInfo,
 } from './RestrictionDetailModal';
 import {
-  OkHandStickerIcon,
-  DiabetesStickerIcon,
-  FodmapStickerIcon,
-  AntiInflammatoryStickerIcon,
-  MindBrainStickerIcon,
-  DashHeartStickerIcon,
+  CheckIcon,
+  DropIcon,
+  HeartPulseIcon,
+  BowlIcon,
+  FlameIcon,
+  SparklesIcon,
   MilkIcon,
   WheatIcon,
   LeafIcon,
   ShieldAlertIcon,
-  InfoCircleIcon,
 } from '../../../components/common/VectorIcons';
 
-export interface DietaryOptionItem extends RestrictionDetailInfo {
+export interface DietaryOptionItem extends Omit<RestrictionDetailInfo, 'icon'> {
   id: string;
   title: string;
+  renderIcon: (color: string) => React.ReactNode;
 }
 
 export type DietaryCategory = 'diseases' | 'diets' | 'allergies';
+
+const CATEGORY_FUNCTION_DESCRIPTION: Record<DietaryCategory, string> = {
+  diseases:
+    'Função: filtramos ingredientes críticos e destacamos receitas compatíveis com o seu acompanhamento de saúde.',
+  diets:
+    'Função: o feed e as sugestões com IA exibem apenas pratos alinhados ao seu estilo alimentar.',
+  allergies:
+    'Função: bloqueamos receitas com esses alérgenos e sugerimos substituições seguras automaticamente.',
+};
 
 const DISEASES_CARDS_DATA: DietaryOptionItem[] = [
   {
     id: 'none_disease',
     title: 'Sem doenças médicas',
-    subtitle: 'Alimentação livre',
-    description: 'Selecione esta opção se você não possui nenhuma condição médica ou doença crônica acompanhada.',
+    subtitle: 'Mantém todas as receitas liberadas sem filtros clínicos.',
+    description:
+      'Selecione esta opção se você não possui nenhuma condição médica ou restrição clínica acompanhada.',
     recommended: ['Alimentação livre', 'Todas as receitas'],
-    icon: <OkHandStickerIcon size={34} color={theme.colors.blackContour} />,
+    renderIcon: (color) => <CheckIcon size={18} color={color} />,
   },
   {
     id: 'diabetes',
     title: 'Diabetes',
-    subtitle: 'Controle glicêmico',
-    description: 'Adapta as receitas reduzindo açúcares simples e carboidratos de alto índice glicêmico para evitar picos de glicose.',
+    subtitle: 'Prioriza receitas com menor carga glicêmica e menos açúcar.',
+    description:
+      'Adapta as receitas reduzindo açúcares simples e carboidratos de alto índice glicêmico para ajudar no controle da glicose.',
     recommended: ['Fibras', 'Grãos integrais', 'Proteínas magras'],
-    icon: <DiabetesStickerIcon size={34} color={theme.colors.blackContour} />,
+    renderIcon: (color) => <DropIcon size={18} color={color} />,
   },
   {
     id: 'dash',
     title: 'Hipertensão (DASH)',
-    subtitle: 'Saúde cardiovascular',
-    description: 'Focada na redução de sódio e aumento de potássio e magnésio para controle da pressão arterial.',
+    subtitle: 'Reduz sódio nas sugestões e prioriza temperos naturais.',
+    description:
+      'Focada na redução de sódio e aumento de potássio e magnésio para apoiar o controle da pressão arterial.',
     recommended: ['Baixo sódio', 'Frutas frescas', 'Vegetais'],
-    icon: <DashHeartStickerIcon size={34} color={theme.colors.blackContour} />,
+    renderIcon: (color) => <HeartPulseIcon size={18} color={color} />,
   },
   {
     id: 'fodmap',
     title: 'Baixo FODMAP',
-    subtitle: 'Saúde digestiva',
-    description: 'Evita carboidratos fermentáveis que causam distensão, gases e desconforto intestinal.',
+    subtitle: 'Evita carboidratos fermentáveis que causam desconforto digestivo.',
+    description:
+      'Filtra ingredientes ricos em FODMAPs que costumam provocar distensão, gases e sensibilidade intestinal.',
     recommended: ['Arroz', 'Cenoura', 'Abobrinha', 'Proteínas magras'],
-    icon: <FodmapStickerIcon size={34} color={theme.colors.blackContour} />,
+    renderIcon: (color) => <BowlIcon size={18} color={color} />,
   },
   {
     id: 'anti_inflammatory',
     title: 'Anti-inflamatório',
-    subtitle: 'Redução de inflamações',
-    description: 'Privilegia alimentos ricos em antioxidantes, ômega-3 e fitoquímicos que combatem a inflamação celular.',
+    subtitle: 'Dá destaque a alimentos naturais ricos em antioxidantes e ômega-3.',
+    description:
+      'Privilegia ingredientes in natura ricos em antioxidantes e gorduras boas, reduzindo ultraprocessados e excesso de açúcar.',
     recommended: ['Azeite de oliva', 'Frutas vermelhas', 'Peixes'],
-    icon: <AntiInflammatoryStickerIcon size={34} color={theme.colors.blackContour} />,
+    renderIcon: (color) => <FlameIcon size={18} color={color} />,
   },
   {
     id: 'mind',
     title: 'Dieta MIND',
-    subtitle: 'Saúde cerebral',
-    description: 'Combina as dietas Mediterrânea e DASH focando na proteção cognitiva e prevenção do envelhecimento cerebral.',
-    recommended: ['Vegetais folhosos', 'Oleaginosas', 'Frutas cítricas'],
-    icon: <MindBrainStickerIcon size={34} color={theme.colors.blackContour} />,
+    subtitle: 'Prioriza vegetais folhosos, grãos e gorduras boas para foco cognitivo.',
+    description:
+      'Combina princípios das dietas Mediterrânea e DASH com foco na saúde e proteção cognitiva.',
+    recommended: ['Vegetais folhosos', 'Oleaginosas', 'Frutas vermelhas'],
+    renderIcon: (color) => <SparklesIcon size={18} color={color} />,
   },
 ];
 
@@ -82,42 +97,47 @@ const DIETS_CARDS_DATA: DietaryOptionItem[] = [
   {
     id: 'none_diet',
     title: 'Sem dieta específica',
-    subtitle: 'Alimentação onívora',
-    description: 'Selecione esta opção se você não segue nenhuma restrição de estilo de vida como veganismo ou vegetariano.',
+    subtitle: 'Exibe receitas variadas sem restrição de estilo alimentar.',
+    description:
+      'Selecione esta opção se você não segue nenhuma diretriz alimentar específica como veganismo ou dieta sem glúten.',
     recommended: ['Variedade total', 'Sem filtros de estilo'],
-    icon: <OkHandStickerIcon size={34} color={theme.colors.blackContour} />,
+    renderIcon: (color) => <CheckIcon size={18} color={color} />,
   },
   {
     id: 'vegan',
     title: 'Vegano',
-    subtitle: 'Plant-Based total',
-    description: 'Alimentação 100% à base de plantas, excluindo carnes, ovos, laticínios e mel.',
+    subtitle: 'Mostra apenas preparos 100% vegetais, sem carnes, ovos ou lácteos.',
+    description:
+      'Alimentação 100% à base de plantas, excluindo carnes, ovos, laticínios, mel e demais derivados animais.',
     recommended: ['Leguminosas', 'Grãos integrais', 'Tofu', 'Vegetais'],
-    icon: <LeafIcon size={26} color={theme.colors.blackContour} />,
+    renderIcon: (color) => <LeafIcon size={18} color={color} />,
   },
   {
     id: 'vegetarian',
     title: 'Vegetariano',
-    subtitle: 'Ovolactovegetariano',
-    description: 'Exclui todos os tipos de carne (bovina, frango, peixe), mantendo ovos e laticínios nas preparações.',
+    subtitle: 'Exclui carnes e peixes, mantendo ovos e laticínios nas receitas.',
+    description:
+      'Remove carnes bovinas, aves e peixes das sugestões, mantendo preparações com ovos, queijos e vegetais.',
     recommended: ['Ovos', 'Queijos', 'Leguminosas', 'Cogumelos'],
-    icon: <LeafIcon size={26} color={theme.colors.blackContour} />,
+    renderIcon: (color) => <LeafIcon size={18} color={color} />,
   },
   {
     id: 'celiac',
     title: 'Sem Glúten (Celíaco)',
-    subtitle: 'Gluten Free',
-    description: 'Exclui rigorosamente trigo, cevada e centeio para pessoas com Doença Celíaca ou sensibilidade ao glúten.',
+    subtitle: 'Bloqueia trigo, cevada e centeio para preparo seguro sem glúten.',
+    description:
+      'Exclui trigo, cevada, centeio e derivados, priorizando farinhas e grãos naturalmente sem glúten.',
     recommended: ['Farinha de arroz', 'Mandioca', 'Tapioca', 'Milho'],
-    icon: <WheatIcon size={26} color={theme.colors.blackContour} />,
+    renderIcon: (color) => <WheatIcon size={18} color={color} />,
   },
   {
     id: 'lactose',
     title: 'Zero Lactose',
-    subtitle: 'Intolerância à Lactose',
-    description: 'Exclui ou substitui produtos lácteos contendo lactose por alternativas vegetais ou enzimas lactase.',
-    recommended: ['Bebidas vegetais', 'Queijos curados sem lactose'],
-    icon: <MilkIcon size={26} color={theme.colors.blackContour} />,
+    subtitle: 'Substitui leite e derivados por versões sem lactose ou vegetais.',
+    description:
+      'Exclui ou adapta preparações com leite e derivados contendo lactose por alternativas seguras.',
+    recommended: ['Bebidas vegetais', 'Opções zero lactose'],
+    renderIcon: (color) => <MilkIcon size={18} color={color} />,
   },
 ];
 
@@ -125,42 +145,47 @@ const ALLERGIES_CARDS_DATA: DietaryOptionItem[] = [
   {
     id: 'none_allergy',
     title: 'Sem alergias',
-    subtitle: 'Sem risco alérgico',
-    description: 'Selecione esta opção se você não possui nenhuma alergia grave ou restrição alérgica imediata.',
+    subtitle: 'Nenhuma exclusão alérgica automática será aplicada.',
+    description:
+      'Selecione esta opção se você não possui nenhuma alergia alimentar que exija bloqueio de ingredientes.',
     recommended: ['Sem exclusões alérgicas'],
-    icon: <OkHandStickerIcon size={34} color={theme.colors.blackContour} />,
+    renderIcon: (color) => <CheckIcon size={18} color={color} />,
   },
   {
     id: 'allergy_seafood',
     title: 'Frutos do Mar',
-    subtitle: 'Camarão, Peixes, Moluscos',
-    description: 'Filtra estritamente camarão, caranguejo, peixes e derivados marinhos de todas as receitas.',
+    subtitle: 'Bloqueia camarão, peixes e moluscos em todas as recomendações.',
+    description:
+      'Filtra estritamente camarão, caranguejo, peixes, lula e demais derivados marinhos de todas as receitas.',
     recommended: ['Aves', 'Carnes vermelhas', 'Vegetais'],
-    icon: <ShieldAlertIcon size={26} color={theme.colors.blackContour} />,
+    renderIcon: (color) => <ShieldAlertIcon size={18} color={color} />,
   },
   {
     id: 'allergy_nuts',
-    title: 'Amendoim & Nozes',
-    subtitle: 'Oleaginosas e Castanhas',
-    description: 'Exclui amendoim, castanha-de-caju, nozes e amêndoas para evitar reações anafiláticas.',
+    title: 'Amendoim e Nozes',
+    subtitle: 'Remove amendoim, castanhas e oleaginosas das sugestões.',
+    description:
+      'Exclui amendoim, castanha-de-caju, nozes e amêndoas para evitar qualquer exposição alérgica.',
     recommended: ['Sementes de girassol', 'Gergelim'],
-    icon: <ShieldAlertIcon size={26} color={theme.colors.blackContour} />,
+    renderIcon: (color) => <ShieldAlertIcon size={18} color={color} />,
   },
   {
     id: 'allergy_egg',
     title: 'Ovos',
-    subtitle: 'Proteína do ovo',
-    description: 'Exclui ovos e derivados em massas, empanados, maioneses e sobremesas.',
+    subtitle: 'Bloqueia receitas com ovo e sugere substitutos vegetais.',
+    description:
+      'Exclui ovos e derivados em massas, empanados, maioneses e sobremesas.',
     recommended: ['Substitutos vegetais', 'Farinhas puras'],
-    icon: <ShieldAlertIcon size={26} color={theme.colors.blackContour} />,
+    renderIcon: (color) => <ShieldAlertIcon size={18} color={color} />,
   },
   {
     id: 'allergy_soy',
     title: 'Soja',
-    subtitle: 'Derivados de Soja',
-    description: 'Exclui grãos de soja, óleo de soja, shoyu e textura de soja.',
+    subtitle: 'Remove soja, shoyu e derivados da sua lista de receitas.',
+    description:
+      'Exclui grãos de soja, óleo de soja, shoyu e proteína texturizada de soja.',
     recommended: ['Azeite', 'Temperos naturais sem shoyu'],
-    icon: <ShieldAlertIcon size={26} color={theme.colors.blackContour} />,
+    renderIcon: (color) => <ShieldAlertIcon size={18} color={color} />,
   },
 ];
 
@@ -184,64 +209,49 @@ export const DietaryRestrictionsSection: React.FC<DietaryRestrictionsSectionProp
       ? DIETS_CARDS_DATA
       : ALLERGIES_CARDS_DATA;
 
-  const headerTitle =
-    category === 'diseases'
-      ? 'Você possui alguma doença ou condição médica?'
-      : category === 'diets'
-      ? 'Você segue algum estilo de dieta específico?'
-      : 'Você possui alguma alergia alimentar grave?';
-
-  const handleOpenDetail = (item: DietaryOptionItem) => {
-    setSelectedDetailItem(item);
-  };
-
-  const handleCloseDetail = () => {
-    setSelectedDetailItem(null);
-  };
+  const modalDetailInfo: RestrictionDetailInfo | null = selectedDetailItem
+    ? {
+        id: selectedDetailItem.id,
+        title: selectedDetailItem.title,
+        subtitle: selectedDetailItem.subtitle,
+        description: selectedDetailItem.description,
+        recommended: selectedDetailItem.recommended,
+        icon: selectedDetailItem.renderIcon(theme.colors.secondary),
+      }
+    : null;
 
   return (
     <View style={styles.container}>
-      {/* TÍTULO E BANNER INFORMATIVO */}
-      <Text style={styles.sectionHeaderTitle}>{headerTitle}</Text>
-
-      <TouchableOpacity
-        activeOpacity={0.8}
-        style={styles.whyInfoBanner}
-        onPress={() => handleOpenDetail(cardsData[0])}
-      >
-        <View style={styles.infoIconBadge}>
-          <InfoCircleIcon size={16} color={theme.colors.blackContour} />
-        </View>
-        <Text style={styles.whyInfoText}>
-          <Text style={styles.whyInfoBold}>Por que perguntamos isso? </Text>
-          Nós filtramos cada ingrediente para a sua segurança. Segure em um card para ver detalhes!
+      <View style={styles.functionBanner}>
+        <Text style={styles.functionText}>
+          {CATEGORY_FUNCTION_DESCRIPTION[category]}
         </Text>
-      </TouchableOpacity>
+      </View>
 
-      {/* GRID DE CARDS EM 2 COLUNAS */}
-      <View style={styles.gridContainer}>
+      <View style={styles.listContainer}>
         {cardsData.map((item) => {
           const isSelected = selectedIds.includes(item.id);
+          const iconColor = isSelected ? theme.colors.secondary : '#57534E';
           return (
             <DietaryCard
               key={item.id}
               id={item.id}
               title={item.title}
-              icon={item.icon}
+              subtitle={item.subtitle}
+              icon={item.renderIcon(iconColor)}
               selected={isSelected}
               onSelect={() => onToggleOption(item.id)}
-              onLongPressDetail={() => handleOpenDetail(item)}
+              onLongPressDetail={() => setSelectedDetailItem(item)}
             />
           );
         })}
       </View>
 
-      {/* MODAL DE DETALHES AO SEGURAR / TOQUE LONGO */}
       <RestrictionDetailModal
-        visible={selectedDetailItem !== null}
-        item={selectedDetailItem}
+        visible={modalDetailInfo !== null}
+        item={modalDetailInfo}
         isSelected={selectedDetailItem ? selectedIds.includes(selectedDetailItem.id) : false}
-        onClose={handleCloseDetail}
+        onClose={() => setSelectedDetailItem(null)}
         onToggleSelect={onToggleOption}
       />
     </View>
@@ -251,43 +261,24 @@ export const DietaryRestrictionsSection: React.FC<DietaryRestrictionsSectionProp
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    marginBottom: theme.spacing.md,
+    marginBottom: 16,
   },
-  sectionHeaderTitle: {
-    fontSize: theme.typography.sizes.md,
-    fontWeight: theme.typography.weights.black,
-    color: theme.colors.blackContour,
-    marginBottom: theme.spacing.xs,
+  functionBanner: {
+    backgroundColor: '#F8F7F5',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: '#E7E5E4',
+    marginBottom: 12,
   },
-
-  whyInfoBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.xs + 2,
-    borderRadius: theme.borderRadius.md,
-    borderWidth: 2,
-    borderColor: theme.colors.blackContour,
-    marginBottom: theme.spacing.md,
+  functionText: {
+    fontSize: 12.5,
+    color: '#57534E',
+    lineHeight: 18,
   },
-  infoIconBadge: {
-    marginRight: theme.spacing.xs,
-  },
-  whyInfoText: {
-    fontSize: theme.typography.sizes.xs,
-    color: theme.colors.blackContour,
-    flex: 1,
-    lineHeight: 16,
-  },
-  whyInfoBold: {
-    fontWeight: theme.typography.weights.black,
-  },
-
-  gridContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
+  listContainer: {
+    gap: 10,
   },
 });
 

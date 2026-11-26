@@ -11,6 +11,7 @@ import {
   BanIcon,
   CrunchIcon,
   BowlIcon,
+  DropIcon,
   WaveIcon,
   CheckIcon,
 } from '../../../components/common/VectorIcons';
@@ -19,15 +20,40 @@ export interface TextureOption {
   id: string;
   label: string;
   sublabel: string;
-  icon: React.ReactNode;
+  renderIcon: (color: string) => React.ReactNode;
 }
 
 const TEXTURE_AVOID_OPTIONS: TextureOption[] = [
-  { id: 'avoid_crunchy', label: 'Evita Crocantes / Duros', sublabel: 'Alimentos rígidos, castanhas secas ou torradas', icon: <CrunchIcon size={20} color={theme.colors.blackContour} /> },
-  { id: 'avoid_puree', label: 'Evita Pastosos / Purês', sublabel: 'Consistências cremosas, papas ou purês', icon: <BowlIcon size={20} color={theme.colors.blackContour} /> },
-  { id: 'avoid_fibrous', label: 'Evita Fibrosos / Pedaços Grandes', sublabel: 'Carnes desfiar, fibras longas ou cascas grossas', icon: <BanIcon size={20} color={theme.colors.blackContour} /> },
-  { id: 'avoid_sticky', label: 'Evita Viscosos / Pegajosos', sublabel: 'Texturas grudentas, queijos derretidos em excesso', icon: <BanIcon size={20} color={theme.colors.blackContour} /> },
-  { id: 'avoid_liquid', label: 'Evita Líquidos / Caldos Finos', sublabel: 'Sopas ralas ou caldos sem encorpamento', icon: <WaveIcon size={20} color={theme.colors.blackContour} /> },
+  {
+    id: 'avoid_crunchy',
+    label: 'Crocantes ou Duros',
+    sublabel: 'Evita torradas, castanhas rígidas e preparos muito crocantes.',
+    renderIcon: (color) => <CrunchIcon size={18} color={color} />,
+  },
+  {
+    id: 'avoid_puree',
+    label: 'Pastosos ou Purês',
+    sublabel: 'Evita consistências muito cremosas, papas ou purês.',
+    renderIcon: (color) => <BowlIcon size={18} color={color} />,
+  },
+  {
+    id: 'avoid_fibrous',
+    label: 'Fibrosos ou Pedaços Grandes',
+    sublabel: 'Evita carnes de fibra longa, talos duros e cascas grossas.',
+    renderIcon: (color) => <BanIcon size={18} color={color} />,
+  },
+  {
+    id: 'avoid_sticky',
+    label: 'Viscosos ou Pegajosos',
+    sublabel: 'Evita texturas grudentas ou excesso de queijos derretidos.',
+    renderIcon: (color) => <DropIcon size={18} color={color} />,
+  },
+  {
+    id: 'avoid_liquid',
+    label: 'Líquidos ou Caldos Finos',
+    sublabel: 'Evita sopas muito ralas e caldos sem encorpamento.',
+    renderIcon: (color) => <WaveIcon size={18} color={color} />,
+  },
 ];
 
 interface TextureRestrictionsSectionProps {
@@ -41,12 +67,13 @@ export const TextureRestrictionsSection: React.FC<TextureRestrictionsSectionProp
 }) => {
   return (
     <View style={styles.container}>
-      <Text style={styles.sectionHeaderTitle}>Sensibilidade a Texturas (O que você NÃO come)</Text>
-      <Text style={styles.sectionHeaderSubtitle}>
-        Selecione as consistências alimentares que você prefere EVITAR ou que causam desconforto.
-      </Text>
+      <View style={styles.functionBanner}>
+        <Text style={styles.functionText}>
+          Função: evitamos sugerir pratos com essas consistências e priorizamos preparos mais confortáveis para você.
+        </Text>
+      </View>
 
-      <View style={styles.fullWidthListContainer}>
+      <View style={styles.listContainer}>
         {TEXTURE_AVOID_OPTIONS.map((opt) => {
           const isSelected = selectedIds.includes(opt.id);
           return (
@@ -69,61 +96,48 @@ const TextureFullWidthBar: React.FC<{
   onPress: () => void;
 }> = ({ item, selected, onPress }) => {
   const scaleAnim = useRef(new Animated.Value(1)).current;
-  const translateYAnim = useRef(new Animated.Value(0)).current;
 
   const handlePressIn = () => {
-    Animated.parallel([
-      Animated.timing(scaleAnim, { toValue: 0.96, duration: 80, useNativeDriver: true }),
-      Animated.timing(translateYAnim, { toValue: 2, duration: 80, useNativeDriver: true }),
-    ]).start();
+    Animated.timing(scaleAnim, { toValue: 0.98, duration: 80, useNativeDriver: true }).start();
   };
 
   const handlePressOut = () => {
-    Animated.parallel([
-      Animated.spring(scaleAnim, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }),
-      Animated.spring(translateYAnim, { toValue: 0, friction: 4, tension: 120, useNativeDriver: true }),
-    ]).start();
+    Animated.spring(scaleAnim, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }).start();
   };
+
+  const iconColor = selected ? theme.colors.secondary : '#57534E';
 
   return (
     <TouchableOpacity
-      activeOpacity={0.88}
+      activeOpacity={0.9}
       onPress={onPress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       style={styles.barTouchWrapper}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: selected }}
+      accessibilityLabel={`${item.label} - ${item.sublabel}`}
     >
       <Animated.View
         style={[
           styles.barContainer,
           selected ? styles.barSelected : styles.barUnselected,
-          {
-            transform: [
-              { scale: scaleAnim },
-              { translateY: translateYAnim },
-            ],
-          },
+          { transform: [{ scale: scaleAnim }] },
         ]}
       >
-        <View style={styles.leftRow}>
-          <View style={[styles.iconCircle, selected && styles.iconCircleSelected]}>
-            {item.icon}
-          </View>
-
-          <View style={styles.textCol}>
-            <Text style={[styles.barLabel, selected && styles.textSelectedWhite]}>
-              {item.label}
-            </Text>
-            <Text style={[styles.barSublabel, selected && styles.subtextSelectedWhite]}>
-              {item.sublabel}
-            </Text>
-          </View>
+        <View style={[styles.iconCircle, selected && styles.iconCircleSelected]}>
+          {item.renderIcon(iconColor)}
         </View>
 
-        <View style={[styles.checkBadgeContainer, { opacity: selected ? 1 : 0 }]}>
-          <View style={styles.checkBadge}>
-            <CheckIcon size={12} color={theme.colors.blackContour} />
-          </View>
+        <View style={styles.textCol}>
+          <Text style={[styles.barLabel, selected && styles.barLabelSelected]}>
+            {item.label}
+          </Text>
+          <Text style={styles.barSublabel}>{item.sublabel}</Text>
+        </View>
+
+        <View style={[styles.checkCircle, selected && styles.checkCircleSelected]}>
+          {selected && <CheckIcon size={11} color="#FFFFFF" />}
         </View>
       </Animated.View>
     </TouchableOpacity>
@@ -132,123 +146,90 @@ const TextureFullWidthBar: React.FC<{
 
 const styles = StyleSheet.create({
   container: {
-    marginBottom: theme.spacing.md,
+    marginBottom: 16,
     width: '100%',
-    overflow: 'visible',
   },
-  sectionHeaderTitle: {
-    fontSize: theme.typography.sizes.md,
-    fontWeight: theme.typography.weights.black,
-    color: theme.colors.blackContour,
-    marginBottom: 2,
+  functionBanner: {
+    backgroundColor: '#F8F7F5',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: '#E7E5E4',
+    marginBottom: 12,
   },
-  sectionHeaderSubtitle: {
-    fontSize: theme.typography.sizes.xs,
-    fontWeight: theme.typography.weights.medium,
-    color: theme.colors.textSecondary,
-    marginBottom: theme.spacing.sm,
+  functionText: {
+    fontSize: 12.5,
+    color: '#57534E',
+    lineHeight: 18,
   },
-
-  fullWidthListContainer: {
+  listContainer: {
     width: '100%',
-    paddingRight: 6,
-    paddingBottom: 4,
-    overflow: 'visible',
+    gap: 10,
   },
-
   barTouchWrapper: {
     width: '100%',
-    marginBottom: theme.spacing.xs + 2,
-    overflow: 'visible',
   },
   barContainer: {
     width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.md,
-    borderRadius: theme.borderRadius.md,
-    borderWidth: 2.5,
-    borderColor: theme.colors.blackContour,
-    minHeight: 56,
-    overflow: 'visible',
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    gap: 12,
   },
   barUnselected: {
-    backgroundColor: theme.colors.whiteChef,
-    shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 3, height: 3 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 3,
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E7E5E4',
   },
   barSelected: {
-    backgroundColor: '#EF4444', // Vermelho Vivo de Alerta para texturas que o usuário EVITA
-    shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 5,
-  },
-
-  leftRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    marginRight: theme.spacing.xs,
+    backgroundColor: '#FFF4EB',
+    borderColor: theme.colors.secondary,
   },
   iconCircle: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: '#F1F5F9',
-    borderWidth: 1.8,
-    borderColor: theme.colors.blackContour,
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#F5F5F4',
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: theme.spacing.sm,
   },
   iconCircleSelected: {
-    backgroundColor: theme.colors.whiteChef,
+    backgroundColor: '#FFE8D6',
   },
-
   textCol: {
     flex: 1,
   },
   barLabel: {
-    fontSize: theme.typography.sizes.sm,
-    fontWeight: theme.typography.weights.black,
-    color: theme.colors.blackContour,
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#1C1917',
+    marginBottom: 2,
+  },
+  barLabelSelected: {
+    color: theme.colors.secondary,
   },
   barSublabel: {
-    fontSize: 10,
-    fontWeight: theme.typography.weights.medium,
-    color: theme.colors.textSecondary,
-    marginTop: 1,
+    fontSize: 12.5,
+    fontWeight: '400',
+    color: '#57534E',
+    lineHeight: 17,
   },
-
-  textSelectedWhite: {
-    color: theme.colors.whiteChef,
-  },
-  subtextSelectedWhite: {
-    color: 'rgba(255, 255, 255, 0.9)',
-  },
-
-  checkBadgeContainer: {
-    width: 22,
-    height: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checkBadge: {
+  checkCircle: {
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: theme.colors.whiteChef,
-    borderWidth: 1.8,
-    borderColor: theme.colors.blackContour,
+    borderWidth: 1.5,
+    borderColor: '#D6D3D1',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  checkCircleSelected: {
+    borderColor: theme.colors.secondary,
+    backgroundColor: theme.colors.secondary,
   },
 });
 

@@ -1652,3 +1652,56 @@ export const HeartIcon: React.FC<IconProps & { filled?: boolean }> = ({
     </View>
   );
 };
+
+// 56. Ícone de Talheres / Refeição (Utensils)
+export const UtensilsIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => {
+  const stroke = 1.8;
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: Math.max(3, size * 0.16),
+      }}
+    >
+      {/* Garfo (esquerda) */}
+      <View style={{ alignItems: 'center', height: size * 0.82, justifyContent: 'flex-start' }}>
+        <View
+          style={{
+            width: size * 0.24,
+            height: size * 0.34,
+            borderLeftWidth: stroke,
+            borderRightWidth: stroke,
+            borderBottomWidth: stroke,
+            borderColor: color,
+            borderBottomLeftRadius: 3,
+            borderBottomRightRadius: 3,
+            alignItems: 'center',
+          }}
+        >
+          <View style={{ width: stroke * 0.85, height: size * 0.22, backgroundColor: color }} />
+        </View>
+        <View style={{ width: stroke, height: size * 0.44, backgroundColor: color, borderRadius: 1 }} />
+      </View>
+
+      {/* Faca (direita) */}
+      <View style={{ alignItems: 'center', height: size * 0.82, justifyContent: 'flex-start' }}>
+        <View
+          style={{
+            width: size * 0.16,
+            height: size * 0.44,
+            borderWidth: stroke,
+            borderColor: color,
+            borderTopRightRadius: size * 0.14,
+            borderTopLeftRadius: 2,
+            borderBottomLeftRadius: 2,
+          }}
+        />
+        <View style={{ width: stroke, height: size * 0.34, backgroundColor: color, borderRadius: 1 }} />
+      </View>
+    </View>
+  );
+};

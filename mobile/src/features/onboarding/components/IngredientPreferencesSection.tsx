@@ -4,9 +4,11 @@ import { theme } from '../../../constants/theme';
 import { RestrictionChip } from './RestrictionChip';
 import {
   LeafIcon,
-  BowlIcon,
+  FlameIcon,
   WaveIcon,
-  CheckIcon,
+  WheatIcon,
+  MilkIcon,
+  UtensilsIcon,
 } from '../../../components/common/VectorIcons';
 
 interface IngredientPreferencesSectionProps {
@@ -17,16 +19,16 @@ interface IngredientPreferencesSectionProps {
 interface IngredientOption {
   id: string;
   label: string;
-  icon: React.ReactNode;
+  renderIcon: (color: string) => React.ReactNode;
 }
 
 const INGREDIENT_OPTIONS: IngredientOption[] = [
-  { id: 'frango', label: 'Frango & Aves', icon: <BowlIcon size={16} color={theme.colors.blackContour} /> },
-  { id: 'carne', label: 'Carnes Vermelhas', icon: <WaveIcon size={16} color={theme.colors.blackContour} /> },
-  { id: 'peixe', label: 'Peixes & Frutos do Mar', icon: <WaveIcon size={16} color={theme.colors.blackContour} /> },
-  { id: 'vegetais', label: 'Legumes & Horta', icon: <LeafIcon size={16} color={theme.colors.blackContour} /> },
-  { id: 'massas', label: 'Massas & Grãos', icon: <BowlIcon size={16} color={theme.colors.blackContour} /> },
-  { id: 'queijos', label: 'Queijos & Laticínios', icon: <CheckIcon size={16} color={theme.colors.blackContour} /> },
+  { id: 'frango', label: 'Frango e Aves', renderIcon: (color) => <UtensilsIcon size={16} color={color} /> },
+  { id: 'carne', label: 'Carnes Vermelhas', renderIcon: (color) => <FlameIcon size={16} color={color} /> },
+  { id: 'peixe', label: 'Peixes e Frutos do Mar', renderIcon: (color) => <WaveIcon size={16} color={color} /> },
+  { id: 'vegetais', label: 'Legumes e Horta', renderIcon: (color) => <LeafIcon size={16} color={color} /> },
+  { id: 'massas', label: 'Massas e Grãos', renderIcon: (color) => <WheatIcon size={16} color={color} /> },
+  { id: 'queijos', label: 'Queijos e Laticínios', renderIcon: (color) => <MilkIcon size={16} color={color} /> },
 ];
 
 export const IngredientPreferencesSection: React.FC<IngredientPreferencesSectionProps> = ({
@@ -35,21 +37,21 @@ export const IngredientPreferencesSection: React.FC<IngredientPreferencesSection
 }) => {
   return (
     <View style={styles.container}>
-      <Text style={styles.sectionLabel}>Ingredientes Queridinhos</Text>
-      <Text style={styles.sectionSubtitle}>
-        Selecione o que você mais gosta para dar prioridade nas sugestões
+      <Text style={styles.sectionLabel}>Ingredientes Favoritos</Text>
+      <Text style={styles.sectionDescription}>
+        Função: destaca receitas com esses ingredientes no início do seu feed e nas sugestões da Geladeira com IA.
       </Text>
 
       <View style={styles.chipsWrapContainer}>
         {INGREDIENT_OPTIONS.map((item) => {
           const isSelected = selectedIngredients.includes(item.id);
+          const iconColor = isSelected ? theme.colors.secondary : '#57534E';
           return (
             <RestrictionChip
               key={item.id}
               label={item.label}
-              icon={item.icon}
+              icon={item.renderIcon(iconColor)}
               selected={isSelected}
-              selectedColor={theme.colors.primary}
               onPress={() => onToggleIngredient(item.id)}
             />
           );
@@ -62,29 +64,28 @@ export const IngredientPreferencesSection: React.FC<IngredientPreferencesSection
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    marginBottom: theme.spacing.md,
-    overflow: 'visible',
+    marginBottom: 16,
   },
   sectionLabel: {
-    fontSize: theme.typography.sizes.sm,
-    fontWeight: theme.typography.weights.black,
-    color: theme.colors.blackContour,
-    marginBottom: 2,
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#1C1917',
+    marginBottom: 4,
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
   },
-  sectionSubtitle: {
-    fontSize: theme.typography.sizes.xs,
-    fontWeight: theme.typography.weights.medium,
-    color: theme.colors.textSecondary,
-    marginBottom: theme.spacing.sm,
+  sectionDescription: {
+    fontSize: 12.5,
+    fontWeight: '400',
+    color: '#57534E',
+    lineHeight: 17,
+    marginBottom: 12,
   },
   chipsWrapContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     width: '100%',
-    overflow: 'visible',
   },
 });
 

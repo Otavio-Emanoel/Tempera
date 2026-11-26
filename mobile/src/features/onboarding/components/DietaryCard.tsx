@@ -7,11 +7,12 @@ import {
   View,
 } from 'react-native';
 import { theme } from '../../../constants/theme';
-import { CheckIcon } from '../../../components/common/VectorIcons';
+import { CheckIcon, InfoCircleIcon } from '../../../components/common/VectorIcons';
 
 interface DietaryCardProps {
   id: string;
   title: string;
+  subtitle?: string;
   icon: React.ReactNode;
   selected: boolean;
   onSelect: () => void;
@@ -19,91 +20,73 @@ interface DietaryCardProps {
 }
 
 export const DietaryCard: React.FC<DietaryCardProps> = ({
-  id,
   title,
+  subtitle,
   icon,
   selected,
   onSelect,
   onLongPressDetail,
 }) => {
   const scaleAnim = useRef(new Animated.Value(1)).current;
-  const translateYAnim = useRef(new Animated.Value(0)).current;
-  const wobbleRotateAnim = useRef(new Animated.Value(0)).current;
 
   const handlePressIn = () => {
-    Animated.parallel([
-      Animated.timing(scaleAnim, { toValue: 0.94, duration: 80, useNativeDriver: true }),
-      Animated.timing(translateYAnim, { toValue: 3, duration: 80, useNativeDriver: true }),
-    ]).start();
+    Animated.timing(scaleAnim, { toValue: 0.98, duration: 80, useNativeDriver: true }).start();
   };
 
   const handlePressOut = () => {
-    Animated.parallel([
-      Animated.spring(scaleAnim, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }),
-      Animated.spring(translateYAnim, { toValue: 0, friction: 4, tension: 120, useNativeDriver: true }),
-    ]).start();
+    Animated.spring(scaleAnim, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }).start();
   };
-
-  const handleLongPress = () => {
-    // Efeito tátil de balanço/arraste ao segurar
-    Animated.sequence([
-      Animated.timing(wobbleRotateAnim, { toValue: 1, duration: 90, useNativeDriver: true }),
-      Animated.timing(wobbleRotateAnim, { toValue: -1, duration: 90, useNativeDriver: true }),
-      Animated.timing(wobbleRotateAnim, { toValue: 1, duration: 90, useNativeDriver: true }),
-      Animated.spring(wobbleRotateAnim, { toValue: 0, friction: 4, tension: 120, useNativeDriver: true }),
-    ]).start();
-
-    onLongPressDetail();
-  };
-
-  const cardRotate = wobbleRotateAnim.interpolate({
-    inputRange: [-1, 0, 1],
-    outputRange: ['-6deg', '0deg', '6deg'],
-  });
 
   return (
     <TouchableOpacity
-      activeOpacity={0.88}
+      activeOpacity={0.9}
       onPress={onSelect}
-      onLongPress={handleLongPress}
+      onLongPress={onLongPressDetail}
       delayLongPress={350}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       style={styles.cardWrapper}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: selected }}
+      accessibilityLabel={`${title}${subtitle ? `, ${subtitle}` : ''}`}
     >
       <Animated.View
         style={[
           styles.cardBody,
           selected ? styles.cardSelected : styles.cardUnselected,
-          {
-            transform: [
-              { scale: scaleAnim },
-              { translateY: translateYAnim },
-              { rotate: cardRotate },
-            ],
-          },
+          { transform: [{ scale: scaleAnim }] },
         ]}
       >
-        {/* CHECKMARK BADGE FIXO NO CANTO SUPERIOR DIREITO QUANDO SELECIONADO */}
-        {selected && (
-          <View style={styles.checkBadge}>
-            <CheckIcon size={12} color={theme.colors.whiteChef} />
-          </View>
-        )}
-
-        {/* TÍTULO DA DIETA/RESTRIÇÃO */}
-        <Text
-          style={[
-            styles.cardTitle,
-            selected ? styles.cardTitleSelected : styles.cardTitleUnselected,
-          ]}
-        >
-          {title}
-        </Text>
-
-        {/* ADESIVO DE ÍCONE VETORIAL NO CANTO INFERIOR DIREITO (ESTILO REFERÊNCIA) */}
-        <View style={styles.stickerIconContainer}>
+        <View style={[styles.iconCircle, selected && styles.iconCircleSelected]}>
           {icon}
+        </View>
+
+        <View style={styles.textCol}>
+          <Text style={[styles.cardTitle, selected && styles.cardTitleSelected]}>
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text style={styles.cardSubtitle} numberOfLines={2}>
+              {subtitle}
+            </Text>
+          ) : null}
+        </View>
+
+        <View style={styles.actionsCol}>
+          <TouchableOpacity
+            onPress={onLongPressDetail}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            activeOpacity={0.7}
+            style={styles.infoButton}
+            accessibilityRole="button"
+            accessibilityLabel={`Ver detalhes sobre ${title}`}
+          >
+            <InfoCircleIcon size={18} color="#78716C" />
+          </TouchableOpacity>
+
+          <View style={[styles.checkCircle, selected && styles.checkCircleSelected]}>
+            {selected && <CheckIcon size={11} color="#FFFFFF" />}
+          </View>
         </View>
       </Animated.View>
     </TouchableOpacity>
@@ -112,66 +95,77 @@ export const DietaryCard: React.FC<DietaryCardProps> = ({
 
 const styles = StyleSheet.create({
   cardWrapper: {
-    width: '48%',
-    marginBottom: theme.spacing.sm,
+    width: '100%',
   },
   cardBody: {
-    height: 104,
-    borderRadius: theme.borderRadius.md,
-    borderWidth: 2.5,
-    borderColor: theme.colors.blackContour,
-    padding: theme.spacing.sm,
-    justifyContent: 'space-between',
-    position: 'relative',
-    overflow: 'hidden',
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 14,
+    borderWidth: 1.5,
+    padding: 12,
+    gap: 12,
   },
   cardUnselected: {
-    backgroundColor: theme.colors.whiteChef,
-    shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 3, height: 3 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 3,
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E7E5E4',
   },
   cardSelected: {
-    backgroundColor: theme.colors.primary, // Amarelo Vivo Neo-Brutalism
-    shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 4.5, height: 4.5 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 6,
+    backgroundColor: '#FFF4EB',
+    borderColor: theme.colors.secondary,
   },
 
-  checkBadge: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
+  iconCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#F5F5F4',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconCircleSelected: {
+    backgroundColor: '#FFE8D6',
+  },
+
+  textCol: {
+    flex: 1,
+  },
+  cardTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#1C1917',
+    marginBottom: 2,
+  },
+  cardTitleSelected: {
+    color: theme.colors.secondary,
+  },
+  cardSubtitle: {
+    fontSize: 12.5,
+    fontWeight: '400',
+    color: '#57534E',
+    lineHeight: 17,
+  },
+
+  actionsCol: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  infoButton: {
+    padding: 2,
+  },
+  checkCircle: {
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: theme.colors.blackContour,
+    borderWidth: 1.5,
+    borderColor: '#D6D3D1',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 10,
   },
-
-  cardTitle: {
-    fontSize: theme.typography.sizes.sm,
-    fontWeight: theme.typography.weights.black,
-    lineHeight: 18,
-    maxWidth: '85%',
-  },
-  cardTitleUnselected: {
-    color: theme.colors.blackContour,
-  },
-  cardTitleSelected: {
-    color: theme.colors.blackContour,
-  },
-
-  stickerIconContainer: {
-    alignSelf: 'flex-end',
-    marginBottom: -2,
-    marginRight: -2,
+  checkCircleSelected: {
+    borderColor: theme.colors.secondary,
+    backgroundColor: theme.colors.secondary,
   },
 });
 

@@ -14,7 +14,7 @@ interface RestrictionChipProps {
   selected: boolean;
   onPress: () => void;
   icon: React.ReactNode;
-  selectedColor?: string; // Permite amarelo para dieta e vermelho para texturas evitadas
+  selectedColor?: string;
 }
 
 export const RestrictionChip: React.FC<RestrictionChipProps> = ({
@@ -22,32 +22,20 @@ export const RestrictionChip: React.FC<RestrictionChipProps> = ({
   selected,
   onPress,
   icon,
-  selectedColor = theme.colors.primary,
 }) => {
   const chipScale = useRef(new Animated.Value(1)).current;
-  const chipTranslateY = useRef(new Animated.Value(0)).current;
 
-  // ANIMAÇÃO DE SEGURAR (PRESS IN)
   const handlePressIn = () => {
-    Animated.parallel([
-      Animated.timing(chipScale, { toValue: 0.93, duration: 80, useNativeDriver: true }),
-      Animated.timing(chipTranslateY, { toValue: 2, duration: 80, useNativeDriver: true }),
-    ]).start();
+    Animated.timing(chipScale, { toValue: 0.96, duration: 80, useNativeDriver: true }).start();
   };
 
-  // RETORNO AO SOLTAR (PRESS OUT / RELEASE)
   const handlePressOut = () => {
-    Animated.parallel([
-      Animated.spring(chipScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }),
-      Animated.spring(chipTranslateY, { toValue: 0, friction: 4, tension: 120, useNativeDriver: true }),
-    ]).start();
+    Animated.spring(chipScale, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }).start();
   };
-
-  const isRedSelected = selected && (selectedColor === '#EF4444' || selectedColor === '#D32F2F' || selectedColor === '#E53E3E');
 
   return (
     <TouchableOpacity
-      activeOpacity={0.85}
+      activeOpacity={0.88}
       onPress={onPress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
@@ -59,39 +47,27 @@ export const RestrictionChip: React.FC<RestrictionChipProps> = ({
       <Animated.View
         style={[
           styles.chip,
-          selected
-            ? [styles.chipSelected, { backgroundColor: selectedColor }]
-            : styles.chipUnselected,
-          {
-            transform: [
-              { scale: chipScale },
-              { translateY: chipTranslateY },
-            ],
-          },
+          selected ? styles.chipSelected : styles.chipUnselected,
+          { transform: [{ scale: chipScale }] },
         ]}
       >
-        {/* ÍCONE VETORIAL DA RESTRIÇÃO */}
         <View style={styles.iconContainer}>{icon}</View>
 
-        {/* TEXTO DO RÓTULO COM AJUSTE PERFEITO DE LARGURA */}
         <Text
           numberOfLines={1}
           style={[
             styles.label,
-            selected
-              ? isRedSelected ? styles.labelSelectedWhite : styles.labelSelected
-              : styles.labelUnselected,
+            selected ? styles.labelSelected : styles.labelUnselected,
           ]}
         >
           {label}
         </Text>
 
-        {/* CHECKMARK BADGE FIXO (LARGURA FIXA PARA NÃO QUEBRAR LINHA) */}
-        <View style={[styles.checkBadgeContainer, { opacity: selected ? 1 : 0 }]}>
+        {selected && (
           <View style={styles.checkBadge}>
-            <CheckIcon size={11} color={theme.colors.blackContour} />
+            <CheckIcon size={10} color="#FFFFFF" />
           </View>
-        </View>
+        )}
       </Animated.View>
     </TouchableOpacity>
   );
@@ -106,64 +82,43 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 9,
-    paddingHorizontal: 12,
-    borderRadius: theme.borderRadius.md,
-    borderWidth: 2.5,
+    paddingVertical: 10,
+    paddingHorizontal: 13,
+    borderRadius: 12,
+    borderWidth: 1.5,
     maxWidth: '100%',
   },
   chipUnselected: {
-    backgroundColor: theme.colors.whiteChef,
-    borderColor: theme.colors.blackContour,
-    shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 2, height: 2 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 2,
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E7E5E4',
   },
   chipSelected: {
-    borderColor: theme.colors.blackContour,
-    shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 3, height: 3 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 4,
+    backgroundColor: '#FFF4EB',
+    borderColor: theme.colors.secondary,
   },
-
   iconContainer: {
-    marginRight: 6,
+    marginRight: 7,
     alignItems: 'center',
     justifyContent: 'center',
   },
   label: {
-    fontSize: 13,
-    fontWeight: theme.typography.weights.bold,
+    fontSize: 13.5,
+    fontWeight: '600',
     flexShrink: 1,
   },
   labelUnselected: {
-    color: theme.colors.blackContour,
+    color: '#1C1917',
   },
   labelSelected: {
-    color: theme.colors.blackContour,
-  },
-  labelSelectedWhite: {
-    color: theme.colors.whiteChef,
-  },
-
-  checkBadgeContainer: {
-    marginLeft: 6,
-    width: 18,
-    height: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
+    color: theme.colors.secondary,
+    fontWeight: '700',
   },
   checkBadge: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: theme.colors.whiteChef,
-    borderWidth: 1.5,
-    borderColor: theme.colors.blackContour,
+    marginLeft: 7,
+    width: 17,
+    height: 17,
+    borderRadius: 8.5,
+    backgroundColor: theme.colors.secondary,
     alignItems: 'center',
     justifyContent: 'center',
   },

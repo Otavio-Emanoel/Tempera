@@ -6,11 +6,9 @@ import {
   TouchableOpacity,
   Animated,
   ScrollView,
-  Platform,
   useWindowDimensions,
-  StatusBar as RNStatusBar,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { theme } from '../../../constants/theme';
 import { SkillNanoHeader, SkillLevel } from '../components/SkillNanoHeader';
@@ -32,6 +30,7 @@ export const StepHabilidadeScreen: React.FC<StepHabilidadeScreenProps> = ({
   const [selectedLevel, setSelectedLevel] = useState<SkillLevel>(initialLevel);
   const [isScrollEnabled, setIsScrollEnabled] = useState(true);
 
+  const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const isSmallDevice = width < 370 || height < 680;
 
@@ -65,29 +64,29 @@ export const StepHabilidadeScreen: React.FC<StepHabilidadeScreenProps> = ({
   };
 
   return (
-    <SafeAreaView style={styles.orangeContainer}>
+    <SafeAreaView style={styles.screenContainer} edges={['top']}>
       <StatusBar style="light" />
 
       <Animated.View style={[styles.mainLayout, { opacity: screenFadeAnim }]}>
         {/* ESPAÇADOR SUPERIOR COM BOTÃO VOLTAR */}
-        <View style={styles.topOrangeHeaderRow}>
+        <View style={styles.topHeaderRow}>
           {onBack && (
             <TouchableOpacity
-              style={styles.backButtonOrange}
+              style={styles.backButton}
               onPress={handleGoBack}
               activeOpacity={0.8}
               accessibilityRole="button"
               accessibilityLabel="Voltar ao passo anterior"
             >
-              <Text style={styles.backButtonOrangeText}>← Voltar</Text>
+              <Text style={styles.backButtonText}>← Voltar</Text>
             </TouchableOpacity>
           )}
         </View>
 
-        {/* CONTAINER BRANCO FLUTUANTE DE INTERAÇÃO */}
+        {/* FOLHA BRANCA FULL-WIDTH ESTENDIDA ATÉ A PARTE INFERIOR */}
         <Animated.View
           style={[
-            styles.whiteInteractiveCard,
+            styles.whiteSurface,
             {
               transform: [
                 { translateY: cardEntranceY },
@@ -96,11 +95,11 @@ export const StepHabilidadeScreen: React.FC<StepHabilidadeScreenProps> = ({
             },
           ]}
         >
-          {/* NANO SOBREPOSTO COM DYNAMIC SKINS POR NÍVEL (INICIANTE, INTERMEDIÁRIO, MASTERCHEF) */}
+          {/* NANO SOBREPOSTO */}
           <SkillNanoHeader
             level={selectedLevel}
-            title="Passo 2: Habilidade Culinária"
-            subtitle="Selecione seu nível de experiência para adaptarmos os detalhes das receitas!"
+            title="Habilidade Culinária"
+            subtitle="Escolha seu nível de experiência na cozinha."
           />
 
           <ScrollView
@@ -109,7 +108,13 @@ export const StepHabilidadeScreen: React.FC<StepHabilidadeScreenProps> = ({
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
           >
-            {/* SLIDER ARRASTÁVEL COM 3 NÍVEIS SNAP E BLOQUEIO DE SCROLL */}
+            <View style={styles.functionBanner}>
+              <Text style={styles.functionText}>
+                Função: ajusta o nível de detalhe do passo a passo e das dicas durante o preparo.
+              </Text>
+            </View>
+
+            {/* SLIDER ARRASTÁVEL COM 3 NÍVEIS */}
             <SkillSlider
               level={selectedLevel}
               onLevelChange={(lvl) => setSelectedLevel(lvl)}
@@ -121,7 +126,7 @@ export const StepHabilidadeScreen: React.FC<StepHabilidadeScreenProps> = ({
               <SkillLevelCard
                 levelIndex={0}
                 title="Iniciante"
-                subtitle="&quot;Não sei nem fritar um ovo!&quot; • Receitas super detalhadas e explicativas passo a passo."
+                subtitle="Receitas detalhadas, com orientações passo a passo desde o básico."
                 tag="Nível 1"
                 selected={selectedLevel === 0}
                 onSelect={() => setSelectedLevel(0)}
@@ -130,7 +135,7 @@ export const StepHabilidadeScreen: React.FC<StepHabilidadeScreenProps> = ({
               <SkillLevelCard
                 levelIndex={1}
                 title="Intermediário"
-                subtitle="&quot;Faço o básico do dia a dia.&quot; • Instruções objetivas e sugestões de temperos."
+                subtitle="Instruções objetivas para quem já domina o básico do dia a dia."
                 tag="Nível 2"
                 selected={selectedLevel === 1}
                 onSelect={() => setSelectedLevel(1)}
@@ -138,8 +143,8 @@ export const StepHabilidadeScreen: React.FC<StepHabilidadeScreenProps> = ({
 
               <SkillLevelCard
                 levelIndex={2}
-                title="MasterChef Caseiro"
-                subtitle="&quot;Cozinho muito bem e adoro receitas gourmet!&quot; • Resumo rápido e técnicas avançadas."
+                title="Avançado"
+                subtitle="Passos diretos ao ponto com espaço para técnicas mais elaboradas."
                 tag="Nível 3"
                 selected={selectedLevel === 2}
                 onSelect={() => setSelectedLevel(2)}
@@ -147,16 +152,16 @@ export const StepHabilidadeScreen: React.FC<StepHabilidadeScreenProps> = ({
             </View>
           </ScrollView>
 
-          {/* BOTÃO CONTINUAR / AVANÇAR */}
-          <View style={styles.footerContainer}>
+          {/* RODAPÉ FIXO BRANCO ATÉ A BORDA INFERIOR */}
+          <View style={[styles.footerContainer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
             <TouchableOpacity
               activeOpacity={0.9}
               onPress={handleNext}
               onPressIn={() => {
-                Animated.timing(btnScale, { toValue: 0.93, duration: 90, useNativeDriver: true }).start();
+                Animated.timing(btnScale, { toValue: 0.96, duration: 90, useNativeDriver: true }).start();
               }}
               onPressOut={() => {
-                Animated.spring(btnScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }).start();
+                Animated.spring(btnScale, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }).start();
               }}
               accessibilityRole="button"
               accessibilityLabel="Salvar e Continuar"
@@ -168,9 +173,9 @@ export const StepHabilidadeScreen: React.FC<StepHabilidadeScreenProps> = ({
                 ]}
               >
                 <Text style={styles.submitButtonText}>
-                  {isSmallDevice ? 'Continuar' : 'Salvar & Continuar'}
+                  {isSmallDevice ? 'Continuar' : 'Salvar e Continuar'}
                 </Text>
-                <View style={styles.submitArrowBadge}>
+                <View style={styles.submitIconBadge}>
                   <Text style={styles.submitArrowText}>→</Text>
                 </View>
               </Animated.View>
@@ -182,105 +187,108 @@ export const StepHabilidadeScreen: React.FC<StepHabilidadeScreenProps> = ({
   );
 };
 
-const ANDROID_STATUS_BAR = Platform.OS === 'android' ? (RNStatusBar.currentHeight || 30) : 0;
-
 const styles = StyleSheet.create({
-  orangeContainer: {
+  screenContainer: {
     flex: 1,
     backgroundColor: theme.colors.secondary,
-    paddingTop: Platform.OS === 'android' ? ANDROID_STATUS_BAR + 10 : 0,
   },
   mainLayout: {
     flex: 1,
-    paddingHorizontal: theme.spacing.md,
-    paddingBottom: theme.spacing.sm,
+    paddingHorizontal: 0,
+    paddingBottom: 0,
   },
 
-  topOrangeHeaderRow: {
-    height: 40,
+  topHeaderRow: {
+    height: 44,
     justifyContent: 'center',
-    paddingHorizontal: theme.spacing.xs,
-    marginTop: Platform.OS === 'android' ? 4 : 2,
-    marginBottom: 8,
+    paddingHorizontal: 16,
+    marginBottom: 4,
     zIndex: 100,
   },
-  backButtonOrange: {
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: 4,
-    borderRadius: theme.borderRadius.sm,
+  backButton: {
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 999,
     alignSelf: 'flex-start',
-    borderWidth: 1.5,
-    borderColor: theme.colors.whiteChef,
   },
-  backButtonOrangeText: {
-    color: theme.colors.whiteChef,
-    fontSize: theme.typography.sizes.xs,
-    fontWeight: theme.typography.weights.bold,
+  backButtonText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
   },
 
-  whiteInteractiveCard: {
+  whiteSurface: {
     flex: 1,
-    backgroundColor: theme.colors.whiteChef,
-    borderRadius: 24,
-    paddingHorizontal: theme.spacing.lg,
-    paddingBottom: theme.spacing.md,
-    shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    elevation: 8,
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 0,
     zIndex: 10,
-    overflow: 'visible',
   },
 
   scrollContent: {
-    paddingTop: theme.spacing.xs,
-    paddingBottom: theme.spacing.md,
+    paddingTop: 4,
+    paddingBottom: 20,
+  },
+
+  functionBanner: {
+    backgroundColor: '#F8F7F5',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: '#E7E5E4',
+    marginBottom: 6,
+  },
+  functionText: {
+    fontSize: 12.5,
+    color: '#57534E',
+    lineHeight: 18,
   },
 
   cardsSection: {
-    marginTop: theme.spacing.xs,
+    marginTop: 4,
   },
 
   footerContainer: {
-    paddingTop: theme.spacing.xs,
-    backgroundColor: theme.colors.whiteChef,
+    paddingTop: 12,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#F0ECE7',
   },
   submitButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: theme.colors.primary,
-    paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.lg,
-    borderRadius: theme.borderRadius.md,
-    borderWidth: theme.borders.contour,
-    borderColor: theme.colors.blackContour,
-    shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 4,
-    minHeight: 54,
+    backgroundColor: theme.colors.secondary,
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    borderRadius: 14,
+    minHeight: 52,
   },
   submitButtonText: {
-    fontSize: theme.typography.sizes.lg,
-    fontWeight: theme.typography.weights.black,
-    color: theme.colors.blackContour,
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
-  submitArrowBadge: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: theme.colors.blackContour,
+  submitIconBadge: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   submitArrowText: {
-    color: theme.colors.whiteChef,
-    fontSize: theme.typography.sizes.md,
-    fontWeight: theme.typography.weights.bold,
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
     marginTop: -2,
   },
 });

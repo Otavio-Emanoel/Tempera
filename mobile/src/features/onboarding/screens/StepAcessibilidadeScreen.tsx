@@ -6,11 +6,9 @@ import {
   TouchableOpacity,
   Animated,
   ScrollView,
-  Platform,
   useWindowDimensions,
-  StatusBar as RNStatusBar,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { theme } from '../../../constants/theme';
 import { TechNanoHeader } from '../components/TechNanoHeader';
@@ -76,33 +74,34 @@ export const StepAcessibilidadeScreen: React.FC<StepAcessibilidadeScreenProps> =
     }
   };
 
+  const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const isSmallDevice = width < 370 || height < 680;
 
   return (
-    <SafeAreaView style={styles.orangeContainer}>
+    <SafeAreaView style={styles.screenContainer} edges={['top']}>
       <StatusBar style="light" />
 
       <Animated.View style={[styles.mainLayout, { opacity: screenFadeAnim }]}>
         {/* ESPAÇADOR SUPERIOR COM BOTÃO VOLTAR */}
-        <View style={styles.topOrangeHeaderRow}>
+        <View style={styles.topHeaderRow}>
           {onBack && (
             <TouchableOpacity
-              style={styles.backButtonOrange}
+              style={styles.backButton}
               onPress={handleGoBack}
               activeOpacity={0.8}
               accessibilityRole="button"
               accessibilityLabel="Voltar ao passo anterior"
             >
-              <Text style={styles.backButtonOrangeText}>← Voltar</Text>
+              <Text style={styles.backButtonText}>← Voltar</Text>
             </TouchableOpacity>
           )}
         </View>
 
-        {/* CONTAINER BRANCO FLUTUANTE DE INTERAÇÃO */}
+        {/* FOLHA BRANCA FULL-WIDTH ESTENDIDA ATÉ A PARTE INFERIOR */}
         <Animated.View
           style={[
-            styles.whiteInteractiveCard,
+            styles.whiteSurface,
             {
               transform: [
                 { translateY: cardEntranceY },
@@ -111,12 +110,12 @@ export const StepAcessibilidadeScreen: React.FC<StepAcessibilidadeScreenProps> =
             },
           ]}
         >
-          {/* TECH NANO MASCOTE COM SCANNER E HEADSET */}
+          {/* TECH NANO */}
           <TechNanoHeader
             cameraEnabled={cameraEnabled}
             micEnabled={micEnabled}
-            title="Passo 4: Cozinha Sem As Mãos"
-            subtitle="Ative o controle por gestos e comandos de voz para cozinhar sem sujar a tela!"
+            title="Cozinha Sem as Mãos"
+            subtitle="Configure os controles de acessibilidade para cozinhar sem tocar na tela."
           />
 
           <ScrollView
@@ -138,13 +137,18 @@ export const StepAcessibilidadeScreen: React.FC<StepAcessibilidadeScreenProps> =
                 ],
               }}
             >
-              <Text style={styles.sectionLabel}>Controles & Permissões</Text>
+              <Text style={styles.sectionLabel}>Controles e Permissões</Text>
+              <View style={styles.functionBanner}>
+                <Text style={styles.functionText}>
+                  Função: permite avançar etapas ou ouvir instruções sem tocar na tela enquanto cozinha.
+                </Text>
+              </View>
 
               {/* CARD CÂMERA MEDIAPIPE */}
               <PermissionToggleCard
                 title="Gestos com Câmera"
-                subtitle="Navegue pelos passos da receita acenando a mão perto da câmera do celular!"
-                icon={<CameraIcon size={20} color={theme.colors.blackContour} />}
+                subtitle="Navegue pelos passos da receita acenando perto da câmera."
+                icon={<CameraIcon size={18} color={cameraEnabled ? '#F57820' : '#57534E'} />}
                 enabled={cameraEnabled}
                 onToggle={() => setCameraEnabled(!cameraEnabled)}
                 tag="GESTOS"
@@ -152,9 +156,9 @@ export const StepAcessibilidadeScreen: React.FC<StepAcessibilidadeScreenProps> =
 
               {/* CARD MICROFONE VOZ */}
               <PermissionToggleCard
-                title="Comandos de Voz (Microfone)"
-                subtitle="Fale 'Próximo passo' ou 'Repetir ingredientes' enquanto cozinha com as mãos ocupadas."
-                icon={<MicrophoneIcon size={20} color={theme.colors.blackContour} />}
+                title="Comandos de Voz"
+                subtitle="Fale 'Próximo passo' ou 'Repetir ingredientes' com as mãos ocupadas."
+                icon={<MicrophoneIcon size={18} color={micEnabled ? '#F57820' : '#57534E'} />}
                 enabled={micEnabled}
                 onToggle={() => setMicEnabled(!micEnabled)}
                 tag="VOZ"
@@ -179,19 +183,19 @@ export const StepAcessibilidadeScreen: React.FC<StepAcessibilidadeScreenProps> =
             </Animated.View>
           </ScrollView>
 
-          {/* BOTÃO FINALIZAR TUDO & IR PARA O FEED */}
-          <View style={styles.footerContainer}>
+          {/* RODAPÉ FIXO BRANCO ATÉ A BORDA INFERIOR */}
+          <View style={[styles.footerContainer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
             <TouchableOpacity
               activeOpacity={0.9}
               onPress={handleFinish}
               onPressIn={() => {
-                Animated.timing(btnScale, { toValue: 0.93, duration: 90, useNativeDriver: true }).start();
+                Animated.timing(btnScale, { toValue: 0.96, duration: 90, useNativeDriver: true }).start();
               }}
               onPressOut={() => {
-                Animated.spring(btnScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }).start();
+                Animated.spring(btnScale, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }).start();
               }}
               accessibilityRole="button"
-              accessibilityLabel="Concluir Perfil e Começar a Cozinhar"
+              accessibilityLabel="Concluir perfil e começar a cozinhar"
             >
               <Animated.View
                 style={[
@@ -200,10 +204,10 @@ export const StepAcessibilidadeScreen: React.FC<StepAcessibilidadeScreenProps> =
                 ]}
               >
                 <Text style={styles.submitButtonText}>
-                  {isSmallDevice ? 'Finalizar' : 'Finalizar & Cozinhar!'}
+                  {isSmallDevice ? 'Finalizar' : 'Finalizar e Cozinhar'}
                 </Text>
-                <View style={styles.submitArrowBadge}>
-                  <CheckIcon size={14} color="#0C0A09" />
+                <View style={styles.submitIconBadge}>
+                  <CheckIcon size={14} color="#FFFFFF" />
                 </View>
               </Animated.View>
             </TouchableOpacity>
@@ -214,106 +218,102 @@ export const StepAcessibilidadeScreen: React.FC<StepAcessibilidadeScreenProps> =
   );
 };
 
-const ANDROID_STATUS_BAR = Platform.OS === 'android' ? (RNStatusBar.currentHeight || 30) : 0;
-
 const styles = StyleSheet.create({
-  orangeContainer: {
+  screenContainer: {
     flex: 1,
     backgroundColor: theme.colors.secondary,
-    paddingTop: Platform.OS === 'android' ? ANDROID_STATUS_BAR + 10 : 0,
   },
   mainLayout: {
     flex: 1,
-    paddingHorizontal: theme.spacing.md,
-    paddingBottom: theme.spacing.sm,
+    paddingHorizontal: 0,
+    paddingBottom: 0,
   },
-  topOrangeHeaderRow: {
-    height: 40,
+  topHeaderRow: {
+    height: 44,
     justifyContent: 'center',
-    paddingHorizontal: theme.spacing.xs,
-    marginTop: Platform.OS === 'android' ? 4 : 2,
-    marginBottom: 8,
+    paddingHorizontal: 16,
+    marginBottom: 4,
     zIndex: 100,
   },
-  backButtonOrange: {
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: 4,
-    borderRadius: theme.borderRadius.sm,
+  backButton: {
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 999,
     alignSelf: 'flex-start',
-    borderWidth: 1.5,
-    borderColor: theme.colors.whiteChef,
   },
-  backButtonOrangeText: {
-    color: theme.colors.whiteChef,
-    fontSize: theme.typography.sizes.xs,
-    fontWeight: theme.typography.weights.bold,
+  backButtonText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
   },
-  whiteInteractiveCard: {
+  whiteSurface: {
     flex: 1,
-    backgroundColor: theme.colors.whiteChef,
-    borderRadius: 24,
-    paddingHorizontal: theme.spacing.lg,
-    paddingBottom: theme.spacing.md,
-    shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    elevation: 8,
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 0,
     zIndex: 10,
-    overflow: 'visible',
   },
   scrollContent: {
-    paddingTop: theme.spacing.xs,
-    paddingBottom: theme.spacing.md,
+    paddingTop: 4,
+    paddingBottom: 20,
   },
   sectionLabel: {
-    fontSize: theme.typography.sizes.sm,
-    fontWeight: theme.typography.weights.black,
-    color: theme.colors.blackContour,
-    marginBottom: theme.spacing.xs,
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#1C1917',
+    marginBottom: 6,
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
+  },
+  functionBanner: {
+    backgroundColor: '#F8F7F5',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: '#E7E5E4',
+    marginBottom: 12,
+  },
+  functionText: {
+    fontSize: 12.5,
+    color: '#57534E',
+    lineHeight: 18,
   },
   footerContainer: {
-    paddingTop: theme.spacing.xs,
-    backgroundColor: theme.colors.whiteChef,
+    paddingTop: 12,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#F0ECE7',
   },
   submitButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: theme.colors.primary,
-    paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.lg,
-    borderRadius: theme.borderRadius.md,
-    borderWidth: theme.borders.contour,
-    borderColor: theme.colors.blackContour,
-    shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 4,
-    minHeight: 54,
+    backgroundColor: theme.colors.secondary,
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    borderRadius: 14,
+    minHeight: 52,
   },
   submitButtonText: {
-    fontSize: theme.typography.sizes.lg,
-    fontWeight: theme.typography.weights.black,
-    color: theme.colors.blackContour,
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
-  submitArrowBadge: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: theme.colors.blackContour,
+  submitIconBadge: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  submitArrowText: {
-    color: theme.colors.whiteChef,
-    fontSize: theme.typography.sizes.md,
-    fontWeight: theme.typography.weights.bold,
-    marginTop: -1,
   },
 });
 

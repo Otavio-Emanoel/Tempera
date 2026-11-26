@@ -9,7 +9,6 @@ import {
   Animated,
 } from 'react-native';
 import { theme } from '../../../constants/theme';
-import { CheckIcon } from '../../../components/common/VectorIcons';
 
 export interface RestrictionDetailInfo {
   id: string;
@@ -35,19 +34,18 @@ export const RestrictionDetailModal: React.FC<RestrictionDetailModalProps> = ({
   onClose,
   onToggleSelect,
 }) => {
-  const modalScale = useRef(new Animated.Value(0.9)).current;
-  const btnScale = useRef(new Animated.Value(1)).current;
+  const modalScale = useRef(new Animated.Value(0.95)).current;
 
   React.useEffect(() => {
     if (visible) {
       Animated.spring(modalScale, {
         toValue: 1,
-        friction: 5,
-        tension: 110,
+        friction: 6,
+        tension: 120,
         useNativeDriver: true,
       }).start();
     } else {
-      modalScale.setValue(0.9);
+      modalScale.setValue(0.95);
     }
   }, [visible]);
 
@@ -74,7 +72,6 @@ export const RestrictionDetailModal: React.FC<RestrictionDetailModalProps> = ({
                 { transform: [{ scale: modalScale }] },
               ]}
             >
-              {/* CABEÇALHO DO MODAL */}
               <View style={styles.modalHeaderRow}>
                 <View style={styles.iconBadgeContainer}>{item.icon}</View>
                 <View style={styles.headerTextCol}>
@@ -83,57 +80,41 @@ export const RestrictionDetailModal: React.FC<RestrictionDetailModalProps> = ({
                 </View>
               </View>
 
-              {/* DESCRIÇÃO DETALHADA */}
+              <Text style={styles.sectionHeading}>Como o Tempera usa essa preferência</Text>
               <View style={styles.descriptionBox}>
                 <Text style={styles.descriptionText}>{item.description}</Text>
               </View>
 
-              {/* LISTA DE ALIMENTOS RECOMENDADOS OU PRIORIZADOS */}
               {item.recommended && item.recommended.length > 0 && (
                 <View style={styles.recommendedSection}>
-                  <Text style={styles.recommendedTitle}>Foco da Dieta:</Text>
+                  <Text style={styles.sectionHeading}>Foco nas recomendações</Text>
                   <View style={styles.recommendedTagsRow}>
                     {item.recommended.map((food, idx) => (
                       <View key={idx} style={styles.foodTag}>
-                        <Text style={styles.foodTagText}>• {food}</Text>
+                        <Text style={styles.foodTagText}>{food}</Text>
                       </View>
                     ))}
                   </View>
                 </View>
               )}
 
-              {/* BOTÕES DE AÇÃO */}
               <View style={styles.actionButtonsRow}>
-                <TouchableOpacity
-                  activeOpacity={0.88}
-                  onPress={handleSelectAndClose}
-                  onPressIn={() => {
-                    Animated.timing(btnScale, { toValue: 0.94, duration: 80, useNativeDriver: true }).start();
-                  }}
-                  onPressOut={() => {
-                    Animated.spring(btnScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }).start();
-                  }}
-                  style={{ flex: 1 }}
-                >
-                  <Animated.View
-                    style={[
-                      styles.toggleSelectBtn,
-                      isSelected ? styles.toggleSelectBtnRemove : styles.toggleSelectBtnAdd,
-                      { transform: [{ scale: btnScale }] },
-                    ]}
-                  >
-                    <Text style={styles.toggleSelectBtnText}>
-                      {isSelected ? 'Remover esta Restrição' : 'Selecionar esta Restrição'}
-                    </Text>
-                  </Animated.View>
-                </TouchableOpacity>
-
                 <TouchableOpacity
                   style={styles.closeBtn}
                   onPress={onClose}
-                  activeOpacity={0.8}
+                  activeOpacity={0.85}
                 >
                   <Text style={styles.closeBtnText}>Fechar</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  activeOpacity={0.9}
+                  onPress={handleSelectAndClose}
+                  style={styles.primaryActionBtn}
+                >
+                  <Text style={styles.primaryActionText}>
+                    {isSelected ? 'Remover seleção' : 'Selecionar opção'}
+                  </Text>
                 </TouchableOpacity>
               </View>
             </Animated.View>
@@ -147,79 +128,72 @@ export const RestrictionDetailModal: React.FC<RestrictionDetailModalProps> = ({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(12, 10, 9, 0.65)',
+    backgroundColor: 'rgba(12, 10, 9, 0.55)',
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: theme.spacing.lg,
+    paddingHorizontal: 20,
   },
   modalContainer: {
     width: '100%',
-    backgroundColor: theme.colors.whiteChef,
-    borderRadius: 24,
-    borderWidth: 3,
-    borderColor: theme.colors.blackContour,
-    padding: theme.spacing.lg,
-    shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 6, height: 6 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 10,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#E7E5E4',
+    padding: 20,
   },
-
   modalHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: theme.spacing.md,
+    marginBottom: 16,
+    gap: 12,
   },
   iconBadgeContainer: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: theme.colors.primary,
-    borderWidth: 2.5,
-    borderColor: theme.colors.blackContour,
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: '#FFF4EB',
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: theme.spacing.sm,
   },
   headerTextCol: {
     flex: 1,
   },
   modalTitle: {
-    fontSize: theme.typography.sizes.lg,
-    fontWeight: theme.typography.weights.black,
-    color: theme.colors.blackContour,
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#1C1917',
   },
   modalSubtitle: {
-    fontSize: theme.typography.sizes.xs,
-    fontWeight: theme.typography.weights.medium,
-    color: theme.colors.textSecondary,
+    fontSize: 12.5,
+    fontWeight: '400',
+    color: '#57534E',
+    marginTop: 2,
+    lineHeight: 17,
   },
-
+  sectionHeading: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#57534E',
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+    marginBottom: 6,
+  },
   descriptionBox: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: theme.borderRadius.md,
-    borderWidth: 2,
-    borderColor: theme.colors.blackContour,
-    padding: theme.spacing.md,
-    marginBottom: theme.spacing.md,
+    backgroundColor: '#F8F7F5',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E7E5E4',
+    padding: 12,
+    marginBottom: 14,
   },
   descriptionText: {
-    fontSize: theme.typography.sizes.xs,
-    fontWeight: theme.typography.weights.bold,
-    color: theme.colors.blackContour,
-    lineHeight: 18,
+    fontSize: 13.5,
+    fontWeight: '400',
+    color: '#1C1917',
+    lineHeight: 19,
   },
-
   recommendedSection: {
-    marginBottom: theme.spacing.md,
-  },
-  recommendedTitle: {
-    fontSize: theme.typography.sizes.xs,
-    fontWeight: theme.typography.weights.black,
-    color: theme.colors.blackContour,
-    marginBottom: 6,
-    textTransform: 'uppercase',
+    marginBottom: 18,
   },
   recommendedTagsRow: {
     flexDirection: 'row',
@@ -227,64 +201,49 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   foodTag: {
-    backgroundColor: '#DCFCE7',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: theme.borderRadius.sm,
-    borderWidth: 1.5,
-    borderColor: theme.colors.blackContour,
+    backgroundColor: '#FFF4EB',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#FCD5B5',
   },
   foodTagText: {
-    fontSize: 11,
-    fontWeight: theme.typography.weights.bold,
-    color: theme.colors.blackContour,
+    fontSize: 12,
+    fontWeight: '600',
+    color: theme.colors.secondary,
   },
-
   actionButtonsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
   },
-  toggleSelectBtn: {
-    paddingVertical: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.md,
-    borderRadius: theme.borderRadius.md,
-    borderWidth: 2.5,
-    borderColor: theme.colors.blackContour,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 3, height: 3 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 3,
-  },
-  toggleSelectBtnAdd: {
-    backgroundColor: theme.colors.primary,
-  },
-  toggleSelectBtnRemove: {
-    backgroundColor: '#EF4444',
-  },
-  toggleSelectBtnText: {
-    fontSize: theme.typography.sizes.xs,
-    fontWeight: theme.typography.weights.black,
-    color: theme.colors.blackContour,
-  },
-
   closeBtn: {
-    backgroundColor: '#E2E8F0',
-    paddingVertical: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.md,
-    borderRadius: theme.borderRadius.md,
-    borderWidth: 2,
-    borderColor: theme.colors.blackContour,
+    flex: 1,
+    backgroundColor: '#F5F5F4',
+    paddingVertical: 12,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   closeBtnText: {
-    fontSize: theme.typography.sizes.xs,
-    fontWeight: theme.typography.weights.bold,
-    color: theme.colors.blackContour,
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#1C1917',
+  },
+  primaryActionBtn: {
+    flex: 1.5,
+    backgroundColor: theme.colors.secondary,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryActionText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
 });
 

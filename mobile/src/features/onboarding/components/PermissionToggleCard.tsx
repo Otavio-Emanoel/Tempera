@@ -23,7 +23,6 @@ export const PermissionToggleCard: React.FC<PermissionToggleCardProps> = ({
   icon,
   enabled,
   onToggle,
-  tag,
 }) => {
   const switchAnim = useRef(new Animated.Value(enabled ? 1 : 0)).current;
   const cardScale = useRef(new Animated.Value(1)).current;
@@ -31,37 +30,40 @@ export const PermissionToggleCard: React.FC<PermissionToggleCardProps> = ({
   useEffect(() => {
     Animated.spring(switchAnim, {
       toValue: enabled ? 1 : 0,
-      friction: 5,
-      tension: 100,
+      friction: 6,
+      tension: 110,
       useNativeDriver: false,
     }).start();
   }, [enabled]);
 
   const handlePressIn = () => {
-    Animated.timing(cardScale, { toValue: 0.96, duration: 80, useNativeDriver: true }).start();
+    Animated.timing(cardScale, { toValue: 0.98, duration: 80, useNativeDriver: true }).start();
   };
 
   const handlePressOut = () => {
-    Animated.spring(cardScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }).start();
+    Animated.spring(cardScale, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }).start();
   };
 
   const switchTranslateX = switchAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [2, 24],
+    outputRange: [3, 21],
   });
 
   const switchBgColor = switchAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: ['#E2E8F0', '#22C55E'],
+    outputRange: ['#E7E5E4', theme.colors.secondary],
   });
 
   return (
     <TouchableOpacity
-      activeOpacity={0.88}
+      activeOpacity={0.9}
       onPress={onToggle}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       style={styles.touchWrapper}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: enabled }}
+      accessibilityLabel={title}
     >
       <Animated.View
         style={[
@@ -70,32 +72,24 @@ export const PermissionToggleCard: React.FC<PermissionToggleCardProps> = ({
           { transform: [{ scale: cardScale }] },
         ]}
       >
-        <View style={styles.leftIconContainer}>
-          <View style={styles.iconCircle}>{icon}</View>
+        <View style={[styles.iconCircle, enabled && styles.iconCircleEnabled]}>
+          {icon}
         </View>
 
         <View style={styles.middleContent}>
-          <View style={styles.headerRow}>
-            <Text style={styles.titleText}>{title}</Text>
-            <View style={[styles.statusTag, enabled ? styles.statusTagActive : styles.statusTagInactive]}>
-              <Text style={[styles.statusTagText, enabled ? styles.statusTagTextActive : styles.statusTagTextInactive]}>
-                {enabled ? 'ATIVADO' : 'DESATIVADO'}
-              </Text>
-            </View>
-          </View>
+          <Text style={[styles.titleText, enabled && styles.titleTextEnabled]}>
+            {title}
+          </Text>
           <Text style={styles.subtitleText}>{subtitle}</Text>
         </View>
 
-        {/* TOGGLE SWITCH NEO-BRUTALISM */}
         <Animated.View style={[styles.switchTrack, { backgroundColor: switchBgColor }]}>
           <Animated.View
             style={[
               styles.switchKnob,
               { transform: [{ translateX: switchTranslateX }] },
             ]}
-          >
-            <View style={styles.switchKnobInner} />
-          </Animated.View>
+          />
         </Animated.View>
       </Animated.View>
     </TouchableOpacity>
@@ -105,125 +99,69 @@ export const PermissionToggleCard: React.FC<PermissionToggleCardProps> = ({
 const styles = StyleSheet.create({
   touchWrapper: {
     width: '100%',
-    marginBottom: theme.spacing.sm,
+    marginBottom: 10,
   },
   cardContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: theme.spacing.md,
-    borderRadius: theme.borderRadius.lg,
-    borderWidth: 2.5,
-    borderColor: theme.colors.blackContour,
-    minHeight: 88,
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    gap: 12,
   },
   cardDisabled: {
-    backgroundColor: theme.colors.whiteChef,
-    shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 3, height: 3 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 3,
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E7E5E4',
   },
   cardEnabled: {
-    backgroundColor: '#F0FDF4', // Verde pastel suave com borda marcante
-    borderColor: theme.colors.blackContour,
-    shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 5,
-  },
-
-  leftIconContainer: {
-    marginRight: theme.spacing.sm,
+    backgroundColor: '#FFF4EB',
+    borderColor: theme.colors.secondary,
   },
   iconCircle: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: theme.colors.primary,
-    borderWidth: 2,
-    borderColor: theme.colors.blackContour,
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#F5F5F4',
     alignItems: 'center',
     justifyContent: 'center',
   },
-
+  iconCircleEnabled: {
+    backgroundColor: '#FFE8D6',
+  },
   middleContent: {
     flex: 1,
-    marginRight: theme.spacing.xs,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 2,
   },
   titleText: {
-    fontSize: theme.typography.sizes.sm,
-    fontWeight: theme.typography.weights.black,
-    color: theme.colors.blackContour,
-    flexShrink: 1,
-    marginRight: 4,
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#1C1917',
+    marginBottom: 2,
+  },
+  titleTextEnabled: {
+    color: theme.colors.secondary,
   },
   subtitleText: {
-    fontSize: 11,
-    fontWeight: theme.typography.weights.medium,
-    color: theme.colors.textSecondary,
-    lineHeight: 15,
+    fontSize: 12.5,
+    fontWeight: '400',
+    color: '#57534E',
+    lineHeight: 17,
   },
-
-  statusTag: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: theme.borderRadius.sm,
-    borderWidth: 1.2,
-    borderColor: theme.colors.blackContour,
-  },
-  statusTagActive: {
-    backgroundColor: '#22C55E',
-  },
-  statusTagInactive: {
-    backgroundColor: '#E2E8F0',
-  },
-  statusTagText: {
-    fontSize: 9,
-    fontWeight: theme.typography.weights.black,
-  },
-  statusTagTextActive: {
-    color: theme.colors.whiteChef,
-  },
-  statusTagTextInactive: {
-    color: theme.colors.blackContour,
-  },
-
-  /* TOGGLE SWITCH TRILHO E KNOB */
   switchTrack: {
-    width: 50,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 2,
-    borderColor: theme.colors.blackContour,
+    width: 44,
+    height: 26,
+    borderRadius: 13,
     justifyContent: 'center',
   },
   switchKnob: {
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: theme.colors.whiteChef,
-    borderWidth: 1.8,
-    borderColor: theme.colors.blackContour,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 1, height: 1 },
-    shadowOpacity: 0.5,
-    shadowRadius: 0,
-  },
-  switchKnobInner: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: theme.colors.blackContour,
+    backgroundColor: '#FFFFFF',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15,
+    shadowRadius: 2,
+    elevation: 2,
   },
 });
 

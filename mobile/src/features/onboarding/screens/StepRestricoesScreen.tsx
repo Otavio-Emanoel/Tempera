@@ -6,11 +6,9 @@ import {
   TouchableOpacity,
   Animated,
   ScrollView,
-  Platform,
   useWindowDimensions,
-  StatusBar as RNStatusBar,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
 import { theme } from '../../../constants/theme';
@@ -165,6 +163,7 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
     }
   };
 
+  const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const isSmallDevice = width < 370 || height < 680;
 
@@ -190,57 +189,57 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
   // TÍTULOS E ETIQUETAS DINÂMICAS PARA O MASCOTE E PROGRESSO
   const headerInfo = {
     1: {
-      title: 'Passo 1.1: Doenças & Condições Médicas',
-      subtitle: 'Selecione se você possui alguma condição médica acompanhada por profissionais.',
+      title: 'Condições Médicas',
+      subtitle: 'Selecione se você possui alguma condição acompanhada por profissionais de saúde.',
       category: 'diseases' as DietaryCategory,
       nextText: isSmallDevice ? 'Continuar' : 'Continuar para Dietas',
     },
     2: {
-      title: 'Passo 1.2: Dietas & Estilo de Vida',
-      subtitle: 'Selecione suas diretrizes alimentares (como vegano, celíaco ou zero lactose).',
+      title: 'Dietas e Estilo Alimentar',
+      subtitle: 'Escolha as diretrizes alimentares que fazem parte da sua rotina.',
       category: 'diets' as DietaryCategory,
       nextText: isSmallDevice ? 'Continuar' : 'Continuar para Alergias',
     },
     3: {
-      title: 'Passo 1.3: Alergias Alimentares',
-      subtitle: 'Assinale alergias graves para bloqueio e substituição automática de ingredientes.',
+      title: 'Alergias Alimentares',
+      subtitle: 'Marque suas alergias para bloqueio e substituição segura de ingredientes.',
       category: 'allergies' as DietaryCategory,
       nextText: isSmallDevice ? 'Continuar' : 'Continuar para Texturas',
     },
     4: {
-      title: 'Passo 1.4: Sensibilidade a Texturas',
-      subtitle: 'Selecione as consistências alimentares que você prefere evitar na alimentação.',
+      title: 'Sensibilidade a Texturas',
+      subtitle: 'Indique quais consistências você prefere evitar nas receitas.',
       category: 'textures',
-      nextText: isSmallDevice ? 'Continuar' : 'Salvar & Ir para Habilidade',
+      nextText: isSmallDevice ? 'Continuar' : 'Continuar para Habilidade',
     },
   }[subStep];
 
   return (
-    <SafeAreaView style={styles.orangeContainer}>
+    <SafeAreaView style={styles.screenContainer} edges={['top']}>
       <StatusBar style="light" />
 
       <Animated.View style={[styles.mainLayout, { opacity: screenFadeAnim }]}>
         {/* ESPAÇADOR SUPERIOR COM BOTÃO VOLTAR E BARRA DE ETAPA */}
-        <View style={styles.topOrangeHeaderRow}>
+        <View style={styles.topHeaderRow}>
           <TouchableOpacity
-            style={styles.backButtonOrange}
+            style={styles.backButton}
             onPress={handleGoBack}
             activeOpacity={0.8}
             accessibilityRole="button"
             accessibilityLabel="Voltar à etapa anterior"
           >
-            <Text style={styles.backButtonOrangeText}>← Voltar</Text>
+            <Text style={styles.backButtonText}>← Voltar</Text>
           </TouchableOpacity>
 
-          <View style={styles.stepBadgeOrange}>
-            <Text style={styles.stepBadgeOrangeText}>Etapa {subStep} de 4</Text>
+          <View style={styles.stepBadge}>
+            <Text style={styles.stepBadgeText}>Etapa {subStep} de 4</Text>
           </View>
         </View>
 
-        {/* CONTAINER BRANCO FLUTUANTE DE INTERAÇÃO */}
+        {/* FOLHA BRANCA FULL-WIDTH ESTENDIDA ATÉ A PARTE INFERIOR */}
         <Animated.View
           style={[
-            styles.whiteInteractiveCard,
+            styles.whiteSurface,
             {
               transform: [
                 { translateY: cardEntranceY },
@@ -249,7 +248,7 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
             },
           ]}
         >
-          {/* NANO MÉDICO SOBREPOSTO */}
+          {/* NANO MÉDICO */}
           <DoctorNanoHeader
             title={headerInfo.title}
             subtitle={headerInfo.subtitle}
@@ -263,7 +262,7 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
             keyboardShouldPersistTaps="handled"
           >
             <Animated.View style={{ opacity: subStepFadeAnim }}>
-              {/* SUB-ETAPAS 1.1, 1.2, 1.3: GRID DE CARDS EM 2 COLUNAS */}
+              {/* SUB-ETAPAS 1.1, 1.2, 1.3: LISTA LIMPA DE OPÇÕES COM EXPLICAÇÃO */}
               {subStep <= 3 && (
                 <DietaryRestrictionsSection
                   category={headerInfo.category as DietaryCategory}
@@ -284,7 +283,7 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
                 />
               )}
 
-              {/* SUB-ETAPA 1.4: BARRAS HORIZONTAIS 100% PARA TEXTURAS */}
+              {/* SUB-ETAPA 1.4: TEXTURAS */}
               {subStep === 4 && (
                 <TextureRestrictionsSection
                   selectedIds={selectedTextures}
@@ -294,16 +293,16 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
             </Animated.View>
           </ScrollView>
 
-          {/* BOTÃO CONTINUAR / AVANÇAR */}
-          <View style={styles.footerContainer}>
+          {/* RODAPÉ FIXO BRANCO ATÉ A BORDA INFERIOR */}
+          <View style={[styles.footerContainer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
             <TouchableOpacity
               activeOpacity={0.9}
               onPress={handleNext}
               onPressIn={() => {
-                Animated.timing(btnScale, { toValue: 0.93, duration: 90, useNativeDriver: true }).start();
+                Animated.timing(btnScale, { toValue: 0.96, duration: 90, useNativeDriver: true }).start();
               }}
               onPressOut={() => {
-                Animated.spring(btnScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }).start();
+                Animated.spring(btnScale, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }).start();
               }}
               accessibilityRole="button"
               accessibilityLabel={headerInfo.nextText}
@@ -321,7 +320,7 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
                 >
                   {headerInfo.nextText}
                 </Text>
-                <View style={styles.submitArrowBadge}>
+                <View style={styles.submitIconBadge}>
                   <Text style={styles.submitArrowText}>→</Text>
                 </View>
               </Animated.View>
@@ -333,117 +332,103 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
   );
 };
 
-const ANDROID_STATUS_BAR = Platform.OS === 'android' ? (RNStatusBar.currentHeight || 30) : 0;
-
 const styles = StyleSheet.create({
-  orangeContainer: {
+  screenContainer: {
     flex: 1,
     backgroundColor: theme.colors.secondary,
-    paddingTop: Platform.OS === 'android' ? ANDROID_STATUS_BAR + 10 : 0,
   },
   mainLayout: {
     flex: 1,
-    paddingHorizontal: theme.spacing.md,
-    paddingBottom: theme.spacing.sm,
+    paddingHorizontal: 0,
+    paddingBottom: 0,
   },
 
-  topOrangeHeaderRow: {
-    height: 40,
+  topHeaderRow: {
+    height: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: theme.spacing.xs,
-    marginTop: Platform.OS === 'android' ? 4 : 2,
-    marginBottom: 8,
+    paddingHorizontal: 16,
+    marginBottom: 4,
     zIndex: 100,
   },
-  backButtonOrange: {
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: 5,
-    borderRadius: theme.borderRadius.sm,
-    borderWidth: 1.5,
-    borderColor: theme.colors.whiteChef,
+  backButton: {
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 999,
   },
-  backButtonOrangeText: {
-    color: theme.colors.whiteChef,
-    fontSize: theme.typography.sizes.xs,
-    fontWeight: theme.typography.weights.bold,
+  backButtonText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
   },
-  stepBadgeOrange: {
-    backgroundColor: 'rgba(255, 255, 255, 0.25)',
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: 5,
-    borderRadius: theme.borderRadius.sm,
-    borderWidth: 1.5,
-    borderColor: theme.colors.whiteChef,
+  stepBadge: {
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
   },
-  stepBadgeOrangeText: {
-    color: theme.colors.whiteChef,
-    fontSize: theme.typography.sizes.xs,
-    fontWeight: theme.typography.weights.black,
+  stepBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
   },
 
-  whiteInteractiveCard: {
+  whiteSurface: {
     flex: 1,
-    backgroundColor: theme.colors.whiteChef,
-    borderRadius: 24,
-    paddingHorizontal: theme.spacing.lg,
-    paddingBottom: theme.spacing.md,
-    shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.25,
-    shadowRadius: 10,
-    elevation: 8,
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 0,
     zIndex: 10,
-    overflow: 'visible',
   },
 
   scrollContent: {
-    paddingTop: theme.spacing.xs,
-    paddingBottom: theme.spacing.md,
+    paddingTop: 4,
+    paddingBottom: 20,
   },
 
   footerContainer: {
-    paddingTop: theme.spacing.xs,
-    backgroundColor: theme.colors.whiteChef,
+    paddingTop: 12,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#F0ECE7',
   },
   submitButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: theme.colors.primary,
-    paddingVertical: theme.spacing.md,
-    paddingHorizontal: theme.spacing.lg,
-    borderRadius: theme.borderRadius.md,
-    borderWidth: theme.borders.contour,
-    borderColor: theme.colors.blackContour,
-    shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 4,
-    minHeight: 54,
+    backgroundColor: theme.colors.secondary,
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    borderRadius: 14,
+    minHeight: 52,
   },
   submitButtonText: {
     flex: 1,
-    fontSize: theme.typography.sizes.lg,
-    fontWeight: theme.typography.weights.black,
-    color: theme.colors.blackContour,
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#FFFFFF',
     marginRight: 8,
   },
-  submitArrowBadge: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: theme.colors.blackContour,
+  submitIconBadge: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   submitArrowText: {
-    color: theme.colors.whiteChef,
-    fontSize: theme.typography.sizes.md,
-    fontWeight: theme.typography.weights.bold,
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
     marginTop: -2,
   },
 });

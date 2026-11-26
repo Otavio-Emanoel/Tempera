@@ -23,8 +23,8 @@ export const PortionStepper: React.FC<PortionStepperProps> = ({
 
   const animateCountPop = () => {
     Animated.sequence([
-      Animated.timing(countScale, { toValue: 1.25, duration: 90, useNativeDriver: true }),
-      Animated.spring(countScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }),
+      Animated.timing(countScale, { toValue: 1.18, duration: 90, useNativeDriver: true }),
+      Animated.spring(countScale, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }),
     ]).start();
   };
 
@@ -43,61 +43,65 @@ export const PortionStepper: React.FC<PortionStepperProps> = ({
   };
 
   const getPortionDescription = (val: number) => {
-    if (val === 1) return 'Só para mim (Porção Individual)';
-    if (val === 2) return 'Casal / Dupla (Porção para 2)';
-    if (val === 3 || val === 4) return 'Família Pequena / Média';
-    return 'Família Grande / Banquete';
+    if (val === 1) return 'Porção individual (1 pessoa)';
+    if (val === 2) return 'Para duas pessoas';
+    if (val <= 4) return `Família média (${val} pessoas)`;
+    return `Grupo grande (${val} pessoas)`;
   };
 
   return (
     <View style={styles.container}>
-      <Text style={styles.sectionLabel}>Tamanho da Família / Porções</Text>
+      <Text style={styles.sectionLabel}>Porções Padrão</Text>
+      <Text style={styles.sectionDescription}>
+        Função: recalcula automaticamente as quantidades de ingredientes das receitas e da lista de compras.
+      </Text>
 
       <View style={styles.stepperCard}>
         <View style={styles.infoCol}>
           <Text style={styles.portionDesc}>{getPortionDescription(portions)}</Text>
-          <Text style={styles.subtext}>Ajustaremos a quantidade das receitas automaticamente</Text>
+          <Text style={styles.subtext}>Você pode ajustar este valor a qualquer momento</Text>
         </View>
 
         <View style={styles.controlsRow}>
-          {/* BOTÃO MENOS - */}
           <TouchableOpacity
-            activeOpacity={0.8}
+            activeOpacity={0.85}
             onPress={handleDecrement}
             onPressIn={() => {
-              Animated.timing(minusScale, { toValue: 0.88, duration: 80, useNativeDriver: true }).start();
+              Animated.timing(minusScale, { toValue: 0.9, duration: 80, useNativeDriver: true }).start();
             }}
             onPressOut={() => {
-              Animated.spring(minusScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }).start();
+              Animated.spring(minusScale, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }).start();
             }}
             disabled={portions <= 1}
-            style={{ opacity: portions <= 1 ? 0.4 : 1 }}
+            style={{ opacity: portions <= 1 ? 0.35 : 1 }}
+            accessibilityRole="button"
+            accessibilityLabel="Diminuir porções"
           >
-            <Animated.View style={[styles.stepBtn, { transform: [{ scale: minusScale }] }]}>
-              <Text style={styles.stepBtnText}>-</Text>
+            <Animated.View style={[styles.stepBtn, styles.stepBtnOutline, { transform: [{ scale: minusScale }] }]}>
+              <Text style={styles.stepBtnOutlineText}>-</Text>
             </Animated.View>
           </TouchableOpacity>
 
-          {/* CONTADOR DE PORÇÕES */}
           <Animated.View style={[styles.countBadge, { transform: [{ scale: countScale }] }]}>
             <Text style={styles.countText}>{portions}</Text>
           </Animated.View>
 
-          {/* BOTÃO MAIS + */}
           <TouchableOpacity
-            activeOpacity={0.8}
+            activeOpacity={0.85}
             onPress={handleIncrement}
             onPressIn={() => {
-              Animated.timing(plusScale, { toValue: 0.88, duration: 80, useNativeDriver: true }).start();
+              Animated.timing(plusScale, { toValue: 0.9, duration: 80, useNativeDriver: true }).start();
             }}
             onPressOut={() => {
-              Animated.spring(plusScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }).start();
+              Animated.spring(plusScale, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }).start();
             }}
             disabled={portions >= 8}
-            style={{ opacity: portions >= 8 ? 0.4 : 1 }}
+            style={{ opacity: portions >= 8 ? 0.35 : 1 }}
+            accessibilityRole="button"
+            accessibilityLabel="Aumentar porções"
           >
-            <Animated.View style={[styles.stepBtn, { transform: [{ scale: plusScale }] }]}>
-              <Text style={styles.stepBtnText}>+</Text>
+            <Animated.View style={[styles.stepBtn, styles.stepBtnFilled, { transform: [{ scale: plusScale }] }]}>
+              <Text style={styles.stepBtnFilledText}>+</Text>
             </Animated.View>
           </TouchableOpacity>
         </View>
@@ -109,46 +113,48 @@ export const PortionStepper: React.FC<PortionStepperProps> = ({
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    marginBottom: theme.spacing.md,
+    marginBottom: 20,
   },
   sectionLabel: {
-    fontSize: theme.typography.sizes.sm,
-    fontWeight: theme.typography.weights.black,
-    color: theme.colors.blackContour,
-    marginBottom: theme.spacing.xs,
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#1C1917',
+    marginBottom: 4,
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
+  },
+  sectionDescription: {
+    fontSize: 12.5,
+    fontWeight: '400',
+    color: '#57534E',
+    lineHeight: 17,
+    marginBottom: 12,
   },
 
   stepperCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: theme.colors.whiteChef,
-    padding: theme.spacing.md,
-    borderRadius: theme.borderRadius.lg,
-    borderWidth: 2.5,
-    borderColor: theme.colors.blackContour,
-    shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 3, height: 3 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 3,
+    backgroundColor: '#F8F7F5',
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: '#E7E5E4',
   },
   infoCol: {
     flex: 1,
-    marginRight: theme.spacing.sm,
+    marginRight: 12,
   },
   portionDesc: {
-    fontSize: theme.typography.sizes.sm,
-    fontWeight: theme.typography.weights.black,
-    color: theme.colors.blackContour,
+    fontSize: 14.5,
+    fontWeight: '700',
+    color: '#1C1917',
     marginBottom: 2,
   },
   subtext: {
-    fontSize: 11,
-    fontWeight: theme.typography.weights.medium,
-    color: theme.colors.textSecondary,
+    fontSize: 12,
+    fontWeight: '400',
+    color: '#57534E',
   },
 
   controlsRow: {
@@ -156,25 +162,31 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   stepBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: theme.colors.primary,
-    borderWidth: 2,
-    borderColor: theme.colors.blackContour,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 2, height: 2 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 2,
   },
-  stepBtnText: {
-    fontSize: 20,
-    fontWeight: theme.typography.weights.black,
-    color: theme.colors.blackContour,
-    marginTop: -2,
+  stepBtnOutline: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#E7E5E4',
+  },
+  stepBtnFilled: {
+    backgroundColor: theme.colors.secondary,
+  },
+  stepBtnOutlineText: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#1C1917',
+    marginTop: -1,
+  },
+  stepBtnFilledText: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    marginTop: -1,
   },
   countBadge: {
     width: 34,
@@ -183,9 +195,9 @@ const styles = StyleSheet.create({
     marginHorizontal: 4,
   },
   countText: {
-    fontSize: theme.typography.sizes.lg,
-    fontWeight: theme.typography.weights.black,
-    color: theme.colors.blackContour,
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#1C1917',
   },
 });
 

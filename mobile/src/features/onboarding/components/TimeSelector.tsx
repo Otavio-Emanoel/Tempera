@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { theme } from '../../../constants/theme';
 import { CookingTimeOption } from './TimeNanoHeader';
-import { CheckIcon } from '../../../components/common/VectorIcons';
+import { CheckIcon, ClockIcon } from '../../../components/common/VectorIcons';
 
 interface TimeSelectorProps {
   selectedTime: CookingTimeOption;
@@ -18,15 +18,14 @@ interface TimeSelectorProps {
 interface TimeOptionItem {
   id: CookingTimeOption;
   label: string;
-  sublabel: string;
-  tag: string;
+  description: string;
 }
 
 const TIME_OPTIONS: TimeOptionItem[] = [
-  { id: '15min', label: 'Vapt-Vupt', sublabel: 'Até 15 minutos', tag: 'Super Rápido' },
-  { id: '30min', label: 'Dia a Dia', sublabel: '15 a 30 minutos', tag: 'Equilibrado' },
-  { id: '60min', label: 'Sem Pressa', sublabel: '30 a 60 minutos', tag: 'Elaborado' },
-  { id: 'weekend', label: 'Fim de Semana', sublabel: 'Mais de 1 hora', tag: 'Gourmet' },
+  { id: '15min', label: 'Até 15 min', description: 'Receitas práticas para dias corridos' },
+  { id: '30min', label: '15 a 30 min', description: 'Equilíbrio ideal para o dia a dia' },
+  { id: '60min', label: '30 a 60 min', description: 'Preparos mais completos' },
+  { id: 'weekend', label: 'Mais de 1h', description: 'Pratos especiais sem pressa' },
 ];
 
 export const TimeSelector: React.FC<TimeSelectorProps> = ({
@@ -36,6 +35,9 @@ export const TimeSelector: React.FC<TimeSelectorProps> = ({
   return (
     <View style={styles.container}>
       <Text style={styles.sectionLabel}>Tempo Disponível para Cozinhar</Text>
+      <Text style={styles.sectionDescription}>
+        Função: filtra e prioriza no feed e no cardápio semanal receitas que cabem no tempo que você tem.
+      </Text>
 
       <View style={styles.gridContainer}>
         {TIME_OPTIONS.map((item) => {
@@ -62,20 +64,23 @@ const TimeCard: React.FC<{
   const cardScale = useRef(new Animated.Value(1)).current;
 
   const handlePressIn = () => {
-    Animated.timing(cardScale, { toValue: 0.94, duration: 80, useNativeDriver: true }).start();
+    Animated.timing(cardScale, { toValue: 0.97, duration: 80, useNativeDriver: true }).start();
   };
 
   const handlePressOut = () => {
-    Animated.spring(cardScale, { toValue: 1, friction: 4, tension: 120, useNativeDriver: true }).start();
+    Animated.spring(cardScale, { toValue: 1, friction: 5, tension: 120, useNativeDriver: true }).start();
   };
 
   return (
     <TouchableOpacity
-      activeOpacity={0.88}
+      activeOpacity={0.9}
       onPress={onSelect}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       style={styles.cardWrapper}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected }}
+      accessibilityLabel={`${item.label} - ${item.description}`}
     >
       <Animated.View
         style={[
@@ -85,18 +90,18 @@ const TimeCard: React.FC<{
         ]}
       >
         <View style={styles.cardHeaderRow}>
-          <View style={styles.tagBadge}>
-            <Text style={styles.tagText}>{item.tag}</Text>
+          <View style={[styles.iconCircle, selected && styles.iconCircleSelected]}>
+            <ClockIcon size={16} color={selected ? theme.colors.secondary : '#57534E'} />
           </View>
-          <View style={[styles.checkBadgeContainer, { opacity: selected ? 1 : 0 }]}>
-            <View style={styles.checkBadge}>
-              <CheckIcon size={12} color={theme.colors.blackContour} />
-            </View>
+          <View style={[styles.checkCircle, selected && styles.checkCircleSelected]}>
+            {selected && <CheckIcon size={10} color="#FFFFFF" />}
           </View>
         </View>
 
-        <Text style={styles.timeLabel}>{item.label}</Text>
-        <Text style={styles.timeSublabel}>{item.sublabel}</Text>
+        <Text style={[styles.timeLabel, selected && styles.timeLabelSelected]}>
+          {item.label}
+        </Text>
+        <Text style={styles.timeDescription}>{item.description}</Text>
       </Animated.View>
     </TouchableOpacity>
   );
@@ -105,99 +110,96 @@ const TimeCard: React.FC<{
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    marginBottom: theme.spacing.md,
+    marginBottom: 20,
   },
   sectionLabel: {
-    fontSize: theme.typography.sizes.sm,
-    fontWeight: theme.typography.weights.black,
-    color: theme.colors.blackContour,
-    marginBottom: theme.spacing.xs,
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#1C1917',
+    marginBottom: 4,
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 0.4,
+  },
+  sectionDescription: {
+    fontSize: 12.5,
+    fontWeight: '400',
+    color: '#57534E',
+    lineHeight: 17,
+    marginBottom: 12,
   },
 
   gridContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    marginHorizontal: -4,
+    marginHorizontal: -5,
   },
   cardWrapper: {
     width: '50%',
-    padding: 4,
+    padding: 5,
   },
 
   timeCard: {
-    padding: theme.spacing.sm,
-    borderRadius: theme.borderRadius.md,
-    borderWidth: 2.5,
-    borderColor: theme.colors.blackContour,
-    minHeight: 90,
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    minHeight: 100,
     justifyContent: 'space-between',
   },
   timeCardUnselected: {
-    backgroundColor: theme.colors.whiteChef,
-    shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 3, height: 3 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 3,
+    backgroundColor: '#FFFFFF',
+    borderColor: '#E7E5E4',
   },
   timeCardSelected: {
-    backgroundColor: theme.colors.primary,
-    shadowColor: theme.colors.blackContour,
-    shadowOffset: { width: 4, height: 4 },
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    elevation: 5,
+    backgroundColor: '#FFF4EB',
+    borderColor: theme.colors.secondary,
   },
 
   cardHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 4,
+    marginBottom: 8,
   },
-  tagBadge: {
-    backgroundColor: theme.colors.whiteChef,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: theme.borderRadius.sm,
-    borderWidth: 1.2,
-    borderColor: theme.colors.blackContour,
-  },
-  tagText: {
-    fontSize: 10,
-    fontWeight: theme.typography.weights.bold,
-    color: theme.colors.blackContour,
-  },
-
-  checkBadgeContainer: {
-    width: 18,
-    height: 18,
+  iconCircle: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: '#F5F5F4',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkBadge: {
+  iconCircleSelected: {
+    backgroundColor: '#FFE8D6',
+  },
+  checkCircle: {
     width: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: theme.colors.whiteChef,
     borderWidth: 1.5,
-    borderColor: theme.colors.blackContour,
+    borderColor: '#D6D3D1',
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
+  checkCircleSelected: {
+    borderColor: theme.colors.secondary,
+    backgroundColor: theme.colors.secondary,
+  },
 
   timeLabel: {
-    fontSize: theme.typography.sizes.sm,
-    fontWeight: theme.typography.weights.black,
-    color: theme.colors.blackContour,
+    fontSize: 14.5,
+    fontWeight: '700',
+    color: '#1C1917',
+    marginBottom: 2,
   },
-  timeSublabel: {
-    fontSize: 11,
-    fontWeight: theme.typography.weights.medium,
-    color: theme.colors.textSecondary,
+  timeLabelSelected: {
+    color: theme.colors.secondary,
+  },
+  timeDescription: {
+    fontSize: 11.5,
+    fontWeight: '400',
+    color: '#57534E',
+    lineHeight: 15,
   },
 });
 
