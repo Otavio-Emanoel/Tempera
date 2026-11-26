@@ -23,6 +23,7 @@ import {
   type MergeNotice,
 } from '../../components/shopping-list/shoppingListConstants';
 import { api } from '../../services/api';
+import { ensureAuthenticatedSession } from '../../services/authSession';
 import { tokenStorage } from '../../services/tokenStorage';
 import { getFriendlyErrorMessage } from '../../utils/friendlyError';
 import type { ShoppingCategory, ShoppingItem, ShoppingListSummary } from '../../types/api';
@@ -106,7 +107,7 @@ export default function ShoppingListPage() {
   }, []);
 
   const reportApiError = useCallback((err: unknown) => {
-    const friendly = getFriendlyErrorMessage(err, 'geral');
+    const friendly = getFriendlyErrorMessage(err, 'lista');
     setNeedsLoginError(friendly.isAuthError);
     setErrorMessage(friendly.message);
   }, []);
@@ -117,7 +118,8 @@ export default function ShoppingListPage() {
     setErrorMessage(null);
     setNeedsLoginError(false);
 
-    if (!isUserAuthenticated()) {
+    const sessionUser = await ensureAuthenticatedSession();
+    if (!sessionUser) {
       const savedGuestItems = readGuestShoppingItems();
       const initialItems = savedGuestItems !== null ? savedGuestItems : MOCK_SHOPPING_ITEMS;
       if (savedGuestItems === null) {

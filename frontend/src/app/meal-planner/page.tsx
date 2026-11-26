@@ -26,7 +26,7 @@ import {
   type SlotModalState,
 } from '../../components/meal-planner/mealPlannerConstants';
 import { api } from '../../services/api';
-import { tokenStorage } from '../../services/tokenStorage';
+import { ensureAuthenticatedSession } from '../../services/authSession';
 import { getFriendlyErrorMessage } from '../../utils/friendlyError';
 import type {
   DayOfWeek,
@@ -36,19 +36,11 @@ import type {
   WeeklyPlan,
 } from '../../types/api';
 
-function isUserAuthenticated(): boolean {
-  if (tokenStorage.isGuest()) return false;
-  const storage = tokenStorage as typeof tokenStorage & { isAuthenticated?: () => boolean };
-  if (typeof storage.isAuthenticated === 'function') {
-    return storage.isAuthenticated();
-  }
-  return Boolean(tokenStorage.getToken());
-}
-
 export default function MealPlannerPage() {
   const router = useRouter();
 
   const [weeklyPlan, setWeeklyPlan] = useState<WeeklyPlan | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
@@ -100,7 +92,9 @@ export default function MealPlannerPage() {
   const fetchWeeklyPlan = useCallback(async () => {
     setIsLoading(true);
 
-    if (!isUserAuthenticated()) {
+    const sessionUser = await ensureAuthenticatedSession();
+    setIsAuthenticated(Boolean(sessionUser));
+    if (!sessionUser) {
       setWeeklyPlan(MOCK_WEEKLY_PLAN);
       setIsLoading(false);
       return;
@@ -139,7 +133,8 @@ export default function MealPlannerPage() {
     } catch (err: unknown) {
       openFriendlyErrorModal(err, 'gerar-ia');
 
-      if (!isUserAuthenticated() && weeklyPlan) {
+      const sessionUser = await ensureAuthenticatedSession();
+      if (!sessionUser && weeklyPlan) {
         setWeeklyPlan(buildAiFallbackPlan(weeklyPlan));
       }
     } finally {
@@ -152,7 +147,9 @@ export default function MealPlannerPage() {
     setExportErrorMessage('');
     setExportInfoMessage('');
 
-    if (!isUserAuthenticated()) {
+    const sessionUser = await ensureAuthenticatedSession();
+    setIsAuthenticated(Boolean(sessionUser));
+    if (!sessionUser) {
       const loginPrompt =
         'Faça login em sua conta para exportar os ingredientes do cardápio semanal para sua Lista de Compras.';
       setExportErrorMessage(loginPrompt);
@@ -200,6 +197,17 @@ export default function MealPlannerPage() {
         return;
       }
 
+      try {
+        const summary = await api.shoppingList.getSummary();
+        const pendingCount = (summary.items || []).filter((item) => !item.checked).length;
+        if (typeof window !== 'undefined') {
+          window.localStorage.setItem('tempera_unread_notifications', String(pendingCount));
+          window.dispatchEvent(new CustomEvent('notifications-updated', { detail: pendingCount }));
+        }
+      } catch {
+        // Ignora falha silenciosa na atualização do badge do cabeçalho
+      }
+
       const feedback = getExportSuccessFeedback(count);
       setExportSuccessMessage(feedback.banner);
       setAlertModal(feedback.alert);
@@ -214,7 +222,9 @@ export default function MealPlannerPage() {
   };
 
   const handleRemoveSlot = async (day: DayOfWeek, slot: MealSlot) => {
-    if (!isUserAuthenticated()) {
+    const sessionUser = await ensureAuthenticatedSession();
+    setIsAuthenticated(Boolean(sessionUser));
+    if (!sessionUser) {
       setWeeklyPlan((prev) => {
         if (!prev) return null;
         return { ...prev, [day]: { ...prev[day], [slot]: null } };
@@ -265,7 +275,9 @@ export default function MealPlannerPage() {
       isCustom: false,
     };
 
-    if (!isUserAuthenticated()) {
+    const sessionUser = await ensureAuthenticatedSession();
+    setIsAuthenticated(Boolean(sessionUser));
+    if (!sessionUser) {
       setWeeklyPlan((prev) => {
         if (!prev) return null;
         return { ...prev, [day]: { ...prev[day], [slot]: planned } };
@@ -328,7 +340,7 @@ export default function MealPlannerPage() {
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <div>
                 <p>{exportErrorMessage}</p>
-                {!isUserAuthenticated() && (
+                {!isAuthenticated && (
                   <Link
                     href="/login"
                     className="mt-1 inline-block text-xs font-black underline underline-offset-4 text-[#0C0A09]"
