@@ -19,13 +19,10 @@ import {
 import AlertModal from '../../common/AlertModal';
 import RecipeMediaCarousel from '../RecipeMediaCarousel';
 import { api } from '../../../services/api';
+import { ensureAuthenticatedSession } from '../../../services/authSession';
 import { sanitizeErrorMessage } from '../../../utils/friendlyError';
 import type { Recipe, UserProfile } from '../../../types/api';
-import {
-  formatRecipeTags,
-  getStoredUser,
-  isSessionAuthenticated,
-} from '../../../utils/recipeFormatting';
+import { formatRecipeTags } from '../../../utils/recipeFormatting';
 
 interface RecipeDetailHeroProps {
   recipe: Recipe;
@@ -52,31 +49,28 @@ export default function RecipeDetailHero({
 
   useEffect(() => {
     let active = true;
-    const authenticated = isSessionAuthenticated();
-    if (!authenticated) {
-      setIsFavorite(false);
-      setCurrentUser(null);
-      return;
-    }
 
-    const cached = getStoredUser();
-    if (cached) {
-      setCurrentUser(cached);
-    } else {
-      api.auth
-        .getMe()
-        .then((u) => {
-          if (active) setCurrentUser(u);
-        })
-        .catch(() => {});
-    }
+    const loadAuthAndFavorite = async () => {
+      const user = await ensureAuthenticatedSession();
+      if (!active) return;
 
-    api.favorites
-      .getStatus(recipe.id)
-      .then((res) => {
+      if (!user) {
+        setIsFavorite(false);
+        setCurrentUser(null);
+        return;
+      }
+
+      setCurrentUser(user);
+
+      try {
+        const res = await api.favorites.getStatus(recipe.id);
         if (active) setIsFavorite(Boolean(res.isFavorite));
-      })
-      .catch(() => {});
+      } catch {
+        // Ignora erro ao consultar favorito
+      }
+    };
+
+    void loadAuthAndFavorite();
 
     return () => {
       active = false;
@@ -86,7 +80,8 @@ export default function RecipeDetailHero({
   const handleToggleFavorite = async () => {
     if (isTogglingFavorite) return;
 
-    if (!isSessionAuthenticated()) {
+    const sessionUser = await ensureAuthenticatedSession();
+    if (!sessionUser) {
       setFavoriteFeedback('Entre na sua conta para salvar receitas em Pratos Salvos.');
       setTimeout(() => setFavoriteFeedback(''), 3500);
       return;

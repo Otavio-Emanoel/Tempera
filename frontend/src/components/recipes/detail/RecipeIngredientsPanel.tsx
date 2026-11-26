@@ -4,12 +4,10 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { Users, ShoppingCart, Check, Plus, Minus, AlertCircle } from 'lucide-react';
 import { api } from '../../../services/api';
+import { ensureAuthenticatedSession } from '../../../services/authSession';
 import { sanitizeErrorMessage } from '../../../utils/friendlyError';
 import type { Recipe } from '../../../types/api';
-import {
-  isSessionAuthenticated,
-  saveRecipeIngredientsToGuestShoppingList,
-} from '../../../utils/recipeFormatting';
+import { saveRecipeIngredientsToGuestShoppingList } from '../../../utils/recipeFormatting';
 
 interface RecipeIngredientsPanelProps {
   recipe: Recipe;
@@ -54,7 +52,8 @@ export default function RecipeIngredientsPanel({ recipe }: RecipeIngredientsPane
       return;
     }
 
-    if (!isSessionAuthenticated()) {
+    const sessionUser = await ensureAuthenticatedSession();
+    if (!sessionUser) {
       try {
         const result = saveRecipeIngredientsToGuestShoppingList({
           recipeId: recipe.id,
@@ -79,6 +78,16 @@ export default function RecipeIngredientsPanel({ recipe }: RecipeIngredientsPane
         ingredients: scaledIngredients,
       });
       const count = res?.addedCount ?? scaledIngredients.length;
+      try {
+        const summary = await api.shoppingList.getSummary();
+        const pendingCount = (summary.items || []).filter((item) => !item.checked).length;
+        if (typeof window !== 'undefined') {
+          window.localStorage.setItem('tempera_unread_notifications', String(pendingCount));
+          window.dispatchEvent(new CustomEvent('notifications-updated', { detail: pendingCount }));
+        }
+      } catch {
+        // Ignora falha silenciosa na atualização do badge do cabeçalho
+      }
       setShoppingListSuccess(
         `${count} ${count === 1 ? 'ingrediente enviado' : 'ingredientes enviados'} para a Lista de Compras!`
       );

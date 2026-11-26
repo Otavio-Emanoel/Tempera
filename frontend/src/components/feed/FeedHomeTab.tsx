@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { NanoMascot } from '../mascot/NanoMascot';
 import type { RecipeItem } from '../../data/mockRecipes';
+import { formatRecipeTags } from '../../utils/recipeFormatting';
 import type { NavTab } from './feedConstants';
 
 interface FeedHomeTabProps {
@@ -112,7 +113,7 @@ export default function FeedHomeTab({
               </p>
 
               <div className="flex flex-wrap gap-1.5 mb-6">
-                {featuredRecipe.tags.map((tag, idx) => (
+                {formatRecipeTags(featuredRecipe.tags).map((tag, idx) => (
                   <span
                     key={idx}
                     className="bg-white neo-border-sm px-2.5 py-1 rounded-lg text-xs font-bold text-[#0C0A09]"

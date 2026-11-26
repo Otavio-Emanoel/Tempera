@@ -22,14 +22,13 @@ import CreateRecipeLivePreview, {
   CreateRecipeStepHeader,
 } from '../../../../components/recipes/create/CreateRecipeLivePreview';
 import { api } from '../../../../services/api';
-import type { Nutrition, Recipe, UserProfile } from '../../../../types/api';
+import { ensureAuthenticatedSession } from '../../../../services/authSession';
+import type { Nutrition, Recipe } from '../../../../types/api';
 import { loadSavedCatalog, recordSavedItem, type SavedItemEntry } from '../../../../utils/itemCatalog';
 import { resolveMediaUrl } from '../../../../utils/mediaUrl';
 import { sanitizeErrorMessage } from '../../../../utils/friendlyError';
 import {
   formatRecipeTags,
-  getStoredUser,
-  isSessionAuthenticated,
   parseRecipeTagsInput,
 } from '../../../../utils/recipeFormatting';
 
@@ -91,10 +90,7 @@ export default function EditRecipePage({ params }: PageProps) {
       setAccessError('');
 
       try {
-        let user: UserProfile | null = getStoredUser();
-        if (!user && isSessionAuthenticated()) {
-          user = await api.auth.getMe().catch(() => null);
-        }
+        const user = await ensureAuthenticatedSession();
 
         const loadedRecipe = await api.recipes.getById(resolvedParams.id);
         if (!active) return;

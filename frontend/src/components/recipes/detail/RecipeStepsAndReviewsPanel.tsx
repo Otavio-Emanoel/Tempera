@@ -4,13 +4,13 @@ import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { Clock, Star, Utensils, MessageSquare, Play, Pencil, Trash2, Check, X } from 'lucide-react';
 import { api } from '../../../services/api';
+import { ensureAuthenticatedSession } from '../../../services/authSession';
 import type { Recipe, Review, ReviewsSummary, UserProfile } from '../../../types/api';
 import { resolveMediaUrl } from '../../../utils/mediaUrl';
 import { sanitizeErrorMessage } from '../../../utils/friendlyError';
 import {
   formatInclusiveTagLabel,
   getStoredUser,
-  isSessionAuthenticated,
 } from '../../../utils/recipeFormatting';
 
 function ReviewerAvatar({
@@ -90,22 +90,14 @@ export default function RecipeStepsAndReviewsPanel({
 
   useEffect(() => {
     let active = true;
-    if (!isSessionAuthenticated()) {
-      setCurrentUser(null);
-      return;
-    }
 
-    const cached = getStoredUser();
-    if (cached) {
-      setCurrentUser(cached);
-    } else {
-      api.auth
-        .getMe()
-        .then((u) => {
-          if (active) setCurrentUser(u);
-        })
-        .catch(() => {});
-    }
+    const loadCurrentUser = async () => {
+      const user = await ensureAuthenticatedSession();
+      if (!active) return;
+      setCurrentUser(user);
+    };
+
+    void loadCurrentUser();
 
     return () => {
       active = false;
@@ -114,7 +106,8 @@ export default function RecipeStepsAndReviewsPanel({
 
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isSessionAuthenticated()) {
+    const sessionUser = await ensureAuthenticatedSession();
+    if (!sessionUser) {
       setReviewValidationError('Entre na sua conta para publicar sua avaliação.');
       return;
     }
