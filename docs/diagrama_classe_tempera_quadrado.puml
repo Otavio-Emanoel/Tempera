@@ -1,0 +1,324 @@
+@startuml
+top to bottom direction
+skinparam dpi 150
+skinparam backgroundColor #FFFFFF
+skinparam classAttributeIconSize 0
+skinparam monochrome false
+skinparam packageStyle frame
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam linetype polyline
+skinparam defaultFontName "Arial"
+skinparam defaultFontSize 15
+skinparam classFontSize 16
+skinparam classFontStyle bold
+skinparam classAttributeFontSize 14
+skinparam packageFontSize 17
+skinparam packageFontStyle bold
+skinparam nodesep 80
+skinparam ranksep 50
+skinparam padding 6
+
+skinparam class {
+    BackgroundColor #FAFAFA
+    BorderColor #374151
+    ArrowColor #374151
+    HeaderBackgroundColor #F3F4F6
+}
+
+skinparam package {
+    BackgroundColor #FFFFFF
+    BorderColor #6B7280
+}
+
+' ==========================================
+' QUADRANTE SUPERIOR ESQUERDO: BACKEND
+' ==========================================
+package "Backend :: API Modular & Servicos" as PkgBackend {
+
+    class ReceitaService {
+        + buscarPorId(id: UUID): Receita
+        + pesquisarComFiltros(filtros: FiltroReceitaDTO): List<Receita>
+        + listarRecomendadasParaTEA(perfil: PerfilSensorial): List<Receita>
+    }
+
+    class FiltroReceitaDTO {
+        + ingredientesPossuidos: List<String>
+        + ingredientesEvitados: List<String>
+        + restricoes: List<TipoRestricao>
+        + perfilSensorial: PerfilSensorial
+        + tempoMaximoMinutos: Integer
+    }
+
+    class FiltroService {
+        + filtrarPorIngredientes(receitas: List<Receita>,\n  possuidos: List<String>, evitados: List<String>): List<Receita>
+        + filtrarPorRestricoes(receitas: List<Receita>,\n  restricoes: List<TipoRestricao>): List<Receita>
+        + filtrarPorSensorialTEA(receitas: List<Receita>,\n  perfil: PerfilSensorial): List<Receita>
+    }
+
+    class AIServiceGateway {
+        - apiKey: String
+        - endpointUrl: String
+        + consultarDuvidaPreparo(contextoPasso: String,\n  perguntaUsuario: String): String
+        + sugerirSubstituicaoIngrediente(ingrediente: String,\n  restricao: TipoRestricao): String
+    }
+
+    ReceitaService -[hidden]right-> FiltroReceitaDTO
+    FiltroService -[hidden]right-> AIServiceGateway
+    ReceitaService -[hidden]down-> FiltroService
+    FiltroReceitaDTO -[hidden]down-> AIServiceGateway
+}
+
+' ==========================================
+' QUADRANTE SUPERIOR DIREITO: CLIENT (ON-DEVICE)
+' ==========================================
+package "Client :: Modo de Preparo Interativo (Hands-Free)" as PkgClient {
+
+    class SessaoPreparo {
+        - passoAtualIndex: Integer
+        - tempoRestantePasso: Integer
+        - temporizadorAtivo: Boolean
+        - microfoneHabilitado: Boolean
+        - cameraGestosHabilitada: Boolean
+        + iniciar(receita: Receita): Void
+        + avancarPasso(): PassoPreparo
+        + retrocederPasso(): PassoPreparo
+        + reiniciarPasso(): PassoPreparo
+        + finalizarPreparo(): Void
+    }
+
+    class SintetizadorVozLocal {
+        - taxaVelocidade: Float
+        - tomVoz: Float
+        + narrarTexto(texto: String): Void
+        + interromperNarracao(): Void
+    }
+
+    class ProcessadorGestosLocal {
+        - resolucaoCamera: String
+        - sensibilidade: Float
+        + iniciarCaptura(): Void
+        + pararCaptura(): Void
+        + detectarGesto(videoFrame: Byte[]): TipoGesto
+    }
+
+    class ProcessadorVozLocal {
+        - idioma: String
+        - ouvindo: Boolean
+        + iniciarEscuta(): Void
+        + pararEscuta(): Void
+        + interpretarComando(audioStream: Byte[]): TipoComandoVoz
+    }
+
+    SessaoPreparo -[hidden]right-> SintetizadorVozLocal
+    ProcessadorGestosLocal -[hidden]right-> ProcessadorVozLocal
+    SessaoPreparo -[hidden]down-> ProcessadorGestosLocal
+    SintetizadorVozLocal -[hidden]down-> ProcessadorVozLocal
+}
+
+' ==========================================
+' QUADRANTE INFERIOR ESQUERDO: MODELO DE DOMÍNIO
+' ==========================================
+package "Dominio :: Modelo de Dados" as PkgDominio {
+
+    class Usuario {
+        - id: UUID
+        - nome: String
+        - email: String
+        - senhaHash: String
+        - dataCriacao: DateTime
+        + getRestricoes(): List<TipoRestricao>
+        + getPreferenciasSensoriais(): PerfilSensorial
+    }
+
+    class PerfilSensorial {
+        - id: UUID
+        - texturasEvitadas: List<TipoTextura>
+        - coresEvitadas: List<String>
+        - aromasAversivos: List<String>
+        - aceitaMisturaDeTexturas: Boolean
+        - temperaturaPreferida: String
+        + validarCompatibilidade(prop: PropriedadeSensorial): Boolean
+    }
+
+    class Favorito {
+        - id: UUID
+        - dataAdicionado: DateTime
+    }
+
+    class Receita {
+        - id: UUID
+        - titulo: String
+        - descricao: String
+        - tempoPreparoMinutos: Integer
+        - rendimentoPorcoes: Integer
+        - nivelDificuldade: Dificuldade
+        - fotoUrl: String
+        - dataPublicacao: DateTime
+        + calcularCompatibilidadeSensorial(perfil: PerfilSensorial): Float
+        + contemAlergenos(restricoes: List<TipoRestricao>): Boolean
+    }
+
+    class PassoPreparo {
+        - ordem: Integer
+        - instrucao: String
+        - tempoEstimadoSegundos: Integer
+        - dicaAcessibilidade: String
+        - audioUrl: String
+        + getDescricaoFormatada(): String
+    }
+
+    class PropriedadeSensorial {
+        - texturaPredominante: TipoTextura
+        - corPredominante: String
+        - nivelConsistencia: String
+        - intensidadeOdor: Integer
+        - temperaturaServico: String
+    }
+
+    class ItemIngrediente {
+        - quantidade: Float
+        - unidade: UnidadeMedida
+        - observacao: String
+        - substituicaoSugerida: String
+        + formatarExibicao(): String
+    }
+
+    class Ingrediente {
+        - id: UUID
+        - nome: String
+        - categoria: String
+        - alérgenosAssociados: List<TipoRestricao>
+    }
+
+    PerfilSensorial -[hidden]right-> Usuario
+    Usuario -[hidden]right-> Favorito
+
+    Receita -[hidden]right-> PassoPreparo
+    PropriedadeSensorial -[hidden]right-> ItemIngrediente
+    ItemIngrediente -[hidden]right-> Ingrediente
+
+    Usuario -[hidden]down-> Receita
+    Favorito -[hidden]down-> PassoPreparo
+    Receita -[hidden]down-> PropriedadeSensorial
+    PassoPreparo -[hidden]down-> ItemIngrediente
+}
+
+' ==========================================
+' QUADRANTE INFERIOR DIREITO: ENUMERADORES
+' ==========================================
+package "Enumeradores" as PkgEnums {
+
+    enum TipoGesto {
+        SWIPE_DIREITA
+        SWIPE_ESQUERDA
+        PALMA_PARAR
+        CIRCULO_REPETIR
+    }
+
+    enum TipoComandoVoz {
+        PROXIMO_PASSO
+        PASSO_ANTERIOR
+        REPETIR_PASSO
+        LER_INGREDIENTES
+        TIRAR_DUVIDA
+        PAUSAR_TEMPORIZADOR
+    }
+
+    enum Dificuldade {
+        FACIL
+        MEDIO
+        DIFICIL
+    }
+
+    enum TipoRestricao {
+        CELIACO
+        INTOLERANTE_LACTOSE
+        VEGANO
+        VEGETARIANO
+        ALERGIA_AMENDOIM
+        ALERGIA_FRUTOS_DO_MAR
+        DIABETICO
+    }
+
+    enum TipoTextura {
+        CREMOSO
+        CROCANTE
+        PASTOSO
+        LIQUIDO
+        SOLIDO_MACIO
+        FIBROSO
+    }
+
+    enum UnidadeMedida {
+        GRAMAS
+        MILILITROS
+        XICARA
+        COLHER_SOPA
+        COLHER_CHA
+        UNIDADE
+        A_GOSTO
+    }
+
+    TipoGesto -[hidden]right-> TipoComandoVoz
+    Dificuldade -[hidden]right-> TipoRestricao
+    TipoTextura -[hidden]right-> UnidadeMedida
+
+    TipoGesto -[hidden]down-> Dificuldade
+    TipoComandoVoz -[hidden]down-> TipoRestricao
+    Dificuldade -[hidden]down-> TipoTextura
+    TipoRestricao -[hidden]down-> UnidadeMedida
+}
+
+' ==========================================
+' POSICIONAMENTO EM GRADE 2x2 QUADRADA
+' ==========================================
+FiltroReceitaDTO -[hidden]right-> SessaoPreparo
+AIServiceGateway -[hidden]right-> ProcessadorGestosLocal
+
+FiltroService -[hidden]down-> Usuario
+AIServiceGateway -[hidden]down-> Favorito
+
+ProcessadorGestosLocal -[hidden]down-> TipoGesto
+ProcessadorVozLocal -[hidden]down-> TipoComandoVoz
+
+Favorito -[hidden]right-> Dificuldade
+Ingrediente -[hidden]right-> UnidadeMedida
+
+' ==========================================
+' RELACIONAMENTOS DO DOMÍNIO
+' ==========================================
+Usuario "1" *-left- "1" PerfilSensorial : possui >
+Usuario "1" --> "*" TipoRestricao : possui restrições >
+Usuario "1" o-right- "*" Favorito : gerencia >
+Favorito "*" --> "1" Receita : referencia >
+
+Receita "1" *-right- "1..*" PassoPreparo : composta por >
+Receita "1" *-- "1..*" ItemIngrediente : contém >
+ItemIngrediente "*" -right-> "1" Ingrediente : referencia >
+ItemIngrediente --> UnidadeMedida : expressa em >
+Receita "1" *-- "1" PropriedadeSensorial : categorizada por >
+Receita --> Dificuldade : nível >
+
+PropriedadeSensorial --> TipoTextura : possui >
+Ingrediente "*" --> "*" TipoRestricao : pode conter >
+
+' ==========================================
+' RELACIONAMENTOS DO CLIENT (MODO PREPARO)
+' ==========================================
+SessaoPreparo "1" --> "1" Receita : executa >
+SessaoPreparo ..> ProcessadorVozLocal : consome comandos >
+SessaoPreparo ..> ProcessadorGestosLocal : consome gestos >
+SessaoPreparo ..> SintetizadorVozLocal : aciona leitura >
+SessaoPreparo ..> AIServiceGateway : solicita auxílio contextual >
+
+ProcessadorVozLocal ..> TipoComandoVoz : gera
+ProcessadorGestosLocal ..> TipoGesto : gera
+
+' ==========================================
+' RELACIONAMENTOS DO BACKEND
+' ==========================================
+ReceitaService ..> FiltroService : delega filtragens >
+ReceitaService ..> FiltroReceitaDTO : recebe parâmetros >
+ReceitaService ..> Receita : retorna lista de >
+@enduml
