@@ -2,7 +2,7 @@
 
 import React, { useCallback, useState } from 'react';
 import Image from 'next/image';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { AlertModal } from '../common/AlertModal';
 import { api } from '../../services/api';
 import { tokenStorage } from '../../services/tokenStorage';
@@ -119,6 +119,39 @@ export function GoogleLogoIcon() {
         d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
       />
     </svg>
+  );
+}
+
+interface PasswordVisibilityButtonProps {
+  visible: boolean;
+  onToggle: () => void;
+  showLabel?: string;
+  hideLabel?: string;
+}
+
+/**
+ * Botão estável para alternar a visibilidade da senha sem perder o foco do input.
+ */
+export function PasswordVisibilityButton({
+  visible,
+  onToggle,
+  showLabel = 'Exibir senha',
+  hideLabel = 'Ocultar senha',
+}: PasswordVisibilityButtonProps) {
+  const label = visible ? hideLabel : showLabel;
+
+  return (
+    <button
+      type="button"
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={onToggle}
+      aria-label={label}
+      aria-pressed={visible}
+      title={label}
+      className="absolute inset-y-1 right-1.5 z-10 flex w-9 items-center justify-center rounded-lg text-[#0C0A09] opacity-80 hover:bg-[#0C0A09]/5 hover:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F57820] cursor-pointer select-none transition-colors"
+    >
+      {visible ? <EyeOff className="w-5 h-5" aria-hidden="true" /> : <Eye className="w-5 h-5" aria-hidden="true" />}
+    </button>
   );
 }
 

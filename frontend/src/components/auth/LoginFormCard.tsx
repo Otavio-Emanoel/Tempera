@@ -1,11 +1,16 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Eye, EyeOff, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { api } from '../../services/api';
 import { authenticateWithGoogleWeb } from '../../services/googleAuth';
 import { tokenStorage } from '../../services/tokenStorage';
-import { EMAIL_REGEX, GoogleLogoIcon, type ShowAuthAlert } from './authShared';
+import {
+  EMAIL_REGEX,
+  GoogleLogoIcon,
+  PasswordVisibilityButton,
+  type ShowAuthAlert,
+} from './authShared';
 import { sanitizeErrorMessage } from '../../utils/friendlyError';
 
 interface LoginFormCardProps {
@@ -137,7 +142,7 @@ export const LoginFormCard: React.FC<LoginFormCardProps> = ({
   };
 
   return (
-    <div className="w-full max-w-md mx-auto bg-[#FFFFFF] neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8 md:p-10 flex flex-col justify-center">
+    <div className="w-full max-w-md mx-auto bg-[#FFFFFF] neo-border neo-shadow-lg hover:!transform-none rounded-3xl p-6 sm:p-8 md:p-10 flex flex-col justify-center">
       <div className="mb-6 text-center lg:text-left">
         <h1 className="text-3xl sm:text-4xl font-black text-[#0C0A09] font-display tracking-tight">
           Acesse sua conta
@@ -190,7 +195,7 @@ export const LoginFormCard: React.FC<LoginFormCardProps> = ({
             </button>
           </div>
 
-          <div className="relative flex items-center">
+          <div className="relative">
             <input
               id="password"
               name="password"
@@ -201,17 +206,12 @@ export const LoginFormCard: React.FC<LoginFormCardProps> = ({
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full bg-[#FFF9F2] neo-border neo-shadow-sm px-4 py-3 rounded-xl font-medium text-sm text-[#0C0A09] placeholder-[#787878] focus:outline-none focus:bg-white focus:border-[#F57820] transition-colors pr-12"
+              className="w-full bg-[#FFF9F2] neo-border neo-shadow-sm px-4 py-3 pr-12 rounded-xl font-medium text-sm text-[#0C0A09] placeholder-[#787878] focus:outline-none focus:bg-white focus:border-[#F57820] transition-colors"
             />
-            <button
-              type="button"
-              aria-label={showPassword ? 'Ocultar senha' : 'Exibir senha'}
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 text-lg cursor-pointer select-none opacity-80 hover:opacity-100 active:scale-90 transition-transform"
-              title={showPassword ? 'Ocultar senha' : 'Exibir senha'}
-            >
-              {showPassword ? <EyeOff className="w-5 h-5 text-[#0C0A09]" /> : <Eye className="w-5 h-5 text-[#0C0A09]" />}
-            </button>
+            <PasswordVisibilityButton
+              visible={showPassword}
+              onToggle={() => setShowPassword((prev) => !prev)}
+            />
           </div>
         </div>
 

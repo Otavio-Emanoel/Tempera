@@ -1,11 +1,15 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
 import { api } from '../../services/api';
 import { authenticateWithGoogleWeb } from '../../services/googleAuth';
 import { tokenStorage } from '../../services/tokenStorage';
-import { EMAIL_REGEX, GoogleLogoIcon, type ShowAuthAlert } from './authShared';
+import {
+  EMAIL_REGEX,
+  GoogleLogoIcon,
+  PasswordVisibilityButton,
+  type ShowAuthAlert,
+} from './authShared';
 import { sanitizeErrorMessage } from '../../utils/friendlyError';
 
 interface RegisterFormCardProps {
@@ -38,6 +42,7 @@ export const RegisterFormCard: React.FC<RegisterFormCardProps> = ({
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   const buildLgpdConsent = () => ({
@@ -180,7 +185,7 @@ export const RegisterFormCard: React.FC<RegisterFormCardProps> = ({
   };
 
   return (
-    <div className="w-full max-w-md mx-auto bg-[#FFFFFF] neo-border neo-shadow-lg rounded-3xl p-6 sm:p-8 md:p-10 flex flex-col justify-center">
+    <div className="w-full max-w-md mx-auto bg-[#FFFFFF] neo-border neo-shadow-lg hover:!transform-none rounded-3xl p-6 sm:p-8 md:p-10 flex flex-col justify-center">
       <div className="mb-6 text-center lg:text-left">
         <h1 className="text-3xl sm:text-4xl font-black text-[#0C0A09] font-display tracking-tight">
           Criar nova conta
@@ -233,7 +238,7 @@ export const RegisterFormCard: React.FC<RegisterFormCardProps> = ({
           <label htmlFor="new-password" className="text-xs sm:text-sm font-black text-[#0C0A09] font-display">
             Senha
           </label>
-          <div className="relative flex items-center">
+          <div className="relative">
             <input
               id="new-password"
               name="password"
@@ -243,16 +248,12 @@ export const RegisterFormCard: React.FC<RegisterFormCardProps> = ({
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full bg-[#FFF9F2] neo-border neo-shadow-sm px-4 py-2.5 rounded-xl font-medium text-sm text-[#0C0A09] placeholder-[#787878] focus:outline-none focus:bg-white focus:border-[#F57820] transition-colors pr-12"
+              className="w-full bg-[#FFF9F2] neo-border neo-shadow-sm px-4 py-2.5 pr-12 rounded-xl font-medium text-sm text-[#0C0A09] placeholder-[#787878] focus:outline-none focus:bg-white focus:border-[#F57820] transition-colors"
             />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 text-lg cursor-pointer select-none opacity-80 hover:opacity-100 active:scale-90 transition-transform"
-              title={showPassword ? 'Ocultar senha' : 'Exibir senha'}
-            >
-              {showPassword ? <EyeOff className="w-5 h-5 text-[#0C0A09]" /> : <Eye className="w-5 h-5 text-[#0C0A09]" />}
-            </button>
+            <PasswordVisibilityButton
+              visible={showPassword}
+              onToggle={() => setShowPassword((prev) => !prev)}
+            />
           </div>
         </div>
 
@@ -261,22 +262,30 @@ export const RegisterFormCard: React.FC<RegisterFormCardProps> = ({
           <label htmlFor="confirm-password" className="text-xs sm:text-sm font-black text-[#0C0A09] font-display">
             Confirmar senha
           </label>
-          <input
-            id="confirm-password"
-            name="confirmPassword"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="new-password"
-            aria-invalid={Boolean(confirmPassword && password !== confirmPassword)}
-            required
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            placeholder="Repita a senha"
-            className={`w-full bg-[#FFF9F2] neo-border neo-shadow-sm px-4 py-2.5 rounded-xl font-medium text-sm text-[#0C0A09] placeholder-[#787878] focus:outline-none focus:bg-white transition-colors ${
-              confirmPassword && password !== confirmPassword
-                ? 'border-red-500 focus:border-red-600'
-                : 'focus:border-[#F57820]'
-            }`}
-          />
+          <div className="relative">
+            <input
+              id="confirm-password"
+              name="confirmPassword"
+              type={showConfirmPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              aria-invalid={Boolean(confirmPassword && password !== confirmPassword)}
+              required
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Repita a senha"
+              className={`w-full bg-[#FFF9F2] neo-border neo-shadow-sm px-4 py-2.5 pr-12 rounded-xl font-medium text-sm text-[#0C0A09] placeholder-[#787878] focus:outline-none focus:bg-white transition-colors ${
+                confirmPassword && password !== confirmPassword
+                  ? 'border-red-500 focus:border-red-600'
+                  : 'focus:border-[#F57820]'
+              }`}
+            />
+            <PasswordVisibilityButton
+              visible={showConfirmPassword}
+              onToggle={() => setShowConfirmPassword((prev) => !prev)}
+              showLabel="Exibir confirmação de senha"
+              hideLabel="Ocultar confirmação de senha"
+            />
+          </div>
           {confirmPassword && password !== confirmPassword && (
             <span className="text-[11px] font-bold text-red-600">
               As senhas não coincidem.

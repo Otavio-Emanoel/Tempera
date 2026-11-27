@@ -249,3 +249,9 @@ dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
 }
+
+/* Remove o ícone nativo de revelar/limpar senha (Edge/Chromium) para evitar sobreposição com o botão customizado */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}

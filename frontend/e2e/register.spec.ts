@@ -82,5 +82,40 @@ test.describe('Cadastro e Modal de Termos com Nano Advogado', () => {
 
     await expect(page).toHaveURL(/\/feed/, { timeout: 15000 });
   });
+
+  test('CT-REG-03: Deve alternar visibilidade de senha e confirmação de senha sem perder foco', async ({
+    page,
+  }) => {
+    await page.goto('/register');
+
+    const newPassword = page.locator('#new-password');
+    const confirmPassword = page.locator('#confirm-password');
+
+    await newPassword.fill('SenhaSegura123!');
+    await confirmPassword.fill('SenhaSegura123!');
+
+    const togglePassword = page.getByRole('button', { name: 'Exibir senha' });
+    const toggleConfirm = page.getByRole('button', { name: 'Exibir confirmação de senha' });
+
+    await expect(newPassword).toHaveAttribute('type', 'password');
+    await expect(confirmPassword).toHaveAttribute('type', 'password');
+
+    await newPassword.focus();
+    await togglePassword.click();
+    await expect(newPassword).toHaveAttribute('type', 'text');
+    await expect(newPassword).toBeFocused();
+    await expect(confirmPassword).toHaveAttribute('type', 'password');
+
+    await page.getByRole('button', { name: 'Ocultar senha' }).click();
+    await expect(newPassword).toHaveAttribute('type', 'password');
+
+    await confirmPassword.focus();
+    await toggleConfirm.click();
+    await expect(confirmPassword).toHaveAttribute('type', 'text');
+    await expect(confirmPassword).toBeFocused();
+
+    await page.getByRole('button', { name: 'Ocultar confirmação de senha' }).click();
+    await expect(confirmPassword).toHaveAttribute('type', 'password');
+  });
 });
 
