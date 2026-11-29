@@ -1,9 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Hand, Mic, UtensilsCrossed, Eye, ArrowRight } from 'lucide-react';
+import { api } from '../../services/api';
 
 interface GoalFeature {
+  id: 'gestures' | 'voice' | 'fridge' | 'accessibility';
   title: string;
   description: string;
   tag: string;
@@ -13,6 +16,7 @@ interface GoalFeature {
 
 const GOAL_FEATURES: GoalFeature[] = [
   {
+    id: 'gestures',
     title: 'Navegação por Gestos',
     description:
       'Avance ou volte os passos de cada receita apenas movimentando a mão diante da câmera, sem precisar encostar na tela.',
@@ -21,6 +25,7 @@ const GOAL_FEATURES: GoalFeature[] = [
     icon: <Hand className="w-7 h-7 text-[#0C0A09]" />,
   },
   {
+    id: 'voice',
     title: 'Comandos por Voz Nativos',
     description:
       'Controle o preparo falando naturalmente: peça para repetir instruções, listar ingredientes ou consultar o tempo de cada etapa.',
@@ -29,6 +34,7 @@ const GOAL_FEATURES: GoalFeature[] = [
     icon: <Mic className="w-7 h-7 text-white" />,
   },
   {
+    id: 'fridge',
     title: 'Adaptação Inteligente',
     description:
       'Filtros e sugestões personalizadas para intolerâncias, alergias alimentares, aversões a texturas e aproveitamento da sua despensa.',
@@ -37,6 +43,7 @@ const GOAL_FEATURES: GoalFeature[] = [
     icon: <UtensilsCrossed className="w-7 h-7 text-[#F57820]" />,
   },
   {
+    id: 'accessibility',
     title: 'Acessibilidade Visual',
     description:
       'Interface com alto contraste, contornos nítidos e opção de fonte ampliada para facilitar a leitura durante todo o preparo.',
@@ -50,6 +57,39 @@ const GOAL_FEATURES: GoalFeature[] = [
  * Grade de recursos e diferenciais de acessibilidade da landing page.
  */
 export default function GoalFeaturesGrid() {
+  const [demoRecipeId, setDemoRecipeId] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    api.recipes
+      .list({ limit: 1 })
+      .then((res) => {
+        if (active && res.items?.[0]?.id) {
+          setDemoRecipeId(res.items[0].id);
+        }
+      })
+      .catch(() => {
+        // Fallback silencioso para /feed caso o catálogo não esteja disponível
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const getFeatureHref = (id: GoalFeature['id']): string => {
+    switch (id) {
+      case 'gestures':
+        return demoRecipeId ? `/recipes/${demoRecipeId}/cook` : '/feed';
+      case 'voice':
+        return '/feed';
+      case 'fridge':
+        return '/ai-fridge';
+      case 'accessibility':
+        return '/profile#acessibilidade';
+    }
+  };
+
   return (
     <section id="recursos" className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
       <div className="text-center mb-12">
@@ -64,9 +104,10 @@ export default function GoalFeaturesGrid() {
       {/* Grid 4 Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {GOAL_FEATURES.map((feature) => (
-          <div
+          <Link
             key={feature.title}
-            className="bg-white p-8 rounded-3xl neo-border neo-shadow-lg flex flex-col justify-between transform hover:-translate-y-1 transition-all"
+            href={getFeatureHref(feature.id)}
+            className="group bg-white p-8 rounded-3xl neo-border neo-shadow-lg flex flex-col justify-between transform hover:-translate-y-1 active:translate-y-0 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FED74C]"
           >
             <div>
               <div className={feature.iconBoxClassName}>
@@ -79,9 +120,9 @@ export default function GoalFeaturesGrid() {
             </div>
             <span className="mt-6 text-xs font-black text-[#F57820] uppercase font-display flex items-center gap-1">
               <span>{feature.tag}</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
             </span>
-          </div>
+          </Link>
         ))}
       </div>
     </section>

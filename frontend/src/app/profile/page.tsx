@@ -93,6 +93,12 @@ export default function ProfilePage() {
     };
   }, []);
 
+  useEffect(() => {
+    if (isLoading || typeof window === 'undefined' || !window.location.hash) return;
+    const target = document.getElementById(window.location.hash.slice(1));
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [isLoading]);
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmedName = form.displayName.trim();

@@ -59,7 +59,10 @@ export default function ProfileAccessibilitySection({
 
   return (
     /* 4. ACESSIBILIDADE VISUAL & MOTORA */
-    <div className="bg-white neo-border neo-shadow-sm rounded-3xl p-6 sm:p-7 space-y-4">
+    <div
+      id="acessibilidade"
+      className="scroll-mt-24 bg-white neo-border neo-shadow-sm rounded-3xl p-6 sm:p-7 space-y-4"
+    >
       <div className="flex items-center gap-2 border-b pb-2">
         <Eye className="w-5 h-5 text-[#16A34A]" />
         <h2 className="text-base font-black text-[#0C0A09] font-display">
