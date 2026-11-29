@@ -1,0 +1,44 @@
+appId: host.exp.exponent
+---
+- launchApp
+- assertVisible:
+    id: "auth-choice-screen"
+- tapOn:
+    id: "auth-choice-guest"
+- assertVisible:
+    id: "guest-warning-modal"
+- tapOn:
+    id: "guest-warning-confirm"
+- assertVisible:
+    id: "guest-offer-accept"
+- tapOn:
+    id: "guest-offer-accept"
+- tapOn: "Diabetes"
+- tapOn:
+    id: "onboarding-next-button"
+- tapOn: "Vegano"
+- tapOn:
+    id: "onboarding-next-button"
+- tapOn: "Amendoim e Nozes"
+- tapOn:
+    id: "onboarding-next-button"
+- tapOn:
+    id: "onboarding-next-button"
+- assertVisible:
+    id: "onboarding-back-button"
+- tapOn:
+    id: "onboarding-next-button"
+- tapOn:
+    id: "onboarding-next-button"
+- assertVisible:
+    id: "onboarding-finish-button"
+- tapOn:
+    id: "onboarding-finish-button"
+- assertVisible:
+    id: "feed-screen"
+- tapOn:
+    id: "feed-create-button"
+- assertVisible:
+    id: "guest-create-modal"
+- tapOn:
+    id: "guest-create-close"

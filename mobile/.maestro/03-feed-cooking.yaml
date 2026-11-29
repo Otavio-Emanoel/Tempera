@@ -1,0 +1,32 @@
+appId: host.exp.exponent
+---
+- launchApp
+- assertVisible:
+    id: "feed-screen"
+- tapOn:
+    id: "feed-filter-toggle"
+- tapOn: "Iniciante"
+- tapOn:
+    id: "feed-filter-toggle"
+- assertVisible:
+    id: "feed-recipe-card"
+- tapOn:
+    id: "feed-recipe-card"
+- assertVisible:
+    id: "recipe-detail-screen"
+- tapOn:
+    id: "recipe-detail-favorite"
+- tapOn:
+    id: "recipe-detail-tab-nutrition"
+- tapOn:
+    id: "recipe-detail-tab-ingredients"
+- tapOn:
+    id: "recipe-detail-cook-button"
+- assertVisible:
+    id: "cooking-mode-screen"
+- tapOn:
+    id: "cooking-mode-timer-toggle"
+- tapOn:
+    id: "cooking-mode-timer-toggle"
+- tapOn:
+    id: "cooking-mode-exit"

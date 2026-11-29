@@ -1,0 +1,29 @@
+appId: host.exp.exponent
+---
+- launchApp
+- assertVisible:
+    id: "auth-choice-screen"
+- tapOn:
+    id: "auth-choice-login"
+- assertVisible:
+    id: "login-email-input"
+- tapOn:
+    id: "login-submit-button"
+- assertVisible:
+    id: "alert-modal"
+- tapOn:
+    id: "alert-modal-primary"
+- tapOn:
+    id: "login-go-register"
+- assertVisible:
+    id: "register-name-input"
+- tapOn:
+    id: "register-terms-checkbox"
+- assertVisible:
+    id: "terms-modal"
+- tapOn:
+    id: "terms-health-checkbox"
+- tapOn:
+    id: "terms-accept-button"
+- assertNotVisible:
+    id: "terms-modal"

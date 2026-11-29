@@ -1,0 +1,30 @@
+appId: host.exp.exponent
+---
+- launchApp
+- assertVisible:
+    id: "feed-screen"
+- tapOn:
+    id: "tab-ShoppingListTab"
+- assertVisible:
+    id: "shopping-list-screen"
+- tapOn:
+    id: "shopping-add-name"
+- inputText: "Tomate Maestro"
+- tapOn:
+    id: "shopping-add-qty"
+- inputText: "4 un"
+- tapOn:
+    id: "shopping-add-submit"
+- assertVisible: "Tomate Maestro"
+- tapOn:
+    id: "tab-ProfileTab"
+- assertVisible:
+    id: "profile-screen"
+- tapOn:
+    id: "profile-lgpd-btn"
+- assertVisible:
+    id: "lgpd-modal"
+- tapOn:
+    id: "lgpd-close-btn"
+- assertNotVisible:
+    id: "lgpd-modal"
