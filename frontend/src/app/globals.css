@@ -460,21 +460,39 @@ html.tempera-high-contrast [class*="bg-[#FCE7F3]"] {
   border-color: #F472B6 !important;
 }
 
-/* Destaque Dourado Tempera: reservado para CTAs e seleções ativas (exclui painéis hero rounded-3xl) */
-html.tempera-high-contrast [class*="bg-[#FED74C]"]:not([class*="bg-[#FED74C]/"]):not([class*="rounded-3xl"]),
-html.tempera-high-contrast [class*="bg-[#FFEE8B]"]:not([class*="rounded-3xl"]),
-html.tempera-high-contrast [class*="bg-[#FDE047]"]:not([class*="rounded-3xl"]),
-html.tempera-high-contrast [class*="bg-[#E5C038]"]:not([class*="rounded-3xl"]) {
+/* Destaque Dourado Tempera: reservado para CTAs e seleções ativas (ignora classes hover:bg-... e painéis rounded-3xl) */
+html.tempera-high-contrast :is([class^="bg-[#FED74C]"], [class*=" bg-[#FED74C]"]):not([class*="bg-[#FED74C]/"]):not([class*="rounded-3xl"]),
+html.tempera-high-contrast :is([class^="bg-[#FFEE8B]"], [class*=" bg-[#FFEE8B]"]):not([class*="rounded-3xl"]),
+html.tempera-high-contrast :is([class^="bg-[#FDE047]"], [class*=" bg-[#FDE047]"]):not([class*="rounded-3xl"]),
+html.tempera-high-contrast :is([class^="bg-[#E5C038]"], [class*=" bg-[#E5C038]"]):not([class*="rounded-3xl"]) {
   background-color: #FED74C !important;
   color: #09090B !important;
   border-color: #FFFFFF !important;
 }
 
-html.tempera-high-contrast [class*="bg-[#FED74C]"]:not([class*="bg-[#FED74C]/"]):not([class*="rounded-3xl"]) > :where(span, svg, strong, p, h1, h2, h3, div:not([class*="bg-"])),
-html.tempera-high-contrast [class*="bg-[#FED74C]"]:not([class*="bg-[#FED74C]/"]):not([class*="rounded-3xl"]) span:not([class*="bg-"] *),
-html.tempera-high-contrast [class*="bg-[#FFEE8B]"]:not([class*="rounded-3xl"]) > :where(span, svg, strong),
-html.tempera-high-contrast [class*="bg-[#FDE047]"]:not([class*="rounded-3xl"]) > :where(span, svg, strong) {
+html.tempera-high-contrast :is([class^="bg-[#FED74C]"], [class*=" bg-[#FED74C]"]):not([class*="bg-[#FED74C]/"]):not([class*="rounded-3xl"]) > :where(span, svg, strong, p, h1, h2, h3, div:not([class*="bg-"])),
+html.tempera-high-contrast :is([class^="bg-[#FED74C]"], [class*=" bg-[#FED74C]"]):not([class*="bg-[#FED74C]/"]):not([class*="rounded-3xl"]) span:not([class*="bg-"] *),
+html.tempera-high-contrast :is([class^="bg-[#FFEE8B]"], [class*=" bg-[#FFEE8B]"]):not([class*="rounded-3xl"]) > :where(span, svg, strong),
+html.tempera-high-contrast :is([class^="bg-[#FDE047]"], [class*=" bg-[#FDE047]"]):not([class*="rounded-3xl"]) > :where(span, svg, strong) {
   color: #09090B !important;
+}
+
+/* CTAs Laranja Tempera em contraste AAA com texto branco (ignora hover:bg-...) */
+html.tempera-high-contrast :is([class^="bg-[#F57820]"], [class*=" bg-[#F57820]"]),
+html.tempera-high-contrast :is([class^="bg-[#D8620D]"], [class*=" bg-[#D8620D]"]) {
+  background-color: #B43403 !important;
+  color: #FFFFFF !important;
+  border-color: #FFFFFF !important;
+}
+
+html.tempera-high-contrast :is([class^="bg-[#F57820]"], [class*=" bg-[#F57820]"]) *,
+html.tempera-high-contrast :is([class^="bg-[#D8620D]"], [class*=" bg-[#D8620D]"]) * {
+  color: #FFFFFF !important;
+}
+
+html.tempera-high-contrast :is([class^="bg-[#F57820]"], [class*=" bg-[#F57820]"]):hover,
+html.tempera-high-contrast :is([class^="bg-[#D8620D]"], [class*=" bg-[#D8620D]"]):hover {
+  background-color: #9A2B02 !important;
 }
 
 /* Painéis hero grandes em amarelo passam para superfície escura com borda dourada */
@@ -508,31 +526,19 @@ html.tempera-high-contrast [class*="bg-[#FED74C]"][class*="rounded-3xl"]:is([cla
   color: #09090B !important;
 }
 
-/* CTAs Laranja Tempera em contraste AAA com texto branco */
-html.tempera-high-contrast [class*="bg-[#F57820]"],
-html.tempera-high-contrast [class*="bg-[#D8620D]"] {
-  background-color: #B43403 !important;
-  color: #FFFFFF !important;
-  border-color: #FFFFFF !important;
-}
-
-html.tempera-high-contrast [class*="bg-[#F57820]"] *,
-html.tempera-high-contrast [class*="bg-[#D8620D]"] * {
-  color: #FFFFFF !important;
-}
-
-html.tempera-high-contrast [class*="bg-[#F57820]"]:hover,
-html.tempera-high-contrast [class*="bg-[#D8620D]"]:hover {
-  background-color: #9A2B02 !important;
-}
-
 /* Campos de formulário e foco por teclado */
 html.tempera-high-contrast input:not([type="checkbox"]):not([type="radio"]),
 html.tempera-high-contrast textarea,
-html.tempera-high-contrast select {
+html.tempera-high-contrast select:not(.border-0) {
   background-color: #09090B !important;
   color: #FFFFFF !important;
   border-color: #E4E4E7 !important;
+}
+
+html.tempera-high-contrast select.border-0 {
+  background-color: #141418 !important;
+  color: #FFFFFF !important;
+  border-color: transparent !important;
 }
 
 html.tempera-high-contrast input[type="checkbox"],

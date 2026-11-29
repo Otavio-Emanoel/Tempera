@@ -176,6 +176,68 @@ function matchesMealCategory(recipe: Recipe, meal: string): boolean {
   return (MEAL_KEYWORDS[target] || [target]).some((kw) => haystack.includes(kw));
 }
 
+type RecipeSortOption =
+  | 'default'
+  | 'time_asc'
+  | 'time_desc'
+  | 'difficulty_asc'
+  | 'difficulty_desc'
+  | 'rating_desc'
+  | 'title_asc';
+
+const SORT_OPTIONS: Array<{ value: RecipeSortOption; label: string }> = [
+  { value: 'default', label: 'Padrão' },
+  { value: 'time_asc', label: 'Mais rápidas' },
+  { value: 'time_desc', label: 'Mais longas' },
+  { value: 'difficulty_asc', label: 'Mais fáceis' },
+  { value: 'difficulty_desc', label: 'Mais difíceis' },
+  { value: 'rating_desc', label: 'Melhor avaliadas' },
+  { value: 'title_asc', label: 'A–Z' },
+];
+
+const DIFFICULTY_RANK: Record<string, number> = {
+  BEGINNER: 1,
+  INTERMEDIATE: 2,
+  ADVANCED: 3,
+};
+
+function sortFeedRecipes(recipes: Recipe[], sortBy: RecipeSortOption): Recipe[] {
+  const list = [...recipes];
+  if (sortBy === 'default') return list;
+
+  const compareTitle = (a: Recipe, b: Recipe) =>
+    (a.title || '').localeCompare(b.title || '', 'pt-BR', { sensitivity: 'base' });
+  const getTime = (r: Recipe) =>
+    typeof r.estimatedTimeMinutes === 'number' && Number.isFinite(r.estimatedTimeMinutes)
+      ? r.estimatedTimeMinutes
+      : 30;
+  const getDiffRank = (r: Recipe) => DIFFICULTY_RANK[r.difficultyLevel] ?? 2;
+
+  return list.sort((a, b) => {
+    switch (sortBy) {
+      case 'time_asc':
+        return getTime(a) - getTime(b) || compareTitle(a, b);
+      case 'time_desc':
+        return getTime(b) - getTime(a) || compareTitle(a, b);
+      case 'difficulty_asc':
+        return getDiffRank(a) - getDiffRank(b) || getTime(a) - getTime(b) || compareTitle(a, b);
+      case 'difficulty_desc':
+        return getDiffRank(b) - getDiffRank(a) || getTime(a) - getTime(b) || compareTitle(a, b);
+      case 'rating_desc': {
+        const diffRating = (b.averageRating ?? 0) - (a.averageRating ?? 0);
+        if (diffRating !== 0) return diffRating;
+        const diffReviews = (b.totalReviews ?? 0) - (a.totalReviews ?? 0);
+        if (diffReviews !== 0) return diffReviews;
+        return compareTitle(a, b);
+      }
+      case 'title_asc':
+        return compareTitle(a, b);
+      default:
+        return 0;
+    }
+  });
+}
+
 export const FeedScreen: React.FC<FeedScreenProps> = ({
   onNavigateToRecipe,
   onNavigateToCreateRecipe,
@@ -187,6 +249,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
   const [selectedMeal, setSelectedMeal] = useState<string | null>(null);
   const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyLevel | null>(null);
   const [selectedMaxTime, setSelectedMaxTime] = useState<number | null>(null);
+  const [sortBy, setSortBy] = useState<RecipeSortOption>('default');
   const [showFiltersPanel, setShowFiltersPanel] = useState(false);
 
   const [recipes, setRecipes] = useState<Recipe[]>([]);
@@ -295,33 +358,41 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
     setSelectedMeal(null);
     setSelectedDifficulty(null);
     setSelectedMaxTime(null);
+    setSortBy('default');
   };
 
-  const activeFiltersCount =
+  const activeCriterionCount =
     selectedTags.length +
     Number(Boolean(selectedMeal)) +
     Number(Boolean(selectedDifficulty)) +
     Number(Boolean(selectedMaxTime));
 
-  const hasActiveSearchOrFilters = Boolean(search.trim()) || activeFiltersCount > 0;
+  const activeFiltersCount = activeCriterionCount + Number(sortBy !== 'default');
+
+  const hasActiveSearchOrFilters = Boolean(search.trim()) || activeCriterionCount > 0;
+
+  const activeSortLabel = SORT_OPTIONS.find((opt) => opt.value === sortBy)?.label;
 
   const normalizedSearch = normalizeTagToken(search);
 
-  const filteredRecipes = recipes.filter((r) => {
-    const matchesSearch =
-      normalizedSearch === '' ||
-      normalizeTagToken(r.title).includes(normalizedSearch) ||
-      normalizeTagToken(r.description).includes(normalizedSearch) ||
-      (r.tags ?? []).some((t) => normalizeTagToken(t).includes(normalizedSearch)) ||
-      (r.ingredients ?? []).some((i) => normalizeTagToken(i.name).includes(normalizedSearch));
+  const filteredRecipes = sortFeedRecipes(
+    recipes.filter((r) => {
+      const matchesSearch =
+        normalizedSearch === '' ||
+        normalizeTagToken(r.title).includes(normalizedSearch) ||
+        normalizeTagToken(r.description).includes(normalizedSearch) ||
+        (r.tags ?? []).some((t) => normalizeTagToken(t).includes(normalizedSearch)) ||
+        (r.ingredients ?? []).some((i) => normalizeTagToken(i.name).includes(normalizedSearch));
 
-    if (!matchesSearch) return false;
-    if (selectedMeal && !matchesMealCategory(r, selectedMeal)) return false;
-    if (selectedDifficulty && r.difficultyLevel !== selectedDifficulty) return false;
-    if (selectedMaxTime && (r.estimatedTimeMinutes ?? 30) > selectedMaxTime) return false;
-    if (selectedTags.length > 0 && !selectedTags.every((tag) => matchesTagFilter(r, tag))) return false;
-    return true;
-  });
+      if (!matchesSearch) return false;
+      if (selectedMeal && !matchesMealCategory(r, selectedMeal)) return false;
+      if (selectedDifficulty && r.difficultyLevel !== selectedDifficulty) return false;
+      if (selectedMaxTime && (r.estimatedTimeMinutes ?? 30) > selectedMaxTime) return false;
+      if (selectedTags.length > 0 && !selectedTags.every((tag) => matchesTagFilter(r, tag))) return false;
+      return true;
+    }),
+    sortBy
+  );
 
   return (
     <SafeAreaView
@@ -434,6 +505,37 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
                   </Text>
                 </TouchableOpacity>
               )}
+            </View>
+
+            <Text style={[styles.filterGroupTitle, { color: a11yColors.textSecondary }]}>Ordenar por</Text>
+            <View style={styles.filterWrap}>
+              {SORT_OPTIONS.map((option) => {
+                const selected = sortBy === option.value;
+                return (
+                  <TouchableOpacity
+                    key={option.value}
+                    style={[
+                      styles.filterPill,
+                      highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+                      selected && styles.filterPillSelected,
+                      highContrastMode && selected && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
+                    ]}
+                    onPress={() => setSortBy(option.value)}
+                    activeOpacity={0.75}
+                  >
+                    <Text
+                      style={[
+                        styles.filterPillText,
+                        highContrastMode && { color: a11yColors.textPrimary },
+                        selected && styles.filterPillTextSelected,
+                        highContrastMode && selected && { color: '#09090B' },
+                      ]}
+                    >
+                      {option.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
 
             <Text style={[styles.filterGroupTitle, { color: a11yColors.textSecondary }]}>Refeição</Text>
@@ -652,6 +754,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
               setSelectedMeal(null);
               setSelectedDifficulty(null);
               setSelectedMaxTime(null);
+              setSortBy('default');
             }}
             activeOpacity={0.7}
           >
@@ -701,7 +804,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
             {hasActiveSearchOrFilters ? 'Receitas Filtradas' : 'Todas as Receitas'}
           </Text>
           <Text style={[styles.listCount, { color: a11yColors.textSecondary, fontSize: scaleFont(12) }]}>
-            {filteredRecipes.length} disponíveis
+            {filteredRecipes.length} disponíveis{sortBy !== 'default' && activeSortLabel ? ` · ${activeSortLabel}` : ''}
           </Text>
         </View>
 

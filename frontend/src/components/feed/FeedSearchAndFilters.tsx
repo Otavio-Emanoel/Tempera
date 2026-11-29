@@ -12,6 +12,7 @@ import {
   Clock,
   Flame,
   Coffee,
+  ArrowUpDown,
   X,
 } from 'lucide-react';
 import type { DifficultyLevel, Recipe } from '../../types/api';
@@ -21,7 +22,9 @@ import {
   FILTER_TAGS,
   MAX_TIME_FILTERS,
   MEAL_CATEGORY_FILTERS,
+  RECIPE_SORT_OPTIONS,
   getCountryFlag,
+  type RecipeSortOption,
 } from './feedConstants';
 
 interface FeedSearchAndFiltersProps {
@@ -33,6 +36,7 @@ interface FeedSearchAndFiltersProps {
   selectedMealCategory: string | null;
   selectedDifficulty: DifficultyLevel | null;
   selectedMaxTime: number | null;
+  sortBy: RecipeSortOption;
   isLoading: boolean;
   onSearchQueryChange: (query: string) => void;
   onSelectCategory: (category: string | null) => void;
@@ -41,12 +45,13 @@ interface FeedSearchAndFiltersProps {
   onSelectMealCategory: (meal: string | null) => void;
   onSelectDifficulty: (difficulty: DifficultyLevel | null) => void;
   onSelectMaxTime: (maxTime: number | null) => void;
+  onSortByChange: (sortBy: RecipeSortOption) => void;
   onClearAllFilters: () => void;
   onRefresh: () => void;
 }
 
 /**
- * Barra de busca, popover de filtros (refeição, dificuldade, tempo, dieta, país) e carrossel de categorias.
+ * Barra de busca, popover de filtros (ordenação, refeição, dificuldade, tempo, dieta, país) e carrossel de categorias.
  */
 export default function FeedSearchAndFilters({
   recipes,
@@ -57,6 +62,7 @@ export default function FeedSearchAndFilters({
   selectedMealCategory,
   selectedDifficulty,
   selectedMaxTime,
+  sortBy,
   isLoading,
   onSearchQueryChange,
   onSelectCategory,
@@ -65,24 +71,35 @@ export default function FeedSearchAndFilters({
   onSelectMealCategory,
   onSelectDifficulty,
   onSelectMaxTime,
+  onSortByChange,
   onClearAllFilters,
   onRefresh,
 }: FeedSearchAndFiltersProps) {
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
+  const [popoverMaxHeight, setPopoverMaxHeight] = useState<number>(480);
   const [, startTransition] = useTransition();
   const filtersPopoverRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isFiltersOpen) return;
 
-    const previousBodyOverflow = document.body.style.overflow;
-    const previousBodyPaddingRight = document.body.style.paddingRight;
-    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-    document.body.style.overflow = 'hidden';
-    if (scrollbarWidth > 0) {
-      const bodyPaddingRight = Number.parseFloat(getComputedStyle(document.body).paddingRight) || 0;
-      document.body.style.paddingRight = `${bodyPaddingRight + scrollbarWidth}px`;
-    }
+    let rafId: number | null = null;
+    const updateMaxHeight = () => {
+      if (!filtersPopoverRef.current) return;
+      const rect = filtersPopoverRef.current.getBoundingClientRect();
+      const availableBelow = window.innerHeight - Math.max(rect.bottom, 64) - 20;
+      setPopoverMaxHeight(Math.max(240, Math.min(availableBelow, 560)));
+    };
+
+    const scheduleHeightUpdate = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        updateMaxHeight();
+      });
+    };
+
+    updateMaxHeight();
 
     const handlePointerDown = (event: PointerEvent) => {
       if (!filtersPopoverRef.current?.contains(event.target as Node)) {
@@ -95,11 +112,14 @@ export default function FeedSearchAndFilters({
 
     document.addEventListener('pointerdown', handlePointerDown);
     document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', scheduleHeightUpdate);
+    window.addEventListener('scroll', scheduleHeightUpdate, { passive: true });
     return () => {
-      document.body.style.overflow = previousBodyOverflow;
-      document.body.style.paddingRight = previousBodyPaddingRight;
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
       document.removeEventListener('pointerdown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', scheduleHeightUpdate);
+      window.removeEventListener('scroll', scheduleHeightUpdate);
     };
   }, [isFiltersOpen]);
 
@@ -112,10 +132,12 @@ export default function FeedSearchAndFilters({
     Number(Boolean(selectedCountry)) +
     Number(Boolean(selectedMealCategory)) +
     Number(Boolean(selectedDifficulty)) +
-    Number(Boolean(selectedMaxTime));
+    Number(Boolean(selectedMaxTime)) +
+    Number(sortBy !== 'default');
 
   const difficultyLabel = DIFFICULTY_FILTERS.find((d) => d.value === selectedDifficulty)?.label;
   const maxTimeLabel = MAX_TIME_FILTERS.find((t) => t.value === selectedMaxTime)?.label;
+  const activeSortLabel = RECIPE_SORT_OPTIONS.find((opt) => opt.value === sortBy)?.label;
 
   return (
     <>
@@ -177,22 +199,60 @@ export default function FeedSearchAndFilters({
                   id="recipe-filters-popover"
                   role="region"
                   aria-label="Filtros de receitas"
-                  className="absolute right-0 top-full z-30 mt-2 w-[min(30rem,calc(100vw-2rem))] max-h-[min(76vh,38rem)] overflow-y-auto overscroll-contain bg-white neo-border neo-shadow-lg rounded-2xl p-4 sm:p-5 space-y-5"
+                  style={{ maxHeight: popoverMaxHeight }}
+                  className="absolute right-0 top-full z-30 mt-2 w-[min(30rem,calc(100vw-2rem))] overflow-y-auto overscroll-contain bg-white neo-border neo-shadow-lg rounded-2xl p-4 sm:p-5 space-y-5"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h2 className="font-display text-sm font-black text-[#0C0A09]">Refinar receitas</h2>
-                      <p className="mt-0.5 text-xs font-medium text-[#787878]">Combine refeição, dificuldade, tempo, dieta e país.</p>
+                      <p className="mt-0.5 text-xs font-medium text-[#787878]">
+                        Ordene e combine refeição, dificuldade, tempo, dieta e país.
+                      </p>
                     </div>
-                    {activeFiltersCount > 0 && (
+                    <div className="flex items-center gap-2 shrink-0">
+                      {activeFiltersCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={onClearAllFilters}
+                          className="text-xs font-black text-[#F57820] hover:underline cursor-pointer"
+                        >
+                          Limpar
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={onClearAllFilters}
-                        className="text-xs font-black text-[#F57820] hover:underline cursor-pointer shrink-0"
+                        aria-label="Fechar filtros"
+                        onClick={() => setIsFiltersOpen(false)}
+                        className="p-1 rounded-lg bg-[#FFF9F2] hover:bg-[#FED74C] neo-border-sm text-[#0C0A09] cursor-pointer transition-colors"
                       >
-                        Limpar
+                        <X className="w-3.5 h-3.5" />
                       </button>
-                    )}
+                    </div>
+                  </div>
+
+                  {/* ORDENAR POR */}
+                  <div>
+                    <h3 className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase text-[#787878]">
+                      <ArrowUpDown className="w-3.5 h-3.5 text-[#F57820]" /> Ordenar por
+                    </h3>
+                    <div className="flex flex-wrap gap-2">
+                      {RECIPE_SORT_OPTIONS.map((option) => {
+                        const isSelected = sortBy === option.value;
+                        return (
+                          <button
+                            key={option.value}
+                            type="button"
+                            aria-pressed={isSelected}
+                            onClick={() => onSortByChange(option.value)}
+                            className={`px-3 py-1.5 rounded-xl neo-border-sm font-display text-xs font-black cursor-pointer transition-colors active:scale-95 ${
+                              isSelected ? 'bg-[#FED74C] text-[#0C0A09] neo-shadow-sm' : 'bg-[#FFF9F2] text-[#0C0A09] hover:bg-[#FED74C]'
+                            }`}
+                          >
+                            {option.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   {/* REFEIÇÃO */}
@@ -341,6 +401,19 @@ export default function FeedSearchAndFilters({
         {activeFiltersCount > 0 && (
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[11px] font-black uppercase text-[#787878]">Ativos:</span>
+            {sortBy !== 'default' && activeSortLabel && (
+              <span className="inline-flex items-center gap-1 rounded-xl bg-[#FED74C] px-2.5 py-1 text-xs font-black text-[#0C0A09] neo-border-sm">
+                <span>Ordem: {activeSortLabel}</span>
+                <button
+                  type="button"
+                  onClick={() => onSortByChange('default')}
+                  aria-label="Restaurar ordenação padrão"
+                  className="cursor-pointer hover:opacity-75"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
             {selectedMealCategory && (
               <span className="inline-flex items-center gap-1 rounded-xl bg-[#FED74C] px-2.5 py-1 text-xs font-black text-[#0C0A09] neo-border-sm">
                 <span>{selectedMealCategory}</span>

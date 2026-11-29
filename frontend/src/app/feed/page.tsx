@@ -10,7 +10,9 @@ import {
   CATEGORIES,
   recipeMatchesMealCategory,
   recipeMatchesTagFilter,
+  sortRecipes,
   toRecipe,
+  type RecipeSortOption,
 } from '../../components/feed/feedConstants';
 import FeedPageHero from '../../components/feed/FeedPageHero';
 import FeedSearchAndFilters from '../../components/feed/FeedSearchAndFilters';
@@ -32,6 +34,7 @@ export default function FeedPage() {
   const [selectedMealCategory, setSelectedMealCategory] = useState<string | null>(null);
   const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyLevel | null>(null);
   const [selectedMaxTime, setSelectedMaxTime] = useState<number | null>(null);
+  const [sortBy, setSortBy] = useState<RecipeSortOption>('default');
   const [isLoading, setIsLoading] = useState(true);
   const [favorites, setFavorites] = useState<Record<string, boolean>>({});
 
@@ -136,6 +139,7 @@ export default function FeedPage() {
     setSelectedMealCategory(null);
     setSelectedDifficulty(null);
     setSelectedMaxTime(null);
+    setSortBy('default');
   };
 
   const hasAnyActiveFilter =
@@ -188,6 +192,8 @@ export default function FeedPage() {
     );
   });
 
+  const sortedFilteredRecipes = sortRecipes(filteredRecipes, sortBy);
+
   return (
     <div className="min-h-screen flex flex-col bg-[#FFF9F2] pb-24 lg:pb-12 animate-page-enter">
       <AppHeader />
@@ -209,6 +215,7 @@ export default function FeedPage() {
           selectedMealCategory={selectedMealCategory}
           selectedDifficulty={selectedDifficulty}
           selectedMaxTime={selectedMaxTime}
+          sortBy={sortBy}
           isLoading={isLoading}
           onSearchQueryChange={setSearchQuery}
           onSelectCategory={setSelectedCategory}
@@ -217,6 +224,7 @@ export default function FeedPage() {
           onSelectMealCategory={setSelectedMealCategory}
           onSelectDifficulty={setSelectedDifficulty}
           onSelectMaxTime={setSelectedMaxTime}
+          onSortByChange={setSortBy}
           onClearAllFilters={handleClearAllFilters}
           onRefresh={fetchRecipes}
         />
@@ -226,8 +234,10 @@ export default function FeedPage() {
           searchQuery={searchQuery}
           isLoading={isLoading}
           totalRecipesCount={recipes.length}
-          filteredRecipes={filteredRecipes}
+          filteredRecipes={sortedFilteredRecipes}
           favorites={favorites}
+          sortBy={sortBy}
+          onSortByChange={setSortBy}
           onToggleFavorite={handleToggleFavorite}
           onClearAllFilters={handleClearAllFilters}
         />
