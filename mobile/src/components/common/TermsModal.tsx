@@ -9,7 +9,10 @@ import {
   TouchableWithoutFeedback,
   ScrollView,
   Dimensions,
+  Platform,
 } from 'react-native';
+
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 import { theme } from '../../constants/theme';
 import { LawyerNanoMascot } from './LawyerNanoMascot';
 
@@ -38,6 +41,11 @@ export const TermsModal: React.FC<TermsModalProps> = ({
   onChangeSensitiveHealthConsent,
 }) => {
   const [modalVisible, setModalVisible] = useState(visible);
+  const visibleRef = useRef(visible);
+  visibleRef.current = visible;
+  const modalVisibleRef = useRef(modalVisible);
+  modalVisibleRef.current = modalVisible;
+  const activeAnimRef = useRef<Animated.CompositeAnimation | null>(null);
   const [quoteIndex, setQuoteIndex] = useState(0);
   const [localSensitiveConsent, setLocalSensitiveConsent] = useState(
     sensitiveHealthConsent
@@ -49,50 +57,58 @@ export const TermsModal: React.FC<TermsModalProps> = ({
 
   useEffect(() => {
     if (visible) {
+      activeAnimRef.current?.stop();
       setLocalSensitiveConsent(sensitiveHealthConsent);
       setModalVisible(true);
       backdropFade.setValue(0);
       modalScale.setValue(0.75);
       modalTranslateY.setValue(40);
 
-      Animated.parallel([
+      const enterAnim = Animated.parallel([
         Animated.timing(backdropFade, {
           toValue: 1,
           duration: 250,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.spring(modalScale, {
           toValue: 1,
           friction: 6,
           tension: 90,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.spring(modalTranslateY, {
           toValue: 0,
           friction: 6,
           tension: 85,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
-      ]).start();
-    } else {
-      Animated.parallel([
+      ]);
+      activeAnimRef.current = enterAnim;
+      enterAnim.start();
+    } else if (modalVisibleRef.current) {
+      activeAnimRef.current?.stop();
+      const exitAnim = Animated.parallel([
         Animated.timing(backdropFade, {
           toValue: 0,
           duration: 200,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.timing(modalScale, {
           toValue: 0.85,
           duration: 200,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.timing(modalTranslateY, {
           toValue: 40,
           duration: 200,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
-      ]).start(() => {
-        setModalVisible(false);
+      ]);
+      activeAnimRef.current = exitAnim;
+      exitAnim.start(({ finished }) => {
+        if (finished && !visibleRef.current) {
+          setModalVisible(false);
+        }
       });
     }
   }, [visible]);

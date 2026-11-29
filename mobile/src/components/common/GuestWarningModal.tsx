@@ -9,7 +9,10 @@ import {
   TouchableWithoutFeedback,
   PanResponder,
   Easing,
+  Platform,
 } from 'react-native';
+
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 import { theme } from '../../constants/theme';
 
 export interface GuestWarningModalProps {
@@ -24,6 +27,11 @@ export const GuestWarningModal: React.FC<GuestWarningModalProps> = ({
   onConfirm,
 }) => {
   const [modalVisible, setModalVisible] = useState(visible);
+  const visibleRef = useRef(visible);
+  visibleRef.current = visible;
+  const modalVisibleRef = useRef(modalVisible);
+  modalVisibleRef.current = modalVisible;
+  const activeAnimRef = useRef<Animated.CompositeAnimation | null>(null);
 
   // Animações de Entrada/Saída do Modal
   const backdropFade = useRef(new Animated.Value(0)).current;
@@ -140,39 +148,42 @@ export const GuestWarningModal: React.FC<GuestWarningModalProps> = ({
 
   useEffect(() => {
     if (visible) {
+      activeAnimRef.current?.stop();
       setModalVisible(true);
       backdropFade.setValue(0);
       modalScale.setValue(0.7);
       modalTranslateY.setValue(50);
 
       // Entrada em cascata
-      Animated.parallel([
+      const enterAnim = Animated.parallel([
         Animated.timing(backdropFade, {
           toValue: 1,
           duration: 250,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.spring(modalScale, {
           toValue: 1,
           friction: 5,
           tension: 90,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.spring(modalTranslateY, {
           toValue: 0,
           friction: 6,
           tension: 85,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
-      ]).start();
+      ]);
+      activeAnimRef.current = enterAnim;
+      enterAnim.start();
 
       // Loop PERFEITO E CONTÍNUO do Nano balançando a cabeça (0 -> +1 -> 0 -> -1 -> 0 sem saltos)
       const explainLoop = Animated.loop(
         Animated.sequence([
-          Animated.timing(nanoExplainRotate, { toValue: 1, duration: 600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-          Animated.timing(nanoExplainRotate, { toValue: 0, duration: 600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-          Animated.timing(nanoExplainRotate, { toValue: -1, duration: 600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-          Animated.timing(nanoExplainRotate, { toValue: 0, duration: 600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+          Animated.timing(nanoExplainRotate, { toValue: 1, duration: 600, easing: Easing.inOut(Easing.sin), useNativeDriver: USE_NATIVE_DRIVER }),
+          Animated.timing(nanoExplainRotate, { toValue: 0, duration: 600, easing: Easing.inOut(Easing.sin), useNativeDriver: USE_NATIVE_DRIVER }),
+          Animated.timing(nanoExplainRotate, { toValue: -1, duration: 600, easing: Easing.inOut(Easing.sin), useNativeDriver: USE_NATIVE_DRIVER }),
+          Animated.timing(nanoExplainRotate, { toValue: 0, duration: 600, easing: Easing.inOut(Easing.sin), useNativeDriver: USE_NATIVE_DRIVER }),
         ])
       );
       explainLoop.start();
@@ -180,45 +191,53 @@ export const GuestWarningModal: React.FC<GuestWarningModalProps> = ({
       return () => {
         explainLoop.stop();
       };
-    } else {
-      Animated.parallel([
+    } else if (modalVisibleRef.current) {
+      activeAnimRef.current?.stop();
+      const exitAnim = Animated.parallel([
         Animated.timing(backdropFade, {
           toValue: 0,
           duration: 200,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.timing(modalScale, {
           toValue: 0.8,
           duration: 200,
           easing: Easing.in(Easing.quad),
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.timing(modalTranslateY, {
           toValue: 30,
           duration: 200,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
-      ]).start(() => {
-        setModalVisible(false);
+      ]);
+      activeAnimRef.current = exitAnim;
+      exitAnim.start(({ finished }) => {
+        if (finished && !visibleRef.current) {
+          setModalVisible(false);
+        }
       });
     }
   }, [visible]);
 
   // Clicar fora fecha SEM entrar como convidado
   const handleDismissBackdrop = () => {
-    Animated.parallel([
+    activeAnimRef.current?.stop();
+    const exitAnim = Animated.parallel([
       Animated.timing(backdropFade, {
         toValue: 0,
         duration: 200,
-        useNativeDriver: true,
+        useNativeDriver: USE_NATIVE_DRIVER,
       }),
       Animated.timing(modalScale, {
         toValue: 0.8,
         duration: 200,
         easing: Easing.in(Easing.quad),
-        useNativeDriver: true,
+        useNativeDriver: USE_NATIVE_DRIVER,
       }),
-    ]).start(() => {
+    ]);
+    activeAnimRef.current = exitAnim;
+    exitAnim.start(() => {
       setModalVisible(false);
       onClose();
     });
@@ -226,19 +245,22 @@ export const GuestWarningModal: React.FC<GuestWarningModalProps> = ({
 
   // Clicar no botão "Entendi" confirma e entra como visitante
   const handleConfirm = () => {
-    Animated.parallel([
+    activeAnimRef.current?.stop();
+    const exitAnim = Animated.parallel([
       Animated.timing(backdropFade, {
         toValue: 0,
         duration: 200,
-        useNativeDriver: true,
+        useNativeDriver: USE_NATIVE_DRIVER,
       }),
       Animated.timing(modalScale, {
         toValue: 0.8,
         duration: 200,
         easing: Easing.in(Easing.quad),
-        useNativeDriver: true,
+        useNativeDriver: USE_NATIVE_DRIVER,
       }),
-    ]).start(() => {
+    ]);
+    activeAnimRef.current = exitAnim;
+    exitAnim.start(() => {
       setModalVisible(false);
       onConfirm();
     });
@@ -282,6 +304,7 @@ export const GuestWarningModal: React.FC<GuestWarningModalProps> = ({
           <TouchableWithoutFeedback onPress={(e) => e.stopPropagation()}>
             {/* MODAL CARD ARRASTÁVEL E ELÁSTICO */}
             <Animated.View
+              testID="guest-warning-modal"
               {...modalPanResponder.panHandlers}
               style={[
                 styles.modalCard,
@@ -368,6 +391,7 @@ export const GuestWarningModal: React.FC<GuestWarningModalProps> = ({
 
               {/* BOTÃO "ENTENDI" SUBSTITUÍDO POR PRESSABLE */}
               <Pressable
+                testID="guest-warning-confirm"
                 onPress={handleConfirm}
                 onPressIn={handleBtnPressIn}
                 onPressOut={handleBtnPressOut}

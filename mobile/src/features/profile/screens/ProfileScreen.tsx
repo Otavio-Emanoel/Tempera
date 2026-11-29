@@ -364,7 +364,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
 
   if (isGuest) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView testID="profile-screen" style={styles.container}>
         {/* Header Visitante */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>

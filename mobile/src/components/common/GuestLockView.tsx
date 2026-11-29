@@ -68,6 +68,7 @@ export const GuestLockView: React.FC<GuestLockViewProps> = ({
 
   return (
     <ScrollView
+      testID="guest-lock-view"
       style={styles.container}
       contentContainerStyle={styles.contentContainer}
       showsVerticalScrollIndicator={false}
@@ -115,6 +116,7 @@ export const GuestLockView: React.FC<GuestLockViewProps> = ({
       {/* Botões de Ação */}
       <View style={styles.actionsContainer}>
         <TouchableOpacity
+          testID="guest-lock-cta"
           style={styles.primaryButton}
           onPress={handlePrimary}
           activeOpacity={0.85}
