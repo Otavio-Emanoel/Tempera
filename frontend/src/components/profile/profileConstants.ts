@@ -59,25 +59,22 @@ export const INITIAL_PROFILE_FORM_STATE: ProfileFormState = {
   largeFont: false,
 };
 
-export const DEFAULT_DIETARY_RESTRICTIONS: string[] = [
-  'Glúten (Doença Celíaca)',
-  'Lactose / Proteína do Leite',
-];
+export const DEFAULT_DIETARY_RESTRICTIONS: string[] = [];
 
-export const DEFAULT_TEXTURE_AVERSIONS: string[] = ['Viscoso / Gelatinoso'];
+export const DEFAULT_TEXTURE_AVERSIONS: string[] = [];
 
 export const DEFAULT_GUEST_PROFILE: UserProfile = {
   uid: 'guest_1',
-  email: 'usuario@tempera.app',
-  displayName: 'Otávio Emanoel',
+  email: 'visitante@tempera.app',
+  displayName: 'Visitante',
   culinaryLiteracyLevel: 'BEGINNER',
   diseases: [],
-  diets: ['Sem Glúten'],
+  diets: [],
   dietaryRestrictions: DEFAULT_DIETARY_RESTRICTIONS,
   textureAversions: DEFAULT_TEXTURE_AVERSIONS,
-  preferredCookingTime: '20min',
+  preferredCookingTime: '30min',
   defaultPortions: 2,
-  favoriteIngredients: ['Frango', 'Azeite', 'Tomate'],
+  favoriteIngredients: [],
 };
 
 /** Converte o perfil retornado pela API ou fallback em estado de formulário. */
@@ -85,17 +82,17 @@ export function mapUserToFormState(user: UserProfile, isGuestFallback = false): 
   if (isGuestFallback) {
     return {
       ...INITIAL_PROFILE_FORM_STATE,
-      displayName: user.displayName || 'Otávio Emanoel',
-      selectedRestrictions: user.dietaryRestrictions,
-      selectedTextures: user.textureAversions,
+      displayName: user.displayName || 'Visitante',
+      selectedRestrictions: user.dietaryRestrictions ?? [],
+      selectedTextures: user.textureAversions ?? [],
     };
   }
   return {
     displayName: user.displayName || 'Cozinheiro Tempera',
     culinaryLevel: user.culinaryLiteracyLevel || 'BEGINNER',
-    selectedRestrictions: user.dietaryRestrictions || DEFAULT_DIETARY_RESTRICTIONS,
+    selectedRestrictions: user.dietaryRestrictions ?? [],
     selectedConditions: user.diseases || [],
-    selectedTextures: user.textureAversions || DEFAULT_TEXTURE_AVERSIONS,
+    selectedTextures: user.textureAversions ?? [],
     voiceControl: user.accessibilitySettings?.voiceControlEnabled ?? true,
     gestureControl: user.accessibilitySettings?.gestureControlEnabled ?? true,
     highContrast: user.accessibilitySettings?.highContrastMode ?? false,

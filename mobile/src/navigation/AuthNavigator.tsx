@@ -49,7 +49,7 @@ export const AuthNavigator: React.FC<AuthNavigatorProps> = ({
     skillLevel: 0,
     cookingTime: '30min',
     portions: 2,
-    favoriteIngredients: ['frango', 'massas'],
+    favoriteIngredients: [],
     cameraEnabled: true,
     micEnabled: true,
   });

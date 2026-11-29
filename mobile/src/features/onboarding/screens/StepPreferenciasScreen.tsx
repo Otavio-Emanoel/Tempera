@@ -36,7 +36,7 @@ interface StepPreferenciasScreenProps {
 export const StepPreferenciasScreen: React.FC<StepPreferenciasScreenProps> = ({
   initialCookingTime = '30min',
   initialPortions = 2,
-  initialFavoriteIngredients = ['frango', 'massas'],
+  initialFavoriteIngredients = [],
   onFinishOnboarding,
   onBack,
 }) => {
