@@ -1,10 +1,20 @@
 import { Platform } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
-import { DATA_SOURCE } from '../constants/env';
+import { API_BASE_URL, DATA_SOURCE } from '../constants/env';
 import { api, ApiError } from './api';
 import { sanitizeErrorMessage } from '../utils/friendlyError';
 import type { UserProfile } from '../types/api';
+
+function isLocalhostUrl(url?: string): boolean {
+  return Boolean(url && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(url.trim()));
+}
+
+function isPrivateLanUrl(url?: string): boolean {
+  return Boolean(
+    url && /^https?:\/\/(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(url.trim())
+  );
+}
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -209,19 +219,26 @@ async function authenticateWithGoogleNative(
       }
 
       if (browserClosed) {
-        // Última verificação após o fechamento do navegador
-        await new Promise((r) => setTimeout(r, 400));
-        const finalCheck = await api.auth.getGoogleOAuthSession(started.state);
-        if (finalCheck.status === 'completed' && finalCheck.completionToken) {
-          return finalCheck.completionToken;
+        // Duas checagens curtas após o fechamento do navegador caso o redirect esteja concluindo
+        for (const delayMs of [400, 500]) {
+          await new Promise((r) => setTimeout(r, delayMs));
+          const finalCheck = await api.auth.getGoogleOAuthSession(started.state);
+          if (finalCheck.status === 'completed' && finalCheck.completionToken) {
+            return finalCheck.completionToken;
+          }
+          if (finalCheck.status === 'error' || finalCheck.status === 'expired') {
+            throw new Error(
+              sanitizeErrorMessage(
+                finalCheck.error,
+                'Não foi possível concluir o acesso com o Google. Tente novamente.',
+                'autenticacao'
+              )
+            );
+          }
         }
-        if (finalCheck.status === 'error' || finalCheck.status === 'expired') {
+        if (isLocalhostUrl(started.redirectUri) && isPrivateLanUrl(API_BASE_URL)) {
           throw new Error(
-            sanitizeErrorMessage(
-              finalCheck.error,
-              'Não foi possível concluir o acesso com o Google. Tente novamente.',
-              'autenticacao'
-            )
+            'O servidor está configurado com callback do Google em localhost (http://localhost:3333/api/auth/google/callback), o que no celular aponta para o próprio telefone. Use "adb reverse tcp:3333 tcp:3333" via USB com EXPO_PUBLIC_API_URL=http://localhost:3333/api ou aponte o app/servidor para uma URL HTTPS pública (como a VPS).'
           );
         }
         throw new Error('Autenticação com o Google cancelada antes da conclusão.');

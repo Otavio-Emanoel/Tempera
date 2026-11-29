@@ -45,7 +45,7 @@ function safeJsonForScript(value: unknown): string {
 function sanitizeAppReturnUri(raw?: string): string | undefined {
   if (!raw) return undefined;
   const trimmed = raw.trim();
-  if (/^(exp|tempera):\/\/[^\s<>"']+$/i.test(trimmed)) {
+  if (/^(exps?|tempera):\/\/[^\s<>"']+$/i.test(trimmed)) {
     return trimmed;
   }
   if (/^https?:\/\/(localhost|127\.0\.0\.1|192\.168\.|10\.)/i.test(trimmed)) {

@@ -19,6 +19,7 @@ services:
       - ./backend/firestore.indexes.json:/app/firestore.indexes.json:ro,z
       - ./backend/storage.rules:/app/storage.rules:ro,z
       - ./backend/.firebaserc:/app/.firebaserc:ro,z
+      - firebase_emulator_data:/emulator-data
     restart: unless-stopped
     networks:
       - tempera-network
@@ -58,3 +59,6 @@ services:
 networks:
   tempera-network:
     driver: bridge
+
+volumes:
+  firebase_emulator_data:
