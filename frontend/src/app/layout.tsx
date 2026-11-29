@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Fredoka, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import BottomNav from "../components/layout/BottomNav";
+import AccessibilityProvider from "../components/layout/AccessibilityProvider";
 
 const fredoka = Fredoka({
   variable: "--font-fredoka",
@@ -55,6 +56,7 @@ export default function RootLayout({
         suppressHydrationWarning
         className="min-h-full flex flex-col bg-[#FFF9F2] text-[#0C0A09] selection:bg-[#FED74C] selection:text-[#0C0A09]"
       >
+        <AccessibilityProvider />
         {children}
         <BottomNav />
       </body>

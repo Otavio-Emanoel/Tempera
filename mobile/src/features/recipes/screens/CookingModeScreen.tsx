@@ -30,6 +30,7 @@ import { useVoiceControl } from '../../../services/voice/useVoiceControl';
 import { VoiceControlWidget } from '../../../components/voice/VoiceControlWidget';
 import { VoiceFeedbackToast } from '../../../components/voice/VoiceFeedbackToast';
 import { useAuth } from '../../../contexts/AuthContext';
+import { useAccessibility } from '../../../contexts/AccessibilityContext';
 import { RecipeVideoModal } from '../../../components/common/RecipeVideoModal';
 import { resolveMediaUrl } from '../../../utils/mediaUrl';
 import { getFriendlyErrorMessage } from '../../../utils/friendlyError';
@@ -41,6 +42,7 @@ interface CookingModeScreenProps {
 
 export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, navigation }) => {
   const { isGuest } = useAuth();
+  const { colors: a11yColors, scaleFont } = useAccessibility();
   const recipeId = route?.params?.recipeId || '1';
   const cachedRecipe = route?.params?.recipe || null;
   const [recipe, setRecipe] = useState<Recipe | null>(cachedRecipe);
@@ -377,7 +379,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: a11yColors.background }]}>
       {/* Feedback Visual Animado de Gestos */}
       <GestureFeedbackToast gesture={lastGesture} timestamp={lastGestureTimestamp} />
 
@@ -511,8 +513,18 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
         </View>
 
         {/* Instrução em Fonte Extragrande para Leitura à Distância */}
-        <View style={styles.instructionCard}>
-          <Text style={styles.instructionText}>
+        <View
+          style={[
+            styles.instructionCard,
+            { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+          ]}
+        >
+          <Text
+            style={[
+              styles.instructionText,
+              { color: a11yColors.textPrimary, fontSize: scaleFont(22), lineHeight: scaleFont(32) },
+            ]}
+          >
             {currentStep?.instruction || 'Siga as instruções com calma.'}
           </Text>
 

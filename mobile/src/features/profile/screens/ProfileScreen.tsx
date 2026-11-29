@@ -9,6 +9,7 @@ import {
   Alert,
   Image,
   Platform,
+  Switch,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -34,6 +35,7 @@ import { tokenStorage } from '../../../services/tokenStorage';
 import type { UserProfile } from '../../../types/api';
 import { useTabBarMode } from '../../../navigation/tabBarMode';
 import { useAuth } from '../../../contexts/AuthContext';
+import { useAccessibility } from '../../../contexts/AccessibilityContext';
 import { LockIcon } from '../../../components/common/VectorIcons';
 import { formatDifficulty } from '../../../utils/formatters';
 
@@ -54,6 +56,14 @@ interface ProfileScreenProps {
 
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogout }) => {
   const { isGuest, logout, navigateToAuth, setProfileUser } = useAuth();
+  const {
+    highContrastMode,
+    largeFont,
+    scaleFont,
+    colors: a11yColors,
+    setHighContrastMode,
+    setLargeFont,
+  } = useAccessibility();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const { mode: navBarMode, toggleMode: toggleNavBarMode } = useTabBarMode();
@@ -362,18 +372,137 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
     });
   };
 
+  const renderVisualAccessibilityCard = () => (
+    <View
+      style={[
+        styles.sectionCard,
+        { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+      ]}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <EyeIcon size={18} color="#EA580C" />
+        <Text
+          style={[
+            styles.sectionTitle,
+            { color: a11yColors.textPrimary, fontSize: scaleFont(16) },
+          ]}
+        >
+          Acessibilidade Visual
+        </Text>
+      </View>
+      <Text
+        style={[
+          styles.sectionDesc,
+          { color: a11yColors.textSecondary, fontSize: scaleFont(12) },
+        ]}
+      >
+        Suas preferências visuais ficam salvas neste aparelho e na sua conta:
+      </Text>
+
+      <View style={styles.menuItem}>
+        <View style={[styles.menuIconCircle, { backgroundColor: '#0C0A09' }]}>
+          <EyeIcon size={18} color="#FED74C" />
+        </View>
+        <View style={styles.menuTextContainer}>
+          <Text
+            style={[
+              styles.menuItemTitle,
+              { color: a11yColors.textPrimary, fontSize: scaleFont(14) },
+            ]}
+          >
+            Modo de Alto Contraste
+          </Text>
+          <Text
+            style={[
+              styles.menuItemSub,
+              { color: a11yColors.textSecondary, fontSize: scaleFont(11) },
+            ]}
+          >
+            Fundo escuro e bordas de alta legibilidade
+          </Text>
+        </View>
+        <Switch
+          testID="a11y-high-contrast-switch"
+          value={highContrastMode}
+          onValueChange={(val) => {
+            void setHighContrastMode(val);
+          }}
+          trackColor={{ false: '#D1D5DB', true: '#FCD34D' }}
+          thumbColor={highContrastMode ? '#FF6B00' : '#F3F4F6'}
+        />
+      </View>
+
+      <View style={styles.menuDivider} />
+
+      <View style={styles.menuItem}>
+        <View style={[styles.menuIconCircle, { backgroundColor: '#FED74C' }]}>
+          <EyeIcon size={18} color="#0C0A09" />
+        </View>
+        <View style={styles.menuTextContainer}>
+          <Text
+            style={[
+              styles.menuItemTitle,
+              { color: a11yColors.textPrimary, fontSize: scaleFont(14) },
+            ]}
+          >
+            Tipografia com Letras Grandes
+          </Text>
+          <Text
+            style={[
+              styles.menuItemSub,
+              { color: a11yColors.textSecondary, fontSize: scaleFont(11) },
+            ]}
+          >
+            Amplia textos nas receitas e telas principais
+          </Text>
+        </View>
+        <Switch
+          testID="a11y-large-font-switch"
+          value={largeFont}
+          onValueChange={(val) => {
+            void setLargeFont(val);
+          }}
+          trackColor={{ false: '#D1D5DB', true: '#FCD34D' }}
+          thumbColor={largeFont ? '#FF6B00' : '#F3F4F6'}
+        />
+      </View>
+    </View>
+  );
+
   if (isGuest) {
     return (
-      <SafeAreaView testID="profile-screen" style={styles.container}>
+      <SafeAreaView
+        testID="profile-screen"
+        style={[styles.container, { backgroundColor: a11yColors.background }]}
+      >
         {/* Header Visitante */}
-        <View style={styles.header}>
+        <View
+          style={[
+            styles.header,
+            { backgroundColor: a11yColors.surface, borderBottomColor: a11yColors.border },
+          ]}
+        >
           <View style={styles.headerLeft}>
             <View style={styles.headerIconContainer}>
               <UserIcon size={24} color="#0C0A09" />
             </View>
             <View>
-              <Text style={styles.headerTitle}>Meu Perfil</Text>
-              <Text style={styles.headerSubtitle}>Modo Visitante (Sem Conta)</Text>
+              <Text
+                style={[
+                  styles.headerTitle,
+                  { color: a11yColors.textPrimary, fontSize: scaleFont(20) },
+                ]}
+              >
+                Meu Perfil
+              </Text>
+              <Text
+                style={[
+                  styles.headerSubtitle,
+                  { color: a11yColors.textSecondary, fontSize: scaleFont(12) },
+                ]}
+              >
+                Modo Visitante (Sem Conta)
+              </Text>
             </View>
           </View>
         </View>
@@ -458,12 +587,29 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
           </View>
 
           {/* Preferências Locais Permitidas */}
-          <View style={styles.sectionCard}>
+          <View
+            style={[
+              styles.sectionCard,
+              { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+            ]}
+          >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <EyeIcon size={18} color="#EA580C" />
-              <Text style={styles.sectionTitle}>Aparência do Aplicativo</Text>
+              <Text
+                style={[
+                  styles.sectionTitle,
+                  { color: a11yColors.textPrimary, fontSize: scaleFont(16) },
+                ]}
+              >
+                Aparência do Aplicativo
+              </Text>
             </View>
-            <Text style={styles.sectionDesc}>
+            <Text
+              style={[
+                styles.sectionDesc,
+                { color: a11yColors.textSecondary, fontSize: scaleFont(12) },
+              ]}
+            >
               Personalize o estilo visual da barra de navegação inferior neste dispositivo:
             </Text>
             <TouchableOpacity
@@ -475,16 +621,28 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
                 <EyeIcon size={18} color="#0C0A09" />
               </View>
               <View style={styles.menuTextContainer}>
-                <Text style={styles.menuItemTitle}>
+                <Text
+                  style={[
+                    styles.menuItemTitle,
+                    { color: a11yColors.textPrimary, fontSize: scaleFont(14) },
+                  ]}
+                >
                   Navbar: {navBarMode === 'native' ? 'Dock Glass Minimalista' : 'Dock Glass Tempera'}
                 </Text>
-                <Text style={styles.menuItemSub}>
+                <Text
+                  style={[
+                    styles.menuItemSub,
+                    { color: a11yColors.textSecondary, fontSize: scaleFont(11) },
+                  ]}
+                >
                   Toque para alternar o acabamento do dock oval
                 </Text>
               </View>
-              <ArrowRightIcon size={16} color="#0C0A09" />
+              <ArrowRightIcon size={16} color={a11yColors.textPrimary} />
             </TouchableOpacity>
           </View>
+
+          {renderVisualAccessibilityCard()}
 
           {/* Botão Sair */}
           <TouchableOpacity testID="profile-logout-btn" style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.8}>
@@ -508,16 +666,38 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
   }
 
   return (
-    <SafeAreaView testID="profile-screen" style={styles.container}>
+    <SafeAreaView
+      testID="profile-screen"
+      style={[styles.container, { backgroundColor: a11yColors.background }]}
+    >
       {/* Header */}
-      <View style={styles.header}>
+      <View
+        style={[
+          styles.header,
+          { backgroundColor: a11yColors.surface, borderBottomColor: a11yColors.border },
+        ]}
+      >
         <View style={styles.headerLeft}>
           <View style={styles.headerIconContainer}>
             <UserIcon size={24} color="#0C0A09" />
           </View>
           <View>
-            <Text style={styles.headerTitle}>Meu Perfil</Text>
-            <Text style={styles.headerSubtitle}>Preferências Culinárias & Saúde</Text>
+            <Text
+              style={[
+                styles.headerTitle,
+                { color: a11yColors.textPrimary, fontSize: scaleFont(20) },
+              ]}
+            >
+              Meu Perfil
+            </Text>
+            <Text
+              style={[
+                styles.headerSubtitle,
+                { color: a11yColors.textSecondary, fontSize: scaleFont(12) },
+              ]}
+            >
+              Preferências Culinárias & Saúde
+            </Text>
           </View>
         </View>
       </View>
@@ -729,7 +909,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
         </View>
 
         {/* Restrições Alimentares Configuradas */}
-        <View style={styles.sectionCard}>
+        {renderVisualAccessibilityCard()}
+
+        <View
+          style={[
+            styles.sectionCard,
+            { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+          ]}
+        >
           <View style={styles.sectionHeaderRow}>
             <Text style={styles.sectionTitle}>Suas Restrições e Preferências</Text>
             <TouchableOpacity

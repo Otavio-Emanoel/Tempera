@@ -1,4 +1,5 @@
 import type { DifficultyLevel, UserProfile } from '../../types/api';
+import { readAccessibilityPreferences } from '../../utils/accessibilityPreferences';
 
 export const ALLERGEN_OPTIONS: string[] = [
   'Glúten (Doença Celíaca)',
@@ -79,12 +80,21 @@ export const DEFAULT_GUEST_PROFILE: UserProfile = {
 
 /** Converte o perfil retornado pela API ou fallback em estado de formulário. */
 export function mapUserToFormState(user: UserProfile, isGuestFallback = false): ProfileFormState {
+  const storedA11y = readAccessibilityPreferences();
+  const resolvedHighContrast =
+    user.accessibilitySettings?.highContrastMode ?? storedA11y.highContrast;
+  const resolvedLargeFont = user.accessibilitySettings?.largeFont ?? storedA11y.largeFont;
+
   if (isGuestFallback) {
     return {
       ...INITIAL_PROFILE_FORM_STATE,
       displayName: user.displayName || 'Visitante',
       selectedRestrictions: user.dietaryRestrictions ?? [],
       selectedTextures: user.textureAversions ?? [],
+      voiceControl: user.accessibilitySettings?.voiceControlEnabled ?? true,
+      gestureControl: user.accessibilitySettings?.gestureControlEnabled ?? true,
+      highContrast: resolvedHighContrast,
+      largeFont: resolvedLargeFont,
     };
   }
   return {
@@ -95,8 +105,8 @@ export function mapUserToFormState(user: UserProfile, isGuestFallback = false): 
     selectedTextures: user.textureAversions ?? [],
     voiceControl: user.accessibilitySettings?.voiceControlEnabled ?? true,
     gestureControl: user.accessibilitySettings?.gestureControlEnabled ?? true,
-    highContrast: user.accessibilitySettings?.highContrastMode ?? false,
-    largeFont: user.accessibilitySettings?.largeFont ?? false,
+    highContrast: resolvedHighContrast,
+    largeFont: resolvedLargeFont,
   };
 }
 
@@ -163,9 +173,11 @@ export function toggleListItem(list: string[], item: string): string[] {
   return list.includes(item) ? list.filter((i) => i !== item) : [...list, item];
 }
 
+export const PROFILE_UPDATED_EVENT = 'user-profile-updated';
+
 /** Notifica outros componentes (ex: AppHeader) sobre atualização no perfil do usuário. */
 export function dispatchProfileUpdatedEvent(detail: UserProfile | null): void {
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('user-profile-updated', { detail }));
+    window.dispatchEvent(new CustomEvent(PROFILE_UPDATED_EVENT, { detail }));
   }
 }

@@ -43,6 +43,7 @@ import { RecipeReviewModal } from '../../reviews/components/RecipeReviewModal';
 import { RecipeReviewsSection } from '../../reviews/components/RecipeReviewsSection';
 import { ChefNanoSubstitutionModal } from '../components/ChefNanoSubstitutionModal';
 import { useVoiceControl } from '../../../services/voice/useVoiceControl';
+import { useAccessibility } from '../../../contexts/AccessibilityContext';
 import { VoiceRecognitionBridge } from '../../../services/voice/VoiceRecognitionBridge';
 import { formatDifficulty } from '../../../utils/formatters';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -140,6 +141,7 @@ const scaleIngredientQuantity = (
 export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, navigation }) => {
   const recipeId = route?.params?.recipeId || '1';
   const { isGuest, isAuthenticated, user, navigateToAuth } = useAuth();
+  const { colors: a11yColors, scaleFont } = useAccessibility();
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'ingredients' | 'nutrition'>('ingredients');
@@ -883,13 +885,27 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
   }
 
   return (
-    <SafeAreaView testID="recipe-detail-screen" style={styles.container}>
+    <SafeAreaView
+      testID="recipe-detail-screen"
+      style={[styles.container, { backgroundColor: a11yColors.background }]}
+    >
       {/* Barra Superior */}
-      <View style={styles.topBar}>
+      <View
+        style={[
+          styles.topBar,
+          { backgroundColor: a11yColors.surface, borderBottomColor: a11yColors.border },
+        ]}
+      >
         <TouchableOpacity testID="recipe-detail-back" style={styles.circleBtn} onPress={handleBack} activeOpacity={0.7}>
           <CloseIcon size={18} color="#0C0A09" />
         </TouchableOpacity>
-        <Text style={styles.topBarTitle} numberOfLines={1}>
+        <Text
+          style={[
+            styles.topBarTitle,
+            { color: a11yColors.textPrimary, fontSize: scaleFont(16) },
+          ]}
+          numberOfLines={1}
+        >
           {recipe.title}
         </Text>
         <View style={styles.topBarActions}>

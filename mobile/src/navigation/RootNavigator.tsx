@@ -16,6 +16,7 @@ import { SubscriptionScreen } from '../features/payments/screens/SubscriptionScr
 import { CreateRecipeScreen } from '../features/recipes/screens/CreateRecipeScreen';
 
 import { useAuth } from '../contexts/AuthContext';
+import { useAccessibility } from '../contexts/AccessibilityContext';
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 
@@ -33,10 +34,11 @@ const AuthScreen: React.FC = () => {
 
 export const RootNavigator: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
+  const { highContrastMode } = useAccessibility();
 
   if (isLoading) {
     return (
-      <View style={styles.loadingContainer}>
+      <View style={[styles.loadingContainer, highContrastMode && { backgroundColor: '#000000' }]}>
         <StatusBar style="light" />
         <ActivityIndicator size="large" color={theme.colors.whiteChef} />
       </View>
@@ -44,7 +46,9 @@ export const RootNavigator: React.FC = () => {
   }
 
   return (
-    <NavigationContainer>
+    <>
+      <StatusBar style={highContrastMode ? 'light' : 'dark'} />
+      <NavigationContainer>
       <RootStack.Navigator
         screenOptions={{
           headerShown: false,
@@ -90,6 +94,7 @@ export const RootNavigator: React.FC = () => {
         )}
       </RootStack.Navigator>
     </NavigationContainer>
+    </>
   );
 };
 

@@ -43,6 +43,7 @@ import {
   toggleTabBarMode,
   useTabBarMode,
 } from './tabBarMode';
+import { useAccessibility } from '../contexts/AccessibilityContext';
 
 export type { TabBarMode };
 export { getTabBarMode, setTabBarMode, toggleTabBarMode, useTabBarMode };
@@ -80,6 +81,7 @@ const LiquidGlassTabBar: React.FC<LiquidGlassTabBarProps> = ({
   blurTargetNodes,
 }) => {
   const insets = useSafeAreaInsets();
+  const { highContrastMode, scaleFont } = useAccessibility();
   const [barWidth, setBarWidth] = useState(360);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [tabsLayout, setTabsLayout] = useState<
@@ -480,7 +482,10 @@ const LiquidGlassTabBar: React.FC<LiquidGlassTabBarProps> = ({
             style={[
               StyleSheet.absoluteFill,
               styles.glassTintLayer,
-              { backgroundColor: glassTintColor },
+              {
+                backgroundColor: highContrastMode ? 'rgba(12, 10, 9, 0.94)' : glassTintColor,
+                borderColor: highContrastMode ? '#FED74C' : 'rgba(255, 255, 255, 0.55)',
+              },
             ]}
           />
           <View style={styles.glassSpecularRim} />
@@ -522,8 +527,12 @@ const LiquidGlassTabBar: React.FC<LiquidGlassTabBarProps> = ({
             const isCenter = routeName === 'AiFridgeTab';
             const isTabActive = activeIndex === index;
             const label = TAB_LABELS[routeName];
-            const activeColor = isStyled ? '#F57820' : '#1C1917';
-            const inactiveColor = '#6B7280';
+            const activeColor = highContrastMode
+              ? '#FED74C'
+              : isStyled
+              ? '#F57820'
+              : '#1C1917';
+            const inactiveColor = highContrastMode ? '#E5E7EB' : '#6B7280';
             const iconColor = isTabActive ? activeColor : inactiveColor;
 
             const renderIcon = () => {
@@ -584,7 +593,7 @@ const LiquidGlassTabBar: React.FC<LiquidGlassTabBarProps> = ({
                     ellipsizeMode="tail"
                     style={[
                       styles.tabLabel,
-                      { color: iconColor },
+                      { color: iconColor, fontSize: scaleFont(10.5) },
                       isTabActive && styles.tabLabelActive,
                     ]}
                   >

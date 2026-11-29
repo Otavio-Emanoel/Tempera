@@ -255,3 +255,97 @@ input::-ms-reveal,
 input::-ms-clear {
   display: none;
 }
+
+/* ==========================================
+   ACESSIBILIDADE GLOBAL (Web)
+   ========================================== */
+html.tempera-large-font {
+  font-size: 120%;
+}
+
+html.tempera-large-font body {
+  line-height: 1.6;
+}
+
+html.tempera-high-contrast {
+  --background: #000000;
+  --foreground: #FFFFFF;
+  --color-primary: #FFE600;
+  --color-black-contour: #FFE600;
+  color-scheme: dark;
+}
+
+html.tempera-high-contrast body,
+html.tempera-high-contrast main,
+html.tempera-high-contrast [class*="bg-[#FFF9F2]"] {
+  background-color: #000000 !important;
+  color: #FFFFFF !important;
+}
+
+html.tempera-high-contrast header,
+html.tempera-high-contrast nav,
+html.tempera-high-contrast footer,
+html.tempera-high-contrast section,
+html.tempera-high-contrast article,
+html.tempera-high-contrast [class*="bg-white"],
+html.tempera-high-contrast [class*="bg-[#FFFFFF]"],
+html.tempera-high-contrast [class*="bg-[#F5F0E8]"],
+html.tempera-high-contrast [class*="bg-zinc-50"] {
+  background-color: #111111 !important;
+  color: #FFFFFF !important;
+  border-color: #FFE600 !important;
+}
+
+html.tempera-high-contrast [class*="text-[#0C0A09]"],
+html.tempera-high-contrast [class*="text-[#4A4A4A]"],
+html.tempera-high-contrast [class*="text-[#787878]"],
+html.tempera-high-contrast [class*="text-[#78716C]"],
+html.tempera-high-contrast [class*="text-zinc-"] {
+  color: #FFFFFF !important;
+}
+
+html.tempera-high-contrast [class*="bg-[#FED74C]"],
+html.tempera-high-contrast [class*="bg-[#FFE600]"] {
+  background-color: #FFE600 !important;
+  color: #000000 !important;
+  border-color: #FFFFFF !important;
+}
+
+html.tempera-high-contrast [class*="bg-[#FED74C]"] *,
+html.tempera-high-contrast [class*="bg-[#FFE600]"] * {
+  color: #000000 !important;
+}
+
+html.tempera-high-contrast .neo-border,
+html.tempera-high-contrast .neo-border-sm,
+html.tempera-high-contrast .neo-border-b,
+html.tempera-high-contrast .neo-border-t,
+html.tempera-high-contrast .neo-border-y {
+  border-color: #FFE600 !important;
+}
+
+html.tempera-high-contrast .neo-shadow,
+html.tempera-high-contrast .neo-shadow-sm,
+html.tempera-high-contrast .neo-shadow-lg {
+  box-shadow: 4px 4px 0px #FFE600 !important;
+}
+
+html.tempera-high-contrast input,
+html.tempera-high-contrast textarea,
+html.tempera-high-contrast select {
+  background-color: #000000 !important;
+  color: #FFFFFF !important;
+  border-color: #FFE600 !important;
+}
+
+html.tempera-high-contrast input::placeholder,
+html.tempera-high-contrast textarea::placeholder {
+  color: #D4D4D8 !important;
+}
+
+html.tempera-high-contrast a:focus-visible,
+html.tempera-high-contrast button:focus-visible,
+html.tempera-high-contrast input:focus-visible {
+  outline: 3px solid #FFE600 !important;
+  outline-offset: 2px;
+}

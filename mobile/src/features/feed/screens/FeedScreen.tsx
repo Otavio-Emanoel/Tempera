@@ -28,6 +28,7 @@ import { MOCK_RECIPES } from '../../../data/mockRecipes';
 import api, { adaptedMockRecipes } from '../../../services/api';
 import type { DifficultyLevel, Recipe } from '../../../types/api';
 import { useAuth } from '../../../contexts/AuthContext';
+import { useAccessibility } from '../../../contexts/AccessibilityContext';
 import { GuestCreateRecipeModal } from '../../../components/common/GuestCreateRecipeModal';
 import { formatDifficulty } from '../../../utils/formatters';
 import { resolveMediaUrl } from '../../../utils/mediaUrl';
@@ -180,6 +181,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
   onNavigateToCreateRecipe,
 }) => {
   const { isGuest, isAuthenticated, navigateToAuth } = useAuth();
+  const { colors: a11yColors, scaleFont } = useAccessibility();
   const [search, setSearch] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [selectedMeal, setSelectedMeal] = useState<string | null>(null);
@@ -322,9 +324,17 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
   });
 
   return (
-    <SafeAreaView testID="feed-screen" style={styles.container}>
+    <SafeAreaView
+      testID="feed-screen"
+      style={[styles.container, { backgroundColor: a11yColors.background }]}
+    >
       {/* Header */}
-      <View style={styles.header}>
+      <View
+        style={[
+          styles.header,
+          { backgroundColor: a11yColors.surface, borderBottomColor: a11yColors.border },
+        ]}
+      >
         <View style={styles.headerLeft}>
           <Image
             source={require('../../../../assets/logo.png')}
@@ -332,14 +342,18 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
             resizeMode="cover"
           />
           <View>
-            <Text style={styles.headerBrand}>Tempera</Text>
-            <Text style={styles.headerSub}>Cozinha Inclusiva & Assistiva</Text>
+            <Text style={[styles.headerBrand, { color: a11yColors.textPrimary, fontSize: scaleFont(22) }]}>
+              Tempera
+            </Text>
+            <Text style={[styles.headerSub, { color: a11yColors.textSecondary, fontSize: scaleFont(11) }]}>
+              Cozinha Inclusiva & Assistiva
+            </Text>
           </View>
         </View>
 
         <TouchableOpacity testID="feed-create-button" style={styles.createBtn} onPress={handleCreatePress} activeOpacity={0.8}>
           <PlusIcon size={16} color="#0C0A09" />
-          <Text style={styles.createBtnText}>Criar</Text>
+          <Text style={[styles.createBtnText, { fontSize: scaleFont(13) }]}>Criar</Text>
         </TouchableOpacity>
       </View>
 
@@ -357,11 +371,16 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
       >
         {/* Barra de Pesquisa + Botão de Filtros */}
         <View style={styles.searchRow}>
-          <View style={styles.searchBox}>
-            <SearchIcon size={18} color="#787878" />
+          <View
+            style={[
+              styles.searchBox,
+              { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+            ]}
+          >
+            <SearchIcon size={18} color={a11yColors.textSecondary} />
             <TextInput
               testID="feed-search-input"
-              style={styles.searchInput}
+              style={[styles.searchInput, { color: a11yColors.textPrimary, fontSize: scaleFont(14) }]}
               placeholder="Buscar receitas, ingredientes ou tags..."
               placeholderTextColor="#9CA3AF"
               value={search}
@@ -567,10 +586,12 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
 
         {/* Lista de Receitas */}
         <View style={styles.listHeader}>
-          <Text style={styles.listTitle}>
+          <Text style={[styles.listTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(18) }]}>
             {hasActiveSearchOrFilters ? 'Receitas Filtradas' : 'Todas as Receitas'}
           </Text>
-          <Text style={styles.listCount}>{filteredRecipes.length} disponíveis</Text>
+          <Text style={[styles.listCount, { color: a11yColors.textSecondary, fontSize: scaleFont(12) }]}>
+            {filteredRecipes.length} disponíveis
+          </Text>
         </View>
 
         {loading ? (
@@ -600,7 +621,13 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
                 .slice(0, 2);
 
               return (
-                <View key={item.id} style={styles.recipeCard}>
+                <View
+                  key={item.id}
+                  style={[
+                    styles.recipeCard,
+                    { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+                  ]}
+                >
                   <TouchableOpacity
                     testID="feed-recipe-card"
                     style={styles.recipeCardMain}
@@ -617,7 +644,13 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
 
                     <View style={styles.cardContent}>
                       <View style={styles.cardTitleRow}>
-                        <Text style={styles.cardTitle} numberOfLines={2}>
+                        <Text
+                          style={[
+                            styles.cardTitle,
+                            { color: a11yColors.textPrimary, fontSize: scaleFont(14) },
+                          ]}
+                          numberOfLines={2}
+                        >
                           {item.title}
                         </Text>
                       </View>

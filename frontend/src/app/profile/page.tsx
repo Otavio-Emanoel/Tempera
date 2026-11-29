@@ -25,6 +25,11 @@ import {
 import { api } from '../../services/api';
 import { tokenStorage } from '../../services/tokenStorage';
 import type { UserProfile } from '../../types/api';
+import {
+  extractAccessibilityFromUser,
+  readAccessibilityPreferences,
+  writeAccessibilityPreferences,
+} from '../../utils/accessibilityPreferences';
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -46,7 +51,16 @@ export default function ProfilePage() {
   );
 
   const updateField = <K extends keyof ProfileFormState>(key: K, value: ProfileFormState[K]) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
+    setForm((prev) => {
+      const next = { ...prev, [key]: value };
+      if (key === 'highContrast' || key === 'largeFont') {
+        writeAccessibilityPreferences({
+          highContrast: next.highContrast,
+          largeFont: next.largeFont,
+        });
+      }
+      return next;
+    });
   };
 
   const toggleArrayField = (key: 'selectedRestrictions' | 'selectedTextures', item: string) => {
@@ -72,6 +86,10 @@ export default function ProfilePage() {
         setProfile(user);
         setCanUpdateAvatar(true);
         setForm(mapUserToFormState(user));
+        const userA11y = extractAccessibilityFromUser(user);
+        if (userA11y) {
+          writeAccessibilityPreferences(userA11y);
+        }
       } catch {
         setCanUpdateAvatar(false);
         // Fallback local
@@ -79,6 +97,7 @@ export default function ProfilePage() {
         const defaultUser: UserProfile = cached || DEFAULT_GUEST_PROFILE;
         setProfile(defaultUser);
         setForm(mapUserToFormState(defaultUser, true));
+        writeAccessibilityPreferences(readAccessibilityPreferences());
       } finally {
         setIsLoading(false);
       }
@@ -110,6 +129,10 @@ export default function ProfilePage() {
     setIsSaving(true);
     setSaveFeedback('');
     const updatedData = buildProfileUpdatePayload(form, trimmedName);
+    writeAccessibilityPreferences({
+      highContrast: form.highContrast,
+      largeFont: form.largeFont,
+    });
 
     try {
       const savedProfile = await api.auth.updateMe(updatedData);
