@@ -52,7 +52,7 @@ export default defineConfig({
   },
   webServer: {
     command:
-      'EXPO_PUBLIC_DATA_SOURCE=api EXPO_PUBLIC_API_URL=http://localhost:3333/api npx expo start --web --port 8081 --non-interactive',
+      'CI=1 EXPO_PUBLIC_DATA_SOURCE=api EXPO_PUBLIC_API_URL=http://localhost:3333/api npx expo start --web --port 8081',
     url: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:8081',
     reuseExistingServer: true,
     timeout: 120 * 1000,

@@ -195,6 +195,10 @@ export function createPatrol($page: Page): PatrolDollar {
     await finder('login-email-input').enterText(email);
     await finder('login-password-input').enterText(password);
     await finder('login-submit-button').tap();
+    await finder('alert-modal-primary').waitUntilVisible(15000).catch(() => {});
+    if (await finder('alert-modal-primary').isVisible()) {
+      await finder('alert-modal-primary').tap();
+    }
     await finder('feed-screen').waitUntilVisible(20000);
   };
 

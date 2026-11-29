@@ -762,7 +762,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
 
               {/* BOTÃO CADASTRAR COM GOOGLE */}
               <TouchableOpacity
-                testID="register-submit-button"
+                testID="register-google-button"
                 activeOpacity={0.9}
                 onPress={handleGoogleRegister}
                 disabled={isLoading}

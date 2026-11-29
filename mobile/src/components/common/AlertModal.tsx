@@ -8,7 +8,10 @@ import {
   Modal,
   TouchableWithoutFeedback,
   Easing,
+  Platform,
 } from 'react-native';
+
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 import { theme } from '../../constants/theme';
 import { RatingNanoMascot } from '../../features/reviews/components/RatingNanoMascot';
 
@@ -51,6 +54,11 @@ export const AlertModal: React.FC<AlertModalProps> = ({
   testID = 'alert-modal',
 }) => {
   const [modalVisible, setModalVisible] = useState(visible);
+  const visibleRef = useRef(visible);
+  visibleRef.current = visible;
+  const modalVisibleRef = useRef(modalVisible);
+  modalVisibleRef.current = modalVisible;
+  const activeAnimRef = useRef<Animated.CompositeAnimation | null>(null);
 
   const backdropFade = useRef(new Animated.Value(0)).current;
   const modalScale = useRef(new Animated.Value(0.7)).current;
@@ -61,99 +69,111 @@ export const AlertModal: React.FC<AlertModalProps> = ({
 
   useEffect(() => {
     if (visible) {
+      activeAnimRef.current?.stop();
       setModalVisible(true);
       backdropFade.setValue(0);
       modalScale.setValue(0.7);
       modalTranslateY.setValue(50);
 
       // Entrar com animação fluida
-      Animated.parallel([
+      const enterAnim = Animated.parallel([
         Animated.timing(backdropFade, {
           toValue: 1,
           duration: 250,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.spring(modalScale, {
           toValue: 1,
           friction: 5,
           tension: 90,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.spring(modalTranslateY, {
           toValue: 0,
           friction: 6,
           tension: 85,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
-      ]).start(() => {
+      ]);
+      activeAnimRef.current = enterAnim;
+      enterAnim.start(({ finished }) => {
+        if (!finished || !visibleRef.current) return;
         // Balanço do Nano
         if (variant === 'angry') {
           Animated.sequence([
-            Animated.timing(nanoStompRotate, { toValue: -1, duration: 90, useNativeDriver: true }),
-            Animated.timing(nanoStompRotate, { toValue: 1, duration: 110, useNativeDriver: true }),
-            Animated.timing(nanoStompRotate, { toValue: -0.7, duration: 90, useNativeDriver: true }),
-            Animated.timing(nanoStompRotate, { toValue: 0.7, duration: 90, useNativeDriver: true }),
-            Animated.timing(nanoStompRotate, { toValue: 0, duration: 110, useNativeDriver: true }),
+            Animated.timing(nanoStompRotate, { toValue: -1, duration: 90, useNativeDriver: USE_NATIVE_DRIVER }),
+            Animated.timing(nanoStompRotate, { toValue: 1, duration: 110, useNativeDriver: USE_NATIVE_DRIVER }),
+            Animated.timing(nanoStompRotate, { toValue: -0.7, duration: 90, useNativeDriver: USE_NATIVE_DRIVER }),
+            Animated.timing(nanoStompRotate, { toValue: 0.7, duration: 90, useNativeDriver: USE_NATIVE_DRIVER }),
+            Animated.timing(nanoStompRotate, { toValue: 0, duration: 110, useNativeDriver: USE_NATIVE_DRIVER }),
           ]).start();
         } else if (variant === 'success') {
           Animated.sequence([
-            Animated.timing(nanoStompRotate, { toValue: 0.8, duration: 120, useNativeDriver: true }),
-            Animated.timing(nanoStompRotate, { toValue: -0.8, duration: 120, useNativeDriver: true }),
-            Animated.timing(nanoStompRotate, { toValue: 0.4, duration: 100, useNativeDriver: true }),
-            Animated.timing(nanoStompRotate, { toValue: 0, duration: 100, useNativeDriver: true }),
+            Animated.timing(nanoStompRotate, { toValue: 0.8, duration: 120, useNativeDriver: USE_NATIVE_DRIVER }),
+            Animated.timing(nanoStompRotate, { toValue: -0.8, duration: 120, useNativeDriver: USE_NATIVE_DRIVER }),
+            Animated.timing(nanoStompRotate, { toValue: 0.4, duration: 100, useNativeDriver: USE_NATIVE_DRIVER }),
+            Animated.timing(nanoStompRotate, { toValue: 0, duration: 100, useNativeDriver: USE_NATIVE_DRIVER }),
           ]).start();
         } else if (variant === 'confused') {
           Animated.sequence([
-            Animated.timing(nanoStompRotate, { toValue: -1.0, duration: 160, useNativeDriver: true }),
-            Animated.timing(nanoStompRotate, { toValue: -0.6, duration: 120, useNativeDriver: true }),
-            Animated.timing(nanoStompRotate, { toValue: -0.85, duration: 100, useNativeDriver: true }),
+            Animated.timing(nanoStompRotate, { toValue: -1.0, duration: 160, useNativeDriver: USE_NATIVE_DRIVER }),
+            Animated.timing(nanoStompRotate, { toValue: -0.6, duration: 120, useNativeDriver: USE_NATIVE_DRIVER }),
+            Animated.timing(nanoStompRotate, { toValue: -0.85, duration: 100, useNativeDriver: USE_NATIVE_DRIVER }),
           ]).start();
         }
       });
-    } else {
+    } else if (modalVisibleRef.current) {
+      activeAnimRef.current?.stop();
       // Saída com animação fluida antes de fechar
-      Animated.parallel([
+      const exitAnim = Animated.parallel([
         Animated.timing(backdropFade, {
           toValue: 0,
           duration: 200,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.timing(modalScale, {
           toValue: 0.8,
           duration: 200,
           easing: Easing.in(Easing.quad),
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.timing(modalTranslateY, {
           toValue: 30,
           duration: 200,
-          useNativeDriver: true,
+          useNativeDriver: USE_NATIVE_DRIVER,
         }),
-      ]).start(() => {
-        setModalVisible(false);
+      ]);
+      activeAnimRef.current = exitAnim;
+      exitAnim.start(({ finished }) => {
+        if (finished && !visibleRef.current) {
+          setModalVisible(false);
+        }
       });
     }
   }, [visible, variant, title, message]);
 
   const runExitAnimation = (afterClose: () => void) => {
-    Animated.parallel([
+    activeAnimRef.current?.stop();
+    const exitAnim = Animated.parallel([
       Animated.timing(backdropFade, {
         toValue: 0,
         duration: 200,
-        useNativeDriver: true,
+        useNativeDriver: USE_NATIVE_DRIVER,
       }),
       Animated.timing(modalScale, {
         toValue: 0.8,
         duration: 200,
         easing: Easing.in(Easing.quad),
-        useNativeDriver: true,
+        useNativeDriver: USE_NATIVE_DRIVER,
       }),
       Animated.timing(modalTranslateY, {
         toValue: 30,
         duration: 200,
-        useNativeDriver: true,
+        useNativeDriver: USE_NATIVE_DRIVER,
       }),
-    ]).start(() => {
+    ]);
+    activeAnimRef.current = exitAnim;
+    exitAnim.start(() => {
       setModalVisible(false);
       afterClose();
     });
