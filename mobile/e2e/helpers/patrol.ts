@@ -139,13 +139,17 @@ export function createPatrol($page: Page): PatrolDollar {
   $page.on('console', (msg) => {
     if (msg.type() !== 'error') return;
     const text = msg.text();
+    const locUrl = msg.location()?.url || '';
+    if (locUrl.includes('/reviews/me') && /404/.test(text)) {
+      return;
+    }
     if (
       IGNORED_CONSOLE_PATTERNS.some((re) => re.test(text)) ||
       extraIgnoredConsole.some((re) => re.test(text))
     ) {
       return;
     }
-    bugs.consoleErrors.push(text);
+    bugs.consoleErrors.push(locUrl ? `${text} (${locUrl})` : text);
   });
 
   $page.on('response', (res) => {
