@@ -8,11 +8,12 @@ import {
   ScrollView,
   Switch,
   ActivityIndicator,
-  Alert,
+  Platform,
   Share,
 } from 'react-native';
 import { theme } from '../../constants/theme';
 import { CloseIcon, LockIcon, ShieldAlertIcon, TrashIcon, InfoCircleIcon } from '../common/VectorIcons';
+import { AlertModal } from '../common/AlertModal';
 import { TermsModal } from '../common/TermsModal';
 import api from '../../services/api';
 import { sanitizeErrorMessage } from '../../utils/friendlyError';
@@ -48,6 +49,24 @@ export const LgpdPrivacyModal: React.FC<LgpdPrivacyModalProps> = ({
   const [exporting, setExporting] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [showTermsModal, setShowTermsModal] = useState(false);
+  const [alertState, setAlertState] = useState<{
+    visible: boolean;
+    title: string;
+    message: string;
+    variant: 'info' | 'success' | 'angry' | 'confused';
+    buttonText: string;
+    secondaryButtonText?: string;
+    onSecondaryPress?: () => void;
+    onConfirm?: () => void;
+  }>({
+    visible: false,
+    title: '',
+    message: '',
+    variant: 'info',
+    buttonText: 'Entendi',
+  });
+
+  const closeAlert = () => setAlertState((prev) => ({ ...prev, visible: false }));
 
   useEffect(() => {
     if (!visible) return;
@@ -57,14 +76,17 @@ export const LgpdPrivacyModal: React.FC<LgpdPrivacyModalProps> = ({
         const data = await api.auth.getConsent();
         setConsent(data);
       } catch (err: any) {
-        Alert.alert(
-          'Privacidade',
-          sanitizeErrorMessage(
+        setAlertState({
+          visible: true,
+          title: 'Privacidade',
+          message: sanitizeErrorMessage(
             err,
             'Não foi possível consultar seu registro de consentimento.',
             'perfil'
-          )
-        );
+          ),
+          variant: 'angry',
+          buttonText: 'Entendi',
+        });
       } finally {
         setLoading(false);
       }
@@ -84,10 +106,13 @@ export const LgpdPrivacyModal: React.FC<LgpdPrivacyModalProps> = ({
         onProfileUpdated(result.profile);
       }
     } catch (err: any) {
-      Alert.alert(
-        'Privacidade',
-        sanitizeErrorMessage(err, 'Falha ao atualizar preferências de privacidade.', 'perfil')
-      );
+      setAlertState({
+        visible: true,
+        title: 'Privacidade',
+        message: sanitizeErrorMessage(err, 'Falha ao atualizar preferências de privacidade.', 'perfil'),
+        variant: 'angry',
+        buttonText: 'Entendi',
+      });
     } finally {
       setUpdatingConsent(false);
     }
@@ -96,18 +121,20 @@ export const LgpdPrivacyModal: React.FC<LgpdPrivacyModalProps> = ({
   const handleToggleSensitiveHealth = (nextValue: boolean) => {
     if (updatingConsent) return;
     if (!nextValue) {
-      Alert.alert(
-        'Revogar Consentimento (Art. 18, IX)',
-        'Ao revogar o consentimento para dados sensíveis de saúde, suas restrições alimentares, condições médicas, dietas e aversões a texturas serão apagadas do perfil imediatamente. Deseja continuar?',
-        [
-          { text: 'Cancelar', style: 'cancel' },
-          {
-            text: 'Revogar e Limpar',
-            style: 'destructive',
-            onPress: () => applyConsentChange({ sensitiveHealthDataConsent: false }),
-          },
-        ]
-      );
+      setAlertState({
+        visible: true,
+        title: 'Revogar Consentimento (Art. 18, IX)',
+        message:
+          'Ao revogar o consentimento para dados sensíveis de saúde, suas restrições alimentares, condições médicas, dietas e aversões a texturas serão apagadas do perfil imediatamente. Deseja continuar?',
+        variant: 'confused',
+        buttonText: 'Revogar e Limpar',
+        secondaryButtonText: 'Cancelar',
+        onSecondaryPress: closeAlert,
+        onConfirm: () => {
+          closeAlert();
+          applyConsentChange({ sensitiveHealthDataConsent: false });
+        },
+      });
       return;
     }
     applyConsentChange({ sensitiveHealthDataConsent: true });
@@ -123,65 +150,77 @@ export const LgpdPrivacyModal: React.FC<LgpdPrivacyModalProps> = ({
       setExporting(true);
       const exported = await api.auth.exportData();
       const jsonContent = JSON.stringify(exported, null, 2);
-      await Share.share({
-        title: 'Meus Dados Tempera (LGPD Art. 18, V)',
-        message: jsonContent,
-      });
+      if (Platform.OS === 'web' && typeof document !== 'undefined') {
+        const blob = new Blob([jsonContent], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `tempera-dados-lgpd-${Date.now()}.json`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        setAlertState({
+          visible: true,
+          title: 'Dados Exportados!',
+          message: 'O download do arquivo JSON com seus dados foi iniciado.',
+          variant: 'success',
+          buttonText: 'Ótimo!',
+        });
+      } else {
+        await Share.share({
+          title: 'Meus Dados Tempera (LGPD Art. 18, V)',
+          message: jsonContent,
+        });
+      }
     } catch (err: any) {
-      Alert.alert(
-        'Exportação de Dados',
-        sanitizeErrorMessage(err, 'Não foi possível exportar seus dados.', 'perfil')
-      );
+      setAlertState({
+        visible: true,
+        title: 'Exportação de Dados',
+        message: sanitizeErrorMessage(err, 'Não foi possível exportar seus dados.', 'perfil'),
+        variant: 'angry',
+        buttonText: 'Entendi',
+      });
     } finally {
       setExporting(false);
     }
   };
 
   const handleConfirmDeleteAccount = () => {
-    Alert.alert(
-      'Excluir Conta Permanentemente?',
-      'Conforme o Art. 18, VI da LGPD, sua conta, receitas autorais, favoritos, histórico, planejador e lista de compras serão apagados definitivamente. Registros fiscais de pagamento são anonimizados (Art. 16, I). Esta ação não pode ser desfeita.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Continuar',
-          style: 'destructive',
-          onPress: () => {
-            Alert.alert(
-              'Confirmação Final',
-              'Tem certeza absoluta de que deseja encerrar e apagar todos os seus dados no Tempera?',
-              [
-                { text: 'Voltar', style: 'cancel' },
-                {
-                  text: 'Sim, Excluir Tudo',
-                  style: 'destructive',
-                  onPress: async () => {
-                    try {
-                      setDeleting(true);
-                      await api.auth.deleteAccount();
-                      onClose();
-                      onAccountDeleted();
-                    } catch (err: any) {
-                      Alert.alert(
-                        'Erro ao Excluir',
-                        sanitizeErrorMessage(err, 'Não foi possível excluir sua conta.', 'perfil')
-                      );
-                    } finally {
-                      setDeleting(false);
-                    }
-                  },
-                },
-              ]
-            );
-          },
-        },
-      ]
-    );
+    setAlertState({
+      visible: true,
+      title: 'Excluir Conta Permanentemente?',
+      message:
+        'Conforme o Art. 18, VI da LGPD, sua conta, receitas autorais, favoritos, histórico, planejador e lista de compras serão apagados definitivamente. Registros fiscais de pagamento são anonimizados (Art. 16, I). Esta ação não pode ser desfeita.',
+      variant: 'angry',
+      buttonText: 'Sim, Excluir Tudo',
+      secondaryButtonText: 'Cancelar',
+      onSecondaryPress: closeAlert,
+      onConfirm: async () => {
+        closeAlert();
+        try {
+          setDeleting(true);
+          await api.auth.deleteAccount();
+          onClose();
+          onAccountDeleted();
+        } catch (err: any) {
+          setAlertState({
+            visible: true,
+            title: 'Erro ao Excluir',
+            message: sanitizeErrorMessage(err, 'Não foi possível excluir sua conta.', 'perfil'),
+            variant: 'angry',
+            buttonText: 'Entendi',
+          });
+        } finally {
+          setDeleting(false);
+        }
+      },
+    });
   };
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
+      <View testID="lgpd-modal" style={styles.backdrop}>
         <View style={styles.card}>
           <View style={styles.header}>
             <View style={styles.headerLeft}>
@@ -193,7 +232,7 @@ export const LgpdPrivacyModal: React.FC<LgpdPrivacyModalProps> = ({
                 <Text style={styles.subtitle}>Lei nº 13.709/2018 · Seus Direitos (Art. 18)</Text>
               </View>
             </View>
-            <TouchableOpacity style={styles.closeBtn} onPress={onClose} activeOpacity={0.7}>
+            <TouchableOpacity testID="lgpd-close-btn" style={styles.closeBtn} onPress={onClose} activeOpacity={0.7}>
               <CloseIcon size={18} color="#0C0A09" />
             </TouchableOpacity>
           </View>
@@ -228,6 +267,7 @@ export const LgpdPrivacyModal: React.FC<LgpdPrivacyModalProps> = ({
                     </Text>
                   </View>
                   <Switch
+                    testID="lgpd-health-switch"
                     value={Boolean(consent?.sensitiveHealthDataConsent)}
                     onValueChange={handleToggleSensitiveHealth}
                     disabled={updatingConsent || deleting}
@@ -269,6 +309,7 @@ export const LgpdPrivacyModal: React.FC<LgpdPrivacyModalProps> = ({
               </TouchableOpacity>
 
               <TouchableOpacity
+                testID="lgpd-export-btn"
                 style={[styles.actionBtn, { backgroundColor: '#DBEAFE' }]}
                 onPress={handleExportData}
                 disabled={exporting || deleting}
@@ -288,6 +329,7 @@ export const LgpdPrivacyModal: React.FC<LgpdPrivacyModalProps> = ({
               </TouchableOpacity>
 
               <TouchableOpacity
+                testID="lgpd-delete-btn"
                 style={[styles.actionBtn, styles.dangerBtn]}
                 onPress={handleConfirmDeleteAccount}
                 disabled={deleting}
@@ -316,6 +358,24 @@ export const LgpdPrivacyModal: React.FC<LgpdPrivacyModalProps> = ({
         visible={showTermsModal}
         onClose={() => setShowTermsModal(false)}
         readOnly
+      />
+
+      <AlertModal
+        visible={alertState.visible}
+        title={alertState.title}
+        message={alertState.message}
+        variant={alertState.variant}
+        buttonText={alertState.buttonText}
+        secondaryButtonText={alertState.secondaryButtonText}
+        onSecondaryPress={alertState.onSecondaryPress}
+        useNativeModal={false}
+        onClose={() => {
+          if (alertState.onConfirm) {
+            alertState.onConfirm();
+          } else {
+            closeAlert();
+          }
+        }}
       />
     </Modal>
   );

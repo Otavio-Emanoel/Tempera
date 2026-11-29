@@ -358,6 +358,11 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
       return;
     }
 
+    if (name.trim().length < 2) {
+      showAlert('Nome Muito Curto!', 'Informe seu nome com pelo menos 2 caracteres.', 'confused');
+      return;
+    }
+
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email.trim())) {
       showAlert('E-mail Inválido!', 'Por favor, insira um e-mail válido para continuar (exemplo: usuario@email.com).', 'confused');
@@ -398,8 +403,8 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
         email: email.trim().toLowerCase(),
         password,
         lgpdConsent: {
-          privacyPolicyAccepted: true,
-          termsOfUseAccepted: true,
+          termsAccepted: true,
+          privacyAccepted: true,
           sensitiveHealthDataConsent: sensitiveHealthConsent,
           aiPersonalizationConsent: true,
           termsVersion: '1.0.0',
@@ -605,6 +610,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
               <View style={styles.inputGroup}>
                 <Text style={styles.inputLabel}>Nome Completo</Text>
                 <TextInput
+                  testID="register-name-input"
                   style={styles.textInput}
                   placeholder="Seu nome"
                   placeholderTextColor={theme.colors.textMuted}
@@ -618,6 +624,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
               <View style={styles.inputGroup}>
                 <Text style={styles.inputLabel}>E-mail</Text>
                 <TextInput
+                  testID="register-email-input"
                   style={styles.textInput}
                   placeholder="exemplo@email.com"
                   placeholderTextColor={theme.colors.textMuted}
@@ -634,6 +641,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
                 <Text style={styles.inputLabel}>Senha</Text>
                 <View style={styles.inputWithIconContainer}>
                   <TextInput
+                    testID="register-password-input"
                     style={[
                       styles.textInputWithIcon,
                       isPasswordFocused && styles.textInputFocused,
@@ -649,6 +657,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
                   />
 
                   <TouchableOpacity
+                    testID="register-toggle-password"
                     style={styles.eyeIconContainer}
                     onPress={() => setShowPassword(!showPassword)}
                     activeOpacity={0.7}
@@ -665,6 +674,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
                 <Text style={styles.inputLabel}>Confirmar Senha</Text>
                 <View style={styles.inputWithIconContainer}>
                   <TextInput
+                    testID="register-confirm-password-input"
                     style={[
                       styles.textInputWithIcon,
                       isPasswordFocused && styles.textInputFocused,
@@ -696,6 +706,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
 
               {/* TERMOS DE USO (ABRIR MODAL AO TENTAR MARCAR A CHECKBOX) */}
               <TouchableOpacity
+                testID="register-terms-checkbox"
                 style={styles.termsContainer}
                 activeOpacity={0.8}
                 onPress={() => {
@@ -720,6 +731,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
 
               {/* BOTÃO SUBMIT CADASTRO */}
               <TouchableOpacity
+                testID="register-submit-button"
                 activeOpacity={0.9}
                 onPress={handleRegisterSubmit}
                 disabled={isLoading}
@@ -750,6 +762,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
 
               {/* BOTÃO CADASTRAR COM GOOGLE */}
               <TouchableOpacity
+                testID="register-submit-button"
                 activeOpacity={0.9}
                 onPress={handleGoogleRegister}
                 disabled={isLoading}
@@ -768,7 +781,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({
               {/* LINK PARA LOGIN */}
               <View style={styles.switchAuthRow}>
                 <Text style={styles.switchAuthText}>Já tem uma conta? </Text>
-                <TouchableOpacity onPress={handleLoginPress} activeOpacity={0.8}>
+                <TouchableOpacity testID="register-go-login" onPress={handleLoginPress} activeOpacity={0.8}>
                   <Text style={styles.switchAuthLink}>Faça Login aqui</Text>
                 </TouchableOpacity>
               </View>

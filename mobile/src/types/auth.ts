@@ -26,8 +26,8 @@ export interface GoogleAuthDTO {
 }
 
 export interface LgpdConsentRegistrationDTO {
-  privacyPolicyAccepted: boolean;
-  termsOfUseAccepted: boolean;
+  termsAccepted: boolean;
+  privacyAccepted: boolean;
   sensitiveHealthDataConsent?: boolean;
   aiPersonalizationConsent?: boolean;
   termsVersion?: string;

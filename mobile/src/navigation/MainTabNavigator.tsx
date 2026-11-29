@@ -15,6 +15,7 @@ import {
   Easing,
   PanResponder,
   LayoutChangeEvent,
+  Pressable,
 } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -120,6 +121,9 @@ const LiquidGlassTabBar: React.FC<LiquidGlassTabBarProps> = ({
   const startX = useRef(activeTabMetrics.left);
   const grantTouchX = useRef(0);
   const longPressTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stateIndexRef = useRef(state.index);
+  stateIndexRef.current = state.index;
+  const useNativeDriver = Platform.OS !== 'web';
 
   useEffect(() => {
     const listenerId = slideAnim.addListener(({ value }) => {
@@ -127,17 +131,38 @@ const LiquidGlassTabBar: React.FC<LiquidGlassTabBarProps> = ({
     });
     return () => {
       slideAnim.removeListener(listenerId);
+      if (longPressTimeout.current) {
+        clearTimeout(longPressTimeout.current);
+        longPressTimeout.current = null;
+      }
     };
   }, [slideAnim]);
 
   const isFirstMount = useRef(true);
 
   useEffect(() => {
-    if (!isDragging.current && tabsLayout[state.index]) {
-      const targetLeft = getTabMetrics(state.index).left;
+    const idx = stateIndexRef.current;
+    if (!isDragging.current && tabsLayout[idx]) {
+      const targetLeft = getTabMetrics(idx).left;
       slideAnim.setValue(targetLeft);
     }
-  }, [tabsLayout, state.index, getTabMetrics, slideAnim]);
+  }, [tabsLayout, getTabMetrics, slideAnim]);
+
+  const selectTab = useCallback(
+    (targetIndex: number) => {
+      const targetRoute = state.routes[targetIndex];
+      if (!targetRoute || state.index === targetIndex) return;
+      const event = navigation.emit({
+        type: 'tabPress',
+        target: targetRoute.key,
+        canPreventDefault: true,
+      });
+      if (!event.defaultPrevented) {
+        navigation.navigate(targetRoute.name);
+      }
+    },
+    [state.routes, state.index, navigation]
+  );
 
   useEffect(() => {
     if (isFirstMount.current) {
@@ -152,20 +177,20 @@ const LiquidGlassTabBar: React.FC<LiquidGlassTabBarProps> = ({
           toValue: targetLeft,
           tension: 115,
           friction: 13,
-          useNativeDriver: true,
+          useNativeDriver,
         }),
         Animated.sequence([
           Animated.timing(stretchAnim, {
             toValue: 1.16,
             duration: 120,
             easing: Easing.out(Easing.quad),
-            useNativeDriver: true,
+            useNativeDriver,
           }),
           Animated.spring(stretchAnim, {
             toValue: 1,
             tension: 150,
             friction: 12,
-            useNativeDriver: true,
+            useNativeDriver,
           }),
         ]),
         Animated.sequence([
@@ -173,13 +198,13 @@ const LiquidGlassTabBar: React.FC<LiquidGlassTabBarProps> = ({
             toValue: 0.95,
             duration: 85,
             easing: Easing.out(Easing.quad),
-            useNativeDriver: true,
+            useNativeDriver,
           }),
           Animated.spring(pressAnim, {
             toValue: 1,
             tension: 160,
             friction: 12,
-            useNativeDriver: true,
+            useNativeDriver,
           }),
         ]),
       ]).start();
@@ -190,27 +215,27 @@ const LiquidGlassTabBar: React.FC<LiquidGlassTabBarProps> = ({
         Animated.timing(wiggleAnim, {
           toValue: -1,
           duration: 60,
-          useNativeDriver: true,
+          useNativeDriver,
         }),
         Animated.timing(wiggleAnim, {
           toValue: 1,
           duration: 90,
-          useNativeDriver: true,
+          useNativeDriver,
         }),
         Animated.timing(wiggleAnim, {
           toValue: -0.5,
           duration: 80,
-          useNativeDriver: true,
+          useNativeDriver,
         }),
         Animated.spring(wiggleAnim, {
           toValue: 0,
           friction: 5,
           tension: 130,
-          useNativeDriver: true,
+          useNativeDriver,
         }),
       ]).start();
     }
-  }, [state.index, variant, getTabMetrics, slideAnim, stretchAnim, pressAnim, wiggleAnim]);
+  }, [state.index, variant, getTabMetrics, slideAnim, stretchAnim, pressAnim, wiggleAnim, useNativeDriver]);
 
   const findClosestTabIndex = useCallback(
     (xPos: number) => {
@@ -239,12 +264,12 @@ const LiquidGlassTabBar: React.FC<LiquidGlassTabBarProps> = ({
 
   const panResponder = useMemo(() => {
     return PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
+      onStartShouldSetPanResponder: () => false,
       onStartShouldSetPanResponderCapture: () => false,
       onMoveShouldSetPanResponder: (_, gestureState) =>
-        Math.abs(gestureState.dx) > 3,
+        Platform.OS !== 'web' && Math.abs(gestureState.dx) > 8,
       onMoveShouldSetPanResponderCapture: (_, gestureState) =>
-        Math.abs(gestureState.dx) > 3,
+        Platform.OS !== 'web' && Math.abs(gestureState.dx) > 8,
       onPanResponderGrant: (evt) => {
         isDragging.current = true;
         startX.current = currentX.current;
@@ -258,14 +283,14 @@ const LiquidGlassTabBar: React.FC<LiquidGlassTabBarProps> = ({
           toValue: 0.96,
           tension: 280,
           friction: 16,
-          useNativeDriver: true,
+          useNativeDriver,
         }).start();
 
         Animated.spring(stretchAnim, {
           toValue: 1.1,
           tension: 220,
           friction: 13,
-          useNativeDriver: true,
+          useNativeDriver,
         }).start();
       },
       onPanResponderMove: (_, gestureState) => {
@@ -298,14 +323,14 @@ const LiquidGlassTabBar: React.FC<LiquidGlassTabBarProps> = ({
           toValue: 1,
           tension: 240,
           friction: 14,
-          useNativeDriver: true,
+          useNativeDriver,
         }).start();
 
         Animated.spring(stretchAnim, {
           toValue: 1,
           tension: 200,
           friction: 12,
-          useNativeDriver: true,
+          useNativeDriver,
         }).start();
 
         const isTap = Math.abs(gestureState.dx) < 6;
@@ -325,21 +350,10 @@ const LiquidGlassTabBar: React.FC<LiquidGlassTabBarProps> = ({
           velocity: isTap ? 0 : gestureState.vx,
           tension: 115,
           friction: 13,
-          useNativeDriver: true,
+          useNativeDriver,
         }).start();
 
-        const targetRoute = state.routes[targetIndex];
-        if (targetRoute && state.index !== targetIndex) {
-          const event = navigation.emit({
-            type: 'tabPress',
-            target: targetRoute.key,
-            canPreventDefault: true,
-          });
-
-          if (!event.defaultPrevented) {
-            navigation.navigate(targetRoute.name);
-          }
-        }
+        selectTab(targetIndex);
       },
       onPanResponderTerminate: () => {
         if (longPressTimeout.current) {
@@ -352,20 +366,20 @@ const LiquidGlassTabBar: React.FC<LiquidGlassTabBarProps> = ({
           toValue: 1,
           tension: 240,
           friction: 14,
-          useNativeDriver: true,
+          useNativeDriver,
         }).start();
         Animated.spring(stretchAnim, {
           toValue: 1,
           tension: 200,
           friction: 12,
-          useNativeDriver: true,
+          useNativeDriver,
         }).start();
         const targetLeft = getTabMetrics(state.index).left;
         Animated.spring(slideAnim, {
           toValue: targetLeft,
           tension: 180,
           friction: 14,
-          useNativeDriver: true,
+          useNativeDriver,
         }).start();
       },
     });
@@ -376,9 +390,9 @@ const LiquidGlassTabBar: React.FC<LiquidGlassTabBarProps> = ({
     slideAnim,
     pressAnim,
     stretchAnim,
-    state.routes,
     state.index,
-    navigation,
+    selectTab,
+    useNativeDriver,
   ]);
 
   const handleLayout = (e: LayoutChangeEvent) => {
@@ -546,12 +560,15 @@ const LiquidGlassTabBar: React.FC<LiquidGlassTabBarProps> = ({
             };
 
             return (
-              <View
+              <Pressable
                 key={routeName}
+                testID={`tab-${routeName}`}
                 style={styles.tabItem}
                 onLayout={(e) => handleTabLayout(index, e)}
-                pointerEvents="none"
-                accessibilityRole="button"
+                onPress={() => selectTab(index)}
+                onLongPress={() => toggleTabBarMode()}
+                delayLongPress={900}
+                accessibilityRole="tab"
                 accessibilityState={{ selected: isTabActive }}
                 accessibilityLabel={label}
               >
@@ -574,7 +591,7 @@ const LiquidGlassTabBar: React.FC<LiquidGlassTabBarProps> = ({
                     {label}
                   </Text>
                 </View>
-              </View>
+              </Pressable>
             );
           })}
         </View>
@@ -607,6 +624,7 @@ export const MainTabNavigator: React.FC = () => {
   const refHandlers = useMemo(() => {
     const createHandler =
       (tabName: keyof MainTabParamList) => (node: BlurTargetNode) => {
+        if (Platform.OS !== 'android') return;
         setBlurTargetNodes((prev) => {
           if (prev[tabName] === node) return prev;
           return { ...prev, [tabName]: node };

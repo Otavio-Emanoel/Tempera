@@ -6,11 +6,13 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { theme } from '../../../constants/theme';
+import { AlertModal } from '../../../components/common/AlertModal';
+import { GuestLockView } from '../../../components/common/GuestLockView';
+import { useAuth } from '../../../contexts/AuthContext';
 import {
   TrophyIcon,
   CloseIcon,
@@ -81,12 +83,21 @@ interface AchievementsScreenProps {
 }
 
 export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigation }) => {
+  const { isGuest, isAuthenticated } = useAuth();
   const [data, setData] = useState<AchievementsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [errorAlert, setErrorAlert] = useState<{ visible: boolean; message: string }>({
+    visible: false,
+    message: '',
+  });
 
   useFocusEffect(
     useCallback(() => {
+      if (isGuest || !isAuthenticated) {
+        setLoading(false);
+        return;
+      }
       let active = true;
       const load = async () => {
         try {
@@ -95,10 +106,10 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
           if (active) setData(res);
         } catch (err: any) {
           if (active) {
-            Alert.alert(
-              'Erro',
-              sanitizeErrorMessage(err, 'Falha ao carregar conquistas.', 'geral')
-            );
+            setErrorAlert({
+              visible: true,
+              message: sanitizeErrorMessage(err, 'Falha ao carregar conquistas.', 'geral'),
+            });
           }
         } finally {
           if (active) setLoading(false);
@@ -108,7 +119,7 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
       return () => {
         active = false;
       };
-    }, [])
+    }, [isGuest, isAuthenticated])
   );
 
   const achievements = data?.achievements || [];
@@ -145,11 +156,46 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
     }
   };
 
+  if (isGuest) {
+    return (
+      <SafeAreaView testID="achievements-screen" style={styles.container}>
+        <View style={styles.topBar}>
+          <TouchableOpacity testID="achievements-back-btn" style={styles.backBtn} onPress={handleBack} activeOpacity={0.7}>
+            <CloseIcon size={18} color="#0C0A09" />
+          </TouchableOpacity>
+          <Text style={styles.topBarTitle}>Conquistas do Nano</Text>
+          <View style={{ width: 38 }} />
+        </View>
+        <GuestLockView
+          icon={<TrophyIcon size={38} color="#EA580C" />}
+          badgeText="CONTA NECESSÁRIA"
+          title="Conquistas do Nano"
+          subtitle="Desbloqueie troféus e pontos na cozinha"
+          description="Crie sua conta gratuita para acumular pontos de preparo, subir de nível e colecionar troféus."
+          benefits={[
+            { title: 'Troféus Exclusivos', description: 'Ganhe medalhas ao publicar receitas e concluir preparos.' },
+            { title: 'Progresso Salvo', description: 'Seus pontos e conquistas ficam sincronizados na nuvem.' },
+          ]}
+          primaryButtonText="Criar Conta Gratuita"
+          secondaryButtonText="Já tenho conta / Fazer Login"
+        />
+      </SafeAreaView>
+    );
+  }
+
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView testID="achievements-screen" style={styles.container}>
+      <AlertModal
+        visible={errorAlert.visible}
+        title="Conquistas"
+        message={errorAlert.message}
+        variant="angry"
+        buttonText="Entendi"
+        onClose={() => setErrorAlert({ visible: false, message: '' })}
+      />
       {/* TopBar */}
       <View style={styles.topBar}>
-        <TouchableOpacity style={styles.backBtn} onPress={handleBack} activeOpacity={0.7}>
+        <TouchableOpacity testID="achievements-back-btn" style={styles.backBtn} onPress={handleBack} activeOpacity={0.7}>
           <CloseIcon size={18} color="#0C0A09" />
         </TouchableOpacity>
         <Text style={styles.topBarTitle}>Conquistas do Nano</Text>

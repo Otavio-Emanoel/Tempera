@@ -87,6 +87,7 @@ export const StepAcessibilidadeScreen: React.FC<StepAcessibilidadeScreenProps> =
         <View style={styles.topHeaderRow}>
           {onBack && (
             <TouchableOpacity
+              testID="onboarding-back-button"
               style={styles.backButton}
               onPress={handleGoBack}
               activeOpacity={0.8}
@@ -186,6 +187,7 @@ export const StepAcessibilidadeScreen: React.FC<StepAcessibilidadeScreenProps> =
           {/* RODAPÉ FIXO BRANCO ATÉ A BORDA INFERIOR */}
           <View style={[styles.footerContainer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
             <TouchableOpacity
+              testID="onboarding-finish-button"
               activeOpacity={0.9}
               onPress={handleFinish}
               onPressIn={() => {

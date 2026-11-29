@@ -6,15 +6,18 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
-  Alert,
   Modal,
   Image,
+  Platform,
   Share,
   TextInput,
   Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../../constants/theme';
+import { AlertModal } from '../../../components/common/AlertModal';
+import { GuestLockView } from '../../../components/common/GuestLockView';
+import { useAuth } from '../../../contexts/AuthContext';
 import {
   CrownIcon,
   CloseIcon,
@@ -31,6 +34,7 @@ interface SubscriptionScreenProps {
 }
 
 export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) => {
+  const { isGuest, isAuthenticated } = useAuth();
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [status, setStatus] = useState<SubscriptionStatus | null>(null);
   const [selectedPlanId, setSelectedPlanId] = useState<string>('tempera-chef-annual');
@@ -44,6 +48,25 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
   const [isGeneratingPix, setIsGeneratingPix] = useState(false);
   const [isCheckingStatus, setIsCheckingStatus] = useState(false);
   const [statusHint, setStatusHint] = useState<string | null>(null);
+  const [pixChargeEnded, setPixChargeEnded] = useState(false);
+  const [alertState, setAlertState] = useState<{
+    visible: boolean;
+    title: string;
+    message: string;
+    variant: 'info' | 'success' | 'angry' | 'confused';
+  }>({
+    visible: false,
+    title: '',
+    message: '',
+    variant: 'info',
+  });
+
+  const showSubAlert = useCallback(
+    (title: string, message: string, variant: 'info' | 'success' | 'angry' | 'confused' = 'info') => {
+      setAlertState({ visible: true, title, message, variant });
+    },
+    []
+  );
 
   const formatCpfCnpj = (value: string): string => {
     const digits = value.replace(/\D/g, '').slice(0, 14);
@@ -70,6 +93,10 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
   const needsCpfCnpj = Boolean(status?.paymentProvider === 'asaas' && !status?.hasCpfCnpj);
 
   useEffect(() => {
+    if (isGuest || !isAuthenticated) {
+      setLoading(false);
+      return;
+    }
     const load = async () => {
       try {
         setLoading(true);
@@ -80,24 +107,25 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
         setPlans(plansData.plans);
         setStatus(statusData);
       } catch (err: any) {
-        Alert.alert('Erro', sanitizeErrorMessage(err, 'Falha ao carregar planos.', 'pagamento'));
+        showSubAlert('Erro', sanitizeErrorMessage(err, 'Falha ao carregar planos.', 'pagamento'), 'angry');
       } finally {
         setLoading(false);
       }
     };
     load();
-  }, []);
+  }, [isGuest, isAuthenticated, showSubAlert]);
 
   const refreshAfterApproval = useCallback(async () => {
     setPixModalVisible(false);
-    Alert.alert('Bem-vindo ao Tempera Chef!', 'Sua assinatura foi ativada com sucesso!');
+    setPixChargeEnded(true);
+    showSubAlert('Bem-vindo ao Tempera Chef!', 'Sua assinatura foi ativada com sucesso!', 'success');
     try {
       const updatedStatus = await api.payments.getSubscriptionStatus();
       setStatus(updatedStatus);
     } catch {
       // Silencioso
     }
-  }, []);
+  }, [showSubAlert]);
 
   const handleCheckPaymentStatus = useCallback(
     async (manual: boolean) => {
@@ -111,6 +139,7 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
         if (res.status === 'approved') {
           await refreshAfterApproval();
         } else if (res.status === 'expired' || res.status === 'cancelled') {
+          setPixChargeEnded(true);
           setStatusHint(
             res.status === 'expired'
               ? 'Este PIX expirou. Gere uma nova cobrança.'
@@ -137,19 +166,20 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
   );
 
   useEffect(() => {
-    if (!pixModalVisible || !pixCharge?.paymentId) return;
+    if (!pixModalVisible || !pixCharge?.paymentId || pixChargeEnded) return;
     const interval = setInterval(() => {
       handleCheckPaymentStatus(false);
     }, 4000);
     return () => clearInterval(interval);
-  }, [pixModalVisible, pixCharge?.paymentId, handleCheckPaymentStatus]);
+  }, [pixModalVisible, pixCharge?.paymentId, pixChargeEnded, handleCheckPaymentStatus]);
 
   const handleGeneratePix = async () => {
     const digits = cpfCnpj.replace(/\D/g, '');
     if (needsCpfCnpj && digits.length !== 11 && digits.length !== 14) {
-      Alert.alert(
+      showSubAlert(
         'CPF/CNPJ Necessário',
-        'Informe um CPF (11 dígitos) ou CNPJ (14 dígitos) válido para emitir o PIX.'
+        'Informe um CPF (11 dígitos) ou CNPJ (14 dígitos) válido para emitir o PIX.',
+        'confused'
       );
       return;
     }
@@ -158,13 +188,15 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
       setIsGeneratingPix(true);
       setQrLoadFailed(false);
       setStatusHint(null);
+      setPixChargeEnded(false);
       const charge = await api.payments.createPix(selectedPlanId, digits || undefined);
       setPixCharge(charge);
       setPixModalVisible(true);
     } catch (err: any) {
-      Alert.alert(
+      showSubAlert(
         'Erro PIX',
-        sanitizeErrorMessage(err, 'Não foi possível gerar a cobrança PIX.', 'pagamento')
+        sanitizeErrorMessage(err, 'Não foi possível gerar a cobrança PIX.', 'pagamento'),
+        'angry'
       );
     } finally {
       setIsGeneratingPix(false);
@@ -174,14 +206,20 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
   const handleSharePixPayload = async (payload: string) => {
     if (!payload) return;
     try {
+      if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(payload);
+        setStatusHint('Código PIX Copia e Cola copiado para a área de transferência!');
+        return;
+      }
       await Share.share({
         title: 'Código PIX Copia e Cola - Tempera Chef',
         message: payload,
       });
     } catch (err: any) {
-      Alert.alert(
+      showSubAlert(
         'Erro',
-        sanitizeErrorMessage(err, 'Não foi possível compartilhar o código PIX.', 'pagamento')
+        sanitizeErrorMessage(err, 'Não foi possível compartilhar o código PIX.', 'pagamento'),
+        'angry'
       );
     }
   };
@@ -189,16 +227,18 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
   const handleRewardedAd = async () => {
     try {
       await api.payments.rewardedAdUnlock();
-      Alert.alert(
+      showSubAlert(
         'Crédito Extra Desbloqueado!',
-        'Você assistiu ao vídeo de demonstração e ganhou +1 crédito de IA gratuito para hoje!'
+        'Você assistiu ao vídeo de demonstração e ganhou +1 crédito de IA gratuito para hoje!',
+        'success'
       );
       const updatedStatus = await api.payments.getSubscriptionStatus();
       setStatus(updatedStatus);
     } catch (err: any) {
-      Alert.alert(
+      showSubAlert(
         'Erro',
-        sanitizeErrorMessage(err, 'Não foi possível resgatar o bônus.', 'pagamento')
+        sanitizeErrorMessage(err, 'Não foi possível resgatar o bônus.', 'pagamento'),
+        'angry'
       );
     }
   };
@@ -211,11 +251,46 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
     }
   };
 
+  if (isGuest) {
+    return (
+      <SafeAreaView testID="subscription-screen" style={styles.container}>
+        <View style={styles.topBar}>
+          <TouchableOpacity testID="subscription-back-btn" style={styles.backBtn} onPress={handleBack} activeOpacity={0.7}>
+            <CloseIcon size={18} color="#0C0A09" />
+          </TouchableOpacity>
+          <Text style={styles.topBarTitle}>Planos & Assinatura</Text>
+          <View style={{ width: 38 }} />
+        </View>
+        <GuestLockView
+          icon={<CrownIcon size={38} color="#EA580C" />}
+          badgeText="CONTA NECESSÁRIA"
+          title="Assinatura Tempera Chef"
+          subtitle="Entre na sua conta para assinar via PIX"
+          description="Crie sua conta ou faça login para liberar créditos extras de IA e gerenciar seu plano."
+          benefits={[
+            { title: 'Chef Nano Ilimitado', description: 'Gere receitas e adaptações inclusivas sem limite diário.' },
+            { title: 'Pagamento PIX Seguro', description: 'Liberação automática integrada ao seu perfil.' },
+          ]}
+          primaryButtonText="Criar Conta Gratuita"
+          secondaryButtonText="Já tenho conta / Fazer Login"
+        />
+      </SafeAreaView>
+    );
+  }
+
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView testID="subscription-screen" style={styles.container}>
+      <AlertModal
+        visible={alertState.visible}
+        title={alertState.title}
+        message={alertState.message}
+        variant={alertState.variant}
+        buttonText="Entendi"
+        onClose={() => setAlertState((prev) => ({ ...prev, visible: false }))}
+      />
       {/* TopBar */}
       <View style={styles.topBar}>
-        <TouchableOpacity style={styles.backBtn} onPress={handleBack} activeOpacity={0.7}>
+        <TouchableOpacity testID="subscription-back-btn" style={styles.backBtn} onPress={handleBack} activeOpacity={0.7}>
           <CloseIcon size={18} color="#0C0A09" />
         </TouchableOpacity>
         <Text style={styles.topBarTitle}>Planos & Assinatura</Text>
@@ -262,21 +337,23 @@ export const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigati
           </View>
         )}
 
-        {/* Bônus Anúncio Recompensado */}
-        <View style={styles.adBonusCard}>
-          <View style={styles.adBonusLeft}>
-            <View style={styles.adPlayCircle}>
-              <PlayIcon size={16} color="#0C0A09" />
+        {/* Bônus Anúncio Recompensado (apenas plano gratuito) */}
+        {!status?.isActive && (
+          <View style={styles.adBonusCard}>
+            <View style={styles.adBonusLeft}>
+              <View style={styles.adPlayCircle}>
+                <PlayIcon size={16} color="#0C0A09" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.adBonusTitle}>Quer testar mais hoje?</Text>
+                <Text style={styles.adBonusSub}>Assista a um vídeo rápido de 15s e ganhe +1 crédito de IA grátis.</Text>
+              </View>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.adBonusTitle}>Quer testar mais hoje?</Text>
-              <Text style={styles.adBonusSub}>Assista a um vídeo rápido de 15s e ganhe +1 crédito de IA grátis.</Text>
-            </View>
+            <TouchableOpacity testID="subscription-ad-bonus-btn" style={styles.adBonusBtn} onPress={handleRewardedAd} activeOpacity={0.8}>
+              <Text style={styles.adBonusBtnText}>Assistir (+1)</Text>
+            </TouchableOpacity>
           </View>
-          <TouchableOpacity style={styles.adBonusBtn} onPress={handleRewardedAd} activeOpacity={0.8}>
-            <Text style={styles.adBonusBtnText}>Assistir (+1)</Text>
-          </TouchableOpacity>
-        </View>
+        )}
 
         {/* Seleção de Planos */}
         <Text style={styles.sectionHeader}>Escolha a melhor opção para você:</Text>

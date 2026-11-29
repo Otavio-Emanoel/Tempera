@@ -5,11 +5,11 @@ import {
   StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
-  Alert,
   ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { theme } from '../../../constants/theme';
+import { AlertModal } from '../../../components/common/AlertModal';
 import {
   CloseIcon,
   HandGestureIcon,
@@ -56,6 +56,22 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
   const [handsFreeEnabled, setHandsFreeEnabled] = useState(false);
   const [voiceControlEnabled, setVoiceControlEnabled] = useState(false);
   const [audioDescriptionEnabled, setAudioDescriptionEnabled] = useState(false);
+  const [alertState, setAlertState] = useState<{
+    visible: boolean;
+    title: string;
+    message: string;
+    buttonText: string;
+    variant: 'info' | 'success' | 'angry' | 'confused';
+    onConfirm?: () => void;
+  }>({
+    visible: false,
+    title: '',
+    message: '',
+    buttonText: 'Entendi',
+    variant: 'info',
+  });
+
+  const closeAlert = () => setAlertState((prev) => ({ ...prev, visible: false }));
 
   // Rastreia duração real da sessão culinária e uso assistivo Hands-Free (voz/gestos)
   const cookingStartTimeRef = useRef<number>(Date.now());
@@ -80,11 +96,15 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
   }, [navigation]);
 
   useEffect(() => {
+    if (cachedRecipe) {
+      setRecipe(cachedRecipe);
+      setLoading(false);
+      return;
+    }
+
     const load = async () => {
       try {
-        if (!recipe) {
-          setLoading(true);
-        }
+        setLoading(true);
         let data: Recipe | null = null;
         try {
           data = await api.recipes.getById(recipeId);
@@ -125,34 +145,50 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
         }
         if (!data) throw new Error('Receita não encontrada.');
         setRecipe(data);
-        if (data.steps && data.steps.length > 0 && !cachedRecipe) {
+        if (data.steps && data.steps.length > 0) {
           const estMin = data.steps[0].estimatedTimeMinutes || 5;
           setTimerSeconds(estMin * 60);
         }
       } catch (err: unknown) {
-        if (!recipe && !cachedRecipe) {
-          const friendly = getFriendlyErrorMessage(err, 'carregar-receita');
-          Alert.alert(friendly.title, friendly.message);
-        }
+        const friendly = getFriendlyErrorMessage(err, 'carregar-receita');
+        setAlertState({
+          visible: true,
+          title: friendly.title,
+          message: friendly.message,
+          buttonText: friendly.buttonText,
+          variant: 'angry',
+          onConfirm: () => {
+            closeAlert();
+            navigation.goBack?.();
+          },
+        });
       } finally {
         setLoading(false);
       }
     };
     load();
-  }, [recipeId]);
+  }, [recipeId, cachedRecipe]);
 
   useEffect(() => {
-    let interval: any = null;
-    if (timerRunning && timerSeconds > 0) {
-      interval = setInterval(() => {
-        setTimerSeconds((prev) => prev - 1);
-      }, 1000);
-    } else if (timerSeconds === 0 && timerRunning) {
-      setTimerRunning(false);
-      Alert.alert('Tempo Concluído!', 'O tempo deste passo do preparo finalizou.');
-    }
+    if (!timerRunning) return;
+    const interval = setInterval(() => {
+      setTimerSeconds((prev) => {
+        if (prev <= 1) {
+          setTimerRunning(false);
+          setAlertState({
+            visible: true,
+            title: 'Tempo Concluído!',
+            message: 'O tempo deste passo do preparo finalizou.',
+            buttonText: 'Ok',
+            variant: 'success',
+          });
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
     return () => clearInterval(interval);
-  }, [timerRunning, timerSeconds]);
+  }, [timerRunning]);
 
   const steps = recipe?.steps || [];
   const currentStep = steps[currentStepIdx] || null;
@@ -190,23 +226,26 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
       }
     }
 
-    Alert.alert('Prato Finalizado!', `${message}${rewardDetails}`, [
-      {
-        text: 'Concluir',
-        onPress: () => {
-          const routes = navigation.getState?.()?.routes;
-          const prevRoute =
-            Array.isArray(routes) && routes.length >= 2 ? routes[routes.length - 2] : null;
-          if (typeof (navigation as any).popToTop === 'function' && navigation.canGoBack() && prevRoute?.name !== 'CookingMode') {
-            (navigation as any).popToTop();
-          } else if (navigation.canGoBack() && prevRoute?.name !== 'CookingMode') {
-            navigation.goBack();
-          } else {
-            navigation.navigate('Main', { screen: 'FeedTab' });
-          }
-        },
+    setAlertState({
+      visible: true,
+      title: 'Prato Finalizado!',
+      message: `${message}${rewardDetails}`,
+      buttonText: 'Concluir',
+      variant: 'success',
+      onConfirm: () => {
+        closeAlert();
+        const routes = navigation.getState?.()?.routes;
+        const prevRoute =
+          Array.isArray(routes) && routes.length >= 2 ? routes[routes.length - 2] : null;
+        if (typeof (navigation as any).popToTop === 'function' && navigation.canGoBack() && prevRoute?.name !== 'CookingMode') {
+          (navigation as any).popToTop();
+        } else if (navigation.canGoBack() && prevRoute?.name !== 'CookingMode') {
+          navigation.goBack();
+        } else {
+          navigation.navigate('Main', { screen: 'FeedTab' });
+        }
       },
-    ]);
+    });
   };
 
   const handleNextStep = () => {
@@ -349,8 +388,8 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
       />
 
       {/* Barra Superior com Alto Contraste */}
-      <View style={styles.topBar}>
-        <TouchableOpacity style={styles.exitBtn} onPress={handleExitCooking} activeOpacity={0.7}>
+      <View testID="cooking-mode-screen" style={styles.topBar}>
+        <TouchableOpacity testID="cooking-mode-exit" style={styles.exitBtn} onPress={handleExitCooking} activeOpacity={0.7}>
           <CloseIcon size={18} color="#0C0A09" />
           <Text style={styles.exitBtnText}>Sair</Text>
         </TouchableOpacity>
@@ -523,8 +562,9 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
           <Text style={styles.timerDisplay}>{formatTimer(timerSeconds)}</Text>
           <View style={styles.timerControls}>
             <TouchableOpacity
+              testID="cooking-mode-timer-toggle"
               style={[styles.timerBtn, timerRunning ? styles.timerBtnPause : styles.timerBtnPlay]}
-              onPress={() => setTimerRunning(!timerRunning)}
+              onPress={() => setTimerRunning((prev) => !prev)}
               activeOpacity={0.8}
             >
               <Text style={styles.timerBtnText}>{timerRunning ? 'Pausar Timer' : 'Iniciar Timer'}</Text>
@@ -558,6 +598,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
       {/* Rodapé de Navegação com Botões Grandes */}
       <View style={styles.footer}>
         <TouchableOpacity
+          testID="cooking-mode-prev"
           style={[styles.navBtn, styles.navBtnPrev, currentStepIdx === 0 && styles.navBtnDisabled]}
           onPress={handlePrevStep}
           disabled={currentStepIdx === 0}
@@ -567,6 +608,7 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
         </TouchableOpacity>
 
         <TouchableOpacity
+          testID={steps.length === 0 || currentStepIdx >= steps.length - 1 ? 'cooking-mode-finish' : 'cooking-mode-next'}
           style={[styles.navBtn, styles.navBtnNext]}
           onPress={handleNextStep}
           activeOpacity={0.8}
@@ -614,6 +656,21 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
         videoUrl={currentStepVideoUrl}
         title={`${recipe?.title || 'Modo Cozinha'} — Passo ${currentStepIdx + 1}`}
         onClose={() => setShowStepVideoModal(false)}
+      />
+
+      <AlertModal
+        visible={alertState.visible}
+        title={alertState.title}
+        message={alertState.message}
+        buttonText={alertState.buttonText}
+        variant={alertState.variant}
+        onClose={() => {
+          if (alertState.onConfirm) {
+            alertState.onConfirm();
+          } else {
+            closeAlert();
+          }
+        }}
       />
     </SafeAreaView>
   );

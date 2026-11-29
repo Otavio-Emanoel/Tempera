@@ -117,6 +117,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({
         <Animated.View style={[styles.backdrop, { opacity: backdropFade }]}>
           <TouchableWithoutFeedback onPress={(e) => e.stopPropagation()}>
             <Animated.View
+              testID="terms-modal"
               style={[
                 styles.modalCard,
                 {
@@ -217,6 +218,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({
               {/* CONSENTIMENTO ESPECÍFICO LGPD ART. 11 (OPCIONAL) */}
               {!readOnly && (
                 <TouchableOpacity
+                  testID="terms-health-checkbox"
                   style={styles.consentContainer}
                   activeOpacity={0.8}
                   onPress={handleToggleSensitiveConsent}
@@ -243,6 +245,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({
               {/* BOTÕES DE AÇÃO */}
               <View style={styles.actionsRow}>
                 <TouchableOpacity
+                  testID="terms-close-button"
                   style={styles.cancelButton}
                   onPress={onClose}
                   activeOpacity={0.8}
@@ -252,6 +255,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({
 
                 {!readOnly && onAccept && (
                   <TouchableOpacity
+                    testID="terms-accept-button"
                     style={styles.acceptButton}
                     onPress={() => {
                       onChangeSensitiveHealthConsent?.(localSensitiveConsent);

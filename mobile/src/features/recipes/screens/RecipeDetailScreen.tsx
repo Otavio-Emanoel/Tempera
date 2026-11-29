@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,12 +8,12 @@ import {
   TouchableOpacity,
   Image,
   ActivityIndicator,
-  Alert,
   Animated,
   Easing,
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { theme } from '../../../constants/theme';
 import { AlertModal } from '../../../components/common/AlertModal';
 import { RecipeVideoModal } from '../../../components/common/RecipeVideoModal';
@@ -161,7 +161,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
   const [showChefNanoModal, setShowChefNanoModal] = useState(false);
   const [videoPlayerState, setVideoPlayerState] = useState<{ url: string; title: string } | null>(null);
   const [initialVoiceQuery, setInitialVoiceQuery] = useState('');
-  const [voiceWakeEnabled, setVoiceWakeEnabled] = useState(true);
+  const [voiceWakeEnabled, setVoiceWakeEnabled] = useState(false);
   const [swappedDetails, setSwappedDetails] = useState<
     Record<number, { originalName: string; originalQuantity: string; newName: string; ratio: string }>
   >({});
@@ -308,7 +308,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
     title?: string;
     message: string;
     buttonText?: string;
-    variant?: 'angry' | 'success' | 'info';
+    variant?: 'angry' | 'success' | 'info' | 'confused';
     secondaryButtonText?: string;
     onSecondaryPress?: () => void;
     onClose?: () => void;
@@ -536,70 +536,71 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
     }
   };
 
-  useEffect(() => {
-    const load = async () => {
+  const loadRecipeAndDetails = useCallback(async () => {
+    let data: Recipe | null = null;
+    try {
       try {
-        setLoading(true);
-        let data: Recipe | null = null;
+        data = await api.recipes.getById(recipeId);
+      } catch (fetchErr) {
         try {
-          data = await api.recipes.getById(recipeId);
-        } catch (fetchErr) {
-          try {
-            const aiRecipe = await api.ai.getRecipe(recipeId);
-            if (aiRecipe) {
-              data = {
-                id: aiRecipe.id,
-                title: aiRecipe.title,
-                description: aiRecipe.description,
-                difficultyLevel: aiRecipe.difficultyLevel || 'BEGINNER',
-                estimatedTimeMinutes: aiRecipe.estimatedTimeMinutes || 20,
-                servings: 2,
-                imageUrl: null,
-                images: [],
-                tags: aiRecipe.tags || ['IA Tempera', 'Geladeira Inteligente'],
-                isOfficial: false,
-                authorName: 'Chef Nano (IA)',
-                nutrition: aiRecipe.nutrition,
-                ingredients: (aiRecipe.ingredients || []).map((i) => ({
-                  name: i.name,
-                  quantity: i.quantity || 'A gosto',
-                })),
-                steps: (aiRecipe.steps || []).map((s, idx) => ({
-                  order: idx + 1,
-                  instruction: s.instruction,
-                  estimatedTimeMinutes: s.estimatedTimeMinutes || 5,
-                })),
-                createdBy: aiRecipe.createdBy,
-                createdAt: aiRecipe.createdAt,
-                updatedAt: aiRecipe.updatedAt,
-              };
-            }
-          } catch {
-            throw fetchErr;
+          const aiRecipe = await api.ai.getRecipe(recipeId);
+          if (aiRecipe) {
+            data = {
+              id: aiRecipe.id,
+              title: aiRecipe.title,
+              description: aiRecipe.description,
+              difficultyLevel: aiRecipe.difficultyLevel || 'BEGINNER',
+              estimatedTimeMinutes: aiRecipe.estimatedTimeMinutes || 20,
+              servings: 2,
+              imageUrl: null,
+              images: [],
+              tags: aiRecipe.tags || ['IA Tempera', 'Geladeira Inteligente'],
+              isOfficial: false,
+              authorName: 'Chef Nano (IA)',
+              nutrition: aiRecipe.nutrition,
+              ingredients: (aiRecipe.ingredients || []).map((i) => ({
+                name: i.name,
+                quantity: i.quantity || 'A gosto',
+              })),
+              steps: (aiRecipe.steps || []).map((s, idx) => ({
+                order: idx + 1,
+                instruction: s.instruction,
+                estimatedTimeMinutes: s.estimatedTimeMinutes || 5,
+              })),
+              createdBy: aiRecipe.createdBy,
+              createdAt: aiRecipe.createdAt,
+              updatedAt: aiRecipe.updatedAt,
+            };
           }
+        } catch {
+          throw fetchErr;
         }
-        if (!data) throw new Error('Receita não encontrada.');
-        setRecipe(data);
-        setPortions(Math.max(1, Number(data.servings) || 2));
-      } catch (err: any) {
-        const friendly = getFriendlyErrorMessage(err, 'carregar-receita');
-        setAlertConfig({
-          visible: true,
-          title: friendly.title,
-          message: friendly.message,
-          buttonText: friendly.buttonText,
-          variant: 'angry',
-          onClose: () => {
-            closeAlert();
-            handleBack();
-          },
-        });
-      } finally {
-        setLoading(false);
       }
-    };
+      if (!data) throw new Error('Receita não encontrada.');
+      setRecipe(data);
+      setPortions((prev) => (prev > 0 ? prev : Math.max(1, Number(data?.servings) || 2)));
+    } catch (err: any) {
+      const friendly = getFriendlyErrorMessage(err, 'carregar-receita');
+      setAlertConfig({
+        visible: true,
+        title: friendly.title,
+        message: friendly.message,
+        buttonText: friendly.buttonText,
+        variant: 'angry',
+        onClose: () => {
+          closeAlert();
+          handleBack();
+        },
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [recipeId]);
 
-    load();
+  useEffect(() => {
+    setLoading(true);
+    setPortions(2);
+    loadRecipeAndDetails().then(() => {});
     loadReviews();
 
     if (isAuthenticated && !isGuest) {
@@ -610,7 +611,16 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
     } else {
       setIsFavorite(false);
     }
-  }, [recipeId, isAuthenticated, isGuest]);
+  }, [recipeId, isAuthenticated, isGuest, loadRecipeAndDetails]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (Object.keys(swappedDetails).length === 0) {
+        loadRecipeAndDetails();
+      }
+      loadReviews();
+    }, [loadRecipeAndDetails, swappedDetails])
+  );
 
   const handleToggleFavorite = async () => {
     if (togglingFavorite || !recipe) return;
@@ -639,7 +649,14 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
       setIsFavorite(Boolean(res.isFavorite));
     } catch {
       setIsFavorite(previous);
-      Alert.alert('Ops!', 'Não foi possível salvar esta receita agora.');
+      setAlertConfig({
+        visible: true,
+        title: 'Ops!',
+        message: 'Não foi possível salvar esta receita agora.',
+        buttonText: 'Entendi!',
+        variant: 'confused',
+        onClose: closeAlert,
+      });
     } finally {
       setTogglingFavorite(false);
     }
@@ -680,7 +697,22 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
     }
 
     const baseServings = recipe.servings || 2;
-    const scaledIngredients = (recipe.ingredients || []).map((ing) => ({
+    const missingIngredients = (recipe.ingredients || []).filter((_, idx) => !checkedIngredients[idx]);
+
+    if (missingIngredients.length === 0) {
+      setAlertConfig({
+        visible: true,
+        title: 'Tudo Já em Casa!',
+        message:
+          'Todos os ingredientes já estão marcados como disponíveis. Desmarque os que deseja comprar antes de enviar.',
+        buttonText: 'Entendi',
+        variant: 'info',
+        onClose: closeAlert,
+      });
+      return;
+    }
+
+    const scaledIngredients = missingIngredients.map((ing) => ({
       name: ing.name,
       quantity: scaleIngredientQuantity(ing.quantity, baseServings, portions),
     }));
@@ -733,85 +765,87 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
   const handleDeleteReview = (rev: Review) => {
     if (!recipe) return;
     const isOwn = Boolean(user?.uid && rev.userId === user.uid);
-    Alert.alert(
-      'Excluir Avaliação?',
-      isOwn
+    setAlertConfig({
+      visible: true,
+      title: 'Excluir Avaliação?',
+      message: isOwn
         ? 'Tem certeza que deseja apagar sua avaliação desta receita?'
         : `Tem certeza que deseja excluir a avaliação de "${rev.userDisplayName || 'membro'}"?`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Excluir',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await api.reviews.delete(recipe.id, rev.userId);
-              if (isOwn || myReview?.id === rev.id) {
-                setMyReview(null);
-              }
-              if (reviewsSummary) {
-                const remaining = (reviewsSummary.reviews || []).filter(
-                  (r) => !(r.userId === rev.userId || (rev.id && r.id === rev.id))
-                );
-                const nextTotal = Math.max(0, (reviewsSummary.totalReviews || remaining.length + 1) - 1);
-                let nextAvg = 0;
-                if (nextTotal > 0) {
-                  const prevTotal = reviewsSummary.totalReviews || remaining.length + 1;
-                  const sumRatings = (reviewsSummary.averageRating || 0) * prevTotal - Number(rev.rating || 0);
-                  nextAvg = Math.max(0, Math.round((sumRatings / nextTotal) * 10) / 10);
-                }
-                syncSummaryAndRecipeRating({
-                  ...reviewsSummary,
-                  totalReviews: nextTotal,
-                  averageRating: nextAvg,
-                  reviews: remaining,
-                });
-              }
-              await loadReviews();
-            } catch (err: any) {
-              Alert.alert(
-                'Erro',
-                sanitizeErrorMessage(err, 'Não foi possível excluir a avaliação agora.', 'avaliar')
-              );
+      buttonText: 'Excluir',
+      variant: 'angry',
+      secondaryButtonText: 'Cancelar',
+      onSecondaryPress: closeAlert,
+      onClose: async () => {
+        closeAlert();
+        try {
+          await api.reviews.delete(recipe.id, rev.userId);
+          if (isOwn || myReview?.id === rev.id) {
+            setMyReview(null);
+          }
+          if (reviewsSummary) {
+            const remaining = (reviewsSummary.reviews || []).filter(
+              (r) => !(r.userId === rev.userId || (rev.id && r.id === rev.id))
+            );
+            const nextTotal = Math.max(0, (reviewsSummary.totalReviews || remaining.length + 1) - 1);
+            let nextAvg = 0;
+            if (nextTotal > 0) {
+              const prevTotal = reviewsSummary.totalReviews || remaining.length + 1;
+              const sumRatings = (reviewsSummary.averageRating || 0) * prevTotal - Number(rev.rating || 0);
+              nextAvg = Math.max(0, Math.round((sumRatings / nextTotal) * 10) / 10);
             }
-          },
-        },
-      ]
-    );
+            syncSummaryAndRecipeRating({
+              ...reviewsSummary,
+              totalReviews: nextTotal,
+              averageRating: nextAvg,
+              reviews: remaining,
+            });
+          }
+          await loadReviews();
+        } catch (err: any) {
+          setAlertConfig({
+            visible: true,
+            title: 'Erro ao Excluir',
+            message: sanitizeErrorMessage(err, 'Não foi possível excluir a avaliação agora.', 'avaliar'),
+            buttonText: 'Entendi',
+            variant: 'angry',
+            onClose: closeAlert,
+          });
+        }
+      },
+    });
   };
 
   const handleDeleteRecipe = () => {
     if (!recipe || isDeleting) return;
-    Alert.alert(
-      'Apagar receita?',
-      `Tem certeza que deseja apagar "${recipe.title}"? Essa ação não pode ser desfeita.`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Apagar',
-          style: 'destructive',
-          onPress: async () => {
-            setIsDeleting(true);
-            try {
-              await api.recipes.delete(recipe.id);
-              navigation.navigate('Main', { screen: 'FeedTab' });
-            } catch (err: any) {
-              const friendly = getFriendlyErrorMessage(err, 'remover');
-              setAlertConfig({
-                visible: true,
-                title: friendly.title,
-                message: friendly.message,
-                buttonText: friendly.buttonText,
-                variant: 'angry',
-                onClose: closeAlert,
-              });
-            } finally {
-              setIsDeleting(false);
-            }
-          },
-        },
-      ]
-    );
+    setAlertConfig({
+      visible: true,
+      title: 'Apagar receita?',
+      message: `Tem certeza que deseja apagar "${recipe.title}"? Essa ação não pode ser desfeita.`,
+      buttonText: 'Apagar',
+      variant: 'angry',
+      secondaryButtonText: 'Cancelar',
+      onSecondaryPress: closeAlert,
+      onClose: async () => {
+        closeAlert();
+        setIsDeleting(true);
+        try {
+          await api.recipes.delete(recipe.id);
+          navigation.navigate('Main', { screen: 'FeedTab' });
+        } catch (err: any) {
+          const friendly = getFriendlyErrorMessage(err, 'remover');
+          setAlertConfig({
+            visible: true,
+            title: friendly.title,
+            message: friendly.message,
+            buttonText: friendly.buttonText,
+            variant: 'angry',
+            onClose: closeAlert,
+          });
+        } finally {
+          setIsDeleting(false);
+        }
+      },
+    });
   };
 
   const toggleIngredientCheck = (idx: number) => {
@@ -849,10 +883,10 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView testID="recipe-detail-screen" style={styles.container}>
       {/* Barra Superior */}
       <View style={styles.topBar}>
-        <TouchableOpacity style={styles.circleBtn} onPress={handleBack} activeOpacity={0.7}>
+        <TouchableOpacity testID="recipe-detail-back" style={styles.circleBtn} onPress={handleBack} activeOpacity={0.7}>
           <CloseIcon size={18} color="#0C0A09" />
         </TouchableOpacity>
         <Text style={styles.topBarTitle} numberOfLines={1}>
@@ -862,6 +896,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
           {canDelete && (
             <>
               <TouchableOpacity
+                testID="recipe-detail-edit-button"
                 style={[styles.circleBtn, styles.circleBtnEdit]}
                 onPress={handleEditRecipe}
                 activeOpacity={0.7}
@@ -870,6 +905,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
                 <EditIcon size={17} color="#0C0A09" />
               </TouchableOpacity>
               <TouchableOpacity
+                testID="recipe-detail-delete-button"
                 style={[styles.circleBtn, styles.circleBtnDelete]}
                 onPress={handleDeleteRecipe}
                 disabled={isDeleting}
@@ -881,6 +917,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
             </>
           )}
           <TouchableOpacity
+            testID="recipe-detail-favorite"
             style={[styles.circleBtn, isFavorite && styles.circleBtnFavorite]}
             onPress={handleToggleFavorite}
             disabled={togglingFavorite}
@@ -890,6 +927,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
             <HeartIcon size={17} color={isFavorite ? '#DC2626' : '#0C0A09'} filled={isFavorite} />
           </TouchableOpacity>
           <TouchableOpacity
+            testID="recipe-detail-review-button"
             style={[styles.circleBtn, myReview && styles.circleBtnRated]}
             onPress={handleOpenReviewModal}
             activeOpacity={0.7}
@@ -943,6 +981,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
                     />
                   ) : (
                     <TouchableOpacity
+                      testID="recipe-detail-video-button"
                       activeOpacity={0.9}
                       onPress={() => handleOpenVideo(item.url, `${recipe.title} · ${item.label}`)}
                       style={[styles.videoSlideBox, { width: heroWidth, height: 260 }]}
@@ -1076,8 +1115,14 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
                 return (
                   <TouchableOpacity
                     key={`thumb-${idx}`}
+                    testID={slide.type === 'video' ? 'recipe-detail-video-thumb' : undefined}
                     style={[styles.galleryThumbCard, isSelected && styles.galleryThumbCardActive]}
-                    onPress={() => scrollToMediaIndex(idx)}
+                    onPress={() => {
+                      scrollToMediaIndex(idx);
+                      if (slide.type === 'video') {
+                        handleOpenVideo(slide.url, `${recipe.title} · ${slide.label}`);
+                      }
+                    }}
                     activeOpacity={0.75}
                   >
                     {slide.type === 'image' ? (
@@ -1147,6 +1192,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
 
           {/* Botão de Ação CTA: Modo Cozinha com Colher Animada */}
           <TouchableOpacity
+            testID="recipe-detail-cook-button"
             style={[styles.ctaCookingBtn, isStartingCooking && styles.ctaCookingBtnActive]}
             onPress={handleStartCooking}
             activeOpacity={0.88}
@@ -1240,6 +1286,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
         <View style={styles.tabsCard}>
           <View style={styles.tabsSwitch}>
             <TouchableOpacity
+              testID="recipe-detail-tab-ingredients"
               style={[styles.tabSwitchBtn, activeTab === 'ingredients' && styles.tabSwitchBtnActive]}
               onPress={() => setActiveTab('ingredients')}
               activeOpacity={0.8}
@@ -1250,6 +1297,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
             </TouchableOpacity>
 
             <TouchableOpacity
+              testID="recipe-detail-tab-nutrition"
               style={[styles.tabSwitchBtn, activeTab === 'nutrition' && styles.tabSwitchBtnActive]}
               onPress={() => setActiveTab('nutrition')}
               activeOpacity={0.8}
@@ -1310,6 +1358,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
                     ]}
                   >
                     <TouchableOpacity
+                      testID={`recipe-ingredient-check-${idx}`}
                       style={styles.ingCheckArea}
                       onPress={() => toggleIngredientCheck(idx)}
                       activeOpacity={0.7}
@@ -1359,6 +1408,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
               })}
 
               <TouchableOpacity
+                testID="recipe-detail-send-shopping"
                 style={[styles.shoppingExportBtn, sendingToShoppingList && styles.shoppingExportBtnDisabled]}
                 onPress={handleSendToShoppingList}
                 disabled={sendingToShoppingList}

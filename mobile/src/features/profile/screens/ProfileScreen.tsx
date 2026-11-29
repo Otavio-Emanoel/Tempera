@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { theme } from '../../../constants/theme';
 import {
   UserIcon,
@@ -88,29 +89,37 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
     variant: 'angry',
   });
 
-  useEffect(() => {
-    if (isGuest) {
-      setLoading(false);
-      return;
-    }
-    const loadProfile = async () => {
-      try {
-        setLoading(true);
-        const data = await api.auth.getMe();
-        setProfile(data);
-      } catch (err: any) {
-        setAlertConfig({
-          visible: true,
-          title: 'Erro ao Carregar',
-          message: sanitizeErrorMessage(err, 'Falha ao carregar perfil.', 'perfil'),
-          variant: 'angry',
-        });
-      } finally {
+  useFocusEffect(
+    useCallback(() => {
+      if (isGuest) {
         setLoading(false);
+        return;
       }
-    };
-    loadProfile();
-  }, [isGuest]);
+      let active = true;
+      const loadProfile = async () => {
+        try {
+          if (!profile) setLoading(true);
+          const data = await api.auth.getMe();
+          if (active) setProfile(data);
+        } catch (err: any) {
+          if (active) {
+            setAlertConfig({
+              visible: true,
+              title: 'Erro ao Carregar',
+              message: sanitizeErrorMessage(err, 'Falha ao carregar perfil.', 'perfil'),
+              variant: 'angry',
+            });
+          }
+        } finally {
+          if (active) setLoading(false);
+        }
+      };
+      loadProfile();
+      return () => {
+        active = false;
+      };
+    }, [isGuest])
+  );
 
   const handleAvatarOptions = () => {
     setShowAvatarActions(true);
@@ -478,7 +487,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
           </View>
 
           {/* Botão Sair */}
-          <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.8}>
+          <TouchableOpacity testID="profile-logout-btn" style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.8}>
             <LogOutIcon size={18} color="#EF4444" />
             <Text style={styles.logoutBtnText}>Sair do Modo Visitante</Text>
           </TouchableOpacity>
@@ -499,7 +508,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView testID="profile-screen" style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
@@ -570,6 +579,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
                 )}
 
                 <TouchableOpacity
+                  testID="profile-avatar-btn"
                   style={styles.changePhotoBtn}
                   onPress={handleAvatarOptions}
                   disabled={isUpdatingAvatar}
@@ -594,6 +604,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
         {/* Atalhos para Módulos Especiais */}
         <View style={styles.menuCard}>
           <TouchableOpacity
+            testID="profile-achievements-btn"
             style={styles.menuItem}
             onPress={() => navigation.navigate('Achievements')}
             activeOpacity={0.7}
@@ -611,6 +622,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
           <View style={styles.menuDivider} />
 
           <TouchableOpacity
+            testID="profile-history-btn"
             style={styles.menuItem}
             onPress={() => navigation.navigate('CookingHistory')}
             activeOpacity={0.7}
@@ -628,6 +640,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
           <View style={styles.menuDivider} />
 
           <TouchableOpacity
+            testID="profile-subscription-btn"
             style={styles.menuItem}
             onPress={() => navigation.navigate('Subscription')}
             activeOpacity={0.7}
@@ -699,6 +712,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
           <View style={styles.menuDivider} />
 
           <TouchableOpacity
+            testID="profile-lgpd-btn"
             style={styles.menuItem}
             onPress={() => setShowLgpdModal(true)}
             activeOpacity={0.7}
@@ -719,6 +733,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
           <View style={styles.sectionHeaderRow}>
             <Text style={styles.sectionTitle}>Suas Restrições e Preferências</Text>
             <TouchableOpacity
+              testID="profile-edit-prefs-btn"
               style={styles.editPrefsBtn}
               onPress={() => setShowEditPrefsModal(true)}
               activeOpacity={0.75}
@@ -766,7 +781,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
         </View>
 
         {/* Botão de Sair */}
-        <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.8}>
+        <TouchableOpacity testID="profile-logout-btn" style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.8}>
           <LogOutIcon size={18} color="#EF4444" />
           <Text style={styles.logoutBtnText}>Encerrar Sessão</Text>
         </TouchableOpacity>

@@ -393,7 +393,7 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView testID="meal-planner-screen" style={styles.container}>
       <AlertModal
         visible={modalConfig.visible}
         title={modalConfig.title}
@@ -452,6 +452,7 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
             </TouchableOpacity>
 
             <TouchableOpacity
+              testID="meal-planner-export-btn"
               style={[styles.exportButton, isExporting && styles.buttonDisabled]}
               onPress={handleExportShopping}
               disabled={isExporting}
@@ -566,6 +567,7 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
                     </View>
                   ) : (
                     <TouchableOpacity
+                      testID={`meal-planner-slot-add-${slot.id}`}
                       style={styles.emptySlotButton}
                       onPress={() => openSlotPicker(slot.id)}
                       activeOpacity={0.8}
@@ -591,7 +593,7 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
         transparent
         onRequestClose={() => setPickerSlot(null)}
       >
-        <View style={styles.pickerOverlay}>
+        <View testID="meal-planner-picker-modal" style={styles.pickerOverlay}>
           <View style={styles.pickerContainer}>
             <View style={styles.pickerHeader}>
               <View style={{ flex: 1 }}>
@@ -650,6 +652,7 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
                   return (
                     <TouchableOpacity
                       key={recipe.id}
+                      testID="meal-planner-picker-item"
                       style={[styles.pickerRecipeCard, isAssigningSlot && styles.buttonDisabled]}
                       onPress={() => handleSelectRecipeForSlot(recipe)}
                       disabled={isAssigningSlot}

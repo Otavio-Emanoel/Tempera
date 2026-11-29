@@ -39,6 +39,8 @@ import type {
 
 function buildDefaultMockConsent(now: string = new Date().toISOString()): UserLgpdConsent {
   return {
+    termsAccepted: true,
+    privacyAccepted: true,
     privacyPolicyAccepted: true,
     termsOfUseAccepted: true,
     sensitiveHealthDataConsent: true,
@@ -197,6 +199,70 @@ async function httpApiRequest<T>(
   }
 }
 
+async function httpUploadRequest<T>(
+  endpoint: string,
+  formData: FormData,
+  fallbackErrorMessage: string,
+  timeoutMs = 30000,
+  isRetry = false
+): Promise<T> {
+  const token = tokenStorage.getToken();
+  const headers: Record<string, string> = {};
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+      method: 'POST',
+      headers,
+      body: formData,
+      signal: controller.signal,
+    });
+    clearTimeout(timeoutId);
+
+    if (res.status === 401 && !isRetry) {
+      const newToken = await refreshAuthToken();
+      if (newToken) {
+        return httpUploadRequest<T>(endpoint, formData, fallbackErrorMessage, timeoutMs, true);
+      }
+    }
+
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({}));
+      const friendlyMessage = sanitizeErrorMessage(
+        {
+          statusCode: res.status,
+          errorCode: errorData.errorCode,
+          message: errorData.message,
+        },
+        fallbackErrorMessage,
+        'midia'
+      );
+      throw new ApiError(friendlyMessage, res.status, errorData.errorCode, errorData.details);
+    }
+
+    return (await res.json()) as T;
+  } catch (error: any) {
+    clearTimeout(timeoutId);
+    if (error instanceof ApiError) throw error;
+    if (error?.name === 'AbortError') {
+      throw new ApiError(
+        'A conexão demorou mais do que o esperado. Verifique sua internet e tente novamente.',
+        408,
+        'TIMEOUT'
+      );
+    }
+    throw new ApiError(
+      'Não conseguimos conectar à internet. Verifique se o seu Wi-Fi ou dados móveis estão ligados e tente novamente.',
+      0,
+      'NETWORK_ERROR',
+      error
+    );
+  }
+}
+
 // ==========================================
 // 2. ESTADO DETERMINÍSTICO LOCAL (Modo 'mock')
 // ==========================================
@@ -254,7 +320,7 @@ let mockHistoryItems: HistoryItem[] = [
 ];
 
 // Helper para converter MOCK_RECIPES do mobile para o schema Recipe
-const adaptedMockRecipes: Recipe[] = MOCK_RECIPES.map((r) => ({
+export const adaptedMockRecipes: Recipe[] = MOCK_RECIPES.map((r) => ({
   id: r.id,
   title: r.title,
   description: r.description,
@@ -397,8 +463,10 @@ export const api = {
           achievements: ['FIRST_DISH'],
           lgpdConsent: data?.lgpdConsent
             ? {
-                privacyPolicyAccepted: Boolean(data.lgpdConsent.privacyPolicyAccepted ?? true),
-                termsOfUseAccepted: Boolean(data.lgpdConsent.termsOfUseAccepted ?? true),
+                termsAccepted: Boolean(data.lgpdConsent.termsAccepted ?? true),
+                privacyAccepted: Boolean(data.lgpdConsent.privacyAccepted ?? true),
+                privacyPolicyAccepted: Boolean(data.lgpdConsent.privacyAccepted ?? true),
+                termsOfUseAccepted: Boolean(data.lgpdConsent.termsAccepted ?? true),
                 sensitiveHealthDataConsent: Boolean(data.lgpdConsent.sensitiveHealthDataConsent ?? true),
                 aiPersonalizationConsent: Boolean(data.lgpdConsent.aiPersonalizationConsent ?? true),
                 termsVersion: data.lgpdConsent.termsVersion || '1.0.0',
@@ -664,56 +732,14 @@ export const api = {
         tokenStorage.setUser(updated);
         return { user: updated, photoURL: mockPhoto };
       }
-      const token = tokenStorage.getToken();
-      const headers: Record<string, string> = {};
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 25000);
-
-      try {
-        const res = await fetch(`${API_BASE_URL}/auth/avatar`, {
-          method: 'POST',
-          headers,
-          body: formData,
-          signal: controller.signal,
-        });
-        clearTimeout(timeoutId);
-
-        if (!res.ok) {
-          const errorData = await res.json().catch(() => ({}));
-          const friendlyMessage = sanitizeErrorMessage(
-            {
-              statusCode: res.status,
-              errorCode: errorData.errorCode,
-              message: errorData.message,
-            },
-            'Não foi possível enviar a foto de perfil agora. Tente novamente.',
-            'midia'
-          );
-          throw new ApiError(friendlyMessage, res.status, errorData.errorCode, errorData.details);
-        }
-
-        const data = await res.json();
-        if (data.user) tokenStorage.setUser(data.user);
-        return data;
-      } catch (error: any) {
-        clearTimeout(timeoutId);
-        if (error instanceof ApiError) throw error;
-        if (error?.name === 'AbortError') {
-          throw new ApiError(
-            'A conexão demorou mais do que o esperado. Verifique sua internet e tente novamente.',
-            408,
-            'TIMEOUT'
-          );
-        }
-        throw new ApiError(
-          'Não conseguimos conectar à internet. Verifique se o seu Wi-Fi ou dados móveis estão ligados e tente novamente.',
-          0,
-          'NETWORK_ERROR',
-          error
-        );
-      }
+      const data = await httpUploadRequest<{ user: UserProfile; photoURL: string }>(
+        '/auth/avatar',
+        formData,
+        'Não foi possível enviar a foto de perfil agora. Tente novamente.',
+        25000
+      );
+      if (data.user) tokenStorage.setUser(data.user);
+      return data;
     },
 
     removeAvatar: async (): Promise<{ user: UserProfile; message: string }> => {
@@ -769,7 +795,10 @@ export const api = {
           timeLabel: 'Almoço Adaptado ao seu Perfil',
         };
       }
-      return httpApiRequest<{ items: Recipe[]; timeLabel: string }>('/recipes/for-you');
+      const clientHour = new Date().getHours();
+      return httpApiRequest<{ items: Recipe[]; timeLabel: string }>(
+        `/recipes/for-you?clientHour=${clientHour}`
+      );
     },
 
     listMine: async (): Promise<{ items: Recipe[] }> => {
@@ -1861,54 +1890,18 @@ export const api = {
         };
       }
 
-      const token = tokenStorage.getToken();
-      const headers: Record<string, string> = {};
-      if (token) headers['Authorization'] = `Bearer ${token}`;
-
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 30000);
-
-      try {
-        const res = await fetch(`${API_BASE_URL}/media/upload?folder=${encodeURIComponent(folder)}`, {
-          method: 'POST',
-          headers,
-          body: formData,
-          signal: controller.signal,
-        });
-        clearTimeout(timeoutId);
-
-        if (!res.ok) {
-          const errorData = await res.json().catch(() => ({}));
-          const friendlyMessage = sanitizeErrorMessage(
-            {
-              statusCode: res.status,
-              errorCode: errorData.errorCode,
-              message: errorData.message,
-            },
-            'Não foi possível enviar o arquivo agora. Tente novamente.',
-            'midia'
-          );
-          throw new ApiError(friendlyMessage, res.status, errorData.errorCode, errorData.details);
-        }
-
-        return res.json();
-      } catch (error: any) {
-        clearTimeout(timeoutId);
-        if (error instanceof ApiError) throw error;
-        if (error?.name === 'AbortError') {
-          throw new ApiError(
-            'A conexão demorou mais do que o esperado. Verifique sua internet e tente novamente.',
-            408,
-            'TIMEOUT'
-          );
-        }
-        throw new ApiError(
-          'Não conseguimos conectar à internet. Verifique se o seu Wi-Fi ou dados móveis estão ligados e tente novamente.',
-          0,
-          'NETWORK_ERROR',
-          error
-        );
-      }
+      return httpUploadRequest<{
+        url: string;
+        filename: string;
+        contentType: string;
+        sizeBytes: number;
+        folder: string;
+      }>(
+        `/media/upload?folder=${encodeURIComponent(folder)}`,
+        formData,
+        'Não foi possível enviar o arquivo agora. Tente novamente.',
+        30000
+      );
     },
   },
 };

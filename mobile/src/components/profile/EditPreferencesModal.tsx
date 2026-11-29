@@ -122,9 +122,11 @@ export const EditPreferencesModal: React.FC<EditPreferencesModalProps> = ({
   const [restrictions, setRestrictions] = useState<string[]>([]);
   const [textures, setTextures] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!visible || !profile) return;
+    setFormError(null);
     setDisplayName(profile.displayName || '');
     setLiteracy(profile.culinaryLiteracyLevel || 'BEGINNER');
     setPreferredTime(profile.preferredCookingTime || '30min');
@@ -148,36 +150,50 @@ export const EditPreferencesModal: React.FC<EditPreferencesModalProps> = ({
     }
   };
 
+  const healthConsentRevoked = profile?.lgpdConsent?.sensitiveHealthDataConsent === false;
+
   const handleSave = async () => {
+    const trimmedName = displayName.trim();
+    if (trimmedName.length > 0 && (trimmedName.length < 2 || trimmedName.length > 60)) {
+      setFormError('O nome de exibição deve ter entre 2 e 60 caracteres.');
+      return;
+    }
+
     try {
+      setFormError(null);
       setSaving(true);
       const updated = await api.auth.updateMe({
-        displayName: displayName.trim() || profile?.displayName || undefined,
+        displayName: trimmedName || profile?.displayName || undefined,
         culinaryLiteracyLevel: literacy,
         preferredCookingTime: preferredTime,
         defaultPortions: portions,
-        diseases,
-        diets,
-        dietaryRestrictions: restrictions,
-        textureAversions: textures,
+        ...(healthConsentRevoked
+          ? {}
+          : {
+              diseases,
+              diets,
+              dietaryRestrictions: restrictions,
+              textureAversions: textures,
+            }),
       });
       onUpdated(updated);
       onClose();
     } catch (err: any) {
-      Alert.alert(
-        'Erro ao Salvar',
-        sanitizeErrorMessage(err, 'Não foi possível atualizar suas preferências agora.', 'perfil')
+      const friendlyMsg = sanitizeErrorMessage(
+        err,
+        'Não foi possível atualizar suas preferências agora.',
+        'perfil'
       );
+      setFormError(friendlyMsg);
+      Alert.alert('Erro ao Salvar', friendlyMsg);
     } finally {
       setSaving(false);
     }
   };
 
-  const healthConsentRevoked = profile?.lgpdConsent?.sensitiveHealthDataConsent === false;
-
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
+      <View testID="edit-prefs-modal" style={styles.backdrop}>
         <View style={styles.sheet}>
           <View style={styles.header}>
             <View style={styles.headerTextCol}>
@@ -186,10 +202,16 @@ export const EditPreferencesModal: React.FC<EditPreferencesModalProps> = ({
                 Ajuste como o Tempera filtra, adapta e recomenda suas receitas
               </Text>
             </View>
-            <TouchableOpacity style={styles.closeBtn} onPress={onClose} activeOpacity={0.7}>
+            <TouchableOpacity testID="edit-prefs-close-btn" style={styles.closeBtn} onPress={onClose} activeOpacity={0.7}>
               <CloseIcon size={18} color="#1C1917" />
             </TouchableOpacity>
           </View>
+
+          {formError && (
+            <View style={[styles.consentWarning, { backgroundColor: '#FEE2E2', borderColor: '#FCA5A5' }]}>
+              <Text style={[styles.consentWarningText, { color: '#991B1B' }]}>{formError}</Text>
+            </View>
+          )}
 
           {healthConsentRevoked && (
             <View style={styles.consentWarning}>
@@ -210,9 +232,11 @@ export const EditPreferencesModal: React.FC<EditPreferencesModalProps> = ({
                 Função: define como você aparece no app e nas receitas publicadas.
               </Text>
               <TextInput
+                testID="edit-prefs-name-input"
                 style={styles.input}
                 value={displayName}
                 onChangeText={setDisplayName}
+                maxLength={60}
                 placeholder="Como devemos te chamar?"
                 placeholderTextColor="#A8A29E"
               />
@@ -290,44 +314,48 @@ export const EditPreferencesModal: React.FC<EditPreferencesModalProps> = ({
               </View>
             </View>
 
-            <ChipGroup
-              title="Restrições e Alérgenos"
-              description="Função: bloqueia receitas com esses ingredientes e sugere substituições seguras."
-              options={ALLERGEN_OPTIONS}
-              selected={restrictions}
-              onToggle={(v) => toggleInList(restrictions, setRestrictions, v)}
-            />
+            {!healthConsentRevoked && (
+              <>
+                <ChipGroup
+                  title="Restrições e Alérgenos"
+                  description="Função: bloqueia receitas com esses ingredientes e sugere substituições seguras."
+                  options={ALLERGEN_OPTIONS}
+                  selected={restrictions}
+                  onToggle={(v) => toggleInList(restrictions, setRestrictions, v)}
+                />
 
-            <ChipGroup
-              title="Condições de Saúde"
-              description="Função: adapta recomendações considerando restrições clínicas (como sódio ou açúcar)."
-              options={DISEASE_OPTIONS}
-              selected={diseases}
-              onToggle={(v) => toggleInList(diseases, setDiseases, v)}
-            />
+                <ChipGroup
+                  title="Condições de Saúde"
+                  description="Função: adapta recomendações considerando restrições clínicas (como sódio ou açúcar)."
+                  options={DISEASE_OPTIONS}
+                  selected={diseases}
+                  onToggle={(v) => toggleInList(diseases, setDiseases, v)}
+                />
 
-            <ChipGroup
-              title="Dietas e Estilo Alimentar"
-              description="Função: filtra o feed e os planos da IA para respeitar seu estilo de alimentação."
-              options={DIET_OPTIONS}
-              selected={diets}
-              onToggle={(v) => toggleInList(diets, setDiets, v)}
-            />
+                <ChipGroup
+                  title="Dietas e Estilo Alimentar"
+                  description="Função: filtra o feed e os planos da IA para respeitar seu estilo de alimentação."
+                  options={DIET_OPTIONS}
+                  selected={diets}
+                  onToggle={(v) => toggleInList(diets, setDiets, v)}
+                />
 
-            <ChipGroup
-              title="Aversões a Texturas"
-              description="Função: evita recomendar pratos com consistências que causam desconforto."
-              options={TEXTURE_OPTIONS}
-              selected={textures}
-              onToggle={(v) => toggleInList(textures, setTextures, v)}
-            />
+                <ChipGroup
+                  title="Aversões a Texturas"
+                  description="Função: evita recomendar pratos com consistências que causam desconforto."
+                  options={TEXTURE_OPTIONS}
+                  selected={textures}
+                  onToggle={(v) => toggleInList(textures, setTextures, v)}
+                />
+              </>
+            )}
           </ScrollView>
 
           <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
             <TouchableOpacity style={styles.cancelBtn} onPress={onClose} disabled={saving}>
               <Text style={styles.cancelBtnText}>Cancelar</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.saveBtn} onPress={handleSave} disabled={saving}>
+            <TouchableOpacity testID="edit-prefs-save-btn" style={styles.saveBtn} onPress={handleSave} disabled={saving}>
               {saving ? (
                 <ActivityIndicator size="small" color="#FFFFFF" />
               ) : (

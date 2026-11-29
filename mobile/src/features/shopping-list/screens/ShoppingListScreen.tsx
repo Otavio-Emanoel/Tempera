@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -7,9 +7,9 @@ import {
   TouchableOpacity,
   TextInput,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import { theme } from '../../../constants/theme';
 import {
   ShoppingCartIcon,
@@ -78,12 +78,18 @@ export const ShoppingListScreen: React.FC = () => {
     title: string;
     message: string;
     variant?: 'angry' | 'success' | 'info' | 'confused';
+    buttonText?: string;
+    secondaryButtonText?: string;
+    onSecondaryPress?: () => void;
+    onConfirm?: () => void;
   }>({
     visible: false,
     title: '',
     message: '',
     variant: 'angry',
   });
+
+  const closeAlert = () => setAlertConfig((prev) => ({ ...prev, visible: false }));
 
   useEffect(() => {
     loadSavedCatalog().then(setCatalog).catch(() => {});
@@ -120,13 +126,15 @@ export const ShoppingListScreen: React.FC = () => {
     }
   };
 
-  useEffect(() => {
-    if (isGuest) {
-      setLoading(false);
-      return;
-    }
-    fetchShoppingList();
-  }, [isGuest]);
+  useFocusEffect(
+    useCallback(() => {
+      if (isGuest) {
+        setLoading(false);
+        return;
+      }
+      fetchShoppingList();
+    }, [isGuest])
+  );
 
   const handleToggleCheck = async (item: ShoppingItem) => {
     try {
@@ -198,17 +206,18 @@ export const ShoppingListScreen: React.FC = () => {
         const nextQty = existingItem.checked
           ? trimmedQty
           : sumOrCombineQuantities(existingItem.quantity, trimmedQty);
-        setMergeNotice({
-          message: existingItem.checked
-            ? `"${existingItem.name}" reativado com ${nextQty}.`
-            : `"${existingItem.name}" já estava na lista — somado para ${nextQty}!`,
-          previousItem: existingItem,
-        });
 
         await api.shoppingList.addItem({
           name: trimmedName,
           quantity: trimmedQty,
           category: existingItem.category || resolvedCategory,
+        });
+
+        setMergeNotice({
+          message: existingItem.checked
+            ? `"${existingItem.name}" reativado com ${nextQty}.`
+            : `"${existingItem.name}" já estava na lista — somado para ${nextQty}!`,
+          previousItem: existingItem,
         });
 
         const nextCat = await recordSavedItem({
@@ -371,43 +380,41 @@ export const ShoppingListScreen: React.FC = () => {
   const handleClearChecked = () => {
     if (!summary || summary.checkedItems === 0) return;
 
-    Alert.alert(
-      'Limpar Itens Concluídos',
-      `Deseja realmente remover os ${summary.checkedItems} itens marcados como comprados da sua lista?`,
-      [
-        {
-          text: 'Cancelar',
-          style: 'cancel',
-        },
-        {
-          text: 'Sim, Limpar',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              const res = await api.shoppingList.clearChecked();
-              setAlertConfig({
-                visible: true,
-                title: 'Lista Atualizada!',
-                message: `${res.deletedCount} itens concluídos foram removidos da sua lista.`,
-                variant: 'success',
-              });
-              await fetchShoppingList();
-            } catch (err: any) {
-              setAlertConfig({
-                visible: true,
-                title: 'Erro ao limpar',
-                message: sanitizeErrorMessage(
-                  err,
-                  'Falha ao limpar itens concluídos.',
-                  'lista'
-                ),
-                variant: 'angry',
-              });
-            }
-          },
-        },
-      ]
-    );
+    setAlertConfig({
+      visible: true,
+      title: 'Limpar Itens Concluídos',
+      message: `Deseja realmente remover os ${summary.checkedItems} itens marcados como comprados da sua lista?`,
+      variant: 'confused',
+      buttonText: 'Sim, Limpar',
+      secondaryButtonText: 'Cancelar',
+      onSecondaryPress: closeAlert,
+      onConfirm: async () => {
+        closeAlert();
+        try {
+          const res = await api.shoppingList.clearChecked();
+          setAlertConfig({
+            visible: true,
+            title: 'Lista Atualizada!',
+            message: `${res.deletedCount} itens concluídos foram removidos da sua lista.`,
+            variant: 'success',
+            buttonText: 'Entendi!',
+          });
+          await fetchShoppingList();
+        } catch (err: any) {
+          setAlertConfig({
+            visible: true,
+            title: 'Erro ao limpar',
+            message: sanitizeErrorMessage(
+              err,
+              'Falha ao limpar itens concluídos.',
+              'lista'
+            ),
+            variant: 'angry',
+            buttonText: 'Entendi!',
+          });
+        }
+      },
+    });
   };
 
   const progress = summary && summary.totalItems > 0 ? (summary.checkedItems / summary.totalItems) * 100 : 0;
@@ -464,7 +471,7 @@ export const ShoppingListScreen: React.FC = () => {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView testID="shopping-list-screen" style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
@@ -477,7 +484,7 @@ export const ShoppingListScreen: React.FC = () => {
           </View>
         </View>
 
-        <TouchableOpacity style={styles.refreshButton} onPress={fetchShoppingList} activeOpacity={0.7}>
+        <TouchableOpacity testID="shopping-refresh-button" style={styles.refreshButton} onPress={fetchShoppingList} activeOpacity={0.7}>
           <RefreshIcon size={16} color="#0C0A09" />
         </TouchableOpacity>
       </View>
@@ -502,7 +509,7 @@ export const ShoppingListScreen: React.FC = () => {
             </View>
 
             {summary.checkedItems > 0 && (
-              <TouchableOpacity style={styles.clearCheckedButton} onPress={handleClearChecked} activeOpacity={0.8}>
+              <TouchableOpacity testID="shopping-clear-checked" style={styles.clearCheckedButton} onPress={handleClearChecked} activeOpacity={0.8}>
                 <TrashIcon size={14} color="#EF4444" />
                 <Text style={styles.clearCheckedText}>Limpar itens concluídos ({summary.checkedItems})</Text>
               </TouchableOpacity>
@@ -532,6 +539,7 @@ export const ShoppingListScreen: React.FC = () => {
           <Text style={styles.addCardTitle}>Adicionar Novo Item</Text>
           <View style={styles.addRow}>
             <TextInput
+              testID="shopping-add-name"
               style={styles.nameInput}
               placeholder="Ex: Tomate, Leite sem lactose, Ovos..."
               placeholderTextColor="#9CA3AF"
@@ -542,6 +550,7 @@ export const ShoppingListScreen: React.FC = () => {
               returnKeyType="done"
             />
             <TextInput
+              testID="shopping-add-qty"
               style={styles.qtyInput}
               placeholder="Qtd (ex: 2 un)"
               placeholderTextColor="#9CA3AF"
@@ -551,6 +560,7 @@ export const ShoppingListScreen: React.FC = () => {
               returnKeyType="done"
             />
             <TouchableOpacity
+              testID="shopping-add-submit"
               style={[styles.addButton, isAdding && styles.buttonDisabled]}
               onPress={handleAddItem}
               disabled={isAdding}
@@ -778,6 +788,7 @@ export const ShoppingListScreen: React.FC = () => {
                     return (
                       <View key={item.id} style={[styles.itemCard, item.checked && styles.itemCardChecked]}>
                         <TouchableOpacity
+                          testID={`shopping-item-check-${item.id}`}
                           style={styles.itemCheckTouch}
                           onPress={() => handleToggleCheck(item)}
                           activeOpacity={0.7}
@@ -792,16 +803,18 @@ export const ShoppingListScreen: React.FC = () => {
                             >
                               {item.name}
                             </Text>
-                            <TouchableOpacity
-                              onPress={() => startEditingItem(item)}
-                              activeOpacity={0.7}
-                              style={styles.itemQtyPill}
-                            >
-                              <Text style={styles.itemQuantity} numberOfLines={1}>
-                                {item.quantity}
-                              </Text>
-                            </TouchableOpacity>
                           </View>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity
+                          testID={`shopping-item-qty-${item.id}`}
+                          onPress={() => startEditingItem(item)}
+                          activeOpacity={0.7}
+                          style={styles.itemQtyPill}
+                        >
+                          <Text style={styles.itemQuantity} numberOfLines={1}>
+                            {item.quantity}
+                          </Text>
                         </TouchableOpacity>
 
                         <View style={styles.itemRowActions}>
@@ -836,8 +849,16 @@ export const ShoppingListScreen: React.FC = () => {
         title={alertConfig.title}
         message={alertConfig.message}
         variant={alertConfig.variant}
-        buttonText="Entendido!"
-        onClose={() => setAlertConfig((prev) => ({ ...prev, visible: false }))}
+        buttonText={alertConfig.buttonText || 'Entendido!'}
+        secondaryButtonText={alertConfig.secondaryButtonText}
+        onSecondaryPress={alertConfig.onSecondaryPress}
+        onClose={() => {
+          if (alertConfig.onConfirm) {
+            alertConfig.onConfirm();
+          } else {
+            closeAlert();
+          }
+        }}
       />
     </SafeAreaView>
   );

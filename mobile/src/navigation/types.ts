@@ -1,5 +1,7 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
+import type { Recipe } from '../types/api';
+
 export type AuthStackParamList = {
   Splash: undefined;
   AuthChoice: undefined;
@@ -24,7 +26,7 @@ export type RootStackParamList = {
   Auth: NavigatorScreenParams<AuthStackParamList>;
   Main: NavigatorScreenParams<MainTabParamList>;
   RecipeDetail: { recipeId: string };
-  CookingMode: { recipeId: string };
+  CookingMode: { recipeId: string; recipe?: Recipe };
   CookingHistory: undefined;
   Achievements: undefined;
   Subscription: undefined;

@@ -296,6 +296,7 @@ export const StepRestricoesScreen: React.FC<StepRestricoesScreenProps> = ({
           {/* RODAPÉ FIXO BRANCO ATÉ A BORDA INFERIOR */}
           <View style={[styles.footerContainer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
             <TouchableOpacity
+              testID="onboarding-next-button"
               activeOpacity={0.9}
               onPress={handleNext}
               onPressIn={() => {

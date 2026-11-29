@@ -47,8 +47,9 @@ export const GuestCreateRecipeModal: React.FC<GuestCreateRecipeModalProps> = ({
   const cardPan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const cardPanResponder = useRef(
     PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_, gestureState) =>
+        Math.abs(gestureState.dx) > 10 || Math.abs(gestureState.dy) > 10,
       onPanResponderMove: (evt, gestureState) => {
         cardPan.setValue({
           x: gestureState.dx * 0.18,
@@ -56,6 +57,14 @@ export const GuestCreateRecipeModal: React.FC<GuestCreateRecipeModalProps> = ({
         });
       },
       onPanResponderRelease: () => {
+        Animated.spring(cardPan, {
+          toValue: { x: 0, y: 0 },
+          friction: 5,
+          tension: 90,
+          useNativeDriver: true,
+        }).start();
+      },
+      onPanResponderTerminate: () => {
         Animated.spring(cardPan, {
           toValue: { x: 0, y: 0 },
           friction: 5,
@@ -150,6 +159,7 @@ export const GuestCreateRecipeModal: React.FC<GuestCreateRecipeModalProps> = ({
         <Animated.View style={[styles.backdrop, { opacity: backdropFade }]}>
           <TouchableWithoutFeedback onPress={(e) => e.stopPropagation()}>
             <Animated.View
+              testID="guest-create-modal"
               {...cardPanResponder.panHandlers}
               style={[
                 styles.modalCard,
@@ -164,7 +174,14 @@ export const GuestCreateRecipeModal: React.FC<GuestCreateRecipeModalProps> = ({
               ]}
             >
               {/* Botão Fechar no Topo Direito */}
-              <TouchableOpacity style={styles.closeBtn} onPress={onClose} activeOpacity={0.7}>
+              <TouchableOpacity
+                testID="guest-create-close"
+                style={styles.closeBtn}
+                onPress={onClose}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Fechar aviso"
+              >
                 <CloseIcon size={16} color="#78716C" />
               </TouchableOpacity>
 

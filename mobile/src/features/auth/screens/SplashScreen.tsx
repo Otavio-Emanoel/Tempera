@@ -354,6 +354,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
   return (
     <Pressable
+      testID="splash-screen"
       style={{ flex: 1 }}
       onPress={handleSkipOrComplete}
       accessibilityRole="button"

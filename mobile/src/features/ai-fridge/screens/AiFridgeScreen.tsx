@@ -219,28 +219,27 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
     const parts = raw.split(/[,;\n]+/).map((p) => p.trim()).filter((p) => p.length > 0);
     const duplicatesSkipped: string[] = [];
     const addedFormatted: string[] = [];
+    const updated = [...selectedIngredients];
 
-    setSelectedIngredients((prev) => {
-      const updated = [...prev];
-      for (const part of parts) {
-        const sanitized = part.replace(/[<>{}\\]/g, '').trim();
-        if (sanitized.length < 2) continue;
-        const formatted = sanitized.charAt(0).toUpperCase() + sanitized.slice(1);
-        const key = normalizeIngredientKey(formatted);
-        const existingMatch = updated.find((i) =>
-          key ? normalizeIngredientKey(i) === key : i.toLowerCase() === formatted.toLowerCase()
-        );
-        if (existingMatch) {
-          duplicatesSkipped.push(existingMatch);
-        } else {
-          updated.push(formatted);
-          addedFormatted.push(formatted);
-        }
+    for (const part of parts) {
+      if (updated.length >= 20) break;
+      const sanitized = part.replace(/[<>{}\\]/g, '').trim().slice(0, 60);
+      if (sanitized.length < 2) continue;
+      const formatted = sanitized.charAt(0).toUpperCase() + sanitized.slice(1);
+      const key = normalizeIngredientKey(formatted);
+      const existingMatch = updated.find((i) =>
+        key ? normalizeIngredientKey(i) === key : i.toLowerCase() === formatted.toLowerCase()
+      );
+      if (existingMatch) {
+        duplicatesSkipped.push(existingMatch);
+      } else {
+        updated.push(formatted);
+        addedFormatted.push(formatted);
       }
-      return updated;
-    });
+    }
 
     if (addedFormatted.length > 0) {
+      setSelectedIngredients(updated);
       Promise.all(addedFormatted.map((name) => recordSavedItem({ name })))
         .then((results) => {
           const last = results[results.length - 1];
@@ -251,6 +250,8 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
 
     if (duplicatesSkipped.length > 0 && addedFormatted.length === 0) {
       setDuplicateNotice(`"${duplicatesSkipped[0]}" já está na sua geladeira!`);
+    } else if (selectedIngredients.length >= 20 && addedFormatted.length === 0) {
+      setDuplicateNotice('Limite de 20 ingredientes atingido.');
     } else {
       setDuplicateNotice(null);
     }
@@ -331,6 +332,10 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
         recipeId: recipe.id,
         recipeTitle: recipe.title,
         selectedIngredients: recipe.missingIngredients,
+        ingredients: recipe.missingIngredients.map((name) => ({
+          name,
+          quantity: 'A gosto',
+        })),
       });
       const count = res?.addedCount ?? recipe.missingIngredients.length;
       setAlertConfig({
@@ -358,7 +363,7 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView testID="ai-fridge-screen" style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
@@ -390,6 +395,7 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
           <Text style={styles.cardLabel}>Adicionar Ingrediente:</Text>
           <View style={styles.inputRow}>
             <TextInput
+              testID="fridge-custom-input"
               style={styles.textInput}
               placeholder="Ex: Mandioquinha, Salmão, Espinafre..."
               placeholderTextColor="#9CA3AF"
@@ -401,7 +407,7 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
               }}
               onSubmitEditing={addCustomIngredient}
             />
-            <TouchableOpacity style={styles.addBtn} onPress={addCustomIngredient} activeOpacity={0.8}>
+            <TouchableOpacity testID="fridge-add-custom-btn" style={styles.addBtn} onPress={addCustomIngredient} activeOpacity={0.8}>
               <PlusIcon size={18} color="#0C0A09" />
             </TouchableOpacity>
           </View>
@@ -539,6 +545,7 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
 
         {/* Botão Buscar Receitas */}
         <TouchableOpacity
+          testID="fridge-search-btn"
           style={[styles.searchBtn, isSearching && styles.buttonDisabled]}
           onPress={handleSearchRecipes}
           disabled={isSearching}
@@ -676,6 +683,7 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
 
                       {recipe.missingIngredients.length > 0 && (
                         <TouchableOpacity
+                          testID="fridge-add-missing-btn"
                           style={[
                             styles.addMissingBtn,
                             addingRecipeId === recipe.id && styles.buttonDisabled,

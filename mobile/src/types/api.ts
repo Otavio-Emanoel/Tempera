@@ -95,8 +95,10 @@ export interface UserAccessibilitySettings {
 }
 
 export interface UserLgpdConsent {
-  privacyPolicyAccepted: boolean;
-  termsOfUseAccepted: boolean;
+  termsAccepted: boolean;
+  privacyAccepted: boolean;
+  privacyPolicyAccepted?: boolean;
+  termsOfUseAccepted?: boolean;
   sensitiveHealthDataConsent: boolean;
   aiPersonalizationConsent: boolean;
   termsVersion: string;

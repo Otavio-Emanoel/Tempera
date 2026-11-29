@@ -550,6 +550,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               <View style={styles.inputGroup}>
                 <Text style={styles.inputLabel}>E-mail</Text>
                 <TextInput
+                  testID="login-email-input"
                   style={styles.textInput}
                   placeholder="exemplo@email.com"
                   placeholderTextColor={theme.colors.textMuted}
@@ -566,6 +567,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                 <Text style={styles.inputLabel}>Senha</Text>
                 <View style={styles.inputWithIconContainer}>
                   <TextInput
+                    testID="login-password-input"
                     style={[
                       styles.textInputWithIcon,
                       isPasswordFocused && styles.textInputFocused,
@@ -581,6 +583,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                   />
 
                   <TouchableOpacity
+                    testID="login-toggle-password"
                     style={styles.eyeIconContainer}
                     onPress={() => setShowPassword(!showPassword)}
                     activeOpacity={0.7}
@@ -594,6 +597,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
 
               {/* BOTÃO SUBMIT LOGIN */}
               <TouchableOpacity
+                testID="login-submit-button"
                 activeOpacity={0.9}
                 onPress={handleLoginSubmit}
                 disabled={isLoading}
@@ -642,7 +646,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
               {/* LINK PARA CADASTRO */}
               <View style={styles.switchAuthRow}>
                 <Text style={styles.switchAuthText}>Ainda não tem conta? </Text>
-                <TouchableOpacity onPress={handleRegisterPress} activeOpacity={0.8}>
+                <TouchableOpacity testID="login-go-register" onPress={handleRegisterPress} activeOpacity={0.8}>
                   <Text style={styles.switchAuthLink}>Cadastre-se aqui</Text>
                 </TouchableOpacity>
               </View>

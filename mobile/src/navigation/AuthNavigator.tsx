@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { AuthStackParamList } from './types';
+
+export const GUEST_SURVEY_STORAGE_KEY = 'tempera_guest_survey_v1';
 
 import { SplashScreen } from '../features/auth/screens/SplashScreen';
 import { AuthChoiceScreen } from '../features/auth/screens/AuthChoiceScreen';
@@ -122,7 +125,13 @@ export const AuthNavigator: React.FC<AuthNavigatorProps> = ({
             initialTextures={surveyData.textures}
             onBack={() => navigation.goBack()}
             onNextStep={(data) => {
-              setSurveyData((prev) => ({ ...prev, ...data }));
+              setSurveyData((prev) => ({
+                ...prev,
+                diseases: data.diseases.filter((id) => id !== 'none_disease'),
+                diets: data.diets.filter((id) => id !== 'none_diet'),
+                allergies: data.allergies.filter((id) => id !== 'none_allergy'),
+                textures: data.textures,
+              }));
               navigation.navigate('StepHabilidade');
             }}
           />
@@ -133,7 +142,8 @@ export const AuthNavigator: React.FC<AuthNavigatorProps> = ({
         {({ navigation }) => (
           <StepHabilidadeScreen
             initialLevel={surveyData.skillLevel}
-            onBack={() => {
+            onBack={(currentLevel) => {
+              setSurveyData((prev) => ({ ...prev, skillLevel: currentLevel }));
               if (navigation.canGoBack()) {
                 navigation.goBack();
               } else {
@@ -154,7 +164,8 @@ export const AuthNavigator: React.FC<AuthNavigatorProps> = ({
             initialCookingTime={surveyData.cookingTime}
             initialPortions={surveyData.portions}
             initialFavoriteIngredients={surveyData.favoriteIngredients}
-            onBack={() => {
+            onBack={(currentPref) => {
+              setSurveyData((prev) => ({ ...prev, ...currentPref }));
               if (navigation.canGoBack()) {
                 navigation.goBack();
               } else {
@@ -174,7 +185,8 @@ export const AuthNavigator: React.FC<AuthNavigatorProps> = ({
           <StepAcessibilidadeScreen
             initialCameraEnabled={surveyData.cameraEnabled}
             initialMicEnabled={surveyData.micEnabled}
-            onBack={() => {
+            onBack={(currentAccess) => {
+              setSurveyData((prev) => ({ ...prev, ...currentAccess }));
               if (navigation.canGoBack()) {
                 navigation.goBack();
               } else {
@@ -182,7 +194,9 @@ export const AuthNavigator: React.FC<AuthNavigatorProps> = ({
               }
             }}
             onFinishOnboarding={(accessData) => {
-              setSurveyData((prev) => ({ ...prev, ...accessData }));
+              const completedSurvey = { ...surveyData, ...accessData };
+              setSurveyData(completedSurvey);
+              AsyncStorage.setItem(GUEST_SURVEY_STORAGE_KEY, JSON.stringify(completedSurvey)).catch(() => {});
               handleGuestEntry();
             }}
           />

@@ -344,6 +344,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
 
   return (
     <SafeAreaView
+      testID="auth-choice-screen"
       style={styles.container}
       accessibilityRole="header"
       accessibilityLabel="Tela de Seleção de Autenticação do Tempera"
@@ -519,6 +520,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
 
             {/* BOTÃO 1: CRIAR CONTA */}
             <Pressable
+              testID="auth-choice-register"
               onPress={handleRegisterPress}
               onPressIn={handleBtn1PressIn}
               onPressOut={handleBtn1PressOut}
@@ -552,6 +554,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
 
             {/* BOTÃO 2: FAZER LOGIN */}
             <Pressable
+              testID="auth-choice-login"
               onPress={handleLoginPress}
               onPressIn={handleBtn2PressIn}
               onPressOut={handleBtn2PressOut}
@@ -573,6 +576,7 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
 
             {/* BOTÃO 3: ENTRAR SEM CONTA (VISITANTE) */}
             <Pressable
+              testID="auth-choice-guest"
               onPress={handleGuestClick}
               onPressIn={handleBtn3PressIn}
               onPressOut={handleBtn3PressOut}

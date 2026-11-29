@@ -66,7 +66,7 @@ export const AvatarActionModal: React.FC<AvatarActionModalProps> = ({
       <TouchableWithoutFeedback onPress={onClose}>
         <View style={styles.backdrop}>
           <TouchableWithoutFeedback onPress={(e) => e.stopPropagation()}>
-            <View style={styles.cardContainer}>
+            <View style={styles.cardContainer} testID="avatar-action-modal">
               {/* Header do Modal com Mascote Nano */}
               <View style={styles.headerRow}>
                 <View style={styles.headerLeft}>
@@ -82,6 +82,7 @@ export const AvatarActionModal: React.FC<AvatarActionModalProps> = ({
                   style={styles.closeBtn}
                   onPress={onClose}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  testID="avatar-action-close"
                 >
                   <CloseIcon size={16} color="#0C0A09" />
                 </TouchableOpacity>
@@ -161,13 +162,14 @@ export const AvatarActionModal: React.FC<AvatarActionModalProps> = ({
                     showsHorizontalScrollIndicator={false}
                     contentContainerStyle={styles.presetsScrollContent}
                   >
-                    {NANO_AVATAR_PRESETS.map((preset) => (
+                    {NANO_AVATAR_PRESETS.map((preset, idx) => (
                       <TouchableOpacity
                         key={preset.id}
+                        testID={`avatar-preset-${idx}`}
                         style={styles.presetItem}
                         onPress={() => {
                           onClose();
-                          onSelectPreset(preset.base64Uri);
+                          onSelectPreset(preset.url);
                         }}
                         activeOpacity={0.75}
                       >

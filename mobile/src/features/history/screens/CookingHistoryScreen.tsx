@@ -7,11 +7,12 @@ import {
   TouchableOpacity,
   Image,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { theme } from '../../../constants/theme';
+import { AlertModal } from '../../../components/common/AlertModal';
+import { GuestLockView } from '../../../components/common/GuestLockView';
 import {
   ChefHatIcon,
   ClockIcon,
@@ -81,16 +82,37 @@ export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navi
   const [activeTab, setActiveTab] = useState<'all' | 'created' | 'saved' | 'history'>('all');
   const [stats, setStats] = useState<HistoryStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [alertState, setAlertState] = useState<{
+    visible: boolean;
+    title: string;
+    message: string;
+    variant: 'info' | 'success' | 'angry' | 'confused';
+    buttonText: string;
+    secondaryButtonText?: string;
+    onSecondaryPress?: () => void;
+    onConfirm?: () => void;
+  }>({
+    visible: false,
+    title: '',
+    message: '',
+    variant: 'angry',
+    buttonText: 'Entendi',
+  });
+
+  const closeAlert = () => setAlertState((prev) => ({ ...prev, visible: false }));
 
   const loadHistory = useCallback(async () => {
+    if (isGuest || !isAuthenticated) {
+      setLoading(false);
+      return;
+    }
     try {
       setLoading(true);
-      const canFetchMine = !isGuest && isAuthenticated;
       const [listRes, statsRes, favRes, mineRes] = await Promise.allSettled([
         api.history.list(),
         api.history.getStats(),
         api.favorites.list(),
-        canFetchMine ? api.recipes.listMine() : Promise.resolve({ items: [] as Recipe[] }),
+        api.recipes.listMine(),
       ]);
 
       if (listRes.status === 'fulfilled') setItems(listRes.value.items);
@@ -102,7 +124,13 @@ export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navi
         throw listRes.reason || statsRes.reason;
       }
     } catch (err: any) {
-      Alert.alert('Erro', sanitizeErrorMessage(err, 'Falha ao carregar histórico.', 'geral'));
+      setAlertState({
+        visible: true,
+        title: 'Erro',
+        message: sanitizeErrorMessage(err, 'Falha ao carregar histórico.', 'geral'),
+        variant: 'angry',
+        buttonText: 'Entendi',
+      });
     } finally {
       setLoading(false);
     }
@@ -125,53 +153,57 @@ export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navi
   };
 
   const handleDeleteMyRecipe = (rec: Recipe) => {
-    Alert.alert(
-      'Excluir Receita?',
-      `Tem certeza que deseja apagar "${rec.title}"? Essa ação não pode ser desfeita.`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Excluir',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await api.recipes.delete(rec.id);
-              setMyRecipes((cur) => cur.filter((item) => item.id !== rec.id));
-            } catch (err: any) {
-              Alert.alert(
-                'Erro',
-                sanitizeErrorMessage(err, 'Não foi possível excluir a receita.', 'receita')
-              );
-            }
-          },
-        },
-      ]
-    );
+    setAlertState({
+      visible: true,
+      title: 'Excluir Receita?',
+      message: `Tem certeza que deseja apagar "${rec.title}"? Essa ação não pode ser desfeita.`,
+      variant: 'angry',
+      buttonText: 'Excluir',
+      secondaryButtonText: 'Cancelar',
+      onSecondaryPress: closeAlert,
+      onConfirm: async () => {
+        closeAlert();
+        try {
+          await api.recipes.delete(rec.id);
+          setMyRecipes((cur) => cur.filter((item) => item.id !== rec.id));
+        } catch (err: any) {
+          setAlertState({
+            visible: true,
+            title: 'Erro',
+            message: sanitizeErrorMessage(err, 'Não foi possível excluir a receita.', 'receita'),
+            variant: 'angry',
+            buttonText: 'Entendi',
+          });
+        }
+      },
+    });
   };
 
   const handleDeleteHistoryItem = (item: HistoryItem) => {
-    Alert.alert(
-      'Remover Registro?',
-      `Deseja remover "${item.recipeTitle}" do seu histórico de preparos?`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Remover',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await api.history.delete(item.id);
-              await loadHistory();
-            } catch (err: any) {
-              Alert.alert(
-                'Erro',
-                sanitizeErrorMessage(err, 'Não foi possível remover o registro.', 'geral')
-              );
-            }
-          },
-        },
-      ]
-    );
+    setAlertState({
+      visible: true,
+      title: 'Remover Registro?',
+      message: `Deseja remover "${item.recipeTitle}" do seu histórico de preparos?`,
+      variant: 'angry',
+      buttonText: 'Remover',
+      secondaryButtonText: 'Cancelar',
+      onSecondaryPress: closeAlert,
+      onConfirm: async () => {
+        closeAlert();
+        try {
+          await api.history.delete(item.id);
+          await loadHistory();
+        } catch (err: any) {
+          setAlertState({
+            visible: true,
+            title: 'Erro',
+            message: sanitizeErrorMessage(err, 'Não foi possível remover o registro.', 'geral'),
+            variant: 'angry',
+            buttonText: 'Entendi',
+          });
+        }
+      },
+    });
   };
 
   const handleBack = () => {
@@ -182,11 +214,54 @@ export const CookingHistoryScreen: React.FC<CookingHistoryScreenProps> = ({ navi
     }
   };
 
+  if (isGuest) {
+    return (
+      <SafeAreaView testID="cooking-history-screen" style={styles.container}>
+        <View style={styles.topBar}>
+          <TouchableOpacity testID="history-back-btn" style={styles.backBtn} onPress={handleBack} activeOpacity={0.7}>
+            <CloseIcon size={18} color="#0C0A09" />
+          </TouchableOpacity>
+          <Text style={styles.topBarTitle}>Meus Pratos & Histórico</Text>
+          <View style={{ width: 38 }} />
+        </View>
+        <GuestLockView
+          icon={<ChefHatIcon size={38} color="#EA580C" />}
+          badgeText="CONTA NECESSÁRIA"
+          title="Meus Pratos & Histórico"
+          subtitle="Acesso exclusivo para contas Tempera"
+          description="Entre na sua conta para salvar receitas, gerenciar criações e acompanhar seu histórico culinário."
+          benefits={[
+            { title: 'Receitas Autorais', description: 'Crie, edite e gerencie suas próprias receitas inclusivas.' },
+            { title: 'Pratos Salvos', description: 'Acesse seus favoritos sincronizados em qualquer dispositivo.' },
+          ]}
+          primaryButtonText="Criar Conta Gratuita"
+          secondaryButtonText="Já tenho conta / Fazer Login"
+        />
+      </SafeAreaView>
+    );
+  }
+
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView testID="cooking-history-screen" style={styles.container}>
+      <AlertModal
+        visible={alertState.visible}
+        title={alertState.title}
+        message={alertState.message}
+        variant={alertState.variant}
+        buttonText={alertState.buttonText}
+        secondaryButtonText={alertState.secondaryButtonText}
+        onSecondaryPress={alertState.onSecondaryPress}
+        onClose={() => {
+          if (alertState.onConfirm) {
+            alertState.onConfirm();
+          } else {
+            closeAlert();
+          }
+        }}
+      />
       {/* TopBar */}
       <View style={styles.topBar}>
-        <TouchableOpacity style={styles.backBtn} onPress={handleBack} activeOpacity={0.7}>
+        <TouchableOpacity testID="history-back-btn" style={styles.backBtn} onPress={handleBack} activeOpacity={0.7}>
           <CloseIcon size={18} color="#0C0A09" />
         </TouchableOpacity>
         <Text style={styles.topBarTitle}>Meus Pratos & Histórico</Text>

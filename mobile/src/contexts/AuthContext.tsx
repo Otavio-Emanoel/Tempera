@@ -94,7 +94,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const enterAsGuest = async () => {
     try {
-      await api.auth.logout();
+      if (tokenStorage.getToken()) {
+        await api.auth.logout();
+      } else {
+        tokenStorage.removeToken();
+      }
     } catch {
       // Garante transição limpa para visitante mesmo em falha de rede
     }

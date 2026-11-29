@@ -43,6 +43,12 @@ export const SkillSlider: React.FC<SkillSliderProps> = ({
     return () => animValue.removeListener(listenerId);
   }, []);
 
+  // Sincroniza refs para uso dentro do PanResponder
+  const trackWidthRef = useRef(trackWidth);
+  trackWidthRef.current = trackWidth;
+  const levelRef = useRef(level);
+  levelRef.current = level;
+
   // Sincroniza o valor animado APENAS quando a prop level muda de fora (ex: clique nos cards) E NÃO ESTÁ ARRASTANDO!
   useEffect(() => {
     if (!isDraggingRef.current) {
@@ -72,7 +78,7 @@ export const SkillSlider: React.FC<SkillSliderProps> = ({
         }
 
         startRatioRef.current = currentRatioRef.current;
-        lastEmittedLevelRef.current = level;
+        lastEmittedLevelRef.current = levelRef.current;
 
         Animated.parallel([
           Animated.timing(knobScale, { toValue: 1.25, duration: 80, useNativeDriver: false }),
@@ -80,7 +86,7 @@ export const SkillSlider: React.FC<SkillSliderProps> = ({
         ]).start();
       },
       onPanResponderMove: (evt, gestureState) => {
-        const usableWidth = Math.max(1, trackWidth - 48);
+        const usableWidth = Math.max(1, trackWidthRef.current - 48);
         const deltaRatio = gestureState.dx / usableWidth;
         const newRatio = Math.max(0, Math.min(1, startRatioRef.current + deltaRatio));
 
@@ -115,7 +121,7 @@ export const SkillSlider: React.FC<SkillSliderProps> = ({
           Animated.timing(dragActiveAnim, { toValue: 0, duration: 150, useNativeDriver: false }),
         ]).start();
 
-        const usableWidth = Math.max(1, trackWidth - 48);
+        const usableWidth = Math.max(1, trackWidthRef.current - 48);
         const finalRatio = Math.max(0, Math.min(1, startRatioRef.current + gestureState.dx / usableWidth));
         const velocity = gestureState.vx;
 

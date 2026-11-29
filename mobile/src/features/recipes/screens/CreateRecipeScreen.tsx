@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Image,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
@@ -366,11 +367,16 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
 
       const formData = new FormData();
       formData.append('folder', folder);
-      formData.append('file', {
-        uri: asset.uri,
-        name: fileName,
-        type: mimeType,
-      } as any);
+      if (Platform.OS === 'web') {
+        const blob = await (await fetch(asset.uri)).blob();
+        formData.append('file', blob, fileName);
+      } else {
+        formData.append('file', {
+          uri: asset.uri,
+          name: fileName,
+          type: mimeType,
+        } as any);
+      }
 
       const uploaded = await api.media.upload(formData, folder);
       onSuccess(uploaded.url);
@@ -587,7 +593,11 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
           `As alterações em "${updated?.title || title.trim()}" foram salvas com sucesso!`,
           'success',
           () => {
-            navigation.replace('RecipeDetail', { recipeId: updated?.id || editingRecipeId });
+            if (navigation.canGoBack()) {
+              navigation.goBack();
+            } else {
+              navigation.replace('RecipeDetail', { recipeId: updated?.id || editingRecipeId });
+            }
           }
         );
       } else {
@@ -730,6 +740,7 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Dados do Prato</Text>
           <TextInput
+            testID="create-recipe-title"
             style={styles.input}
             placeholder="Nome da receita (ex: Torta de Frango Sem Glúten)"
             placeholderTextColor="#9CA3AF"
@@ -737,6 +748,7 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
             onChangeText={setTitle}
           />
           <TextInput
+            testID="create-recipe-description"
             style={[styles.input, { height: 68, textAlignVertical: 'top' }]}
             placeholder="Descrição, textura ou dicas de acessibilidade..."
             placeholderTextColor="#9CA3AF"
@@ -749,6 +761,7 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
             <View style={{ flex: 1 }}>
               <Text style={styles.fieldLabel}>Tempo (min):</Text>
               <TextInput
+                testID="create-recipe-time"
                 style={styles.input}
                 keyboardType="numeric"
                 value={timeMin}
@@ -758,6 +771,7 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
             <View style={{ flex: 1 }}>
               <Text style={styles.fieldLabel}>Porções:</Text>
               <TextInput
+                testID="create-recipe-servings"
                 style={styles.input}
                 keyboardType="numeric"
                 value={servings}
@@ -1223,6 +1237,7 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
               <View key={idx} style={{ gap: 6 }}>
                 <View style={styles.builderRow}>
                   <TextInput
+                    testID={`create-recipe-ing-name-${idx}`}
                     style={[styles.input, { flex: 2 }]}
                     placeholder="Ingrediente (ex: Farinha de Arroz)"
                     placeholderTextColor="#9CA3AF"
@@ -1234,6 +1249,7 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
                     }}
                   />
                   <TextInput
+                    testID={`create-recipe-ing-qty-${idx}`}
                     style={[styles.input, { flex: 1 }]}
                     placeholder="Qtd (ex: 200g)"
                     placeholderTextColor="#9CA3AF"
@@ -1315,6 +1331,7 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
                   <Text style={styles.stepNumText}>{idx + 1}</Text>
                 </View>
                 <TextInput
+                  testID={`create-recipe-step-${idx}`}
                   style={[styles.input, { flex: 1 }]}
                   placeholder={`Instrução do passo ${idx + 1}...`}
                   placeholderTextColor="#9CA3AF"
@@ -1410,6 +1427,7 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
 
         {/* Botão de Envio */}
         <TouchableOpacity
+          testID="create-recipe-submit"
           style={[styles.submitBtn, (isSubmitting || uploadingTarget !== null) && styles.buttonDisabled]}
           onPress={handleSubmit}
           disabled={isSubmitting || uploadingTarget !== null}

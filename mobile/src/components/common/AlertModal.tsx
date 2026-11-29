@@ -27,9 +27,12 @@ export interface AlertModalProps {
   variant?: 'angry' | 'success' | 'info' | 'confused';
   secondaryButtonText?: string;
   onSecondaryPress?: () => void;
+  /** Callback seguro chamado ao tocar fora do card ou usar Voltar do sistema. */
+  onDismiss?: () => void;
   actions?: AlertModalAction[];
   useNativeModal?: boolean;
   rating?: number;
+  testID?: string;
 }
 
 export const AlertModal: React.FC<AlertModalProps> = ({
@@ -41,9 +44,11 @@ export const AlertModal: React.FC<AlertModalProps> = ({
   variant = 'info',
   secondaryButtonText,
   onSecondaryPress,
+  onDismiss,
   actions,
   useNativeModal = true,
   rating,
+  testID = 'alert-modal',
 }) => {
   const [modalVisible, setModalVisible] = useState(visible);
 
@@ -128,9 +133,9 @@ export const AlertModal: React.FC<AlertModalProps> = ({
         setModalVisible(false);
       });
     }
-  }, [visible, variant]);
+  }, [visible, variant, title, message]);
 
-  const handleDismiss = () => {
+  const runExitAnimation = (afterClose: () => void) => {
     Animated.parallel([
       Animated.timing(backdropFade, {
         toValue: 0,
@@ -150,60 +155,42 @@ export const AlertModal: React.FC<AlertModalProps> = ({
       }),
     ]).start(() => {
       setModalVisible(false);
-      onClose();
+      afterClose();
     });
   };
 
+  const handleDismiss = () => {
+    runExitAnimation(onClose);
+  };
+
   const handleSecondaryDismiss = () => {
-    Animated.parallel([
-      Animated.timing(backdropFade, {
-        toValue: 0,
-        duration: 200,
-        useNativeDriver: true,
-      }),
-      Animated.timing(modalScale, {
-        toValue: 0.8,
-        duration: 200,
-        easing: Easing.in(Easing.quad),
-        useNativeDriver: true,
-      }),
-      Animated.timing(modalTranslateY, {
-        toValue: 30,
-        duration: 200,
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      setModalVisible(false);
+    runExitAnimation(() => {
       if (onSecondaryPress) {
         onSecondaryPress();
+      } else if (onDismiss) {
+        onDismiss();
       } else {
         onClose();
       }
     });
   };
 
+  const handleSafeCancelDismiss = () => {
+    if (onDismiss) {
+      runExitAnimation(onDismiss);
+      return;
+    }
+    if (secondaryButtonText || (actions && actions.length > 1)) {
+      runExitAnimation(() => {
+        onSecondaryPress?.();
+      });
+      return;
+    }
+    runExitAnimation(onClose);
+  };
+
   const handleActionPress = (callback: () => void) => {
-    Animated.parallel([
-      Animated.timing(backdropFade, {
-        toValue: 0,
-        duration: 200,
-        useNativeDriver: true,
-      }),
-      Animated.timing(modalScale, {
-        toValue: 0.8,
-        duration: 200,
-        easing: Easing.in(Easing.quad),
-        useNativeDriver: true,
-      }),
-      Animated.timing(modalTranslateY, {
-        toValue: 30,
-        duration: 200,
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      setModalVisible(false);
-      callback();
-    });
+    runExitAnimation(callback);
   };
 
   if (!modalVisible) return null;
@@ -214,8 +201,11 @@ export const AlertModal: React.FC<AlertModalProps> = ({
   });
 
   const modalContent = (
-    <TouchableWithoutFeedback onPress={handleDismiss}>
-      <Animated.View style={[styles.backdrop, { opacity: backdropFade }, !useNativeModal && styles.inlineBackdrop]}>
+    <TouchableWithoutFeedback onPress={handleSafeCancelDismiss}>
+      <Animated.View
+        testID={testID}
+        style={[styles.backdrop, { opacity: backdropFade }, !useNativeModal && styles.inlineBackdrop]}
+      >
         <TouchableWithoutFeedback onPress={(e) => e.stopPropagation()}>
           <Animated.View
             style={[
@@ -330,6 +320,9 @@ export const AlertModal: React.FC<AlertModalProps> = ({
                 {actions.map((act, idx) => (
                   <TouchableOpacity
                     key={idx}
+                    testID={`alert-modal-action-${idx}`}
+                    accessibilityRole="button"
+                    accessibilityLabel={act.text}
                     activeOpacity={0.85}
                     onPress={() => handleActionPress(act.onPress)}
                     style={[
@@ -361,6 +354,9 @@ export const AlertModal: React.FC<AlertModalProps> = ({
             ) : secondaryButtonText ? (
               <View style={styles.buttonRow}>
                 <TouchableOpacity
+                  testID="alert-modal-secondary"
+                  accessibilityRole="button"
+                  accessibilityLabel={secondaryButtonText}
                   activeOpacity={0.85}
                   onPress={handleSecondaryDismiss}
                   style={styles.secondaryButton}
@@ -369,6 +365,9 @@ export const AlertModal: React.FC<AlertModalProps> = ({
                 </TouchableOpacity>
 
                 <TouchableOpacity
+                  testID="alert-modal-primary"
+                  accessibilityRole="button"
+                  accessibilityLabel={buttonText}
                   activeOpacity={0.85}
                   onPress={handleDismiss}
                   style={[
@@ -381,6 +380,9 @@ export const AlertModal: React.FC<AlertModalProps> = ({
               </View>
             ) : (
               <TouchableOpacity
+                testID="alert-modal-primary"
+                accessibilityRole="button"
+                accessibilityLabel={buttonText}
                 activeOpacity={0.85}
                 onPress={handleDismiss}
                 style={[
@@ -402,7 +404,7 @@ export const AlertModal: React.FC<AlertModalProps> = ({
   }
 
   return (
-    <Modal transparent visible={modalVisible} animationType="none" onRequestClose={handleDismiss}>
+    <Modal transparent visible={modalVisible} animationType="none" onRequestClose={handleSafeCancelDismiss}>
       {modalContent}
     </Modal>
   );

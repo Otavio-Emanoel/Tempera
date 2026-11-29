@@ -371,6 +371,7 @@ export const GuestSurveyOfferScreen: React.FC<GuestSurveyOfferScreenProps> = ({
 
             {/* BOTÃO 1: SIM, QUERO PERSONALIZAR */}
             <Pressable
+              testID="guest-offer-accept"
               onPress={handleAccept}
               onPressIn={handleBtn1PressIn}
               onPressOut={handleBtn1PressOut}
@@ -404,6 +405,7 @@ export const GuestSurveyOfferScreen: React.FC<GuestSurveyOfferScreenProps> = ({
 
             {/* BOTÃO 2: NÃO, IR DIRETO PARA O FEED */}
             <Pressable
+              testID="guest-offer-skip"
               onPress={handleSkip}
               onPressIn={handleBtn2PressIn}
               onPressOut={handleBtn2PressOut}

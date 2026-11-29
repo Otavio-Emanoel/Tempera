@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -24,9 +24,9 @@ import {
   HeartIcon,
   StarIcon,
 } from '../../../components/common/VectorIcons';
-import api from '../../../services/api';
-import type { DifficultyLevel, Recipe } from '../../../types/api';
 import { MOCK_RECIPES } from '../../../data/mockRecipes';
+import api, { adaptedMockRecipes } from '../../../services/api';
+import type { DifficultyLevel, Recipe } from '../../../types/api';
 import { useAuth } from '../../../contexts/AuthContext';
 import { GuestCreateRecipeModal } from '../../../components/common/GuestCreateRecipeModal';
 import { formatDifficulty } from '../../../utils/formatters';
@@ -193,6 +193,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
   const [refreshing, setRefreshing] = useState(false);
   const [favorites, setFavorites] = useState<Record<string, boolean>>({});
   const [isGuestCreateModalVisible, setIsGuestCreateModalVisible] = useState(false);
+  const hasLoadedRecipesRef = useRef(false);
 
   const handleCreatePress = () => {
     if (isGuest) {
@@ -206,20 +207,21 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
     try {
       if (isPullRefresh) {
         setRefreshing(true);
-      } else {
-        setLoading((prev) => (recipes.length === 0 ? true : prev));
+      } else if (!hasLoadedRecipesRef.current) {
+        setLoading(true);
       }
       const [recipesRes, forYouRes] = await Promise.all([
         api.recipes.list({ limit: 50 }),
         api.recipes.getForYou(),
       ]);
-      const rawItems: Recipe[] = recipesRes.items && recipesRes.items.length > 0 ? recipesRes.items : (MOCK_RECIPES as any);
+      const rawItems: Recipe[] = recipesRes.items && recipesRes.items.length > 0 ? recipesRes.items : adaptedMockRecipes;
       const seenIds = new Set<string>();
       const items = rawItems.filter((recipe) => {
         if (!recipe?.id || seenIds.has(recipe.id)) return false;
         seenIds.add(recipe.id);
         return true;
       });
+      hasLoadedRecipesRef.current = items.length > 0;
       setRecipes(items);
       if (forYouRes.items && forYouRes.items.length > 0) {
         setForYouRecipe(forYouRes.items[0]);
@@ -243,13 +245,13 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
       }
     } catch (err: any) {
       console.warn('Erro ao buscar receitas online, usando receitas padrão:', err?.message);
-      setRecipes((prev) => (prev.length > 0 ? prev : (MOCK_RECIPES as any)));
-      setForYouRecipe((prev) => prev || (MOCK_RECIPES[0] as any) || null);
+      setRecipes((prev) => (prev.length > 0 ? prev : adaptedMockRecipes));
+      setForYouRecipe((prev) => prev || adaptedMockRecipes[0] || null);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [recipes.length, isGuest]);
+  }, [isGuest]);
 
   useFocusEffect(
     useCallback(() => {
@@ -314,7 +316,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
   });
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView testID="feed-screen" style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
@@ -329,7 +331,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
           </View>
         </View>
 
-        <TouchableOpacity style={styles.createBtn} onPress={handleCreatePress} activeOpacity={0.8}>
+        <TouchableOpacity testID="feed-create-button" style={styles.createBtn} onPress={handleCreatePress} activeOpacity={0.8}>
           <PlusIcon size={16} color="#0C0A09" />
           <Text style={styles.createBtnText}>Criar</Text>
         </TouchableOpacity>
@@ -352,6 +354,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
           <View style={styles.searchBox}>
             <SearchIcon size={18} color="#787878" />
             <TextInput
+              testID="feed-search-input"
               style={styles.searchInput}
               placeholder="Buscar receitas, ingredientes ou tags..."
               placeholderTextColor="#9CA3AF"
@@ -361,6 +364,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
           </View>
 
           <TouchableOpacity
+            testID="feed-filter-toggle"
             style={[styles.filterToggleBtn, (showFiltersPanel || activeFiltersCount > 0) && styles.filterToggleBtnActive]}
             onPress={() => setShowFiltersPanel((prev) => !prev)}
             activeOpacity={0.8}
@@ -467,6 +471,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
         {/* Recomendação da IA (ForYou) */}
         {forYouRecipe && !hasActiveSearchOrFilters && (
           <TouchableOpacity
+            testID="feed-for-you-card"
             style={styles.forYouCard}
             onPress={() => onNavigateToRecipe(forYouRecipe.id)}
             activeOpacity={0.85}
@@ -591,6 +596,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
               return (
                 <TouchableOpacity
                   key={item.id}
+                  testID="feed-recipe-card"
                   style={styles.recipeCard}
                   onPress={() => onNavigateToRecipe(item.id)}
                   activeOpacity={0.8}

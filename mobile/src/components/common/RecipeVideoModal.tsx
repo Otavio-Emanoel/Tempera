@@ -9,8 +9,8 @@ import {
   Linking,
   Pressable,
   Image,
+  Platform,
 } from 'react-native';
-import { WebView } from 'react-native-webview';
 import { theme } from '../../constants/theme';
 import {
   CloseIcon,
@@ -81,7 +81,18 @@ export const RecipeVideoModal: React.FC<RecipeVideoModalProps> = ({
   onClose,
 }) => {
   const webViewRef = useRef<any>(null);
+  const webVideoRef = useRef<any>(null);
   const skipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const NativeWebView = useMemo(() => {
+    if (Platform.OS === 'web') return null;
+    try {
+      // Carrega sob demanda apenas no ambiente nativo para não quebrar Expo Web
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      return require('react-native-webview').WebView as React.ComponentType<any>;
+    } catch {
+      return null;
+    }
+  }, []);
 
   const [isLoading, setIsLoading] = useState(true);
   const [hasPlaybackError, setHasPlaybackError] = useState(false);
@@ -136,6 +147,19 @@ export const RecipeVideoModal: React.FC<RecipeVideoModalProps> = ({
 
   const handleTogglePlay = () => {
     if (hasPlaybackError) return;
+    if (Platform.OS === 'web') {
+      const vid = webVideoRef.current;
+      if (!vid) return;
+      if (vid.ended) {
+        vid.currentTime = 0;
+        vid.play?.();
+      } else if (vid.paused) {
+        vid.play?.();
+      } else {
+        vid.pause?.();
+      }
+      return;
+    }
     injectPlayerCommand(`
       if (v.ended) { v.currentTime = 0; v.play(); }
       else if (v.paused) { v.play(); }
@@ -147,6 +171,14 @@ export const RecipeVideoModal: React.FC<RecipeVideoModalProps> = ({
     if (skipTimerRef.current) clearTimeout(skipTimerRef.current);
     setSkipBadge(delta < 0 ? 'back' : 'forward');
     skipTimerRef.current = setTimeout(() => setSkipBadge(null), 650);
+
+    if (Platform.OS === 'web') {
+      const vid = webVideoRef.current;
+      if (!vid) return;
+      const maxT = Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : duration;
+      vid.currentTime = Math.max(0, Math.min(maxT || 0, (vid.currentTime || 0) + delta));
+      return;
+    }
 
     injectPlayerCommand(`
       var maxT = isFinite(v.duration) && v.duration > 0 ? v.duration : ${duration};
@@ -160,6 +192,10 @@ export const RecipeVideoModal: React.FC<RecipeVideoModalProps> = ({
     if (duration <= 0) return;
     const targetSec = clamped * duration;
     setCurrentTime(targetSec);
+    if (Platform.OS === 'web') {
+      if (webVideoRef.current) webVideoRef.current.currentTime = targetSec;
+      return;
+    }
     injectPlayerCommand(`v.currentTime = ${targetSec.toFixed(2)};`);
   };
 
@@ -167,18 +203,36 @@ export const RecipeVideoModal: React.FC<RecipeVideoModalProps> = ({
     const currentIdx = SPEED_OPTIONS.indexOf(playbackRate as (typeof SPEED_OPTIONS)[number]);
     const nextRate = SPEED_OPTIONS[(currentIdx + 1) % SPEED_OPTIONS.length];
     setPlaybackRate(nextRate);
+    if (Platform.OS === 'web') {
+      if (webVideoRef.current) webVideoRef.current.playbackRate = nextRate;
+      return;
+    }
     injectPlayerCommand(`v.playbackRate = ${nextRate};`);
   };
 
   const handleToggleMute = () => {
     const nextMuted = !isMuted;
     setIsMuted(nextMuted);
+    if (Platform.OS === 'web') {
+      if (webVideoRef.current) webVideoRef.current.muted = nextMuted;
+      return;
+    }
     injectPlayerCommand(`v.muted = ${nextMuted ? 'true' : 'false'};`);
   };
 
   const handleRetry = () => {
     setHasPlaybackError(false);
     setIsLoading(true);
+    if (Platform.OS === 'web') {
+      const vid = webVideoRef.current;
+      if (vid) {
+        vid.load?.();
+        vid.play?.().catch(() => {});
+      } else {
+        setIsLoading(false);
+      }
+      return;
+    }
     injectPlayerCommand(`
       var errEl = document.getElementById('err');
       if (errEl) errEl.style.display = 'none';
@@ -276,7 +330,7 @@ export const RecipeVideoModal: React.FC<RecipeVideoModalProps> = ({
       onRequestClose={onClose}
       statusBarTranslucent
     >
-      <View style={[styles.backdrop, isExpanded && styles.backdropExpanded]}>
+      <View testID="recipe-video-modal" style={[styles.backdrop, isExpanded && styles.backdropExpanded]}>
         <View style={[styles.card, isExpanded && styles.cardExpanded]}>
           {/* Cabeçalho Tempera Play */}
           <View style={styles.header}>
@@ -301,6 +355,7 @@ export const RecipeVideoModal: React.FC<RecipeVideoModalProps> = ({
                 <Text style={styles.expandBtnText}>{isExpanded ? 'Normal' : 'Expandir'}</Text>
               </TouchableOpacity>
               <TouchableOpacity
+                testID="recipe-video-close"
                 style={styles.closeBtn}
                 onPress={onClose}
                 activeOpacity={0.7}
@@ -314,58 +369,101 @@ export const RecipeVideoModal: React.FC<RecipeVideoModalProps> = ({
 
           {/* Área de reprodução */}
           <View style={[styles.videoFrame, isExpanded && styles.videoFrameExpanded]}>
-            <WebView
-              ref={webViewRef}
-              key={resolvedUrl}
-              source={{ html: playerHtml }}
-              style={styles.webView}
-              allowsInlineMediaPlayback
-              mediaPlaybackRequiresUserAction={false}
-              javaScriptEnabled
-              domStorageEnabled
-              originWhitelist={['*']}
-              onLoadStart={() => {
-                setIsLoading(true);
-                setHasPlaybackError(false);
-              }}
-              onLoadEnd={() => setIsLoading(false)}
-              onMessage={(evt: { nativeEvent: { data: string } }) => {
-                const raw = evt.nativeEvent.data;
-                if (raw === 'VIDEO_READY') {
-                  setIsLoading(false);
-                  return;
-                }
-                if (raw === 'VIDEO_ERROR') {
-                  setIsLoading(false);
-                  setHasPlaybackError(true);
-                  return;
-                }
-                try {
-                  const msg = JSON.parse(raw);
-                  if (msg.type === 'VIDEO_READY') {
+            {Platform.OS === 'web' ? (
+              youtubeId ? (
+                <iframe
+                  title={title}
+                  src={`https://www.youtube-nocookie.com/embed/${youtubeId}?autoplay=1&playsinline=1&rel=0`}
+                  allow="autoplay; encrypted-media; picture-in-picture"
+                  allowFullScreen
+                  style={{ width: '100%', height: '100%', border: 0 }}
+                  onLoad={() => setIsLoading(false)}
+                  onError={() => {
                     setIsLoading(false);
-                    setIsBuffering(false);
-                  } else if (msg.type === 'VIDEO_ERROR') {
-                    setIsLoading(false);
-                    setIsBuffering(false);
                     setHasPlaybackError(true);
-                  } else if (msg.type === 'BUFFERING') {
-                    setIsBuffering(Boolean(msg.value));
-                  } else if (msg.type === 'STATE') {
+                  }}
+                />
+              ) : (
+                <video
+                  ref={webVideoRef}
+                  src={resolvedUrl}
+                  autoPlay
+                  playsInline
+                  preload="metadata"
+                  style={{ width: '100%', height: '100%', objectFit: 'contain', backgroundColor: '#000' }}
+                  onCanPlay={() => setIsLoading(false)}
+                  onWaiting={() => setIsBuffering(true)}
+                  onPlaying={() => {
+                    setIsBuffering(false);
+                    setIsPaused(false);
+                  }}
+                  onPause={() => setIsPaused(true)}
+                  onEnded={() => setHasEnded(true)}
+                  onTimeUpdate={(e) => {
+                    const el = e.currentTarget;
+                    setCurrentTime(el.currentTime || 0);
+                    setDuration(Number.isFinite(el.duration) ? el.duration : 0);
+                  }}
+                  onError={() => {
                     setIsLoading(false);
-                    setCurrentTime(Number(msg.currentTime) || 0);
-                    setDuration(Number(msg.duration) || 0);
-                    setBufferedEnd(Number(msg.bufferedEnd) || 0);
-                    setIsPaused(Boolean(msg.paused));
-                    setIsMuted(Boolean(msg.muted));
-                    setPlaybackRate(Number(msg.playbackRate) || 1);
-                    setHasEnded(Boolean(msg.ended));
+                    setHasPlaybackError(true);
+                  }}
+                />
+              )
+            ) : NativeWebView ? (
+              <NativeWebView
+                ref={webViewRef}
+                key={resolvedUrl}
+                source={{ html: playerHtml }}
+                style={styles.webView}
+                allowsInlineMediaPlayback
+                mediaPlaybackRequiresUserAction={false}
+                javaScriptEnabled
+                domStorageEnabled
+                originWhitelist={['*']}
+                onLoadStart={() => {
+                  setIsLoading(true);
+                  setHasPlaybackError(false);
+                }}
+                onLoadEnd={() => setIsLoading(false)}
+                onMessage={(evt: { nativeEvent: { data: string } }) => {
+                  const raw = evt.nativeEvent.data;
+                  if (raw === 'VIDEO_READY') {
+                    setIsLoading(false);
+                    return;
                   }
-                } catch {
-                  // Ignore unexpected non-JSON WebView messages
-                }
-              }}
-            />
+                  if (raw === 'VIDEO_ERROR') {
+                    setIsLoading(false);
+                    setHasPlaybackError(true);
+                    return;
+                  }
+                  try {
+                    const msg = JSON.parse(raw);
+                    if (msg.type === 'VIDEO_READY') {
+                      setIsLoading(false);
+                      setIsBuffering(false);
+                    } else if (msg.type === 'VIDEO_ERROR') {
+                      setIsLoading(false);
+                      setIsBuffering(false);
+                      setHasPlaybackError(true);
+                    } else if (msg.type === 'BUFFERING') {
+                      setIsBuffering(Boolean(msg.value));
+                    } else if (msg.type === 'STATE') {
+                      setIsLoading(false);
+                      setCurrentTime(Number(msg.currentTime) || 0);
+                      setDuration(Number(msg.duration) || 0);
+                      setBufferedEnd(Number(msg.bufferedEnd) || 0);
+                      setIsPaused(Boolean(msg.paused));
+                      setIsMuted(Boolean(msg.muted));
+                      setPlaybackRate(Number(msg.playbackRate) || 1);
+                      setHasEnded(Boolean(msg.ended));
+                    }
+                  } catch {
+                    // Ignore unexpected non-JSON WebView messages
+                  }
+                }}
+              />
+            ) : null}
 
             {/* Superfície interativa nativa Tempera por cima de vídeos MP4 */}
             {!youtubeId && !hasPlaybackError && (

@@ -145,6 +145,7 @@ export const RecipeReviewsSection: React.FC<RecipeReviewsSectionProps> = ({
             {/* Botões de Editar e Excluir Minha Avaliação */}
             <View style={styles.myReviewActionsRow}>
               <TouchableOpacity
+                testID="review-edit-my-btn"
                 style={[styles.editMyReviewBtn, { flex: 1 }]}
                 onPress={() => (onEditReview ? onEditReview(myReview) : onOpenReviewModal())}
                 activeOpacity={0.8}
@@ -154,6 +155,7 @@ export const RecipeReviewsSection: React.FC<RecipeReviewsSectionProps> = ({
               </TouchableOpacity>
               {(onDeleteReview || onDeleteMyReview) && (
                 <TouchableOpacity
+                  testID="review-delete-my-btn"
                   style={styles.deleteMyReviewBtn}
                   onPress={() => (onDeleteReview ? onDeleteReview(myReview) : onDeleteMyReview?.())}
                   activeOpacity={0.8}
@@ -195,6 +197,7 @@ export const RecipeReviewsSection: React.FC<RecipeReviewsSectionProps> = ({
 
           {/* Botão de Avaliar ou Editar */}
           <TouchableOpacity
+            testID="review-open-modal-btn"
             style={styles.ctaReviewBtn}
             onPress={onOpenReviewModal}
             activeOpacity={0.8}

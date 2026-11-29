@@ -207,7 +207,7 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.overlay}>
+      <View testID="review-modal" style={styles.overlay}>
         <View style={styles.modalCard}>
           {/* Header Neo-Brutalist */}
           <View style={styles.modalHeader}>
@@ -217,7 +217,7 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
                 {recipeTitle}
               </Text>
             </View>
-            <TouchableOpacity style={styles.closeBtn} onPress={onClose} activeOpacity={0.7}>
+            <TouchableOpacity testID="review-close-button" style={styles.closeBtn} onPress={onClose} activeOpacity={0.7}>
               <CloseIcon size={16} color="#0C0A09" />
             </TouchableOpacity>
           </View>
@@ -234,6 +234,7 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
                 {[1, 2, 3, 4, 5].map((star) => (
                   <TouchableOpacity
                     key={star}
+                    testID={`review-star-${star}`}
                     style={styles.starBtn}
                     onPress={() => setRating(star)}
                     activeOpacity={0.7}
@@ -279,6 +280,7 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
                 </Text>
               </View>
               <TextInput
+                testID="review-comment-input"
                 style={[styles.commentInput, comment.length > 500 && styles.commentInputOver]}
                 placeholder="Conte o que achou da textura, sabor e facilidade..."
                 placeholderTextColor="#9CA3AF"
@@ -295,6 +297,7 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
           <View style={styles.modalFooter}>
             {initialReview && onDelete && (
               <TouchableOpacity
+                testID="review-delete-button"
                 style={[styles.deleteReviewButton, isSubmitting && styles.buttonDisabled]}
                 onPress={() => {
                   setAlertConfig({
@@ -335,6 +338,7 @@ export const RecipeReviewModal: React.FC<RecipeReviewModalProps> = ({
               </TouchableOpacity>
             )}
             <TouchableOpacity
+              testID="review-submit-button"
               style={[styles.submitButton, { flex: 1 }, isSubmitting && styles.buttonDisabled]}
               onPress={handleSubmit}
               disabled={isSubmitting}
