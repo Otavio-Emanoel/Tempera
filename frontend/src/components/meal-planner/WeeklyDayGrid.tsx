@@ -137,6 +137,7 @@ export default function WeeklyDayGrid({
                                 fill
                                 sizes="66px"
                                 className="object-cover"
+                                referrerPolicy="no-referrer"
                                 unoptimized
                               />
                             </div>

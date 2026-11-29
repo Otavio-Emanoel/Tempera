@@ -483,6 +483,7 @@ export default function CreateRecipeBasicStep({
                       width={20}
                       height={20}
                       className="h-5 w-5 rounded object-cover"
+                      referrerPolicy="no-referrer"
                       unoptimized
                     />
                     <span>{tpl.label}</span>
@@ -544,7 +545,7 @@ export default function CreateRecipeBasicStep({
             <div className="mt-3 flex flex-wrap gap-2">
               {form.galleryImages.map((img, idx) => (
                 <div key={`${img}-${idx}`} className="relative h-16 w-16 overflow-hidden rounded-xl border-2 border-[#0C0A09] bg-white">
-                  <Image src={resolveMediaUrl(img) || img} alt={`Foto extra ${idx + 1}`} fill className="object-cover" unoptimized />
+                  <Image src={resolveMediaUrl(img) || img} alt={`Foto extra ${idx + 1}`} fill className="object-cover" referrerPolicy="no-referrer" unoptimized />
                   <button
                     type="button"
                     onClick={() =>

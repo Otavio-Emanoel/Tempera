@@ -185,6 +185,7 @@ export default function SlotRecipePickerModal({
                             fill
                             sizes="112px"
                             className="object-cover transition duration-300 group-hover:scale-105"
+                            referrerPolicy="no-referrer"
                             unoptimized
                           />
                         ) : (

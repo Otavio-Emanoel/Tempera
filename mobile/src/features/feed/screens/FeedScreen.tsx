@@ -179,7 +179,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
   onNavigateToRecipe,
   onNavigateToCreateRecipe,
 }) => {
-  const { isGuest, navigateToAuth } = useAuth();
+  const { isGuest, isAuthenticated, navigateToAuth } = useAuth();
   const [search, setSearch] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [selectedMeal, setSelectedMeal] = useState<string | null>(null);
@@ -192,6 +192,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [favorites, setFavorites] = useState<Record<string, boolean>>({});
+  const [togglingFavIds, setTogglingFavIds] = useState<Record<string, boolean>>({});
   const [isGuestCreateModalVisible, setIsGuestCreateModalVisible] = useState(false);
   const hasLoadedRecipesRef = useRef(false);
 
@@ -260,18 +261,23 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
   );
 
   const handleToggleFavorite = async (recipeId: string) => {
-    if (isGuest) {
+    if (isGuest || !isAuthenticated) {
       setIsGuestCreateModalVisible(true);
       return;
     }
 
+    if (togglingFavIds[recipeId]) return;
+
     const prev = Boolean(favorites[recipeId]);
+    setTogglingFavIds((cur) => ({ ...cur, [recipeId]: true }));
     setFavorites((cur) => ({ ...cur, [recipeId]: !prev }));
     try {
       const res = await api.favorites.toggle(recipeId);
       setFavorites((cur) => ({ ...cur, [recipeId]: Boolean(res.isFavorite) }));
     } catch {
       setFavorites((cur) => ({ ...cur, [recipeId]: prev }));
+    } finally {
+      setTogglingFavIds((cur) => ({ ...cur, [recipeId]: false }));
     }
   };
 
@@ -594,72 +600,78 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
                 .slice(0, 2);
 
               return (
-                <TouchableOpacity
-                  key={item.id}
-                  testID="feed-recipe-card"
-                  style={styles.recipeCard}
-                  onPress={() => onNavigateToRecipe(item.id)}
-                  activeOpacity={0.8}
-                >
-                  {cardImageUri ? (
-                    <Image source={{ uri: cardImageUri }} style={styles.cardImage} />
-                  ) : (
-                    <View style={[styles.cardImage, styles.imgPlaceholder]}>
-                      <ChefHatIcon size={24} color="#0C0A09" />
-                    </View>
-                  )}
-
-                  <View style={styles.cardContent}>
-                    <View style={styles.cardTitleRow}>
-                      <Text style={styles.cardTitle} numberOfLines={2}>
-                        {item.title}
-                      </Text>
-                      <TouchableOpacity
-                        style={[styles.favMiniBtn, favorites[item.id] && styles.favMiniBtnActive]}
-                        onPress={() => handleToggleFavorite(item.id)}
-                        activeOpacity={0.75}
-                        accessibilityLabel={favorites[item.id] ? 'Remover dos Pratos Salvos' : 'Salvar receita'}
-                      >
-                        <HeartIcon
-                          size={14}
-                          color={favorites[item.id] ? '#DC2626' : '#4B5563'}
-                          filled={Boolean(favorites[item.id])}
-                        />
-                      </TouchableOpacity>
-                    </View>
-
-                    <View style={styles.cardBadgesRow}>
-                      <View style={styles.miniBadge}>
-                        <ClockIcon size={11} color="#0C0A09" />
-                        <Text style={styles.miniBadgeText}>{item.estimatedTimeMinutes} min</Text>
+                <View key={item.id} style={styles.recipeCard}>
+                  <TouchableOpacity
+                    testID="feed-recipe-card"
+                    style={styles.recipeCardMain}
+                    onPress={() => onNavigateToRecipe(item.id)}
+                    activeOpacity={0.8}
+                  >
+                    {cardImageUri ? (
+                      <Image source={{ uri: cardImageUri }} style={styles.cardImage} />
+                    ) : (
+                      <View style={[styles.cardImage, styles.imgPlaceholder]}>
+                        <ChefHatIcon size={24} color="#0C0A09" />
                       </View>
-                      <View style={styles.miniBadge}>
-                        <ChefHatIcon size={11} color="#0C0A09" />
-                        <Text style={styles.miniBadgeText}>{formatDifficulty(item.difficultyLevel)}</Text>
+                    )}
+
+                    <View style={styles.cardContent}>
+                      <View style={styles.cardTitleRow}>
+                        <Text style={styles.cardTitle} numberOfLines={2}>
+                          {item.title}
+                        </Text>
                       </View>
-                      {typeof item.averageRating === 'number' && item.averageRating > 0 && (
+
+                      <View style={styles.cardBadgesRow}>
                         <View style={styles.miniBadge}>
-                          <StarIcon size={11} color="#F57820" />
-                          <Text style={styles.miniBadgeText}>{item.averageRating.toFixed(1)}</Text>
+                          <ClockIcon size={11} color="#0C0A09" />
+                          <Text style={styles.miniBadgeText}>{item.estimatedTimeMinutes} min</Text>
                         </View>
-                      )}
-                      {showVideoBadge && (
-                        <View style={styles.videoMiniBadge}>
-                          <PlayIcon size={10} color="#FFFFFF" />
-                          <Text style={styles.videoMiniBadgeText}>Vídeo</Text>
+                        <View style={styles.miniBadge}>
+                          <ChefHatIcon size={11} color="#0C0A09" />
+                          <Text style={styles.miniBadgeText}>{formatDifficulty(item.difficultyLevel)}</Text>
                         </View>
-                      )}
-                    </View>
+                        {typeof item.averageRating === 'number' && item.averageRating > 0 && (
+                          <View style={styles.miniBadge}>
+                            <StarIcon size={11} color="#F57820" />
+                            <Text style={styles.miniBadgeText}>{item.averageRating.toFixed(1)}</Text>
+                          </View>
+                        )}
+                        {showVideoBadge && (
+                          <View style={styles.videoMiniBadge}>
+                            <PlayIcon size={10} color="#FFFFFF" />
+                            <Text style={styles.videoMiniBadgeText}>Vídeo</Text>
+                          </View>
+                        )}
+                      </View>
 
-                    <View style={styles.cardTagsRow}>
-                      {cleanTags.map((t, i) => (
-                        <View key={`${t}-${i}`} style={styles.tagPill}>
-                          <Text style={styles.tagPillText}>{t}</Text>
-                        </View>
-                      ))}
+                      <View style={styles.cardTagsRow}>
+                        {cleanTags.map((t, i) => (
+                          <View key={`${t}-${i}`} style={styles.tagPill}>
+                            <Text style={styles.tagPillText}>{t}</Text>
+                          </View>
+                        ))}
+                      </View>
                     </View>
-                  </View>
-                </TouchableOpacity>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    testID={`feed-fav-${item.id}`}
+                    style={[styles.favMiniBtn, favorites[item.id] && styles.favMiniBtnActive]}
+                    onPress={() => handleToggleFavorite(item.id)}
+                    disabled={Boolean(togglingFavIds[item.id])}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                    activeOpacity={0.75}
+                    accessibilityRole="button"
+                    accessibilityLabel={favorites[item.id] ? 'Remover dos Pratos Salvos' : 'Salvar receita'}
+                  >
+                    <HeartIcon
+                      size={16}
+                      color={favorites[item.id] ? '#DC2626' : '#4B5563'}
+                      filled={Boolean(favorites[item.id])}
+                    />
+                  </TouchableOpacity>
+                </View>
               );
             })}
           </View>
@@ -1074,7 +1086,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   recipeCard: {
-    flexDirection: 'row',
+    position: 'relative',
     backgroundColor: '#FFFFFF',
     borderWidth: 2.5,
     borderColor: '#0C0A09',
@@ -1084,6 +1096,10 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 3, height: 3 },
     shadowOpacity: 1,
     shadowRadius: 0,
+  },
+  recipeCardMain: {
+    flex: 1,
+    flexDirection: 'row',
   },
   cardImage: {
     width: 100,
@@ -1099,6 +1115,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#0C0A09',
     flex: 1,
+    paddingRight: 38,
   },
   cardTitleRow: {
     flexDirection: 'row',
@@ -1107,9 +1124,13 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   favMiniBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    zIndex: 5,
+    width: 32,
+    height: 32,
+    borderRadius: 9,
     backgroundColor: '#FFF9F2',
     borderWidth: 1.5,
     borderColor: '#0C0A09',

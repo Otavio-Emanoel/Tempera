@@ -631,6 +631,7 @@ export default function RecipeStepsAndReviewsPanel({
                             alt={`Foto do prato preparada por ${review.userDisplayName}`}
                             fill
                             className="object-cover"
+                            referrerPolicy="no-referrer"
                             unoptimized
                           />
                         </div>

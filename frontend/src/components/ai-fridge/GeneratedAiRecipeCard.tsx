@@ -306,6 +306,7 @@ export default function GeneratedAiRecipeCard({
                       fill
                       sizes="160px"
                       className="object-cover"
+                      referrerPolicy="no-referrer"
                       unoptimized
                     />
                   </div>

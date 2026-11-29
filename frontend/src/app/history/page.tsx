@@ -338,6 +338,7 @@ export default function HistoryPage() {
                                   alt={recipe.title}
                                   fill
                                   className="object-cover group-hover:scale-105 transition-transform duration-300"
+                                  referrerPolicy="no-referrer"
                                   unoptimized
                                 />
                               ) : (
@@ -458,6 +459,7 @@ export default function HistoryPage() {
                                   alt={recipe.title}
                                   fill
                                   className="object-cover group-hover:scale-105 transition-transform duration-300"
+                                  referrerPolicy="no-referrer"
                                   unoptimized
                                 />
                               ) : (
@@ -531,6 +533,7 @@ export default function HistoryPage() {
                         alt={photo.recipeTitle}
                         fill
                         className="object-cover group-hover:scale-105 transition-transform duration-300"
+                        referrerPolicy="no-referrer"
                         unoptimized
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex flex-col justify-end p-3 text-white">
@@ -605,6 +608,7 @@ export default function HistoryPage() {
                                 alt={item.recipeTitle}
                                 fill
                                 className="object-cover"
+                                referrerPolicy="no-referrer"
                                 unoptimized
                               />
                             </div>

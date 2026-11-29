@@ -97,6 +97,7 @@ export default function FeedPageHero({
             sizes="(max-width: 1024px) 100vw, 384px"
             className="object-cover hover:scale-105 transition-transform duration-300"
             priority
+            referrerPolicy="no-referrer"
             unoptimized
           />
           {hasRecipeVideo(featuredRecipe) && (

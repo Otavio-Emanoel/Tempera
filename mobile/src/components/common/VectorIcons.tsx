@@ -1600,54 +1600,103 @@ export const HeartIcon: React.FC<IconProps & { filled?: boolean }> = ({
   color = '#0C0A09',
   filled = false,
 }) => {
-  const unit = size * 0.44;
-  const stroke = Math.max(1.8, Math.round(size * 0.1));
+  const u = Math.max(8, Math.round(size * 0.5));
+  const r = u / 2;
+  const s = Math.max(1.8, Math.round(size * 0.12 * 10) / 10);
+
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <View
         style={{
-          width: unit,
-          height: unit,
-          marginTop: size * 0.12,
+          width: u,
+          height: u,
+          marginTop: Math.round(size * 0.14),
           transform: [{ rotate: '-45deg' }],
-          backgroundColor: filled ? color : 'transparent',
-          borderLeftWidth: filled ? 0 : stroke,
-          borderBottomWidth: filled ? 0 : stroke,
-          borderColor: color,
         }}
       >
-        <View
-          style={{
-            position: 'absolute',
-            top: -(unit / 2),
-            left: filled ? 0 : -stroke,
-            width: unit,
-            height: unit / 2,
-            borderTopLeftRadius: unit / 2,
-            borderTopRightRadius: unit / 2,
-            backgroundColor: filled ? color : 'transparent',
-            borderTopWidth: filled ? 0 : stroke,
-            borderLeftWidth: filled ? 0 : stroke,
-            borderRightWidth: filled ? 0 : stroke,
-            borderColor: color,
-          }}
-        />
-        <View
-          style={{
-            position: 'absolute',
-            top: filled ? 0 : -stroke,
-            right: -(unit / 2),
-            width: unit / 2,
-            height: unit,
-            borderTopRightRadius: unit / 2,
-            borderBottomRightRadius: unit / 2,
-            backgroundColor: filled ? color : 'transparent',
-            borderTopWidth: filled ? 0 : stroke,
-            borderRightWidth: filled ? 0 : stroke,
-            borderBottomWidth: filled ? 0 : stroke,
-            borderColor: color,
-          }}
-        />
+        {filled ? (
+          <>
+            <View
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                width: u,
+                height: u,
+                backgroundColor: color,
+              }}
+            />
+            <View
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: -r,
+                width: u,
+                height: u,
+                borderRadius: r,
+                backgroundColor: color,
+              }}
+            />
+            <View
+              style={{
+                position: 'absolute',
+                left: r,
+                top: 0,
+                width: u,
+                height: u,
+                borderRadius: r,
+                backgroundColor: color,
+              }}
+            />
+          </>
+        ) : (
+          <>
+            <View
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                width: u,
+                height: u,
+                borderLeftWidth: s,
+                borderBottomWidth: s,
+                borderColor: color,
+              }}
+            />
+            <View
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: -r,
+                width: u,
+                height: r + s / 2,
+                borderTopLeftRadius: r,
+                borderTopRightRadius: r,
+                borderTopWidth: s,
+                borderLeftWidth: s,
+                borderRightWidth: s,
+                borderBottomWidth: 0,
+                borderColor: color,
+              }}
+            />
+            <View
+              style={{
+                position: 'absolute',
+                left: r - s / 2,
+                top: 0,
+                width: r + s / 2,
+                height: u,
+                borderTopRightRadius: r,
+                borderBottomRightRadius: r,
+                borderTopWidth: s,
+                borderRightWidth: s,
+                borderBottomWidth: s,
+                borderLeftWidth: 0,
+                borderColor: color,
+              }}
+            />
+          </>
+        )}
       </View>
     </View>
   );

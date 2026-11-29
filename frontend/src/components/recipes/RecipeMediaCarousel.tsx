@@ -201,6 +201,7 @@ export default function RecipeMediaCarousel({
                   sizes="(max-width: 768px) 100vw, 1200px"
                   priority={idx === 0}
                   draggable={false}
+                  referrerPolicy="no-referrer"
                   unoptimized
                 />
               ) : slide.type === 'placeholder' ? (
@@ -325,11 +326,11 @@ export default function RecipeMediaCarousel({
                 title={slide.label}
               >
                 {slide.type === 'image' ? (
-                  <Image src={slide.url} alt={slide.label} fill className="object-cover" unoptimized />
+                  <Image src={slide.url} alt={slide.label} fill className="object-cover" referrerPolicy="no-referrer" unoptimized />
                 ) : (
                   <>
                     {slide.posterUrl ? (
-                      <Image src={slide.posterUrl} alt={slide.label} fill className="object-cover opacity-55" unoptimized />
+                      <Image src={slide.posterUrl} alt={slide.label} fill className="object-cover opacity-55" referrerPolicy="no-referrer" unoptimized />
                     ) : null}
                     <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/35 text-white">
                       <span className="w-6 h-6 rounded-full bg-[#FED74C] text-[#0C0A09] border border-[#0C0A09] flex items-center justify-center shadow">

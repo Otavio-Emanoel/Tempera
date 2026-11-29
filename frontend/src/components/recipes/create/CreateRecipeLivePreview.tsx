@@ -205,6 +205,7 @@ export default function CreateRecipeLivePreview({
               fill
               sizes="(max-width: 1024px) 100vw, 300px"
               className="object-cover"
+              referrerPolicy="no-referrer"
               unoptimized
             />
           ) : (
