@@ -43,3 +43,7 @@ yarn-error.*
 
 # local cached voice model assets
 public/voice/
+
+# Playwright E2E reports & traces
+playwright-report/
+test-results/
