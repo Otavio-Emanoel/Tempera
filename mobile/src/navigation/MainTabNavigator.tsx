@@ -463,10 +463,16 @@ const LiquidGlassTabBar: React.FC<LiquidGlassTabBarProps> = ({
     >
       <View style={styles.dockOuterContainer} pointerEvents="box-none">
         {/* Camada de vidro líquido (blur real + refração de borda + reflexo especular) */}
-        <View style={styles.glassShell} pointerEvents="none">
+        <View
+          style={[
+            styles.glassShell,
+            highContrastMode && { borderColor: '#E4E4E7', borderWidth: 1.5 },
+          ]}
+          pointerEvents="none"
+        >
           <BlurView
             intensity={blurIntensity}
-            tint={blurTint}
+            tint={highContrastMode ? 'dark' : blurTint}
             {...(Platform.OS === 'android'
               ? {
                   blurMethod: activeBlurNode
@@ -483,13 +489,13 @@ const LiquidGlassTabBar: React.FC<LiquidGlassTabBarProps> = ({
               StyleSheet.absoluteFill,
               styles.glassTintLayer,
               {
-                backgroundColor: highContrastMode ? 'rgba(12, 10, 9, 0.94)' : glassTintColor,
-                borderColor: highContrastMode ? '#FED74C' : 'rgba(255, 255, 255, 0.55)',
+                backgroundColor: highContrastMode ? 'rgba(15, 15, 19, 0.96)' : glassTintColor,
+                borderColor: highContrastMode ? '#E4E4E7' : 'rgba(255, 255, 255, 0.55)',
               },
             ]}
           />
-          <View style={styles.glassSpecularRim} />
-          <View style={styles.glassTopHighlight} />
+          {!highContrastMode && <View style={styles.glassSpecularRim} />}
+          {!highContrastMode && <View style={styles.glassTopHighlight} />}
         </View>
 
         <View
@@ -514,12 +520,19 @@ const LiquidGlassTabBar: React.FC<LiquidGlassTabBarProps> = ({
               style={[
                 styles.slidingPillInner,
                 isStyled ? styles.slidingPillStyled : styles.slidingPillNative,
+                highContrastMode && {
+                  backgroundColor: 'rgba(254, 215, 76, 0.16)',
+                  borderColor: '#FED74C',
+                  borderTopColor: '#FED74C',
+                  borderBottomColor: '#FED74C',
+                  shadowOpacity: 0,
+                },
                 {
                   transform: [{ scaleX: stretchAnim }, { scaleY: stretchY }],
                 },
               ]}
             >
-              <View style={styles.pillTopSheen} />
+              {!highContrastMode && <View style={styles.pillTopSheen} />}
             </Animated.View>
           </Animated.View>
 
@@ -532,7 +545,7 @@ const LiquidGlassTabBar: React.FC<LiquidGlassTabBarProps> = ({
               : isStyled
               ? '#F57820'
               : '#1C1917';
-            const inactiveColor = highContrastMode ? '#E5E7EB' : '#6B7280';
+            const inactiveColor = highContrastMode ? '#D4D4D8' : '#6B7280';
             const iconColor = isTabActive ? activeColor : inactiveColor;
 
             const renderIcon = () => {

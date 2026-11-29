@@ -27,6 +27,7 @@ import api from '../../../services/api';
 import { MOCK_RECIPES } from '../../../data/mockRecipes';
 import type { WeeklyPlan, DayOfWeek, MealSlot, Recipe } from '../../../types/api';
 import { useAuth } from '../../../contexts/AuthContext';
+import { useAccessibility } from '../../../contexts/AccessibilityContext';
 import { GuestLockView } from '../../../components/common/GuestLockView';
 import { AlertModal } from '../../../components/common/AlertModal';
 import { getFriendlyErrorMessage } from '../../../utils/friendlyError';
@@ -90,6 +91,7 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
   onNavigateToShoppingList,
 }) => {
   const { isGuest } = useAuth();
+  const { colors: a11yColors, highContrastMode, scaleFont } = useAccessibility();
   const insets = useSafeAreaInsets();
   const [selectedDay, setSelectedDay] = useState<DayOfWeek>('monday');
   const [plan, setPlan] = useState<WeeklyPlan | null>(null);
@@ -352,15 +354,24 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
 
   if (isGuest) {
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
+      <SafeAreaView style={[styles.container, { backgroundColor: a11yColors.background }]}>
+        <View
+          style={[
+            styles.header,
+            { backgroundColor: a11yColors.surface, borderBottomColor: a11yColors.border },
+          ]}
+        >
           <View style={styles.headerLeft}>
             <View style={styles.headerIconContainer}>
               <CalendarIcon size={24} color="#0C0A09" />
             </View>
             <View>
-              <Text style={styles.headerTitle}>Cardápio Semanal</Text>
-              <Text style={styles.headerSubtitle}>Modo Visitante (Sem Conta)</Text>
+              <Text style={[styles.headerTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(20) }]}>
+                Cardápio Semanal
+              </Text>
+              <Text style={[styles.headerSubtitle, { color: a11yColors.textSecondary, fontSize: scaleFont(12) }]}>
+                Modo Visitante (Sem Conta)
+              </Text>
             </View>
           </View>
         </View>
@@ -393,7 +404,7 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
   }
 
   return (
-    <SafeAreaView testID="meal-planner-screen" style={styles.container}>
+    <SafeAreaView testID="meal-planner-screen" style={[styles.container, { backgroundColor: a11yColors.background }]}>
       <AlertModal
         visible={modalConfig.visible}
         title={modalConfig.title}
@@ -406,35 +417,60 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
       />
 
       {/* Header Neo-Brutalist */}
-      <View style={styles.header}>
+      <View
+        style={[
+          styles.header,
+          { backgroundColor: a11yColors.surface, borderBottomColor: a11yColors.border },
+        ]}
+      >
         <View style={styles.headerLeft}>
           <View style={styles.headerIconContainer}>
             <CalendarIcon size={24} color="#0C0A09" />
           </View>
           <View>
-            <Text style={styles.headerTitle}>Planejador Semanal</Text>
-            <Text style={styles.headerSubtitle}>Nutrição equilibrada & Zero desperdício</Text>
+            <Text style={[styles.headerTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(20) }]}>
+              Planejador Semanal
+            </Text>
+            <Text style={[styles.headerSubtitle, { color: a11yColors.textSecondary, fontSize: scaleFont(12) }]}>
+              Nutrição equilibrada & Zero desperdício
+            </Text>
           </View>
         </View>
       </View>
 
       <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: 100 + insets.bottom }]} showsVerticalScrollIndicator={false}>
         {/* Banner de Ação Rápida */}
-        <View style={styles.aiBanner}>
+        <View
+          style={[
+            styles.aiBanner,
+            highContrastMode && { backgroundColor: '#16161B', borderColor: '#FED74C' },
+          ]}
+        >
           <View style={styles.aiBannerContent}>
-            <View style={styles.aiBadge}>
+            <View
+              style={[
+                styles.aiBadge,
+                highContrastMode && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
+              ]}
+            >
               <ChefHatIcon size={16} color="#0C0A09" />
               <Text style={styles.aiBadgeText}>PLANEJAMENTO RÁPIDO</Text>
             </View>
-            <Text style={styles.aiBannerTitle}>Organize a semana em 1 toque</Text>
-            <Text style={styles.aiBannerDesc}>
+            <Text style={[styles.aiBannerTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(18) }]}>
+              Organize a semana em 1 toque
+            </Text>
+            <Text style={[styles.aiBannerDesc, { color: a11yColors.textSecondary, fontSize: scaleFont(13) }]}>
               Escolha receitas do catálogo para cada horário ou gere uma sugestão completa com base nas suas restrições.
             </Text>
           </View>
 
           <View style={styles.actionButtonsRow}>
             <TouchableOpacity
-              style={[styles.aiButton, isGeneratingAi && styles.buttonDisabled]}
+              style={[
+                styles.aiButton,
+                highContrastMode && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
+                isGeneratingAi && styles.buttonDisabled,
+              ]}
               onPress={handleGenerateAi}
               disabled={isGeneratingAi}
               activeOpacity={0.8}
@@ -453,17 +489,21 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
 
             <TouchableOpacity
               testID="meal-planner-export-btn"
-              style={[styles.exportButton, isExporting && styles.buttonDisabled]}
+              style={[
+                styles.exportButton,
+                highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+                isExporting && styles.buttonDisabled,
+              ]}
               onPress={handleExportShopping}
               disabled={isExporting}
               activeOpacity={0.8}
             >
               {isExporting ? (
-                <ActivityIndicator size="small" color="#0C0A09" />
+                <ActivityIndicator size="small" color={a11yColors.textPrimary} />
               ) : (
                 <>
-                  <ShoppingCartIcon size={16} color="#0C0A09" />
-                  <Text style={styles.exportButtonText} numberOfLines={1} adjustsFontSizeToFit>
+                  <ShoppingCartIcon size={16} color={a11yColors.textPrimary} />
+                  <Text style={[styles.exportButtonText, { color: a11yColors.textPrimary }]} numberOfLines={1} adjustsFontSizeToFit>
                     Exportar Compras
                   </Text>
                 </>
@@ -480,12 +520,33 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
               return (
                 <TouchableOpacity
                   key={day.id}
-                  style={[styles.dayCard, isSelected && styles.dayCardActive]}
+                  style={[
+                    styles.dayCard,
+                    highContrastMode && { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+                    isSelected && styles.dayCardActive,
+                    highContrastMode && isSelected && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
+                  ]}
                   onPress={() => setSelectedDay(day.id)}
                   activeOpacity={0.8}
                 >
-                  <Text style={[styles.dayShort, isSelected && styles.dayTextActive]}>{day.short}</Text>
-                  <Text style={[styles.dayLabel, isSelected && styles.dayTextActive]}>
+                  <Text
+                    style={[
+                      styles.dayShort,
+                      highContrastMode && { color: a11yColors.textPrimary },
+                      isSelected && styles.dayTextActive,
+                      highContrastMode && isSelected && { color: '#09090B' },
+                    ]}
+                  >
+                    {day.short}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.dayLabel,
+                      highContrastMode && { color: a11yColors.textSecondary },
+                      isSelected && styles.dayTextActive,
+                      highContrastMode && isSelected && { color: '#09090B' },
+                    ]}
+                  >
                     {day.id === 'saturday' || day.id === 'sunday' ? 'Fim de sem.' : 'Dia'}
                   </Text>
                   {isSelected && <View style={styles.dayActiveDot} />}
@@ -497,16 +558,16 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
 
         {/* Lista de Refeições do Dia Selecionado */}
         <View style={styles.daySectionHeader}>
-          <Text style={styles.daySectionTitle}>
+          <Text style={[styles.daySectionTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(18) }]}>
             {activeDayLabel}
           </Text>
-          <Text style={styles.daySectionBadge}>4 Refeições</Text>
+          <Text style={[styles.daySectionBadge, highContrastMode && { color: '#09090B' }]}>4 Refeições</Text>
         </View>
 
         {loading ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={theme.colors.primary} />
-            <Text style={styles.loadingText}>Carregando plano semanal...</Text>
+            <Text style={[styles.loadingText, { color: a11yColors.textSecondary }]}>Carregando plano semanal...</Text>
           </View>
         ) : (
           <View style={styles.mealSlotsContainer}>
@@ -515,14 +576,27 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
               const mealImageUri = resolveMediaUrl(item?.recipeImageUrl);
 
               return (
-                <View key={slot.id} style={styles.slotCard}>
+                <View
+                  key={slot.id}
+                  style={[
+                    styles.slotCard,
+                    { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+                  ]}
+                >
                   <View style={styles.slotHeader}>
                     <View style={styles.slotTitleRow}>
-                      <Text style={styles.slotTitle}>{slot.title}</Text>
+                      <Text style={[styles.slotTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(15) }]}>
+                        {slot.title}
+                      </Text>
                     </View>
-                    <View style={styles.slotTimeBadge}>
-                      <ClockIcon size={12} color="#787878" />
-                      <Text style={styles.slotTimeText}>{slot.time}</Text>
+                    <View
+                      style={[
+                        styles.slotTimeBadge,
+                        highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: '#3F3F46', borderWidth: 1 },
+                      ]}
+                    >
+                      <ClockIcon size={12} color={a11yColors.textSecondary} />
+                      <Text style={[styles.slotTimeText, { color: a11yColors.textSecondary }]}>{slot.time}</Text>
                     </View>
                   </View>
 
@@ -531,23 +605,28 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
                       {mealImageUri ? (
                         <Image source={{ uri: mealImageUri }} style={styles.mealImage} />
                       ) : (
-                        <View style={[styles.mealImage, styles.mealPlaceholder]}>
-                          <ChefHatIcon size={24} color="#0C0A09" />
+                        <View style={[styles.mealImage, styles.mealPlaceholder, highContrastMode && { backgroundColor: a11yColors.surfaceMuted }]}>
+                          <ChefHatIcon size={24} color={a11yColors.textPrimary} />
                         </View>
                       )}
 
                       <View style={styles.mealDetails}>
-                        <Text style={styles.mealTitle} numberOfLines={2}>
+                        <Text style={[styles.mealTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(14) }]} numberOfLines={2}>
                           {item.recipeTitle}
                         </Text>
                         {item.estimatedTimeMinutes && (
-                          <Text style={styles.mealTimeEst}>~{item.estimatedTimeMinutes} min de preparo</Text>
+                          <Text style={[styles.mealTimeEst, { color: a11yColors.textSecondary }]}>
+                            ~{item.estimatedTimeMinutes} min de preparo
+                          </Text>
                         )}
 
                         <View style={styles.mealActionsRow}>
                           {item.recipeId && onNavigateToRecipe && (
                             <TouchableOpacity
-                              style={styles.actionBtnView}
+                              style={[
+                                styles.actionBtnView,
+                                highContrastMode && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
+                              ]}
                               onPress={() => onNavigateToRecipe(item.recipeId!)}
                               activeOpacity={0.7}
                             >
@@ -556,11 +635,14 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
                             </TouchableOpacity>
                           )}
                           <TouchableOpacity
-                            style={styles.actionBtnDelete}
+                            style={[
+                              styles.actionBtnDelete,
+                              highContrastMode && { backgroundColor: '#2A1215', borderColor: '#F87171' },
+                            ]}
                             onPress={() => handleRemoveSlot(slot.id)}
                             activeOpacity={0.7}
                           >
-                            <TrashIcon size={14} color="#EF4444" />
+                            <TrashIcon size={14} color={highContrastMode ? '#FCA5A5' : '#EF4444'} />
                           </TouchableOpacity>
                         </View>
                       </View>
@@ -568,15 +650,20 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
                   ) : (
                     <TouchableOpacity
                       testID={`meal-planner-slot-add-${slot.id}`}
-                      style={styles.emptySlotButton}
+                      style={[
+                        styles.emptySlotButton,
+                        highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: '#52525B' },
+                      ]}
                       onPress={() => openSlotPicker(slot.id)}
                       activeOpacity={0.8}
                     >
                       <View style={styles.emptyPlusCircle}>
                         <PlusIcon size={16} color="#0C0A09" />
                       </View>
-                      <Text style={styles.emptySlotText}>Adicionar receita</Text>
-                      <Text style={styles.emptySlotSub}>Toque para escolher uma receita do catálogo</Text>
+                      <Text style={[styles.emptySlotText, { color: a11yColors.textPrimary }]}>Adicionar receita</Text>
+                      <Text style={[styles.emptySlotSub, { color: a11yColors.textSecondary }]}>
+                        Toque para escolher uma receita do catálogo
+                      </Text>
                     </TouchableOpacity>
                   )}
                 </View>
@@ -594,27 +681,40 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
         onRequestClose={() => setPickerSlot(null)}
       >
         <View testID="meal-planner-picker-modal" style={styles.pickerOverlay}>
-          <View style={styles.pickerContainer}>
+          <View
+            style={[
+              styles.pickerContainer,
+              highContrastMode && { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+            ]}
+          >
             <View style={styles.pickerHeader}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.pickerTitle}>Escolher Receita</Text>
-                <Text style={styles.pickerSubtitle}>
+                <Text style={[styles.pickerTitle, { color: a11yColors.textPrimary }]}>Escolher Receita</Text>
+                <Text style={[styles.pickerSubtitle, { color: a11yColors.textSecondary }]}>
                   {activeDayLabel} • {activePickerSlotMeta?.title}
                 </Text>
               </View>
               <TouchableOpacity
-                style={styles.pickerCloseBtn}
+                style={[
+                  styles.pickerCloseBtn,
+                  highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+                ]}
                 onPress={() => setPickerSlot(null)}
                 hitSlop={8}
               >
-                <CloseIcon size={16} color="#0C0A09" />
+                <CloseIcon size={16} color={a11yColors.textPrimary} />
               </TouchableOpacity>
             </View>
 
-            <View style={styles.pickerSearchRow}>
-              <SearchIcon size={16} color="#78716C" />
+            <View
+              style={[
+                styles.pickerSearchRow,
+                highContrastMode && { backgroundColor: a11yColors.background, borderColor: a11yColors.border },
+              ]}
+            >
+              <SearchIcon size={16} color={a11yColors.textSecondary} />
               <TextInput
-                style={styles.pickerSearchInput}
+                style={[styles.pickerSearchInput, { color: a11yColors.textPrimary }]}
                 value={recipeSearch}
                 onChangeText={setRecipeSearch}
                 placeholder="Pesquisar por nome, ingrediente ou tag..."
@@ -622,7 +722,7 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
               />
               {recipeSearch.length > 0 && (
                 <TouchableOpacity onPress={() => setRecipeSearch('')} hitSlop={8}>
-                  <CloseIcon size={14} color="#78716C" />
+                  <CloseIcon size={14} color={a11yColors.textSecondary} />
                 </TouchableOpacity>
               )}
             </View>
@@ -653,7 +753,11 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
                     <TouchableOpacity
                       key={recipe.id}
                       testID="meal-planner-picker-item"
-                      style={[styles.pickerRecipeCard, isAssigningSlot && styles.buttonDisabled]}
+                      style={[
+                        styles.pickerRecipeCard,
+                        highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+                        isAssigningSlot && styles.buttonDisabled,
+                      ]}
                       onPress={() => handleSelectRecipeForSlot(recipe)}
                       disabled={isAssigningSlot}
                       activeOpacity={0.8}
@@ -661,19 +765,19 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
                       {thumb ? (
                         <Image source={{ uri: thumb }} style={styles.pickerThumb} />
                       ) : (
-                        <View style={[styles.pickerThumb, styles.mealPlaceholder]}>
-                          <ChefHatIcon size={22} color="#0C0A09" />
+                        <View style={[styles.pickerThumb, styles.mealPlaceholder, highContrastMode && { backgroundColor: a11yColors.surface }]}>
+                          <ChefHatIcon size={22} color={a11yColors.textPrimary} />
                         </View>
                       )}
                       <View style={{ flex: 1, gap: 4 }}>
-                        <Text style={styles.pickerRecipeTitle} numberOfLines={2}>
+                        <Text style={[styles.pickerRecipeTitle, { color: a11yColors.textPrimary }]} numberOfLines={2}>
                           {recipe.title}
                         </Text>
-                        <Text style={styles.pickerRecipeMeta}>
+                        <Text style={[styles.pickerRecipeMeta, { color: a11yColors.textSecondary }]}>
                           {recipe.estimatedTimeMinutes || 20} min
                           {recipe.nutrition?.calories ? ` • ${recipe.nutrition.calories}` : ''}
                         </Text>
-                        <Text style={styles.pickerRecipeAction}>
+                        <Text style={[styles.pickerRecipeAction, highContrastMode && { color: '#FED74C' }]}>
                           {isAssigningSlot ? 'Adicionando...' : 'Adicionar ao cardápio →'}
                         </Text>
                       </View>

@@ -400,7 +400,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
       </Text>
 
       <View style={styles.menuItem}>
-        <View style={[styles.menuIconCircle, { backgroundColor: '#0C0A09' }]}>
+        <View
+          style={[
+            styles.menuIconCircle,
+            { backgroundColor: '#1F1F26', borderColor: a11yColors.border },
+          ]}
+        >
           <EyeIcon size={18} color="#FED74C" />
         </View>
         <View style={styles.menuTextContainer}>
@@ -427,15 +432,20 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
           onValueChange={(val) => {
             void setHighContrastMode(val);
           }}
-          trackColor={{ false: '#D1D5DB', true: '#FCD34D' }}
-          thumbColor={highContrastMode ? '#FF6B00' : '#F3F4F6'}
+          trackColor={{ false: highContrastMode ? '#3F3F46' : '#D1D5DB', true: '#FED74C' }}
+          thumbColor={highContrastMode ? '#09090B' : '#F3F4F6'}
         />
       </View>
 
-      <View style={styles.menuDivider} />
+      <View
+        style={[
+          styles.menuDivider,
+          highContrastMode && { backgroundColor: '#27272A' },
+        ]}
+      />
 
       <View style={styles.menuItem}>
-        <View style={[styles.menuIconCircle, { backgroundColor: '#FED74C' }]}>
+        <View style={[styles.menuIconCircle, { backgroundColor: '#FED74C', borderColor: a11yColors.border }]}>
           <EyeIcon size={18} color="#0C0A09" />
         </View>
         <View style={styles.menuTextContainer}>
@@ -462,8 +472,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
           onValueChange={(val) => {
             void setLargeFont(val);
           }}
-          trackColor={{ false: '#D1D5DB', true: '#FCD34D' }}
-          thumbColor={largeFont ? '#FF6B00' : '#F3F4F6'}
+          trackColor={{ false: highContrastMode ? '#3F3F46' : '#D1D5DB', true: '#FED74C' }}
+          thumbColor={largeFont ? (highContrastMode ? '#09090B' : '#FF6B00') : highContrastMode ? '#E4E4E7' : '#F3F4F6'}
         />
       </View>
     </View>
@@ -509,25 +519,42 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
 
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
           {/* Card Visitante */}
-          <View style={styles.guestCard}>
+          <View
+            style={[
+              styles.guestCard,
+              { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+            ]}
+          >
             <View style={styles.guestAvatarContainer}>
-              <View style={styles.guestAvatar}>
-                <UserIcon size={38} color="#EA580C" />
+              <View
+                style={[
+                  styles.guestAvatar,
+                  highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+                ]}
+              >
+                <UserIcon size={38} color={highContrastMode ? '#FFA94D' : '#EA580C'} />
               </View>
               <View style={styles.guestBadgePill}>
                 <Text style={styles.guestBadgePillText}>VISITANTE</Text>
               </View>
             </View>
 
-            <Text style={styles.guestCardTitle}>Visitante Tempera</Text>
-            <Text style={styles.guestCardSub}>Sessão temporária ativa no aparelho</Text>
-            <Text style={styles.guestCardDesc}>
+            <Text style={[styles.guestCardTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(20) }]}>
+              Visitante Tempera
+            </Text>
+            <Text style={[styles.guestCardSub, { color: a11yColors.textSecondary, fontSize: scaleFont(13) }]}>
+              Sessão temporária ativa no aparelho
+            </Text>
+            <Text style={[styles.guestCardDesc, { color: a11yColors.textSecondary, fontSize: scaleFont(13) }]}>
               Você está explorando o app sem uma conta. Seus dados e preferências não estão sendo salvos na nuvem.
             </Text>
 
             <View style={styles.guestCardActions}>
               <TouchableOpacity
-                style={styles.guestPrimaryBtn}
+                style={[
+                  styles.guestPrimaryBtn,
+                  highContrastMode && { backgroundColor: '#B43403', borderColor: '#FFFFFF' },
+                ]}
                 onPress={() => navigateToAuth('Register')}
                 activeOpacity={0.85}
               >
@@ -536,20 +563,32 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={styles.guestSecondaryBtn}
+                style={[
+                  styles.guestSecondaryBtn,
+                  highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+                ]}
                 onPress={() => navigateToAuth('Login')}
                 activeOpacity={0.7}
               >
-                <Text style={styles.guestSecondaryBtnText}>Já tenho conta / Entrar</Text>
+                <Text style={[styles.guestSecondaryBtnText, { color: a11yColors.textPrimary }]}>
+                  Já tenho conta / Entrar
+                </Text>
               </TouchableOpacity>
             </View>
           </View>
 
           {/* Vitrine de Recursos Bloqueados */}
-          <View style={styles.guestLockedSection}>
+          <View
+            style={[
+              styles.guestLockedSection,
+              { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+            ]}
+          >
             <View style={styles.guestLockedSectionHeader}>
-              <LockIcon size={16} color="#EA580C" />
-              <Text style={styles.guestLockedSectionTitle}>Recursos Bloqueados para Visitantes</Text>
+              <LockIcon size={16} color={highContrastMode ? '#FFA94D' : '#EA580C'} />
+              <Text style={[styles.guestLockedSectionTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(15) }]}>
+                Recursos Bloqueados para Visitantes
+              </Text>
             </View>
 
             {[
@@ -574,13 +613,28 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
                 desc: 'Estatísticas de preparo e medalhas do cozinheiro inclusivo.',
               },
             ].map((item, idx) => (
-              <View key={idx} style={styles.guestLockedItem}>
-                <View style={styles.guestLockedIconBox}>
-                  <LockIcon size={14} color="#78716C" />
+              <View
+                key={idx}
+                style={[
+                  styles.guestLockedItem,
+                  highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: '#3F3F46' },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.guestLockedIconBox,
+                    highContrastMode && { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+                  ]}
+                >
+                  <LockIcon size={14} color={a11yColors.textSecondary} />
                 </View>
                 <View style={styles.guestLockedTextBox}>
-                  <Text style={styles.guestLockedItemTitle}>{item.title}</Text>
-                  <Text style={styles.guestLockedItemDesc}>{item.desc}</Text>
+                  <Text style={[styles.guestLockedItemTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(13) }]}>
+                    {item.title}
+                  </Text>
+                  <Text style={[styles.guestLockedItemDesc, { color: a11yColors.textSecondary, fontSize: scaleFont(11) }]}>
+                    {item.desc}
+                  </Text>
                 </View>
               </View>
             ))}
@@ -645,9 +699,19 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
           {renderVisualAccessibilityCard()}
 
           {/* Botão Sair */}
-          <TouchableOpacity testID="profile-logout-btn" style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.8}>
-            <LogOutIcon size={18} color="#EF4444" />
-            <Text style={styles.logoutBtnText}>Sair do Modo Visitante</Text>
+          <TouchableOpacity
+            testID="profile-logout-btn"
+            style={[
+              styles.logoutBtn,
+              highContrastMode && { backgroundColor: '#2A1215', borderColor: '#F87171' },
+            ]}
+            onPress={handleLogout}
+            activeOpacity={0.8}
+          >
+            <LogOutIcon size={18} color={highContrastMode ? '#FECACA' : '#EF4444'} />
+            <Text style={[styles.logoutBtnText, highContrastMode && { color: '#FECACA' }]}>
+              Sair do Modo Visitante
+            </Text>
           </TouchableOpacity>
         </ScrollView>
 
@@ -707,7 +771,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
         {(() => {
           const resolvedAvatarUri = resolveAvatarUrl(profile?.photoURL);
           return (
-            <View style={styles.userCard}>
+            <View
+              style={[
+                styles.userCard,
+                { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+              ]}
+            >
               <View style={styles.avatarWrapper}>
                 <TouchableOpacity
                   style={styles.avatarCircle}
@@ -741,37 +810,52 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
                 </TouchableOpacity>
               </View>
 
-              <Text style={styles.userName}>{profile?.displayName || 'Chef Tempera'}</Text>
-              <Text style={styles.userEmail}>{profile?.email || 'usuario@tempera.app'}</Text>
+              <Text style={[styles.userName, { color: a11yColors.textPrimary, fontSize: scaleFont(20) }]}>
+                {profile?.displayName || 'Chef Tempera'}
+              </Text>
+              <Text style={[styles.userEmail, { color: a11yColors.textSecondary, fontSize: scaleFont(13) }]}>
+                {profile?.email || 'usuario@tempera.app'}
+              </Text>
 
               {/* Botões de Ação para Foto de Perfil */}
               <View style={styles.avatarButtonsRow}>
                 {resolvedAvatarUri && (
                   <TouchableOpacity
-                    style={styles.viewPhotoBtn}
+                    style={[
+                      styles.viewPhotoBtn,
+                      highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+                    ]}
                     onPress={() => setShowViewPhotoModal(true)}
                     disabled={isUpdatingAvatar}
                     activeOpacity={0.7}
                   >
-                    <EyeIcon size={13} color="#0C0A09" />
-                    <Text style={styles.viewPhotoBtnText}>Ver Foto</Text>
+                    <EyeIcon size={13} color={a11yColors.textPrimary} />
+                    <Text style={[styles.viewPhotoBtnText, { color: a11yColors.textPrimary }]}>Ver Foto</Text>
                   </TouchableOpacity>
                 )}
 
                 <TouchableOpacity
                   testID="profile-avatar-btn"
-                  style={styles.changePhotoBtn}
+                  style={[
+                    styles.changePhotoBtn,
+                    highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+                  ]}
                   onPress={handleAvatarOptions}
                   disabled={isUpdatingAvatar}
                   activeOpacity={0.7}
                 >
-                  <Text style={styles.changePhotoBtnText}>
+                  <Text style={[styles.changePhotoBtnText, { color: a11yColors.textPrimary }]}>
                     {resolvedAvatarUri ? 'Alterar Foto' : '+ Adicionar foto de perfil'}
                   </Text>
                 </TouchableOpacity>
               </View>
 
-              <View style={styles.levelBadge}>
+              <View
+                style={[
+                  styles.levelBadge,
+                  highContrastMode && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
+                ]}
+              >
                 <ChefHatIcon size={14} color="#0C0A09" />
                 <Text style={styles.levelBadgeText}>
                   Nível: {formatDifficulty(profile?.culinaryLiteracyLevel)}
@@ -782,24 +866,33 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
         })()}
 
         {/* Atalhos para Módulos Especiais */}
-        <View style={styles.menuCard}>
+        <View
+          style={[
+            styles.menuCard,
+            { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+          ]}
+        >
           <TouchableOpacity
             testID="profile-achievements-btn"
             style={styles.menuItem}
             onPress={() => navigation.navigate('Achievements')}
             activeOpacity={0.7}
           >
-            <View style={[styles.menuIconCircle, { backgroundColor: '#FED74C' }]}>
+            <View style={[styles.menuIconCircle, { backgroundColor: '#FED74C', borderColor: a11yColors.border }]}>
               <TrophyIcon size={18} color="#0C0A09" />
             </View>
             <View style={styles.menuTextContainer}>
-              <Text style={styles.menuItemTitle}>Conquistas & Troféus do Nano</Text>
-              <Text style={styles.menuItemSub}>Ver insígnias desbloqueadas na cozinha</Text>
+              <Text style={[styles.menuItemTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(14) }]}>
+                Conquistas & Troféus do Nano
+              </Text>
+              <Text style={[styles.menuItemSub, { color: a11yColors.textSecondary, fontSize: scaleFont(11) }]}>
+                Ver insígnias desbloqueadas na cozinha
+              </Text>
             </View>
-            <ArrowRightIcon size={16} color="#0C0A09" />
+            <ArrowRightIcon size={16} color={a11yColors.textPrimary} />
           </TouchableOpacity>
 
-          <View style={styles.menuDivider} />
+          <View style={[styles.menuDivider, highContrastMode && { backgroundColor: '#27272A' }]} />
 
           <TouchableOpacity
             testID="profile-history-btn"
@@ -807,17 +900,21 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
             onPress={() => navigation.navigate('CookingHistory')}
             activeOpacity={0.7}
           >
-            <View style={[styles.menuIconCircle, { backgroundColor: '#DCFCE7' }]}>
+            <View style={[styles.menuIconCircle, { backgroundColor: '#DCFCE7', borderColor: a11yColors.border }]}>
               <ClockIcon size={18} color="#0C0A09" />
             </View>
             <View style={styles.menuTextContainer}>
-              <Text style={styles.menuItemTitle}>Meus Pratos & Histórico</Text>
-              <Text style={styles.menuItemSub}>Galeria de fotos e pratos finalizados</Text>
+              <Text style={[styles.menuItemTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(14) }]}>
+                Meus Pratos & Histórico
+              </Text>
+              <Text style={[styles.menuItemSub, { color: a11yColors.textSecondary, fontSize: scaleFont(11) }]}>
+                Galeria de fotos e pratos finalizados
+              </Text>
             </View>
-            <ArrowRightIcon size={16} color="#0C0A09" />
+            <ArrowRightIcon size={16} color={a11yColors.textPrimary} />
           </TouchableOpacity>
 
-          <View style={styles.menuDivider} />
+          <View style={[styles.menuDivider, highContrastMode && { backgroundColor: '#27272A' }]} />
 
           <TouchableOpacity
             testID="profile-subscription-btn"
@@ -825,71 +922,91 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
             onPress={() => navigation.navigate('Subscription')}
             activeOpacity={0.7}
           >
-            <View style={[styles.menuIconCircle, { backgroundColor: '#FEF08A' }]}>
+            <View style={[styles.menuIconCircle, { backgroundColor: '#FEF08A', borderColor: a11yColors.border }]}>
               <CrownIcon size={18} color="#0C0A09" />
             </View>
             <View style={styles.menuTextContainer}>
-              <Text style={styles.menuItemTitle}>Assinatura Tempera Chef</Text>
-              <Text style={styles.menuItemSub}>Gerenciar plano e IA sem limites</Text>
+              <Text style={[styles.menuItemTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(14) }]}>
+                Assinatura Tempera Chef
+              </Text>
+              <Text style={[styles.menuItemSub, { color: a11yColors.textSecondary, fontSize: scaleFont(11) }]}>
+                Gerenciar plano e IA sem limites
+              </Text>
             </View>
-            <ArrowRightIcon size={16} color="#0C0A09" />
+            <ArrowRightIcon size={16} color={a11yColors.textPrimary} />
           </TouchableOpacity>
 
-          <View style={styles.menuDivider} />
+          <View style={[styles.menuDivider, highContrastMode && { backgroundColor: '#27272A' }]} />
 
           <TouchableOpacity
             style={styles.menuItem}
             onPress={toggleNavBarMode}
             activeOpacity={0.7}
           >
-            <View style={[styles.menuIconCircle, { backgroundColor: navBarMode === 'native' ? '#DBEAFE' : '#FED74C' }]}>
+            <View
+              style={[
+                styles.menuIconCircle,
+                {
+                  backgroundColor: navBarMode === 'native' ? '#DBEAFE' : '#FED74C',
+                  borderColor: a11yColors.border,
+                },
+              ]}
+            >
               <EyeIcon size={18} color="#0C0A09" />
             </View>
             <View style={styles.menuTextContainer}>
-              <Text style={styles.menuItemTitle}>
+              <Text style={[styles.menuItemTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(14) }]}>
                 Navbar: {navBarMode === 'native' ? 'Dock Glass Minimalista' : 'Dock Glass Tempera'}
               </Text>
-              <Text style={styles.menuItemSub}>
+              <Text style={[styles.menuItemSub, { color: a11yColors.textSecondary, fontSize: scaleFont(11) }]}>
                 Toque para alternar o acabamento do dock oval
               </Text>
             </View>
-            <ArrowRightIcon size={16} color="#0C0A09" />
+            <ArrowRightIcon size={16} color={a11yColors.textPrimary} />
           </TouchableOpacity>
 
-          <View style={styles.menuDivider} />
+          <View style={[styles.menuDivider, highContrastMode && { backgroundColor: '#27272A' }]} />
 
           <TouchableOpacity
             style={styles.menuItem}
             onPress={() => setShowGestureModal(true)}
             activeOpacity={0.7}
           >
-            <View style={[styles.menuIconCircle, { backgroundColor: '#E0E7FF' }]}>
+            <View style={[styles.menuIconCircle, { backgroundColor: '#E0E7FF', borderColor: a11yColors.border }]}>
               <HandGestureIcon size={18} color="#0C0A09" />
             </View>
             <View style={styles.menuTextContainer}>
-              <Text style={styles.menuItemTitle}>Calibração de Gestos Hands-Free</Text>
-              <Text style={styles.menuItemSub}>Testar câmera e controle por gestos para o Modo Cozinha</Text>
+              <Text style={[styles.menuItemTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(14) }]}>
+                Calibração de Gestos Hands-Free
+              </Text>
+              <Text style={[styles.menuItemSub, { color: a11yColors.textSecondary, fontSize: scaleFont(11) }]}>
+                Testar câmera e controle por gestos para o Modo Cozinha
+              </Text>
             </View>
-            <ArrowRightIcon size={16} color="#0C0A09" />
+            <ArrowRightIcon size={16} color={a11yColors.textPrimary} />
           </TouchableOpacity>
-          <View style={styles.menuDivider} />
+          <View style={[styles.menuDivider, highContrastMode && { backgroundColor: '#27272A' }]} />
 
           <TouchableOpacity
             style={styles.menuItem}
             onPress={() => setShowVoiceModal(true)}
             activeOpacity={0.7}
           >
-            <View style={[styles.menuIconCircle, { backgroundColor: '#FED7AA' }]}>
+            <View style={[styles.menuIconCircle, { backgroundColor: '#FED7AA', borderColor: a11yColors.border }]}>
               <MicrophoneIcon size={18} color="#0C0A09" />
             </View>
             <View style={styles.menuTextContainer}>
-              <Text style={styles.menuItemTitle}>Central de Comandos de Voz</Text>
-              <Text style={styles.menuItemSub}>Ver e testar frases de comando para cozinhar</Text>
+              <Text style={[styles.menuItemTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(14) }]}>
+                Central de Comandos de Voz
+              </Text>
+              <Text style={[styles.menuItemSub, { color: a11yColors.textSecondary, fontSize: scaleFont(11) }]}>
+                Ver e testar frases de comando para cozinhar
+              </Text>
             </View>
-            <ArrowRightIcon size={16} color="#0C0A09" />
+            <ArrowRightIcon size={16} color={a11yColors.textPrimary} />
           </TouchableOpacity>
 
-          <View style={styles.menuDivider} />
+          <View style={[styles.menuDivider, highContrastMode && { backgroundColor: '#27272A' }]} />
 
           <TouchableOpacity
             testID="profile-lgpd-btn"
@@ -897,14 +1014,18 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
             onPress={() => setShowLgpdModal(true)}
             activeOpacity={0.7}
           >
-            <View style={[styles.menuIconCircle, { backgroundColor: '#DCFCE7' }]}>
+            <View style={[styles.menuIconCircle, { backgroundColor: '#DCFCE7', borderColor: a11yColors.border }]}>
               <LockIcon size={18} color="#0C0A09" />
             </View>
             <View style={styles.menuTextContainer}>
-              <Text style={styles.menuItemTitle}>Privacidade e Dados (LGPD)</Text>
-              <Text style={styles.menuItemSub}>Consentimentos, exportar JSON (Art. 18) e excluir conta</Text>
+              <Text style={[styles.menuItemTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(14) }]}>
+                Privacidade e Dados (LGPD)
+              </Text>
+              <Text style={[styles.menuItemSub, { color: a11yColors.textSecondary, fontSize: scaleFont(11) }]}>
+                Consentimentos, exportar JSON (Art. 18) e excluir conta
+              </Text>
             </View>
-            <ArrowRightIcon size={16} color="#0C0A09" />
+            <ArrowRightIcon size={16} color={a11yColors.textPrimary} />
           </TouchableOpacity>
         </View>
 
@@ -918,49 +1039,103 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
           ]}
         >
           <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>Suas Restrições e Preferências</Text>
+            <Text style={[styles.sectionTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(16) }]}>
+              Suas Restrições e Preferências
+            </Text>
             <TouchableOpacity
               testID="profile-edit-prefs-btn"
-              style={styles.editPrefsBtn}
+              style={[
+                styles.editPrefsBtn,
+                highContrastMode && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
+              ]}
               onPress={() => setShowEditPrefsModal(true)}
               activeOpacity={0.75}
             >
-              <Text style={styles.editPrefsBtnText}>Editar</Text>
+              <Text style={[styles.editPrefsBtnText, highContrastMode && { color: '#09090B' }]}>Editar</Text>
             </TouchableOpacity>
           </View>
-          <Text style={styles.sectionDesc}>
+          <Text style={[styles.sectionDesc, { color: a11yColors.textSecondary, fontSize: scaleFont(12) }]}>
             O Tempera filtra e adapta automaticamente todas as receitas para garantir sua segurança e conforto:
           </Text>
 
           <View style={styles.tagsWrap}>
             {profile?.dietaryRestrictions && profile.dietaryRestrictions.length > 0 ? (
               profile.dietaryRestrictions.map((tag, i) => (
-                <View key={i} style={[styles.tagBadge, { backgroundColor: '#FEE2E2' }]}>
-                  <Text style={styles.tagBadgeText}>Sem {tag}</Text>
+                <View
+                  key={i}
+                  style={[
+                    styles.tagBadge,
+                    highContrastMode
+                      ? { backgroundColor: '#2A1215', borderColor: '#F87171' }
+                      : { backgroundColor: '#FEE2E2' },
+                  ]}
+                >
+                  <Text style={[styles.tagBadgeText, highContrastMode && { color: '#FECACA' }]}>
+                    Sem {tag}
+                  </Text>
                 </View>
               ))
             ) : (
-              <View style={[styles.tagBadge, { backgroundColor: '#DCFCE7' }]}>
-                <Text style={styles.tagBadgeText}>Nenhum alérgeno cadastrado</Text>
+              <View
+                style={[
+                  styles.tagBadge,
+                  highContrastMode
+                    ? { backgroundColor: '#0B2617', borderColor: '#4ADE80' }
+                    : { backgroundColor: '#DCFCE7' },
+                ]}
+              >
+                <Text style={[styles.tagBadgeText, highContrastMode && { color: '#BBF7D0' }]}>
+                  Nenhum alérgeno cadastrado
+                </Text>
               </View>
             )}
 
             {profile?.diseases && profile.diseases.map((disease, i) => (
-              <View key={`dis_${i}`} style={[styles.tagBadge, { backgroundColor: '#DBEAFE' }]}>
-                <Text style={styles.tagBadgeText}>Saúde: {disease}</Text>
+              <View
+                key={`dis_${i}`}
+                style={[
+                  styles.tagBadge,
+                  highContrastMode
+                    ? { backgroundColor: '#0C1E35', borderColor: '#38BDF8' }
+                    : { backgroundColor: '#DBEAFE' },
+                ]}
+              >
+                <Text style={[styles.tagBadgeText, highContrastMode && { color: '#BAE6FD' }]}>
+                  Saúde: {disease}
+                </Text>
               </View>
             ))}
 
             {profile?.diets && profile.diets.map((diet, i) => (
-              <View key={`diet_${i}`} style={[styles.tagBadge, { backgroundColor: '#DCFCE7' }]}>
-                <Text style={styles.tagBadgeText}>Dieta: {diet}</Text>
+              <View
+                key={`diet_${i}`}
+                style={[
+                  styles.tagBadge,
+                  highContrastMode
+                    ? { backgroundColor: '#0B2617', borderColor: '#4ADE80' }
+                    : { backgroundColor: '#DCFCE7' },
+                ]}
+              >
+                <Text style={[styles.tagBadgeText, highContrastMode && { color: '#BBF7D0' }]}>
+                  Dieta: {diet}
+                </Text>
               </View>
             ))}
 
             {profile?.textureAversions && profile.textureAversions.length > 0 && (
               profile.textureAversions.map((tex, i) => (
-                <View key={`tex_${i}`} style={[styles.tagBadge, { backgroundColor: '#FEF3C7' }]}>
-                  <Text style={styles.tagBadgeText}>Evita: {tex}</Text>
+                <View
+                  key={`tex_${i}`}
+                  style={[
+                    styles.tagBadge,
+                    highContrastMode
+                      ? { backgroundColor: '#261C0A', borderColor: '#FBBF24' }
+                      : { backgroundColor: '#FEF3C7' },
+                  ]}
+                >
+                  <Text style={[styles.tagBadgeText, highContrastMode && { color: '#FDE68A' }]}>
+                    Evita: {tex}
+                  </Text>
                 </View>
               ))
             )}
@@ -968,9 +1143,19 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
         </View>
 
         {/* Botão de Sair */}
-        <TouchableOpacity testID="profile-logout-btn" style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.8}>
-          <LogOutIcon size={18} color="#EF4444" />
-          <Text style={styles.logoutBtnText}>Encerrar Sessão</Text>
+        <TouchableOpacity
+          testID="profile-logout-btn"
+          style={[
+            styles.logoutBtn,
+            highContrastMode && { backgroundColor: '#2A1215', borderColor: '#F87171' },
+          ]}
+          onPress={handleLogout}
+          activeOpacity={0.8}
+        >
+          <LogOutIcon size={18} color={highContrastMode ? '#FECACA' : '#EF4444'} />
+          <Text style={[styles.logoutBtnText, highContrastMode && { color: '#FECACA' }]}>
+            Encerrar Sessão
+          </Text>
         </TouchableOpacity>
       </ScrollView>
 

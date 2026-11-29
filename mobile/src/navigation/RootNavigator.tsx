@@ -38,7 +38,7 @@ export const RootNavigator: React.FC = () => {
 
   if (isLoading) {
     return (
-      <View style={[styles.loadingContainer, highContrastMode && { backgroundColor: '#000000' }]}>
+      <View style={[styles.loadingContainer, highContrastMode && { backgroundColor: '#09090B' }]}>
         <StatusBar style="light" />
         <ActivityIndicator size="large" color={theme.colors.whiteChef} />
       </View>

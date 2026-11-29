@@ -32,12 +32,12 @@ const NORMAL_PALETTE: AccessibilityPalette = {
 const HIGH_CONTRAST_PALETTE: AccessibilityPalette = {
   background: theme.colors.highContrast.background,
   surface: theme.colors.highContrast.surface,
-  surfaceMuted: '#262626',
+  surfaceMuted: '#1F1F26',
   textPrimary: theme.colors.highContrast.textPrimary,
-  textSecondary: '#E5E7EB',
+  textSecondary: '#D4D4D8',
   border: theme.colors.highContrast.border,
   accent: theme.colors.highContrast.primary,
-  accentText: '#000000',
+  accentText: '#09090B',
 };
 
 interface AccessibilityContextData {
@@ -73,7 +73,7 @@ function applyWebAccessibilityClasses(highContrastMode: boolean, largeFont: bool
     style.id = WEB_STYLE_ID;
     style.textContent = `
       html.tempera-large-font { font-size: 118%; }
-      html.tempera-high-contrast, html.tempera-high-contrast body { background-color: #000000 !important; color: #FFFFFF !important; }
+      html.tempera-high-contrast, html.tempera-high-contrast body { background-color: #09090B !important; color: #FFFFFF !important; }
     `;
     document.head.appendChild(style);
   }

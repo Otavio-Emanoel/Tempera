@@ -22,6 +22,7 @@ import {
 import api from '../../../services/api';
 import type { ShoppingListSummary, ShoppingItem, ShoppingCategory } from '../../../types/api';
 import { useAuth } from '../../../contexts/AuthContext';
+import { useAccessibility } from '../../../contexts/AccessibilityContext';
 import { GuestLockView } from '../../../components/common/GuestLockView';
 import { AlertModal } from '../../../components/common/AlertModal';
 import { sanitizeErrorMessage } from '../../../utils/friendlyError';
@@ -42,18 +43,19 @@ import {
 
 export { sumOrCombineQuantities };
 
-const CATEGORY_META: Record<ShoppingCategory, { label: string; color: string }> = {
-  produce: { label: 'Hortifrúti', color: '#DCFCE7' },
-  butchery: { label: 'Carnes & Aves', color: '#FEE2E2' },
-  dairy: { label: 'Laticínios', color: '#FEF3C7' },
-  pantry: { label: 'Mercearia & Grãos', color: '#E0E7FF' },
-  spices: { label: 'Temperos & Ervas', color: '#FFEDD5' },
-  bakery: { label: 'Padaria & Massas', color: '#FCE7F3' },
-  other: { label: 'Outros Itens', color: '#F3F4F6' },
+const CATEGORY_META: Record<ShoppingCategory, { label: string; color: string; darkBg: string }> = {
+  produce: { label: 'Hortifrúti', color: '#DCFCE7', darkBg: '#0B2617' },
+  butchery: { label: 'Carnes & Aves', color: '#FEE2E2', darkBg: '#2A1215' },
+  dairy: { label: 'Laticínios', color: '#FEF3C7', darkBg: '#261C0A' },
+  pantry: { label: 'Mercearia & Grãos', color: '#E0E7FF', darkBg: '#0C1E35' },
+  spices: { label: 'Temperos & Ervas', color: '#FFEDD5', darkBg: '#261C0A' },
+  bakery: { label: 'Padaria & Massas', color: '#FCE7F3', darkBg: '#2E1023' },
+  other: { label: 'Outros Itens', color: '#F3F4F6', darkBg: '#1F1F26' },
 };
 
 export const ShoppingListScreen: React.FC = () => {
   const { isGuest } = useAuth();
+  const { colors: a11yColors, highContrastMode, scaleFont } = useAccessibility();
   const [summary, setSummary] = useState<ShoppingListSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [newItemName, setNewItemName] = useState('');
@@ -430,15 +432,24 @@ export const ShoppingListScreen: React.FC = () => {
 
   if (isGuest) {
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
+      <SafeAreaView style={[styles.container, { backgroundColor: a11yColors.background }]}>
+        <View
+          style={[
+            styles.header,
+            { backgroundColor: a11yColors.surface, borderBottomColor: a11yColors.border },
+          ]}
+        >
           <View style={styles.headerLeft}>
             <View style={styles.headerIconContainer}>
               <ShoppingCartIcon size={24} color="#0C0A09" />
             </View>
             <View>
-              <Text style={styles.headerTitle}>Lista de Compras</Text>
-              <Text style={styles.headerSubtitle}>Modo Visitante (Sem Conta)</Text>
+              <Text style={[styles.headerTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(20) }]}>
+                Lista de Compras
+              </Text>
+              <Text style={[styles.headerSubtitle, { color: a11yColors.textSecondary, fontSize: scaleFont(12) }]}>
+                Modo Visitante (Sem Conta)
+              </Text>
             </View>
           </View>
         </View>
@@ -471,21 +482,38 @@ export const ShoppingListScreen: React.FC = () => {
   }
 
   return (
-    <SafeAreaView testID="shopping-list-screen" style={styles.container}>
+    <SafeAreaView testID="shopping-list-screen" style={[styles.container, { backgroundColor: a11yColors.background }]}>
       {/* Header */}
-      <View style={styles.header}>
+      <View
+        style={[
+          styles.header,
+          { backgroundColor: a11yColors.surface, borderBottomColor: a11yColors.border },
+        ]}
+      >
         <View style={styles.headerLeft}>
           <View style={styles.headerIconContainer}>
             <ShoppingCartIcon size={24} color="#0C0A09" />
           </View>
           <View>
-            <Text style={styles.headerTitle}>Lista de Compras</Text>
-            <Text style={styles.headerSubtitle}>Organizada por corredores de mercado</Text>
+            <Text style={[styles.headerTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(20) }]}>
+              Lista de Compras
+            </Text>
+            <Text style={[styles.headerSubtitle, { color: a11yColors.textSecondary, fontSize: scaleFont(12) }]}>
+              Organizada por corredores de mercado
+            </Text>
           </View>
         </View>
 
-        <TouchableOpacity testID="shopping-refresh-button" style={styles.refreshButton} onPress={fetchShoppingList} activeOpacity={0.7}>
-          <RefreshIcon size={16} color="#0C0A09" />
+        <TouchableOpacity
+          testID="shopping-refresh-button"
+          style={[
+            styles.refreshButton,
+            highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+          ]}
+          onPress={fetchShoppingList}
+          activeOpacity={0.7}
+        >
+          <RefreshIcon size={16} color={a11yColors.textPrimary} />
         </TouchableOpacity>
       </View>
 
@@ -496,22 +524,42 @@ export const ShoppingListScreen: React.FC = () => {
       >
         {/* Barra de Progresso e Métricas */}
         {summary && summary.totalItems > 0 && (
-          <View style={styles.progressCard}>
+          <View
+            style={[
+              styles.progressCard,
+              { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+            ]}
+          >
             <View style={styles.progressHeader}>
-              <Text style={styles.progressTitle}>Progresso no Mercado</Text>
-              <Text style={styles.progressCount}>
+              <Text style={[styles.progressTitle, { color: a11yColors.textPrimary }]}>Progresso no Mercado</Text>
+              <Text style={[styles.progressCount, { color: a11yColors.textSecondary }]}>
                 {summary.checkedItems} de {summary.totalItems} itens ({Math.round(progress)}%)
               </Text>
             </View>
 
-            <View style={styles.progressBarTrack}>
+            <View
+              style={[
+                styles.progressBarTrack,
+                highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+              ]}
+            >
               <View style={[styles.progressBarFill, { width: `${progress}%` }]} />
             </View>
 
             {summary.checkedItems > 0 && (
-              <TouchableOpacity testID="shopping-clear-checked" style={styles.clearCheckedButton} onPress={handleClearChecked} activeOpacity={0.8}>
-                <TrashIcon size={14} color="#EF4444" />
-                <Text style={styles.clearCheckedText}>Limpar itens concluídos ({summary.checkedItems})</Text>
+              <TouchableOpacity
+                testID="shopping-clear-checked"
+                style={[
+                  styles.clearCheckedButton,
+                  highContrastMode && { backgroundColor: '#2A1215', borderColor: '#F87171' },
+                ]}
+                onPress={handleClearChecked}
+                activeOpacity={0.8}
+              >
+                <TrashIcon size={14} color={highContrastMode ? '#FECACA' : '#EF4444'} />
+                <Text style={[styles.clearCheckedText, highContrastMode && { color: '#FECACA' }]}>
+                  Limpar itens concluídos ({summary.checkedItems})
+                </Text>
               </TouchableOpacity>
             )}
           </View>
@@ -519,8 +567,15 @@ export const ShoppingListScreen: React.FC = () => {
 
         {/* Toast de Soma Automática */}
         {mergeNotice && (
-          <View style={styles.mergeToast}>
-            <Text style={styles.mergeToastText}>{mergeNotice.message}</Text>
+          <View
+            style={[
+              styles.mergeToast,
+              highContrastMode && { backgroundColor: '#0B2617', borderColor: '#4ADE80' },
+            ]}
+          >
+            <Text style={[styles.mergeToastText, highContrastMode && { color: '#BBF7D0' }]}>
+              {mergeNotice.message}
+            </Text>
             <View style={styles.mergeToastActions}>
               {mergeNotice.previousItem && (
                 <TouchableOpacity onPress={handleUndoMerge} style={styles.undoButton} activeOpacity={0.8}>
@@ -528,19 +583,27 @@ export const ShoppingListScreen: React.FC = () => {
                 </TouchableOpacity>
               )}
               <TouchableOpacity onPress={() => setMergeNotice(null)} hitSlop={8}>
-                <Text style={styles.toastCloseText}>✕</Text>
+                <Text style={[styles.toastCloseText, highContrastMode && { color: '#BBF7D0' }]}>✕</Text>
               </TouchableOpacity>
             </View>
           </View>
         )}
 
         {/* Input de Adição Rápida + Sugestões Locais */}
-        <View style={styles.addCard}>
-          <Text style={styles.addCardTitle}>Adicionar Novo Item</Text>
+        <View
+          style={[
+            styles.addCard,
+            { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+          ]}
+        >
+          <Text style={[styles.addCardTitle, { color: a11yColors.textPrimary }]}>Adicionar Novo Item</Text>
           <View style={styles.addRow}>
             <TextInput
               testID="shopping-add-name"
-              style={styles.nameInput}
+              style={[
+                styles.nameInput,
+                highContrastMode && { backgroundColor: a11yColors.background, borderColor: a11yColors.border, color: a11yColors.textPrimary },
+              ]}
               placeholder="Ex: Tomate, Leite sem lactose, Ovos..."
               placeholderTextColor="#9CA3AF"
               value={newItemName}
@@ -551,7 +614,10 @@ export const ShoppingListScreen: React.FC = () => {
             />
             <TextInput
               testID="shopping-add-qty"
-              style={styles.qtyInput}
+              style={[
+                styles.qtyInput,
+                highContrastMode && { backgroundColor: a11yColors.background, borderColor: a11yColors.border, color: a11yColors.textPrimary },
+              ]}
               placeholder="Qtd (ex: 2 un)"
               placeholderTextColor="#9CA3AF"
               value={newItemQty}
@@ -582,14 +648,26 @@ export const ShoppingListScreen: React.FC = () => {
               return (
                 <TouchableOpacity
                   key={catKey}
-                  style={[styles.catChip, active && styles.catChipActive]}
+                  style={[
+                    styles.catChip,
+                    highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+                    active && styles.catChipActive,
+                    highContrastMode && active && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
+                  ]}
                   onPress={() => {
                     setCategoryManual(true);
                     setSelectedCategory(catKey);
                   }}
                   activeOpacity={0.75}
                 >
-                  <Text style={[styles.catChipText, active && styles.catChipTextActive]}>
+                  <Text
+                    style={[
+                      styles.catChipText,
+                      highContrastMode && { color: a11yColors.textPrimary },
+                      active && styles.catChipTextActive,
+                      highContrastMode && active && { color: '#09090B' },
+                    ]}
+                  >
                     {CATEGORY_SHORT_LABELS[catKey]}
                   </Text>
                 </TouchableOpacity>
@@ -599,10 +677,19 @@ export const ShoppingListScreen: React.FC = () => {
 
           {/* Dropdown de Sugestões enquanto digita */}
           {showSuggestions && newItemName.trim().length > 0 && suggestions.length > 0 && (
-            <View style={styles.suggestionsBox}>
+            <View
+              style={[
+                styles.suggestionsBox,
+                highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+              ]}
+            >
               <View style={styles.suggestionsHeader}>
-                <Text style={styles.suggestionsHeaderText}>Sugestões ao digitar</Text>
-                <Text style={styles.suggestionsHeaderCount}>{suggestions.length}</Text>
+                <Text style={[styles.suggestionsHeaderText, { color: a11yColors.textSecondary }]}>
+                  Sugestões ao digitar
+                </Text>
+                <Text style={[styles.suggestionsHeaderCount, { color: a11yColors.textSecondary }]}>
+                  {suggestions.length}
+                </Text>
               </View>
               {suggestions.map((suggestion) => (
                 <View key={suggestion.key} style={styles.suggestionRow}>
@@ -612,9 +699,18 @@ export const ShoppingListScreen: React.FC = () => {
                     activeOpacity={0.75}
                   >
                     <View style={styles.suggestionTitleRow}>
-                      <Text style={styles.suggestionName}>{suggestion.name}</Text>
-                      <View style={styles.suggestionQtyBadge}>
-                        <Text style={styles.suggestionQtyText}>{suggestion.lastQuantity}</Text>
+                      <Text style={[styles.suggestionName, { color: a11yColors.textPrimary }]}>
+                        {suggestion.name}
+                      </Text>
+                      <View
+                        style={[
+                          styles.suggestionQtyBadge,
+                          highContrastMode && { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+                        ]}
+                      >
+                        <Text style={[styles.suggestionQtyText, { color: a11yColors.textPrimary }]}>
+                          {suggestion.lastQuantity}
+                        </Text>
                       </View>
                       {suggestion.source === 'user' && (
                         <View style={styles.savedBadge}>
@@ -623,7 +719,7 @@ export const ShoppingListScreen: React.FC = () => {
                       )}
                     </View>
                     {suggestion.inCurrentList && (
-                      <Text style={styles.inListHintText}>
+                      <Text style={[styles.inListHintText, highContrastMode && { color: '#FFA94D' }]}>
                         {suggestion.inCurrentList.checked
                           ? 'Já comprado · tocar para reativar'
                           : `Na lista (${suggestion.inCurrentList.quantity}) · vai somar`}
@@ -653,7 +749,7 @@ export const ShoppingListScreen: React.FC = () => {
                         hitSlop={6}
                         style={styles.removeSavedBtn}
                       >
-                        <Text style={styles.removeSavedText}>✕</Text>
+                        <Text style={[styles.removeSavedText, { color: a11yColors.textSecondary }]}>✕</Text>
                       </TouchableOpacity>
                     )}
                   </View>
@@ -665,7 +761,9 @@ export const ShoppingListScreen: React.FC = () => {
           {/* Chips rápidos de itens salvos no celular */}
           {recentSavedItems.length > 0 && (
             <View style={styles.savedSection}>
-              <Text style={styles.savedSectionLabel}>Salvos no aparelho (toque para somar):</Text>
+              <Text style={[styles.savedSectionLabel, { color: a11yColors.textSecondary }]}>
+                Salvos no aparelho (toque para somar):
+              </Text>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -681,7 +779,9 @@ export const ShoppingListScreen: React.FC = () => {
                       key={saved.key}
                       style={[
                         styles.savedQuickChip,
+                        highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
                         inList && !inList.checked && styles.savedQuickChipInList,
+                        highContrastMode && inList && !inList.checked && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
                       ]}
                       onPress={() =>
                         submitShoppingItem(
@@ -692,7 +792,12 @@ export const ShoppingListScreen: React.FC = () => {
                       }
                       activeOpacity={0.8}
                     >
-                      <Text style={styles.savedQuickChipText}>
+                      <Text
+                        style={[
+                          styles.savedQuickChipText,
+                          highContrastMode && { color: inList && !inList.checked ? '#09090B' : a11yColors.textPrimary },
+                        ]}
+                      >
                         {inList && !inList.checked
                           ? `+ ${saved.name} (${inList.quantity})`
                           : `+ ${saved.name}`}
@@ -708,26 +813,48 @@ export const ShoppingListScreen: React.FC = () => {
         {loading ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={theme.colors.primary} />
-            <Text style={styles.loadingText}>Carregando itens da lista...</Text>
+            <Text style={[styles.loadingText, { color: a11yColors.textSecondary }]}>Carregando itens da lista...</Text>
           </View>
         ) : summary && summary.totalItems === 0 ? (
-          <View style={styles.emptyContainer}>
+          <View
+            style={[
+              styles.emptyContainer,
+              { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+            ]}
+          >
             <View style={styles.emptyIconCircle}>
               <ShoppingCartIcon size={32} color="#0C0A09" />
             </View>
-            <Text style={styles.emptyTitle}>Sua lista está vazia!</Text>
-            <Text style={styles.emptyDesc}>
+            <Text style={[styles.emptyTitle, { color: a11yColors.textPrimary }]}>Sua lista está vazia!</Text>
+            <Text style={[styles.emptyDesc, { color: a11yColors.textSecondary }]}>
               Adicione itens manualmente acima ou use a exportação direta do Planejador Semanal.
             </Text>
           </View>
         ) : (
           <View style={styles.categoriesContainer}>
             {groupedCategories.map(({ category, meta, items }) => (
-              <View key={category} style={styles.categorySection}>
-                <View style={[styles.categoryHeader, { backgroundColor: meta.color }]}>
-                  <Text style={styles.categoryTitle}>{meta.label}</Text>
-                  <View style={styles.categoryBadge}>
-                    <Text style={styles.categoryBadgeText}>{items.length}</Text>
+              <View
+                key={category}
+                style={[
+                  styles.categorySection,
+                  { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.categoryHeader,
+                    { backgroundColor: highContrastMode ? meta.darkBg : meta.color },
+                    highContrastMode && { borderBottomColor: a11yColors.border },
+                  ]}
+                >
+                  <Text style={[styles.categoryTitle, { color: a11yColors.textPrimary }]}>{meta.label}</Text>
+                  <View
+                    style={[
+                      styles.categoryBadge,
+                      highContrastMode && { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+                    ]}
+                  >
+                    <Text style={[styles.categoryBadgeText, { color: a11yColors.textPrimary }]}>{items.length}</Text>
                   </View>
                 </View>
 
@@ -737,10 +864,20 @@ export const ShoppingListScreen: React.FC = () => {
 
                     if (isEditing) {
                       return (
-                        <View key={item.id} style={styles.editItemCard}>
+                        <View
+                          key={item.id}
+                          style={[
+                            styles.editItemCard,
+                            highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+                          ]}
+                        >
                           <View style={styles.editInputsRow}>
                             <TextInput
-                              style={[styles.editInput, { flex: 2 }]}
+                              style={[
+                                styles.editInput,
+                                { flex: 2 },
+                                highContrastMode && { backgroundColor: a11yColors.background, borderColor: a11yColors.border, color: a11yColors.textPrimary },
+                              ]}
                               value={editItemName}
                               onChangeText={setEditItemName}
                               placeholder="Nome do item"
@@ -750,7 +887,11 @@ export const ShoppingListScreen: React.FC = () => {
                               onSubmitEditing={() => handleSaveEditItem(item)}
                             />
                             <TextInput
-                              style={[styles.editInput, { flex: 1 }]}
+                              style={[
+                                styles.editInput,
+                                { flex: 1 },
+                                highContrastMode && { backgroundColor: a11yColors.background, borderColor: a11yColors.border, color: a11yColors.textPrimary },
+                              ]}
                               value={editItemQty}
                               onChangeText={setEditItemQty}
                               placeholder="Qtd"
@@ -761,15 +902,19 @@ export const ShoppingListScreen: React.FC = () => {
                           </View>
                           <View style={styles.editActionsRow}>
                             <TouchableOpacity
-                              style={styles.cancelEditBtn}
+                              style={[
+                                styles.cancelEditBtn,
+                                highContrastMode && { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+                              ]}
                               onPress={cancelEditingItem}
                               activeOpacity={0.8}
                             >
-                              <Text style={styles.cancelEditText}>Cancelar</Text>
+                              <Text style={[styles.cancelEditText, { color: a11yColors.textPrimary }]}>Cancelar</Text>
                             </TouchableOpacity>
                             <TouchableOpacity
                               style={[
                                 styles.saveEditBtn,
+                                highContrastMode && { backgroundColor: '#0B2617', borderColor: '#4ADE80' },
                                 (isSavingEdit || !editItemName.trim() || !editItemQty.trim()) &&
                                   styles.buttonDisabled,
                               ]}
@@ -777,8 +922,10 @@ export const ShoppingListScreen: React.FC = () => {
                               onPress={() => handleSaveEditItem(item)}
                               activeOpacity={0.8}
                             >
-                              <CheckIcon size={13} color="#15803D" />
-                              <Text style={styles.saveEditText}>Salvar</Text>
+                              <CheckIcon size={13} color={highContrastMode ? '#BBF7D0' : '#15803D'} />
+                              <Text style={[styles.saveEditText, highContrastMode && { color: '#BBF7D0' }]}>
+                                Salvar
+                              </Text>
                             </TouchableOpacity>
                           </View>
                         </View>
@@ -786,7 +933,15 @@ export const ShoppingListScreen: React.FC = () => {
                     }
 
                     return (
-                      <View key={item.id} style={[styles.itemCard, item.checked && styles.itemCardChecked]}>
+                      <View
+                        key={item.id}
+                        style={[
+                          styles.itemCard,
+                          highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: '#3F3F46' },
+                          item.checked && styles.itemCardChecked,
+                          highContrastMode && item.checked && { backgroundColor: '#0B2617', borderColor: '#4ADE80' },
+                        ]}
+                      >
                         <TouchableOpacity
                           testID={`shopping-item-check-${item.id}`}
                           style={styles.itemCheckTouch}
@@ -798,7 +953,12 @@ export const ShoppingListScreen: React.FC = () => {
                           </View>
                           <View style={styles.itemTextContainer}>
                             <Text
-                              style={[styles.itemName, item.checked && styles.itemNameChecked]}
+                              style={[
+                                styles.itemName,
+                                { color: a11yColors.textPrimary, fontSize: scaleFont(14) },
+                                item.checked && styles.itemNameChecked,
+                                highContrastMode && item.checked && { color: a11yColors.textSecondary },
+                              ]}
                               numberOfLines={2}
                             >
                               {item.name}
@@ -810,9 +970,12 @@ export const ShoppingListScreen: React.FC = () => {
                           testID={`shopping-item-qty-${item.id}`}
                           onPress={() => startEditingItem(item)}
                           activeOpacity={0.7}
-                          style={styles.itemQtyPill}
+                          style={[
+                            styles.itemQtyPill,
+                            highContrastMode && { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+                          ]}
                         >
-                          <Text style={styles.itemQuantity} numberOfLines={1}>
+                          <Text style={[styles.itemQuantity, { color: a11yColors.textPrimary }]} numberOfLines={1}>
                             {item.quantity}
                           </Text>
                         </TouchableOpacity>
@@ -823,14 +986,14 @@ export const ShoppingListScreen: React.FC = () => {
                             onPress={() => startEditingItem(item)}
                             activeOpacity={0.7}
                           >
-                            <EditIcon size={15} color="#4B5563" />
+                            <EditIcon size={15} color={a11yColors.textSecondary} />
                           </TouchableOpacity>
                           <TouchableOpacity
                             style={styles.deleteButton}
                             onPress={() => handleDeleteItem(item.id)}
                             activeOpacity={0.7}
                           >
-                            <TrashIcon size={14} color="#9CA3AF" />
+                            <TrashIcon size={14} color={a11yColors.textSecondary} />
                           </TouchableOpacity>
                         </View>
                       </View>

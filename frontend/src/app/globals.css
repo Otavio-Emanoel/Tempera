@@ -260,7 +260,7 @@ input::-ms-clear {
    ACESSIBILIDADE GLOBAL (Web)
    ========================================== */
 html.tempera-large-font {
-  font-size: 120%;
+  font-size: 118%;
 }
 
 html.tempera-large-font body {
@@ -268,84 +268,288 @@ html.tempera-large-font body {
 }
 
 html.tempera-high-contrast {
-  --background: #000000;
+  --background: #09090B;
   --foreground: #FFFFFF;
-  --color-primary: #FFE600;
-  --color-black-contour: #FFE600;
+  --color-primary: #FED74C;
+  --color-black-contour: #E4E4E7;
   color-scheme: dark;
 }
 
+/* Canvas principal */
 html.tempera-high-contrast body,
 html.tempera-high-contrast main,
 html.tempera-high-contrast [class*="bg-[#FFF9F2]"] {
-  background-color: #000000 !important;
+  background-color: #09090B !important;
   color: #FFFFFF !important;
 }
 
+/* Navegação e barras principais */
 html.tempera-high-contrast header,
 html.tempera-high-contrast nav,
-html.tempera-high-contrast footer,
-html.tempera-high-contrast section,
-html.tempera-high-contrast article,
+html.tempera-high-contrast footer {
+  background-color: #0F0F13 !important;
+  color: #FFFFFF !important;
+  border-color: #E4E4E7 !important;
+}
+
+/* Superfícies elevadas (cards, painéis, modais, botões claros) */
 html.tempera-high-contrast [class*="bg-white"],
 html.tempera-high-contrast [class*="bg-[#FFFFFF]"],
 html.tempera-high-contrast [class*="bg-[#F5F0E8]"],
-html.tempera-high-contrast [class*="bg-zinc-50"] {
-  background-color: #111111 !important;
+html.tempera-high-contrast [class*="bg-[#F5F5F4]"],
+html.tempera-high-contrast [class*="bg-zinc-50"],
+html.tempera-high-contrast [class*="bg-zinc-100"],
+html.tempera-high-contrast [class*="bg-gray-100"] {
+  background-color: #141418 !important;
   color: #FFFFFF !important;
-  border-color: #FFE600 !important;
+  border-color: #E4E4E7 !important;
 }
 
+/* Itens aninhados creme dentro de cards (ex: opções do perfil) */
+html.tempera-high-contrast [class*="bg-white"] [class*="bg-[#FFF9F2]"],
+html.tempera-high-contrast [class*="bg-[#FFFFFF]"] [class*="bg-[#FFF9F2]"],
+html.tempera-high-contrast [class*="bg-[#F5F0E8]"] [class*="bg-[#FFF9F2]"] {
+  background-color: #1F1F26 !important;
+  color: #FFFFFF !important;
+  border-color: #A1A1AA !important;
+}
+
+/* Superfícies originalmente pretas passam a grafite nítido com contorno claro */
+html.tempera-high-contrast [class*="bg-[#0C0A09]"],
+html.tempera-high-contrast [class*="bg-black"]:not([class*="bg-black/"]) {
+  background-color: #27272A !important;
+  color: #FFFFFF !important;
+  border-color: #E4E4E7 !important;
+}
+
+/* Hierarquia tipográfica (WCAG AAA sobre superfícies escuras) */
 html.tempera-high-contrast [class*="text-[#0C0A09]"],
+html.tempera-high-contrast [class*="text-[#1C1917]"] {
+  color: #FFFFFF !important;
+}
+
 html.tempera-high-contrast [class*="text-[#4A4A4A]"],
 html.tempera-high-contrast [class*="text-[#787878]"],
 html.tempera-high-contrast [class*="text-[#78716C]"],
-html.tempera-high-contrast [class*="text-zinc-"] {
-  color: #FFFFFF !important;
+html.tempera-high-contrast [class*="text-[#55514C]"],
+html.tempera-high-contrast [class*="text-[#44403C]"],
+html.tempera-high-contrast [class*="text-[#4A4640]"],
+html.tempera-high-contrast [class*="text-[#68635D]"],
+html.tempera-high-contrast [class*="text-[#68645E]"],
+html.tempera-high-contrast [class*="text-[#8D877E]"],
+html.tempera-high-contrast [class*="text-[#9A9389]"],
+html.tempera-high-contrast [class*="text-[#A8A29E]"],
+html.tempera-high-contrast [class*="text-zinc-"],
+html.tempera-high-contrast [class*="text-gray-"] {
+  color: #D4D4D8 !important;
 }
 
-html.tempera-high-contrast [class*="bg-[#FED74C]"],
-html.tempera-high-contrast [class*="bg-[#FFE600]"] {
-  background-color: #FFE600 !important;
-  color: #000000 !important;
-  border-color: #FFFFFF !important;
+/* Cores semânticas em texto sobre fundo escuro (>9:1 AAA) */
+html.tempera-high-contrast [class*="text-[#F57820]"],
+html.tempera-high-contrast [class*="text-[#D8620D]"] {
+  color: #FFA94D !important;
 }
 
-html.tempera-high-contrast [class*="bg-[#FED74C]"] *,
-html.tempera-high-contrast [class*="bg-[#FFE600]"] * {
-  color: #000000 !important;
+html.tempera-high-contrast [class*="text-[#16A34A]"],
+html.tempera-high-contrast [class*="text-[#15803D]"],
+html.tempera-high-contrast [class*="text-[#416B4D]"] {
+  color: #4ADE80 !important;
 }
 
+html.tempera-high-contrast [class*="text-[#DC2626]"],
+html.tempera-high-contrast [class*="text-[#991B1B]"],
+html.tempera-high-contrast [class*="text-[#B91C1C]"],
+html.tempera-high-contrast [class*="text-[#9A5147]"],
+html.tempera-high-contrast .text-red-600 {
+  color: #FCA5A5 !important;
+}
+
+html.tempera-high-contrast [class*="text-[#0284C7]"],
+html.tempera-high-contrast [class*="text-[#1E3A8A]"] {
+  color: #7DD3FC !important;
+}
+
+html.tempera-high-contrast [class*="text-[#7E22CE]"],
+html.tempera-high-contrast [class*="text-[#581C87]"] {
+  color: #D8B4FE !important;
+}
+
+html.tempera-high-contrast [class*="text-[#B45309]"],
+html.tempera-high-contrast [class*="text-[#A84B12]"],
+html.tempera-high-contrast [class*="text-[#9A3412]"],
+html.tempera-high-contrast [class*="text-[#92400E]"] {
+  color: #FCD34D !important;
+}
+
+/* Contornos neutros nítidos e sombras discretas (antes das cores semânticas para não sobrescrevê-las) */
 html.tempera-high-contrast .neo-border,
 html.tempera-high-contrast .neo-border-sm,
 html.tempera-high-contrast .neo-border-b,
 html.tempera-high-contrast .neo-border-t,
-html.tempera-high-contrast .neo-border-y {
-  border-color: #FFE600 !important;
+html.tempera-high-contrast .neo-border-y,
+html.tempera-high-contrast [class*="border-[#0C0A09]"],
+html.tempera-high-contrast [class*="border-zinc-"],
+html.tempera-high-contrast [class*="border-[#E7E0D8]"],
+html.tempera-high-contrast [class*="border-[#D6CEC5]"] {
+  border-color: #E4E4E7 !important;
 }
 
 html.tempera-high-contrast .neo-shadow,
 html.tempera-high-contrast .neo-shadow-sm,
 html.tempera-high-contrast .neo-shadow-lg {
-  box-shadow: 4px 4px 0px #FFE600 !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 3px 3px 0px #000000 !important;
 }
 
-html.tempera-high-contrast input,
+html.tempera-high-contrast [class*="ring-[#0C0A09]"] {
+  --tw-ring-color: #FED74C !important;
+}
+
+/* Pastéis semânticos escuros (chips, categorias, alertas e tags) */
+html.tempera-high-contrast [class*="bg-[#FEE2E2]"],
+html.tempera-high-contrast [class*="bg-[#FECACA]"],
+html.tempera-high-contrast [class*="bg-[#FCA5A5]"] {
+  background-color: #2A1215 !important;
+  color: #FECACA !important;
+  border-color: #F87171 !important;
+}
+
+html.tempera-high-contrast [class*="bg-[#DCFCE7]"],
+html.tempera-high-contrast [class*="bg-[#BBF7D0]"],
+html.tempera-high-contrast [class*="bg-[#86EFAC]"],
+html.tempera-high-contrast [class*="bg-[#E7F0E8]"] {
+  background-color: #0B2617 !important;
+  color: #BBF7D0 !important;
+  border-color: #4ADE80 !important;
+}
+
+html.tempera-high-contrast [class*="bg-[#E0F2FE]"],
+html.tempera-high-contrast [class*="bg-[#DBEAFE]"] {
+  background-color: #0C1E35 !important;
+  color: #BAE6FD !important;
+  border-color: #38BDF8 !important;
+}
+
+html.tempera-high-contrast [class*="bg-[#CCFBF1]"] {
+  background-color: #0A2625 !important;
+  color: #99F6E4 !important;
+  border-color: #2DD4BF !important;
+}
+
+html.tempera-high-contrast [class*="bg-[#FEF3C7]"],
+html.tempera-high-contrast [class*="bg-[#FEF08A]"],
+html.tempera-high-contrast [class*="bg-[#FFEDD5]"],
+html.tempera-high-contrast [class*="bg-[#FFF1E0]"],
+html.tempera-high-contrast [class*="bg-[#FFF0E5]"],
+html.tempera-high-contrast [class*="bg-[#FDBA74]"],
+html.tempera-high-contrast [class*="bg-[#FED74C]/"] {
+  background-color: #261C0A !important;
+  color: #FDE68A !important;
+  border-color: #FBBF24 !important;
+}
+
+html.tempera-high-contrast [class*="bg-[#F3E8FF]"],
+html.tempera-high-contrast [class*="bg-[#E9D5FF]"] {
+  background-color: #241333 !important;
+  color: #E9D5FF !important;
+  border-color: #C084FC !important;
+}
+
+html.tempera-high-contrast [class*="bg-[#FCE7F3]"] {
+  background-color: #2E1023 !important;
+  color: #FBCFE8 !important;
+  border-color: #F472B6 !important;
+}
+
+/* Destaque Dourado Tempera: reservado para CTAs e seleções ativas (exclui painéis hero rounded-3xl) */
+html.tempera-high-contrast [class*="bg-[#FED74C]"]:not([class*="bg-[#FED74C]/"]):not([class*="rounded-3xl"]),
+html.tempera-high-contrast [class*="bg-[#FFEE8B]"]:not([class*="rounded-3xl"]),
+html.tempera-high-contrast [class*="bg-[#FDE047]"]:not([class*="rounded-3xl"]),
+html.tempera-high-contrast [class*="bg-[#E5C038]"]:not([class*="rounded-3xl"]) {
+  background-color: #FED74C !important;
+  color: #09090B !important;
+  border-color: #FFFFFF !important;
+}
+
+html.tempera-high-contrast [class*="bg-[#FED74C]"]:not([class*="bg-[#FED74C]/"]):not([class*="rounded-3xl"]) > :where(span, svg, strong, p, h1, h2, h3, div:not([class*="bg-"])),
+html.tempera-high-contrast [class*="bg-[#FED74C]"]:not([class*="bg-[#FED74C]/"]):not([class*="rounded-3xl"]) span:not([class*="bg-"] *),
+html.tempera-high-contrast [class*="bg-[#FFEE8B]"]:not([class*="rounded-3xl"]) > :where(span, svg, strong),
+html.tempera-high-contrast [class*="bg-[#FDE047]"]:not([class*="rounded-3xl"]) > :where(span, svg, strong) {
+  color: #09090B !important;
+}
+
+/* Painéis hero grandes em amarelo passam para superfície escura com borda dourada */
+html.tempera-high-contrast [class*="bg-[#FED74C]"][class*="rounded-3xl"]:is([class*="p-5"], [class*="p-6"], [class*="p-7"], [class*="p-8"]) {
+  background-color: #16161B !important;
+  color: #FFFFFF !important;
+  border-color: #FED74C !important;
+}
+
+html.tempera-high-contrast [class*="bg-[#FED74C]"][class*="rounded-3xl"]:is([class*="p-5"], [class*="p-6"], [class*="p-7"], [class*="p-8"]) :is(h1, h2, h3, p) {
+  color: #FFFFFF !important;
+}
+
+html.tempera-high-contrast [class*="bg-[#FED74C]"][class*="rounded-3xl"]:is([class*="p-5"], [class*="p-6"], [class*="p-7"], [class*="p-8"]) :is([class*="bg-white"], [class*="bg-[#FFFFFF]"]) {
+  background-color: #1F1F26 !important;
+  color: #FFFFFF !important;
+  border-color: #E4E4E7 !important;
+}
+
+html.tempera-high-contrast [class*="bg-[#FED74C]"][class*="rounded-3xl"]:is([class*="p-5"], [class*="p-6"], [class*="p-7"], [class*="p-8"]) :is([class*="bg-white"], [class*="bg-[#FFFFFF]"]) > span {
+  color: #FFFFFF !important;
+}
+
+html.tempera-high-contrast [class*="bg-[#FED74C]"][class*="rounded-3xl"]:is([class*="p-5"], [class*="p-6"], [class*="p-7"], [class*="p-8"]) [class*="bg-[#0C0A09]"] {
+  background-color: #FED74C !important;
+  color: #09090B !important;
+  border-color: #FFFFFF !important;
+}
+
+html.tempera-high-contrast [class*="bg-[#FED74C]"][class*="rounded-3xl"]:is([class*="p-5"], [class*="p-6"], [class*="p-7"], [class*="p-8"]) [class*="bg-[#0C0A09]"] * {
+  color: #09090B !important;
+}
+
+/* CTAs Laranja Tempera em contraste AAA com texto branco */
+html.tempera-high-contrast [class*="bg-[#F57820]"],
+html.tempera-high-contrast [class*="bg-[#D8620D]"] {
+  background-color: #B43403 !important;
+  color: #FFFFFF !important;
+  border-color: #FFFFFF !important;
+}
+
+html.tempera-high-contrast [class*="bg-[#F57820]"] *,
+html.tempera-high-contrast [class*="bg-[#D8620D]"] * {
+  color: #FFFFFF !important;
+}
+
+html.tempera-high-contrast [class*="bg-[#F57820]"]:hover,
+html.tempera-high-contrast [class*="bg-[#D8620D]"]:hover {
+  background-color: #9A2B02 !important;
+}
+
+/* Campos de formulário e foco por teclado */
+html.tempera-high-contrast input:not([type="checkbox"]):not([type="radio"]),
 html.tempera-high-contrast textarea,
 html.tempera-high-contrast select {
-  background-color: #000000 !important;
+  background-color: #09090B !important;
   color: #FFFFFF !important;
-  border-color: #FFE600 !important;
+  border-color: #E4E4E7 !important;
+}
+
+html.tempera-high-contrast input[type="checkbox"],
+html.tempera-high-contrast input[type="radio"] {
+  accent-color: #FED74C;
 }
 
 html.tempera-high-contrast input::placeholder,
 html.tempera-high-contrast textarea::placeholder {
-  color: #D4D4D8 !important;
+  color: #A1A1AA !important;
 }
 
 html.tempera-high-contrast a:focus-visible,
 html.tempera-high-contrast button:focus-visible,
-html.tempera-high-contrast input:focus-visible {
-  outline: 3px solid #FFE600 !important;
+html.tempera-high-contrast input:focus-visible,
+html.tempera-high-contrast select:focus-visible,
+html.tempera-high-contrast textarea:focus-visible {
+  outline: 3px solid #FED74C !important;
   outline-offset: 2px;
 }

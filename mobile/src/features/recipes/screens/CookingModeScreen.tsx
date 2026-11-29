@@ -42,7 +42,7 @@ interface CookingModeScreenProps {
 
 export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, navigation }) => {
   const { isGuest } = useAuth();
-  const { colors: a11yColors, scaleFont } = useAccessibility();
+  const { colors: a11yColors, highContrastMode, scaleFont } = useAccessibility();
   const recipeId = route?.params?.recipeId || '1';
   const cachedRecipe = route?.params?.recipe || null;
   const [recipe, setRecipe] = useState<Recipe | null>(cachedRecipe);
@@ -371,9 +371,9 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
 
   if (loading) {
     return (
-      <SafeAreaView style={[styles.container, styles.center]}>
+      <SafeAreaView style={[styles.container, styles.center, { backgroundColor: a11yColors.background }]}>
         <ActivityIndicator size="large" color={theme.colors.primary} />
-        <Text style={styles.loadingText}>Iniciando Modo Cozinha...</Text>
+        <Text style={[styles.loadingText, { color: a11yColors.textSecondary }]}>Iniciando Modo Cozinha...</Text>
       </SafeAreaView>
     );
   }
@@ -390,10 +390,24 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
       />
 
       {/* Barra Superior com Alto Contraste */}
-      <View testID="cooking-mode-screen" style={styles.topBar}>
-        <TouchableOpacity testID="cooking-mode-exit" style={styles.exitBtn} onPress={handleExitCooking} activeOpacity={0.7}>
-          <CloseIcon size={18} color="#0C0A09" />
-          <Text style={styles.exitBtnText}>Sair</Text>
+      <View
+        testID="cooking-mode-screen"
+        style={[
+          styles.topBar,
+          { backgroundColor: a11yColors.surface, borderBottomColor: a11yColors.border },
+        ]}
+      >
+        <TouchableOpacity
+          testID="cooking-mode-exit"
+          style={[
+            styles.exitBtn,
+            highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+          ]}
+          onPress={handleExitCooking}
+          activeOpacity={0.7}
+        >
+          <CloseIcon size={18} color={a11yColors.textPrimary} />
+          <Text style={[styles.exitBtnText, { color: a11yColors.textPrimary }]}>Sair</Text>
         </TouchableOpacity>
 
         <View style={styles.topBarRightControls}>
@@ -570,12 +584,23 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
         </View>
 
         {/* Cronômetro de Bancada */}
-        <View style={styles.timerCard}>
-          <Text style={styles.timerDisplay}>{formatTimer(timerSeconds)}</Text>
+        <View
+          style={[
+            styles.timerCard,
+            { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+          ]}
+        >
+          <Text style={[styles.timerDisplay, { color: a11yColors.textPrimary }]}>
+            {formatTimer(timerSeconds)}
+          </Text>
           <View style={styles.timerControls}>
             <TouchableOpacity
               testID="cooking-mode-timer-toggle"
-              style={[styles.timerBtn, timerRunning ? styles.timerBtnPause : styles.timerBtnPlay]}
+              style={[
+                styles.timerBtn,
+                timerRunning ? styles.timerBtnPause : styles.timerBtnPlay,
+                highContrastMode && { borderColor: '#FFFFFF' },
+              ]}
               onPress={() => setTimerRunning((prev) => !prev)}
               activeOpacity={0.8}
             >
@@ -583,7 +608,10 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.timerResetBtn}
+              style={[
+                styles.timerResetBtn,
+                highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+              ]}
               onPress={() => {
                 setTimerRunning(false);
                 const estMin = currentStep?.estimatedTimeMinutes || 5;
@@ -591,32 +619,47 @@ export const CookingModeScreen: React.FC<CookingModeScreenProps> = ({ route, nav
               }}
               activeOpacity={0.8}
             >
-              <RefreshIcon size={18} color="#0C0A09" />
+              <RefreshIcon size={18} color={a11yColors.textPrimary} />
             </TouchableOpacity>
           </View>
         </View>
 
         {/* Dica de Gestos e Voz */}
-        <View style={styles.gestureTipCard}>
+        <View
+          style={[
+            styles.gestureTipCard,
+            highContrastMode && { backgroundColor: '#261C0A', borderColor: '#FBBF24' },
+          ]}
+        >
           <View style={styles.gestureIcon}>
             <HandGestureIcon size={20} color="#0C0A09" />
           </View>
-          <Text style={styles.gestureTipText}>
+          <Text style={[styles.gestureTipText, highContrastMode && { color: '#FDE68A' }]}>
             Dica: Use gestos na câmera (👍 avançar, 👎 voltar, ✋ timer) ou fale "Próximo passo", "Voltar", "Timer"! Arraste os widgets para onde preferir.
           </Text>
         </View>
       </ScrollView>
 
       {/* Rodapé de Navegação com Botões Grandes */}
-      <View style={styles.footer}>
+      <View
+        style={[
+          styles.footer,
+          { backgroundColor: a11yColors.surface, borderTopColor: a11yColors.border },
+        ]}
+      >
         <TouchableOpacity
           testID="cooking-mode-prev"
-          style={[styles.navBtn, styles.navBtnPrev, currentStepIdx === 0 && styles.navBtnDisabled]}
+          style={[
+            styles.navBtn,
+            styles.navBtnPrev,
+            highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+            currentStepIdx === 0 && styles.navBtnDisabled,
+          ]}
           onPress={handlePrevStep}
           disabled={currentStepIdx === 0}
           activeOpacity={0.8}
         >
-          <Text style={styles.navBtnPrevText}>Voltar</Text>
+          <Text style={[styles.navBtnPrevText, { color: a11yColors.textPrimary }]}>Voltar</Text>
         </TouchableOpacity>
 
         <TouchableOpacity

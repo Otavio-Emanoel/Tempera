@@ -25,6 +25,7 @@ import api from '../../../services/api';
 import { MOCK_RECIPES } from '../../../data/mockRecipes';
 import type { MatchedRecipe } from '../../../types/api';
 import { useAuth } from '../../../contexts/AuthContext';
+import { useAccessibility } from '../../../contexts/AccessibilityContext';
 import { AlertModal } from '../../../components/common/AlertModal';
 import { sanitizeErrorMessage } from '../../../utils/friendlyError';
 import {
@@ -120,6 +121,7 @@ function matchLocalFallbackRecipes(ingredients: string[]): MatchedRecipe[] {
 
 export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToRecipe }) => {
   const { isGuest, navigateToAuth } = useAuth();
+  const { colors: a11yColors, highContrastMode, scaleFont } = useAccessibility();
   const [selectedIngredients, setSelectedIngredients] = useState<string[]>([]);
   const [customInput, setCustomInput] = useState('');
   const [isSearching, setIsSearching] = useState(false);
@@ -363,16 +365,25 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
   };
 
   return (
-    <SafeAreaView testID="ai-fridge-screen" style={styles.container}>
+    <SafeAreaView testID="ai-fridge-screen" style={[styles.container, { backgroundColor: a11yColors.background }]}>
       {/* Header */}
-      <View style={styles.header}>
+      <View
+        style={[
+          styles.header,
+          { backgroundColor: a11yColors.surface, borderBottomColor: a11yColors.border },
+        ]}
+      >
         <View style={styles.headerLeft}>
           <View style={styles.headerIconContainer}>
             <FridgeIcon size={24} color="#0C0A09" />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.headerTitle} numberOfLines={1}>O que tem na geladeira?</Text>
-            <Text style={styles.headerSubtitle} numberOfLines={1}>Encontre receitas reais do catálogo Tempera</Text>
+            <Text style={[styles.headerTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(20) }]} numberOfLines={1}>
+              O que tem na geladeira?
+            </Text>
+            <Text style={[styles.headerSubtitle, { color: a11yColors.textSecondary, fontSize: scaleFont(12) }]} numberOfLines={1}>
+              Encontre receitas reais do catálogo Tempera
+            </Text>
           </View>
         </View>
       </View>
@@ -383,20 +394,35 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
         keyboardShouldPersistTaps="handled"
       >
         {/* Banner explicativo */}
-        <View style={styles.introCard}>
-          <Text style={styles.introTitle}>Busque com o que você tem em casa</Text>
-          <Text style={styles.introDesc}>
+        <View
+          style={[
+            styles.introCard,
+            highContrastMode && { backgroundColor: '#16161B', borderColor: '#FED74C' },
+          ]}
+        >
+          <Text style={[styles.introTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(17) }]}>
+            Busque com o que você tem em casa
+          </Text>
+          <Text style={[styles.introDesc, { color: a11yColors.textSecondary, fontSize: scaleFont(13) }]}>
             Selecione ou digite os itens da sua bancada para encontrar receitas compatíveis no catálogo, ver o que falta e adicionar à sua Lista de Compras.
           </Text>
         </View>
 
         {/* Input Customizado + Sugestões ao Digitar */}
-        <View style={styles.inputCard}>
-          <Text style={styles.cardLabel}>Adicionar Ingrediente:</Text>
+        <View
+          style={[
+            styles.inputCard,
+            { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+          ]}
+        >
+          <Text style={[styles.cardLabel, { color: a11yColors.textPrimary }]}>Adicionar Ingrediente:</Text>
           <View style={styles.inputRow}>
             <TextInput
               testID="fridge-custom-input"
-              style={styles.textInput}
+              style={[
+                styles.textInput,
+                highContrastMode && { backgroundColor: a11yColors.background, borderColor: a11yColors.border, color: a11yColors.textPrimary },
+              ]}
               placeholder="Ex: Mandioquinha, Salmão, Espinafre..."
               placeholderTextColor="#9CA3AF"
               value={customInput}
@@ -422,7 +448,12 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
           )}
 
           {showSuggestions && customInput.trim().length > 0 && fridgeSuggestions.length > 0 && (
-            <View style={styles.autocompleteBox}>
+            <View
+              style={[
+                styles.autocompleteBox,
+                highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+              ]}
+            >
               {fridgeSuggestions.map((sug) => (
                 <View key={sug.key} style={styles.autocompleteRow}>
                   <TouchableOpacity
@@ -430,7 +461,7 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
                     onPress={() => addIngredientFromSuggestion(sug.name)}
                     activeOpacity={0.75}
                   >
-                    <Text style={styles.autocompleteName}>{sug.name}</Text>
+                    <Text style={[styles.autocompleteName, { color: a11yColors.textPrimary }]}>{sug.name}</Text>
                     {sug.source === 'user' && (
                       <View style={styles.autocompleteSavedBadge}>
                         <Text style={styles.autocompleteSavedText}>Salvo</Text>
@@ -451,7 +482,7 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
                       hitSlop={6}
                       style={{ paddingHorizontal: 4 }}
                     >
-                      <Text style={{ fontSize: 12, fontWeight: '800', color: '#78716C' }}>✕</Text>
+                      <Text style={{ fontSize: 12, fontWeight: '800', color: a11yColors.textSecondary }}>✕</Text>
                     </TouchableOpacity>
                   )}
                 </View>
@@ -461,7 +492,7 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
 
           {recentSavedFridge.length > 0 && (
             <View style={styles.recentSavedWrap}>
-              <Text style={styles.recentSavedLabel}>Salvos no aparelho:</Text>
+              <Text style={[styles.recentSavedLabel, { color: a11yColors.textSecondary }]}>Salvos no aparelho:</Text>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -475,11 +506,21 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
                   return (
                     <TouchableOpacity
                       key={saved.key}
-                      style={[styles.recentChip, isAdded && styles.recentChipActive]}
+                      style={[
+                        styles.recentChip,
+                        highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+                        isAdded && styles.recentChipActive,
+                        highContrastMode && isAdded && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
+                      ]}
                       onPress={() => toggleIngredient(saved.name)}
                       activeOpacity={0.8}
                     >
-                      <Text style={styles.recentChipText}>
+                      <Text
+                        style={[
+                          styles.recentChipText,
+                          highContrastMode && { color: isAdded ? '#09090B' : a11yColors.textPrimary },
+                        ]}
+                      >
                         {isAdded ? `✓ ${saved.name}` : `+ ${saved.name}`}
                       </Text>
                     </TouchableOpacity>
@@ -491,12 +532,17 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
         </View>
 
         {/* Chips de Ingredientes Selecionados */}
-        <View style={styles.selectedSection}>
-          <Text style={styles.cardLabel}>
+        <View
+          style={[
+            styles.selectedSection,
+            highContrastMode && { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+          ]}
+        >
+          <Text style={[styles.cardLabel, { color: a11yColors.textPrimary }]}>
             Itens na Geladeira ({selectedIngredients.length}):
           </Text>
           {selectedIngredients.length === 0 ? (
-            <Text style={styles.emptyText}>Nenhum ingrediente selecionado ainda.</Text>
+            <Text style={[styles.emptyText, { color: a11yColors.textSecondary }]}>Nenhum ingrediente selecionado ainda.</Text>
           ) : (
             <View style={styles.chipsWrap}>
               {selectedIngredients.map((item) => (
@@ -512,8 +558,13 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
         </View>
 
         {/* Sugestões Rápidas */}
-        <View style={styles.suggestionsCard}>
-          <Text style={styles.cardLabel}>Sugestões Rápidas da Cozinha:</Text>
+        <View
+          style={[
+            styles.suggestionsCard,
+            { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+          ]}
+        >
+          <Text style={[styles.cardLabel, { color: a11yColors.textPrimary }]}>Sugestões Rápidas da Cozinha:</Text>
           <View style={styles.chipsWrap}>
             {QUICK_INGREDIENTS.map((ing) => {
               const ingKey = normalizeIngredientKey(ing);
@@ -523,7 +574,12 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
               return (
                 <TouchableOpacity
                   key={ing}
-                  style={[styles.quickChip, isSelected && styles.quickChipSelected]}
+                  style={[
+                    styles.quickChip,
+                    highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+                    isSelected && styles.quickChipSelected,
+                    highContrastMode && isSelected && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
+                  ]}
                   onPress={() => toggleIngredient(ing)}
                   activeOpacity={0.7}
                 >
@@ -531,9 +587,16 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
                     {isSelected ? (
                       <CheckIcon size={11} color="#0C0A09" />
                     ) : (
-                      <Text style={styles.quickChipText}>+</Text>
+                      <Text style={[styles.quickChipText, highContrastMode && { color: a11yColors.textPrimary }]}>+</Text>
                     )}
-                    <Text style={[styles.quickChipText, isSelected && styles.quickChipTextSelected]}>
+                    <Text
+                      style={[
+                        styles.quickChipText,
+                        highContrastMode && { color: a11yColors.textPrimary },
+                        isSelected && styles.quickChipTextSelected,
+                        highContrastMode && isSelected && { color: '#09090B' },
+                      ]}
+                    >
                       {ing}
                     </Text>
                   </View>
@@ -546,7 +609,11 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
         {/* Botão Buscar Receitas */}
         <TouchableOpacity
           testID="fridge-search-btn"
-          style={[styles.searchBtn, isSearching && styles.buttonDisabled]}
+          style={[
+            styles.searchBtn,
+            highContrastMode && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
+            isSearching && styles.buttonDisabled,
+          ]}
           onPress={handleSearchRecipes}
           disabled={isSearching}
           activeOpacity={0.85}
@@ -568,22 +635,36 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
         {hasSearched && !isSearching && (
           <View style={styles.resultsSection}>
             <View style={styles.resultsHeaderRow}>
-              <Text style={styles.resultsSectionTitle}>Receitas encontradas no catálogo</Text>
+              <Text style={[styles.resultsSectionTitle, { color: a11yColors.textPrimary }]}>
+                Receitas encontradas no catálogo
+              </Text>
               <View style={styles.resultsCountBadge}>
                 <Text style={styles.resultsCountText}>{matchedRecipes.length}</Text>
               </View>
             </View>
 
             {searchNotice && (
-              <View style={styles.noticeBox}>
-                <Text style={styles.noticeBoxText}>{searchNotice}</Text>
+              <View
+                style={[
+                  styles.noticeBox,
+                  highContrastMode && { backgroundColor: '#261C0A', borderColor: '#FBBF24' },
+                ]}
+              >
+                <Text style={[styles.noticeBoxText, highContrastMode && { color: '#FDE68A' }]}>{searchNotice}</Text>
               </View>
             )}
 
             {matchedRecipes.length === 0 ? (
-              <View style={styles.emptyResultsCard}>
-                <Text style={styles.emptyResultsTitle}>Nenhuma receita encontrada</Text>
-                <Text style={styles.emptyResultsDesc}>
+              <View
+                style={[
+                  styles.emptyResultsCard,
+                  { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+                ]}
+              >
+                <Text style={[styles.emptyResultsTitle, { color: a11yColors.textPrimary }]}>
+                  Nenhuma receita encontrada
+                </Text>
+                <Text style={[styles.emptyResultsDesc, { color: a11yColors.textSecondary }]}>
                   Tente adicionar mais ingredientes básicos (como Ovos, Frango, Tomate ou Arroz) para ampliar os resultados.
                 </Text>
               </View>
@@ -595,13 +676,19 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
                   .filter(Boolean);
 
                 return (
-                  <View key={recipe.id} style={styles.recipeResultCard}>
+                  <View
+                    key={recipe.id}
+                    style={[
+                      styles.recipeResultCard,
+                      { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+                    ]}
+                  >
                     <View style={styles.resultTopRow}>
                       {imageUri ? (
                         <Image source={{ uri: imageUri }} style={styles.resultImage} />
                       ) : (
-                        <View style={[styles.resultImage, styles.resultImagePlaceholder]}>
-                          <ChefHatIcon size={24} color="#0C0A09" />
+                        <View style={[styles.resultImage, styles.resultImagePlaceholder, highContrastMode && { backgroundColor: a11yColors.surfaceMuted }]}>
+                          <ChefHatIcon size={24} color={a11yColors.textPrimary} />
                         </View>
                       )}
 
@@ -616,55 +703,70 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
                             {recipe.matchPercentage}% compatível ({recipe.matchedCount}/{recipe.ingredients?.length || recipe.matchedCount})
                           </Text>
                         </View>
-                        <Text style={styles.resultTitle} numberOfLines={2}>
+                        <Text style={[styles.resultTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(16) }]} numberOfLines={2}>
                           {recipe.title}
                         </Text>
                       </View>
                     </View>
 
                     {recipe.description ? (
-                      <Text style={styles.resultDesc} numberOfLines={2}>
+                      <Text style={[styles.resultDesc, { color: a11yColors.textSecondary, fontSize: scaleFont(13) }]} numberOfLines={2}>
                         {recipe.description}
                       </Text>
                     ) : null}
 
                     <View style={styles.resultMetaRow}>
                       <View style={styles.metaItem}>
-                        <ClockIcon size={12} color="#787878" />
-                        <Text style={styles.metaItemText}>{recipe.estimatedTimeMinutes} min</Text>
+                        <ClockIcon size={12} color={a11yColors.textSecondary} />
+                        <Text style={[styles.metaItemText, { color: a11yColors.textSecondary }]}>
+                          {recipe.estimatedTimeMinutes} min
+                        </Text>
                       </View>
                       <View style={styles.metaItem}>
-                        <ChefHatIcon size={12} color="#787878" />
-                        <Text style={styles.metaItemText}>{formatDifficulty(recipe.difficultyLevel)}</Text>
+                        <ChefHatIcon size={12} color={a11yColors.textSecondary} />
+                        <Text style={[styles.metaItemText, { color: a11yColors.textSecondary }]}>
+                          {formatDifficulty(recipe.difficultyLevel)}
+                        </Text>
                       </View>
                     </View>
 
                     {cleanTags.length > 0 && (
                       <View style={styles.tagsWrap}>
                         {cleanTags.map((tag, idx) => (
-                          <View key={`${recipe.id}-tag-${idx}`} style={styles.tagPill}>
-                            <Text style={styles.tagPillText}>{tag}</Text>
+                          <View
+                            key={`${recipe.id}-tag-${idx}`}
+                            style={[
+                              styles.tagPill,
+                              highContrastMode && { backgroundColor: '#261C0A', borderColor: '#FBBF24' },
+                            ]}
+                          >
+                            <Text style={[styles.tagPillText, highContrastMode && { color: '#FDE68A' }]}>{tag}</Text>
                           </View>
                         ))}
                       </View>
                     )}
 
                     {/* Ingredientes compatíveis vs faltantes */}
-                    <View style={styles.matchDetailsBox}>
-                      <Text style={styles.matchSubLabel}>
+                    <View
+                      style={[
+                        styles.matchDetailsBox,
+                        highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: '#3F3F46' },
+                      ]}
+                    >
+                      <Text style={[styles.matchSubLabel, { color: a11yColors.textPrimary }]}>
                         Você já tem ({recipe.matchedIngredients.length}):
                       </Text>
-                      <Text style={styles.matchedListText}>
+                      <Text style={[styles.matchedListText, highContrastMode && { color: '#BBF7D0' }]}>
                         {recipe.matchedIngredients.join(', ')}
                       </Text>
 
-                      <Text style={[styles.matchSubLabel, { marginTop: 6, color: '#B45309' }]}>
+                      <Text style={[styles.matchSubLabel, { marginTop: 6, color: highContrastMode ? '#FCD34D' : '#B45309' }]}>
                         {recipe.missingIngredients.length === 0
                           ? 'Você tem todos os ingredientes!'
                           : `Faltam (${recipe.missingIngredients.length}):`}
                       </Text>
                       {recipe.missingIngredients.length > 0 && (
-                        <Text style={styles.missingListText}>
+                        <Text style={[styles.missingListText, { color: a11yColors.textSecondary }]}>
                           {recipe.missingIngredients.join(', ')}
                         </Text>
                       )}
@@ -672,7 +774,10 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
 
                     <View style={styles.cardActionsCol}>
                       <TouchableOpacity
-                        style={styles.openRecipeBtn}
+                        style={[
+                          styles.openRecipeBtn,
+                          highContrastMode && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
+                        ]}
                         onPress={() => onNavigateToRecipe(recipe.id)}
                         activeOpacity={0.8}
                       >
@@ -686,6 +791,7 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
                           testID="fridge-add-missing-btn"
                           style={[
                             styles.addMissingBtn,
+                            highContrastMode && { backgroundColor: '#0B2617', borderColor: '#4ADE80' },
                             addingRecipeId === recipe.id && styles.buttonDisabled,
                           ]}
                           onPress={() => handleAddMissingToShoppingList(recipe)}
@@ -693,11 +799,11 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
                           activeOpacity={0.8}
                         >
                           {addingRecipeId === recipe.id ? (
-                            <ActivityIndicator size="small" color="#0C0A09" />
+                            <ActivityIndicator size="small" color={highContrastMode ? '#BBF7D0' : '#0C0A09'} />
                           ) : (
                             <>
-                              <ShoppingCartIcon size={15} color="#0C0A09" />
-                              <Text style={styles.addMissingBtnText}>
+                              <ShoppingCartIcon size={15} color={highContrastMode ? '#BBF7D0' : '#0C0A09'} />
+                              <Text style={[styles.addMissingBtnText, highContrastMode && { color: '#BBF7D0' }]}>
                                 Adicionar faltantes à Lista de Compras
                               </Text>
                             </>

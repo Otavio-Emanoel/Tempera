@@ -36,14 +36,14 @@ export const colors = {
   error: '#D32F2F',
   info: '#0288D1',
 
-  // Modo Alto Contraste (Acessibilidade)
+  // Modo Alto Contraste (Acessibilidade - WCAG AAA)
   highContrast: {
-    background: '#000000',
-    surface: '#1A1A1A',
-    primary: '#FED74C',       // Amarelo Tempera Acessível
-    secondary: '#F57820',     // Laranja Vivo
+    background: '#09090B',
+    surface: '#141418',
+    primary: '#FED74C',       // Amarelo Tempera Acessível (CTAs e destaques)
+    secondary: '#B43403',     // Laranja Queimado Acessível
     textPrimary: '#FFFFFF',
-    border: '#FED74C',
+    border: '#E4E4E7',        // Contorno neutro nítido
   },
 };
 

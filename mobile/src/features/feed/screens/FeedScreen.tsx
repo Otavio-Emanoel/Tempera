@@ -181,7 +181,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
   onNavigateToCreateRecipe,
 }) => {
   const { isGuest, isAuthenticated, navigateToAuth } = useAuth();
-  const { colors: a11yColors, scaleFont } = useAccessibility();
+  const { colors: a11yColors, highContrastMode, scaleFont } = useAccessibility();
   const [search, setSearch] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [selectedMeal, setSelectedMeal] = useState<string | null>(null);
@@ -390,11 +390,25 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
 
           <TouchableOpacity
             testID="feed-filter-toggle"
-            style={[styles.filterToggleBtn, (showFiltersPanel || activeFiltersCount > 0) && styles.filterToggleBtnActive]}
+            style={[
+              styles.filterToggleBtn,
+              highContrastMode && { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+              (showFiltersPanel || activeFiltersCount > 0) && styles.filterToggleBtnActive,
+              highContrastMode && (showFiltersPanel || activeFiltersCount > 0) && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
+            ]}
             onPress={() => setShowFiltersPanel((prev) => !prev)}
             activeOpacity={0.8}
           >
-            <Text style={styles.filterToggleText}>Filtros</Text>
+            <Text
+              style={[
+                styles.filterToggleText,
+                highContrastMode && {
+                  color: showFiltersPanel || activeFiltersCount > 0 ? '#09090B' : a11yColors.textPrimary,
+                },
+              ]}
+            >
+              Filtros
+            </Text>
             {activeFiltersCount > 0 && (
               <View style={styles.filterBadge}>
                 <Text style={styles.filterBadgeText}>{activeFiltersCount}</Text>
@@ -405,28 +419,47 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
 
         {/* Painel Expansível de Filtros Avançados */}
         {showFiltersPanel && (
-          <View style={styles.filtersPanel}>
+          <View
+            style={[
+              styles.filtersPanel,
+              { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+            ]}
+          >
             <View style={styles.filtersPanelHeader}>
-              <Text style={styles.filtersPanelTitle}>Refinar Receitas</Text>
+              <Text style={[styles.filtersPanelTitle, { color: a11yColors.textPrimary }]}>Refinar Receitas</Text>
               {activeFiltersCount > 0 && (
                 <TouchableOpacity onPress={clearAllFilters} activeOpacity={0.7}>
-                  <Text style={styles.clearFiltersLink}>Limpar tudo</Text>
+                  <Text style={[styles.clearFiltersLink, highContrastMode && { color: '#FFA94D' }]}>
+                    Limpar tudo
+                  </Text>
                 </TouchableOpacity>
               )}
             </View>
 
-            <Text style={styles.filterGroupTitle}>Refeição</Text>
+            <Text style={[styles.filterGroupTitle, { color: a11yColors.textSecondary }]}>Refeição</Text>
             <View style={styles.filterWrap}>
               {MEAL_CATEGORY_FILTERS.map((meal) => {
                 const selected = selectedMeal === meal;
                 return (
                   <TouchableOpacity
                     key={meal}
-                    style={[styles.filterPill, selected && styles.filterPillSelected]}
+                    style={[
+                      styles.filterPill,
+                      highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+                      selected && styles.filterPillSelected,
+                      highContrastMode && selected && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
+                    ]}
                     onPress={() => setSelectedMeal(selected ? null : meal)}
                     activeOpacity={0.75}
                   >
-                    <Text style={[styles.filterPillText, selected && styles.filterPillTextSelected]}>
+                    <Text
+                      style={[
+                        styles.filterPillText,
+                        highContrastMode && { color: a11yColors.textPrimary },
+                        selected && styles.filterPillTextSelected,
+                        highContrastMode && selected && { color: '#09090B' },
+                      ]}
+                    >
                       {meal}
                     </Text>
                   </TouchableOpacity>
@@ -434,18 +467,30 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
               })}
             </View>
 
-            <Text style={styles.filterGroupTitle}>Dificuldade</Text>
+            <Text style={[styles.filterGroupTitle, { color: a11yColors.textSecondary }]}>Dificuldade</Text>
             <View style={styles.filterWrap}>
               {DIFFICULTY_FILTERS.map((diff) => {
                 const selected = selectedDifficulty === diff.id;
                 return (
                   <TouchableOpacity
                     key={diff.id}
-                    style={[styles.filterPill, selected && styles.filterPillSelected]}
+                    style={[
+                      styles.filterPill,
+                      highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+                      selected && styles.filterPillSelected,
+                      highContrastMode && selected && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
+                    ]}
                     onPress={() => setSelectedDifficulty(selected ? null : diff.id)}
                     activeOpacity={0.75}
                   >
-                    <Text style={[styles.filterPillText, selected && styles.filterPillTextSelected]}>
+                    <Text
+                      style={[
+                        styles.filterPillText,
+                        highContrastMode && { color: a11yColors.textPrimary },
+                        selected && styles.filterPillTextSelected,
+                        highContrastMode && selected && { color: '#09090B' },
+                      ]}
+                    >
                       {diff.label}
                     </Text>
                   </TouchableOpacity>
@@ -453,18 +498,30 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
               })}
             </View>
 
-            <Text style={styles.filterGroupTitle}>Tempo Máximo</Text>
+            <Text style={[styles.filterGroupTitle, { color: a11yColors.textSecondary }]}>Tempo Máximo</Text>
             <View style={styles.filterWrap}>
               {MAX_TIME_FILTERS.map((item) => {
                 const selected = selectedMaxTime === item.minutes;
                 return (
                   <TouchableOpacity
                     key={item.minutes}
-                    style={[styles.filterPill, selected && styles.filterPillSelected]}
+                    style={[
+                      styles.filterPill,
+                      highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+                      selected && styles.filterPillSelected,
+                      highContrastMode && selected && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
+                    ]}
                     onPress={() => setSelectedMaxTime(selected ? null : item.minutes)}
                     activeOpacity={0.75}
                   >
-                    <Text style={[styles.filterPillText, selected && styles.filterPillTextSelected]}>
+                    <Text
+                      style={[
+                        styles.filterPillText,
+                        highContrastMode && { color: a11yColors.textPrimary },
+                        selected && styles.filterPillTextSelected,
+                        highContrastMode && selected && { color: '#09090B' },
+                      ]}
+                    >
                       {item.label}
                     </Text>
                   </TouchableOpacity>
@@ -472,18 +529,30 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
               })}
             </View>
 
-            <Text style={styles.filterGroupTitle}>Dieta & Destaques</Text>
+            <Text style={[styles.filterGroupTitle, { color: a11yColors.textSecondary }]}>Dieta & Destaques</Text>
             <View style={styles.filterWrap}>
               {EXTRA_FILTER_TAGS.map((tag) => {
                 const selected = selectedTags.includes(tag);
                 return (
                   <TouchableOpacity
                     key={tag}
-                    style={[styles.filterPill, selected && styles.filterPillHighlight]}
+                    style={[
+                      styles.filterPill,
+                      highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+                      selected && styles.filterPillHighlight,
+                      highContrastMode && selected && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
+                    ]}
                     onPress={() => toggleTagFilter(tag)}
                     activeOpacity={0.75}
                   >
-                    <Text style={[styles.filterPillText, selected && styles.filterPillTextHighlight]}>
+                    <Text
+                      style={[
+                        styles.filterPillText,
+                        highContrastMode && { color: a11yColors.textPrimary },
+                        selected && styles.filterPillTextHighlight,
+                        highContrastMode && selected && { color: '#09090B' },
+                      ]}
+                    >
                       {tag}
                     </Text>
                   </TouchableOpacity>
@@ -497,7 +566,10 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
         {forYouRecipe && !hasActiveSearchOrFilters && (
           <TouchableOpacity
             testID="feed-for-you-card"
-            style={styles.forYouCard}
+            style={[
+              styles.forYouCard,
+              { backgroundColor: a11yColors.surface, borderColor: highContrastMode ? '#FED74C' : a11yColors.border },
+            ]}
             onPress={() => onNavigateToRecipe(forYouRecipe.id)}
             activeOpacity={0.85}
           >
@@ -520,33 +592,44 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
                 style={styles.forYouImage}
               />
             ) : (
-              <View style={[styles.forYouImage, styles.imgPlaceholder]}>
-                <ChefHatIcon size={32} color="#0C0A09" />
+              <View style={[styles.forYouImage, styles.imgPlaceholder, highContrastMode && { backgroundColor: a11yColors.surfaceMuted }]}>
+                <ChefHatIcon size={32} color={a11yColors.textPrimary} />
               </View>
             )}
 
             <View style={styles.forYouDetails}>
-              <Text style={styles.forYouTitle} numberOfLines={2}>
+              <Text style={[styles.forYouTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(17) }]} numberOfLines={2}>
                 {forYouRecipe.title}
               </Text>
-              <Text style={styles.forYouDesc} numberOfLines={2}>
+              <Text style={[styles.forYouDesc, { color: a11yColors.textSecondary, fontSize: scaleFont(13) }]} numberOfLines={2}>
                 {forYouRecipe.description}
               </Text>
 
               <View style={styles.forYouMetaRow}>
                 <View style={styles.metaItem}>
-                  <ClockIcon size={13} color="#787878" />
-                  <Text style={styles.metaItemText}>{forYouRecipe.estimatedTimeMinutes} min</Text>
+                  <ClockIcon size={13} color={a11yColors.textSecondary} />
+                  <Text style={[styles.metaItemText, { color: a11yColors.textSecondary }]}>
+                    {forYouRecipe.estimatedTimeMinutes} min
+                  </Text>
                 </View>
                 <View style={styles.metaItem}>
-                  <FlameIcon size={13} color="#787878" />
-                  <Text style={styles.metaItemText}>{forYouRecipe.nutrition?.calories || '320 kcal'}</Text>
+                  <FlameIcon size={13} color={a11yColors.textSecondary} />
+                  <Text style={[styles.metaItemText, { color: a11yColors.textSecondary }]}>
+                    {forYouRecipe.nutrition?.calories || '320 kcal'}
+                  </Text>
                 </View>
                 <View style={styles.metaItem}>
-                  <ChefHatIcon size={13} color="#787878" />
-                  <Text style={styles.metaItemText}>{formatDifficulty(forYouRecipe.difficultyLevel)}</Text>
+                  <ChefHatIcon size={13} color={a11yColors.textSecondary} />
+                  <Text style={[styles.metaItemText, { color: a11yColors.textSecondary }]}>
+                    {formatDifficulty(forYouRecipe.difficultyLevel)}
+                  </Text>
                 </View>
-                <View style={styles.forYouCta}>
+                <View
+                  style={[
+                    styles.forYouCta,
+                    highContrastMode && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
+                  ]}
+                >
                   <Text style={styles.forYouCtaText}>Cozinhar agora</Text>
                   <ArrowRightIcon size={12} color="#0C0A09" />
                 </View>
@@ -558,7 +641,12 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
         {/* Chips Rápidos Horizontais */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.catScroll}>
           <TouchableOpacity
-            style={[styles.catChip, activeFiltersCount === 0 && styles.catChipSelected]}
+            style={[
+              styles.catChip,
+              highContrastMode && { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+              activeFiltersCount === 0 && styles.catChipSelected,
+              highContrastMode && activeFiltersCount === 0 && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
+            ]}
             onPress={() => {
               setSelectedTags([]);
               setSelectedMeal(null);
@@ -567,18 +655,41 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
             }}
             activeOpacity={0.7}
           >
-            <Text style={[styles.catText, activeFiltersCount === 0 && styles.catTextSelected]}>Todas</Text>
+            <Text
+              style={[
+                styles.catText,
+                highContrastMode && { color: a11yColors.textPrimary },
+                activeFiltersCount === 0 && styles.catTextSelected,
+                highContrastMode && activeFiltersCount === 0 && { color: '#09090B' },
+              ]}
+            >
+              Todas
+            </Text>
           </TouchableOpacity>
           {EXTRA_FILTER_TAGS.map((tag) => {
             const isSelected = selectedTags.includes(tag);
             return (
               <TouchableOpacity
                 key={tag}
-                style={[styles.catChip, isSelected && styles.catChipSelected]}
+                style={[
+                  styles.catChip,
+                  highContrastMode && { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+                  isSelected && styles.catChipSelected,
+                  highContrastMode && isSelected && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
+                ]}
                 onPress={() => toggleTagFilter(tag)}
                 activeOpacity={0.7}
               >
-                <Text style={[styles.catText, isSelected && styles.catTextSelected]}>{tag}</Text>
+                <Text
+                  style={[
+                    styles.catText,
+                    highContrastMode && { color: a11yColors.textPrimary },
+                    isSelected && styles.catTextSelected,
+                    highContrastMode && isSelected && { color: '#09090B' },
+                  ]}
+                >
+                  {tag}
+                </Text>
               </TouchableOpacity>
             );
           })}
@@ -597,15 +708,31 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
         {loading ? (
           <View style={styles.loadingBox}>
             <ActivityIndicator size="large" color={theme.colors.primary} />
-            <Text style={styles.loadingText}>Carregando pratos do catálogo...</Text>
+            <Text style={[styles.loadingText, { color: a11yColors.textSecondary }]}>
+              Carregando pratos do catálogo...
+            </Text>
           </View>
         ) : filteredRecipes.length === 0 ? (
-          <View style={styles.emptyBox}>
-            <SearchIcon size={36} color="#787878" />
-            <Text style={styles.emptyTitle}>Nenhuma receita encontrada</Text>
-            <Text style={styles.emptySub}>Tente buscar com outros termos ou limpar os filtros aplicados.</Text>
+          <View
+            style={[
+              styles.emptyBox,
+              highContrastMode && { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+            ]}
+          >
+            <SearchIcon size={36} color={a11yColors.textSecondary} />
+            <Text style={[styles.emptyTitle, { color: a11yColors.textPrimary }]}>Nenhuma receita encontrada</Text>
+            <Text style={[styles.emptySub, { color: a11yColors.textSecondary }]}>
+              Tente buscar com outros termos ou limpar os filtros aplicados.
+            </Text>
             {hasActiveSearchOrFilters && (
-              <TouchableOpacity style={styles.clearEmptyBtn} onPress={clearAllFilters} activeOpacity={0.8}>
+              <TouchableOpacity
+                style={[
+                  styles.clearEmptyBtn,
+                  highContrastMode && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
+                ]}
+                onPress={clearAllFilters}
+                activeOpacity={0.8}
+              >
                 <Text style={styles.clearEmptyBtnText}>Limpar Filtros</Text>
               </TouchableOpacity>
             )}
@@ -637,8 +764,8 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
                     {cardImageUri ? (
                       <Image source={{ uri: cardImageUri }} style={styles.cardImage} />
                     ) : (
-                      <View style={[styles.cardImage, styles.imgPlaceholder]}>
-                        <ChefHatIcon size={24} color="#0C0A09" />
+                      <View style={[styles.cardImage, styles.imgPlaceholder, highContrastMode && { backgroundColor: a11yColors.surfaceMuted }]}>
+                        <ChefHatIcon size={24} color={a11yColors.textPrimary} />
                       </View>
                     )}
 
@@ -656,18 +783,39 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
                       </View>
 
                       <View style={styles.cardBadgesRow}>
-                        <View style={styles.miniBadge}>
-                          <ClockIcon size={11} color="#0C0A09" />
-                          <Text style={styles.miniBadgeText}>{item.estimatedTimeMinutes} min</Text>
+                        <View
+                          style={[
+                            styles.miniBadge,
+                            highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: '#3F3F46' },
+                          ]}
+                        >
+                          <ClockIcon size={11} color={a11yColors.textPrimary} />
+                          <Text style={[styles.miniBadgeText, highContrastMode && { color: a11yColors.textPrimary }]}>
+                            {item.estimatedTimeMinutes} min
+                          </Text>
                         </View>
-                        <View style={styles.miniBadge}>
-                          <ChefHatIcon size={11} color="#0C0A09" />
-                          <Text style={styles.miniBadgeText}>{formatDifficulty(item.difficultyLevel)}</Text>
+                        <View
+                          style={[
+                            styles.miniBadge,
+                            highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: '#3F3F46' },
+                          ]}
+                        >
+                          <ChefHatIcon size={11} color={a11yColors.textPrimary} />
+                          <Text style={[styles.miniBadgeText, highContrastMode && { color: a11yColors.textPrimary }]}>
+                            {formatDifficulty(item.difficultyLevel)}
+                          </Text>
                         </View>
                         {typeof item.averageRating === 'number' && item.averageRating > 0 && (
-                          <View style={styles.miniBadge}>
-                            <StarIcon size={11} color="#F57820" />
-                            <Text style={styles.miniBadgeText}>{item.averageRating.toFixed(1)}</Text>
+                          <View
+                            style={[
+                              styles.miniBadge,
+                              highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: '#3F3F46' },
+                            ]}
+                          >
+                            <StarIcon size={11} color={highContrastMode ? '#FED74C' : '#F57820'} />
+                            <Text style={[styles.miniBadgeText, highContrastMode && { color: a11yColors.textPrimary }]}>
+                              {item.averageRating.toFixed(1)}
+                            </Text>
                           </View>
                         )}
                         {showVideoBadge && (
@@ -680,8 +828,14 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
 
                       <View style={styles.cardTagsRow}>
                         {cleanTags.map((t, i) => (
-                          <View key={`${t}-${i}`} style={styles.tagPill}>
-                            <Text style={styles.tagPillText}>{t}</Text>
+                          <View
+                            key={`${t}-${i}`}
+                            style={[
+                              styles.tagPill,
+                              highContrastMode && { backgroundColor: '#261C0A', borderColor: '#FBBF24', borderWidth: 1 },
+                            ]}
+                          >
+                            <Text style={[styles.tagPillText, highContrastMode && { color: '#FDE68A' }]}>{t}</Text>
                           </View>
                         ))}
                       </View>
@@ -690,7 +844,12 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
 
                   <TouchableOpacity
                     testID={`feed-fav-${item.id}`}
-                    style={[styles.favMiniBtn, favorites[item.id] && styles.favMiniBtnActive]}
+                    style={[
+                      styles.favMiniBtn,
+                      highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+                      favorites[item.id] && styles.favMiniBtnActive,
+                      highContrastMode && favorites[item.id] && { backgroundColor: '#2A1215', borderColor: '#F87171' },
+                    ]}
                     onPress={() => handleToggleFavorite(item.id)}
                     disabled={Boolean(togglingFavIds[item.id])}
                     hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -700,7 +859,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
                   >
                     <HeartIcon
                       size={16}
-                      color={favorites[item.id] ? '#DC2626' : '#4B5563'}
+                      color={favorites[item.id] ? (highContrastMode ? '#F87171' : '#DC2626') : highContrastMode ? '#E4E4E7' : '#4B5563'}
                       filled={Boolean(favorites[item.id])}
                     />
                   </TouchableOpacity>

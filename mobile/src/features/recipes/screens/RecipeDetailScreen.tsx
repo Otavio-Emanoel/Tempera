@@ -141,7 +141,7 @@ const scaleIngredientQuantity = (
 export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, navigation }) => {
   const recipeId = route?.params?.recipeId || '1';
   const { isGuest, isAuthenticated, user, navigateToAuth } = useAuth();
-  const { colors: a11yColors, scaleFont } = useAccessibility();
+  const { colors: a11yColors, highContrastMode, scaleFont } = useAccessibility();
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'ingredients' | 'nutrition'>('ingredients');
@@ -896,8 +896,16 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
           { backgroundColor: a11yColors.surface, borderBottomColor: a11yColors.border },
         ]}
       >
-        <TouchableOpacity testID="recipe-detail-back" style={styles.circleBtn} onPress={handleBack} activeOpacity={0.7}>
-          <CloseIcon size={18} color="#0C0A09" />
+        <TouchableOpacity
+          testID="recipe-detail-back"
+          style={[
+            styles.circleBtn,
+            highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+          ]}
+          onPress={handleBack}
+          activeOpacity={0.7}
+        >
+          <CloseIcon size={18} color={a11yColors.textPrimary} />
         </TouchableOpacity>
         <Text
           style={[
@@ -913,42 +921,60 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
             <>
               <TouchableOpacity
                 testID="recipe-detail-edit-button"
-                style={[styles.circleBtn, styles.circleBtnEdit]}
+                style={[
+                  styles.circleBtn,
+                  styles.circleBtnEdit,
+                  highContrastMode && { backgroundColor: '#261C0A', borderColor: '#FBBF24' },
+                ]}
                 onPress={handleEditRecipe}
                 activeOpacity={0.7}
                 accessibilityLabel="Editar receita"
               >
-                <EditIcon size={17} color="#0C0A09" />
+                <EditIcon size={17} color={highContrastMode ? '#FDE68A' : '#0C0A09'} />
               </TouchableOpacity>
               <TouchableOpacity
                 testID="recipe-detail-delete-button"
-                style={[styles.circleBtn, styles.circleBtnDelete]}
+                style={[
+                  styles.circleBtn,
+                  styles.circleBtnDelete,
+                  highContrastMode && { backgroundColor: '#2A1215', borderColor: '#F87171' },
+                ]}
                 onPress={handleDeleteRecipe}
                 disabled={isDeleting}
                 activeOpacity={0.7}
                 accessibilityLabel="Apagar receita"
               >
-                <TrashIcon size={17} color="#DC2626" />
+                <TrashIcon size={17} color={highContrastMode ? '#FCA5A5' : '#DC2626'} />
               </TouchableOpacity>
             </>
           )}
           <TouchableOpacity
             testID="recipe-detail-favorite"
-            style={[styles.circleBtn, isFavorite && styles.circleBtnFavorite]}
+            style={[
+              styles.circleBtn,
+              highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+              isFavorite && styles.circleBtnFavorite,
+              highContrastMode && isFavorite && { backgroundColor: '#2A1215', borderColor: '#F87171' },
+            ]}
             onPress={handleToggleFavorite}
             disabled={togglingFavorite}
             activeOpacity={0.7}
             accessibilityLabel={isFavorite ? 'Remover dos Pratos Salvos' : 'Salvar receita'}
           >
-            <HeartIcon size={17} color={isFavorite ? '#DC2626' : '#0C0A09'} filled={isFavorite} />
+            <HeartIcon size={17} color={isFavorite ? (highContrastMode ? '#F87171' : '#DC2626') : a11yColors.textPrimary} filled={isFavorite} />
           </TouchableOpacity>
           <TouchableOpacity
             testID="recipe-detail-review-button"
-            style={[styles.circleBtn, myReview && styles.circleBtnRated]}
+            style={[
+              styles.circleBtn,
+              highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+              myReview && styles.circleBtnRated,
+              highContrastMode && myReview && { backgroundColor: '#261C0A', borderColor: '#FBBF24' },
+            ]}
             onPress={handleOpenReviewModal}
             activeOpacity={0.7}
           >
-            <StarIcon size={18} color={myReview ? '#F57820' : '#0C0A09'} />
+            <StarIcon size={18} color={myReview ? (highContrastMode ? '#FED74C' : '#F57820') : a11yColors.textPrimary} />
           </TouchableOpacity>
         </View>
       </View>
@@ -1169,17 +1195,32 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
         )}
 
         {/* Título & Descrição */}
-        <View style={styles.detailsCard}>
-          <Text style={styles.recipeTitle}>{recipe.title}</Text>
-          <Text style={styles.recipeDesc}>{recipe.description}</Text>
+        <View
+          style={[
+            styles.detailsCard,
+            { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+          ]}
+        >
+          <Text style={[styles.recipeTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(22) }]}>
+            {recipe.title}
+          </Text>
+          <Text style={[styles.recipeDesc, { color: a11yColors.textSecondary, fontSize: scaleFont(14) }]}>
+            {recipe.description}
+          </Text>
 
           {/* Tags de Inclusão e Alérgenos */}
           <View style={styles.tagsRow}>
             {Array.from(
               new Set((recipe.tags || []).map(formatMobileRecipeTag).filter(Boolean))
             ).map((tag, i) => (
-              <View key={i} style={styles.tagChip}>
-                <Text style={styles.tagChipText}>{tag}</Text>
+              <View
+                key={i}
+                style={[
+                  styles.tagChip,
+                  highContrastMode && { backgroundColor: '#0B2617', borderColor: '#4ADE80' },
+                ]}
+              >
+                <Text style={[styles.tagChipText, highContrastMode && { color: '#BBF7D0' }]}>{tag}</Text>
               </View>
             ))}
           </View>
@@ -1299,26 +1340,55 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
         </View>
 
         {/* Abas: Ingredientes vs Nutrição */}
-        <View style={styles.tabsCard}>
-          <View style={styles.tabsSwitch}>
+        <View
+          style={[
+            styles.tabsCard,
+            { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+          ]}
+        >
+          <View style={[styles.tabsSwitch, highContrastMode && { borderBottomColor: a11yColors.border }]}>
             <TouchableOpacity
               testID="recipe-detail-tab-ingredients"
-              style={[styles.tabSwitchBtn, activeTab === 'ingredients' && styles.tabSwitchBtnActive]}
+              style={[
+                styles.tabSwitchBtn,
+                highContrastMode && { backgroundColor: a11yColors.surfaceMuted },
+                activeTab === 'ingredients' && styles.tabSwitchBtnActive,
+                highContrastMode && activeTab === 'ingredients' && { backgroundColor: '#FED74C' },
+              ]}
               onPress={() => setActiveTab('ingredients')}
               activeOpacity={0.8}
             >
-              <Text style={[styles.tabSwitchText, activeTab === 'ingredients' && styles.tabSwitchTextActive]}>
+              <Text
+                style={[
+                  styles.tabSwitchText,
+                  highContrastMode && { color: a11yColors.textPrimary },
+                  activeTab === 'ingredients' && styles.tabSwitchTextActive,
+                  highContrastMode && activeTab === 'ingredients' && { color: '#09090B' },
+                ]}
+              >
                 Ingredientes ({recipe.ingredients?.length || 0})
               </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               testID="recipe-detail-tab-nutrition"
-              style={[styles.tabSwitchBtn, activeTab === 'nutrition' && styles.tabSwitchBtnActive]}
+              style={[
+                styles.tabSwitchBtn,
+                highContrastMode && { backgroundColor: a11yColors.surfaceMuted },
+                activeTab === 'nutrition' && styles.tabSwitchBtnActive,
+                highContrastMode && activeTab === 'nutrition' && { backgroundColor: '#FED74C' },
+              ]}
               onPress={() => setActiveTab('nutrition')}
               activeOpacity={0.8}
             >
-              <Text style={[styles.tabSwitchText, activeTab === 'nutrition' && styles.tabSwitchTextActive]}>
+              <Text
+                style={[
+                  styles.tabSwitchText,
+                  highContrastMode && { color: a11yColors.textPrimary },
+                  activeTab === 'nutrition' && styles.tabSwitchTextActive,
+                  highContrastMode && activeTab === 'nutrition' && { color: '#09090B' },
+                ]}
+              >
                 Tabela Nutricional
               </Text>
             </TouchableOpacity>
@@ -1326,8 +1396,13 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
 
           {activeTab === 'ingredients' ? (
             <View style={styles.ingredientsList}>
-              <View style={styles.portionsControlBar}>
-                <Text style={styles.portionsLabel}>Rendimento:</Text>
+              <View
+                style={[
+                  styles.portionsControlBar,
+                  highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+                ]}
+              >
+                <Text style={[styles.portionsLabel, { color: a11yColors.textPrimary }]}>Rendimento:</Text>
                 <View style={styles.portionsStepper}>
                   <TouchableOpacity
                     style={styles.portionBtn}
@@ -1337,7 +1412,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
                   >
                     <Text style={styles.portionBtnText}>-</Text>
                   </TouchableOpacity>
-                  <Text style={styles.portionValueText}>
+                  <Text style={[styles.portionValueText, { color: a11yColors.textPrimary }]}>
                     {portions} {portions === 1 ? 'porção' : 'porções'}
                   </Text>
                   <TouchableOpacity
@@ -1352,7 +1427,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
               </View>
 
               <View style={styles.ingredientsHeaderRow}>
-                <Text style={styles.checklistTip}>
+                <Text style={[styles.checklistTip, { color: a11yColors.textSecondary }]}>
                   Marque os itens disponíveis ou substitua com IA:
                 </Text>
               </View>
@@ -1369,8 +1444,11 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
                     key={idx}
                     style={[
                       styles.ingItem,
+                      highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: '#3F3F46' },
                       isChecked && styles.ingItemChecked,
+                      highContrastMode && isChecked && { backgroundColor: '#0B2617', borderColor: '#4ADE80' },
                       replacedDetail ? styles.ingItemSwapped : null,
+                      highContrastMode && replacedDetail ? { backgroundColor: '#261C0A', borderColor: '#FBBF24' } : null,
                     ]}
                   >
                     <TouchableOpacity
@@ -1383,7 +1461,15 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
                         {isChecked && <CheckIcon size={12} color="#0C0A09" />}
                       </View>
                       <View style={styles.ingInfoColumn}>
-                        <Text style={[styles.ingName, isChecked && styles.ingNameChecked]} numberOfLines={2}>
+                        <Text
+                          style={[
+                            styles.ingName,
+                            { color: a11yColors.textPrimary, fontSize: scaleFont(14) },
+                            isChecked && styles.ingNameChecked,
+                            highContrastMode && isChecked && { color: a11yColors.textSecondary },
+                          ]}
+                          numberOfLines={2}
+                        >
                           {ing.name}
                         </Text>
                         {replacedDetail ? (
@@ -1394,12 +1480,15 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
                           </View>
                         ) : null}
                       </View>
-                      <Text style={styles.ingQty} numberOfLines={1}>{scaledQty}</Text>
+                      <Text style={[styles.ingQty, { color: a11yColors.textSecondary }]} numberOfLines={1}>
+                        {scaledQty}
+                      </Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
                       style={[
                         styles.swapIngQuickBtn,
+                        highContrastMode && { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
                         replacedDetail ? styles.swapIngQuickBtnReplaced : null,
                       ]}
                       onPress={() => {
@@ -1413,6 +1502,7 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
                       <Text
                         style={[
                           styles.swapIngQuickBtnText,
+                          highContrastMode && { color: a11yColors.textPrimary },
                           replacedDetail ? styles.swapIngQuickBtnTextReplaced : null,
                         ]}
                       >
@@ -1442,25 +1532,25 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
             </View>
           ) : (
             <View style={styles.nutritionGrid}>
-              <View style={styles.nutriCard}>
-                <Text style={styles.nutriValue}>{recipe.nutrition?.calories || '—'}</Text>
-                <Text style={styles.nutriLabel}>Calorias</Text>
+              <View style={[styles.nutriCard, highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border }]}>
+                <Text style={[styles.nutriValue, { color: a11yColors.textPrimary }]}>{recipe.nutrition?.calories || '—'}</Text>
+                <Text style={[styles.nutriLabel, { color: a11yColors.textSecondary }]}>Calorias</Text>
               </View>
-              <View style={styles.nutriCard}>
-                <Text style={styles.nutriValue}>{recipe.nutrition?.carbs || '—'}</Text>
-                <Text style={styles.nutriLabel}>Carboidratos</Text>
+              <View style={[styles.nutriCard, highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border }]}>
+                <Text style={[styles.nutriValue, { color: a11yColors.textPrimary }]}>{recipe.nutrition?.carbs || '—'}</Text>
+                <Text style={[styles.nutriLabel, { color: a11yColors.textSecondary }]}>Carboidratos</Text>
               </View>
-              <View style={styles.nutriCard}>
-                <Text style={styles.nutriValue}>{recipe.nutrition?.protein || '—'}</Text>
-                <Text style={styles.nutriLabel}>Proteínas</Text>
+              <View style={[styles.nutriCard, highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border }]}>
+                <Text style={[styles.nutriValue, { color: a11yColors.textPrimary }]}>{recipe.nutrition?.protein || '—'}</Text>
+                <Text style={[styles.nutriLabel, { color: a11yColors.textSecondary }]}>Proteínas</Text>
               </View>
-              <View style={styles.nutriCard}>
-                <Text style={styles.nutriValue}>{recipe.nutrition?.fat || '—'}</Text>
-                <Text style={styles.nutriLabel}>Gorduras</Text>
+              <View style={[styles.nutriCard, highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border }]}>
+                <Text style={[styles.nutriValue, { color: a11yColors.textPrimary }]}>{recipe.nutrition?.fat || '—'}</Text>
+                <Text style={[styles.nutriLabel, { color: a11yColors.textSecondary }]}>Gorduras</Text>
               </View>
-              <View style={styles.nutriCard}>
-                <Text style={styles.nutriValue}>{recipe.nutrition?.fiber || '—'}</Text>
-                <Text style={styles.nutriLabel}>Fibras</Text>
+              <View style={[styles.nutriCard, highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border }]}>
+                <Text style={[styles.nutriValue, { color: a11yColors.textPrimary }]}>{recipe.nutrition?.fiber || '—'}</Text>
+                <Text style={[styles.nutriLabel, { color: a11yColors.textSecondary }]}>Fibras</Text>
               </View>
             </View>
           )}

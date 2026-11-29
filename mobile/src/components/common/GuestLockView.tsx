@@ -15,6 +15,7 @@ import {
   CheckIcon,
 } from './VectorIcons';
 import { useAuth } from '../../contexts/AuthContext';
+import { useAccessibility } from '../../contexts/AccessibilityContext';
 
 export interface GuestFeatureBenefit {
   title: string;
@@ -49,6 +50,7 @@ export const GuestLockView: React.FC<GuestLockViewProps> = ({
   headerRight,
 }) => {
   const { navigateToAuth } = useAuth();
+  const { colors: a11yColors, highContrastMode, scaleFont } = useAccessibility();
 
   const handlePrimary = () => {
     if (onPrimaryPress) {
@@ -69,7 +71,7 @@ export const GuestLockView: React.FC<GuestLockViewProps> = ({
   return (
     <ScrollView
       testID="guest-lock-view"
-      style={styles.container}
+      style={[styles.container, { backgroundColor: a11yColors.background }]}
       contentContainerStyle={styles.contentContainer}
       showsVerticalScrollIndicator={false}
     >
@@ -77,7 +79,12 @@ export const GuestLockView: React.FC<GuestLockViewProps> = ({
 
       {/* Hero Icon com Cadeado Integrado */}
       <View style={styles.iconWrapper}>
-        <View style={styles.iconCircle}>
+        <View
+          style={[
+            styles.iconCircle,
+            highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+          ]}
+        >
           {icon}
         </View>
         <View style={styles.lockBadge}>
@@ -86,27 +93,50 @@ export const GuestLockView: React.FC<GuestLockViewProps> = ({
       </View>
 
       {/* Pill Badge */}
-      <View style={styles.badgeContainer}>
-        <ChefHatIcon size={12} color="#EA580C" />
-        <Text style={styles.badgeText}>{badgeText}</Text>
+      <View
+        style={[
+          styles.badgeContainer,
+          highContrastMode && { backgroundColor: '#261C0A', borderColor: '#FBBF24' },
+        ]}
+      >
+        <ChefHatIcon size={12} color={highContrastMode ? '#FDE68A' : '#EA580C'} />
+        <Text style={[styles.badgeText, highContrastMode && { color: '#FDE68A' }]}>{badgeText}</Text>
       </View>
 
       {/* Título & Descrição */}
-      <Text style={styles.title}>{title}</Text>
-      <Text style={styles.subtitle}>{subtitle}</Text>
-      <Text style={styles.description}>{description}</Text>
+      <Text style={[styles.title, { color: a11yColors.textPrimary, fontSize: scaleFont(22) }]}>{title}</Text>
+      <Text style={[styles.subtitle, highContrastMode && { color: '#FFA94D', fontSize: scaleFont(14) }]}>
+        {subtitle}
+      </Text>
+      <Text style={[styles.description, { color: a11yColors.textSecondary, fontSize: scaleFont(14) }]}>
+        {description}
+      </Text>
 
       {/* Lista de Vantagens / Benefícios */}
       {benefits.length > 0 && (
-        <View style={styles.benefitsContainer}>
+        <View
+          style={[
+            styles.benefitsContainer,
+            { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+          ]}
+        >
           {benefits.map((b, idx) => (
             <View key={idx} style={styles.benefitRow}>
-              <View style={styles.checkIconBox}>
-                <CheckIcon size={12} color="#EA580C" />
+              <View
+                style={[
+                  styles.checkIconBox,
+                  highContrastMode && { backgroundColor: '#0B2617', borderColor: '#4ADE80' },
+                ]}
+              >
+                <CheckIcon size={12} color={highContrastMode ? '#BBF7D0' : '#EA580C'} />
               </View>
               <View style={styles.benefitTextContainer}>
-                <Text style={styles.benefitTitle}>{b.title}</Text>
-                <Text style={styles.benefitDesc}>{b.description}</Text>
+                <Text style={[styles.benefitTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(13) }]}>
+                  {b.title}
+                </Text>
+                <Text style={[styles.benefitDesc, { color: a11yColors.textSecondary, fontSize: scaleFont(12) }]}>
+                  {b.description}
+                </Text>
               </View>
             </View>
           ))}
@@ -117,7 +147,10 @@ export const GuestLockView: React.FC<GuestLockViewProps> = ({
       <View style={styles.actionsContainer}>
         <TouchableOpacity
           testID="guest-lock-cta"
-          style={styles.primaryButton}
+          style={[
+            styles.primaryButton,
+            highContrastMode && { backgroundColor: '#B43403', borderColor: '#FFFFFF' },
+          ]}
           onPress={handlePrimary}
           activeOpacity={0.85}
         >
@@ -126,15 +159,20 @@ export const GuestLockView: React.FC<GuestLockViewProps> = ({
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={styles.secondaryButton}
+          style={[
+            styles.secondaryButton,
+            highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+          ]}
           onPress={handleSecondary}
           activeOpacity={0.7}
         >
-          <Text style={styles.secondaryButtonText}>{secondaryButtonText}</Text>
+          <Text style={[styles.secondaryButtonText, { color: a11yColors.textPrimary }]}>
+            {secondaryButtonText}
+          </Text>
         </TouchableOpacity>
       </View>
 
-      <Text style={styles.footerNote}>
+      <Text style={[styles.footerNote, { color: a11yColors.textSecondary }]}>
         O cadastro é 100% gratuito e leva menos de 1 minuto.
       </Text>
     </ScrollView>
