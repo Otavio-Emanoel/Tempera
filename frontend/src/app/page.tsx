@@ -17,12 +17,21 @@ export default function Home() {
 
   useEffect(() => {
     let active = true;
+    const requestedScreen =
+      typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('screen')
+        : null;
     const promise = checkHasActiveSession();
     sessionCheckRef.current = promise;
 
     promise.then((hasSession) => {
-      if (active && hasSession) {
+      if (!active) return;
+      if (hasSession) {
         router.replace('/feed');
+        return;
+      }
+      if (requestedScreen === 'choice') {
+        setCurrentScreen('authChoice');
       }
     });
 

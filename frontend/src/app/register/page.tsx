@@ -27,11 +27,7 @@ export default function RegisterPage() {
   }, [router]);
 
   const handleBack = () => {
-    if (typeof window !== 'undefined' && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push('/');
-    }
+    router.push('/?screen=choice');
   };
 
   const handleNavigateToLogin = () => {

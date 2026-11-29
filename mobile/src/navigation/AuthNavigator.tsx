@@ -89,7 +89,7 @@ export const AuthNavigator: React.FC<AuthNavigatorProps> = ({
       <Stack.Screen name="Login">
         {({ navigation }) => (
           <LoginScreen
-            onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.replace('AuthChoice'))}
+            onBack={() => navigation.navigate('AuthChoice')}
             onNavigateToRegister={() => navigation.navigate('Register')}
             onLoginSuccess={onFinishAuth}
           />
@@ -99,7 +99,7 @@ export const AuthNavigator: React.FC<AuthNavigatorProps> = ({
       <Stack.Screen name="Register">
         {({ navigation }) => (
           <RegisterScreen
-            onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.replace('AuthChoice'))}
+            onBack={() => navigation.navigate('AuthChoice')}
             onNavigateToLogin={() => navigation.navigate('Login')}
             onRegisterSuccess={onFinishAuth}
           />
