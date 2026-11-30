@@ -31,7 +31,7 @@ const DIET_OPTIONS = [
   'Vegetariano',
   'Dieta MIND',
   'Sem Glúten',
-  'Low Carb',
+  'Baixo em Carboidratos',
   'Mediterrânea',
 ];
 

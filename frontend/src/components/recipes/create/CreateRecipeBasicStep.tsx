@@ -72,7 +72,7 @@ const SUGGESTED_RECIPE_TAGS = [
   'Prático',
   'Vegano',
   'Vegetariano',
-  'Low Carb',
+  'Baixo em Carboidratos',
   'Sem Açúcar',
   'Baixo Sódio',
   'Proteico',
