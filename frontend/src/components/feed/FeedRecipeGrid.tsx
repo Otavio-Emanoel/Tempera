@@ -11,16 +11,15 @@ import {
   RefreshCw,
   ChefHat,
   Play,
-  ArrowUpDown,
 } from 'lucide-react';
 import type { Recipe } from '../../types/api';
 import { resolveMediaUrl } from '../../utils/mediaUrl';
 import {
-  RECIPE_SORT_OPTIONS,
   formatCalories,
   hasRecipeVideo,
   type RecipeSortOption,
 } from './feedConstants';
+import FeedSortDropdown from './FeedSortDropdown';
 
 interface FeedRecipeGridProps {
   searchQuery: string;
@@ -55,22 +54,7 @@ export default function FeedRecipeGrid({
           {searchQuery ? `Resultados para "${searchQuery}"` : 'Explorar Receitas'} ({filteredRecipes.length})
         </h2>
 
-        <label className="inline-flex items-center gap-2 bg-white neo-border-sm neo-shadow-sm rounded-xl px-3 py-2 text-xs font-black text-[#0C0A09] font-display">
-          <ArrowUpDown className="w-3.5 h-3.5 text-[#F57820] shrink-0" aria-hidden="true" />
-          <span className="text-[#787878] hidden sm:inline">Ordenar:</span>
-          <select
-            aria-label="Ordenar receitas"
-            value={sortBy}
-            onChange={(e) => onSortByChange(e.target.value as RecipeSortOption)}
-            className="bg-transparent border-0 text-xs font-black text-[#0C0A09] font-display focus:outline-none cursor-pointer pr-1"
-          >
-            {RECIPE_SORT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <FeedSortDropdown value={sortBy} onChange={onSortByChange} />
       </div>
 
       {isLoading && totalRecipesCount === 0 ? (

@@ -559,3 +559,93 @@ html.tempera-high-contrast textarea:focus-visible {
   outline: 3px solid #FED74C !important;
   outline-offset: 2px;
 }
+
+/* ==========================================
+   MENU DROPDOWN DE ORDENAÇÃO (POPOVER + ANCHOR)
+   ========================================== */
+.tempera-sort-popover {
+  margin: 0;
+  z-index: 60;
+}
+
+@supports (position-area: block-end) {
+  .tempera-sort-popover {
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    inset: auto;
+    margin-top: 0.5rem;
+  }
+}
+
+@supports not (position-area: block-end) {
+  .tempera-sort-popover {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tempera-sort-popover {
+    opacity: 0;
+    translate: 0 -0.25rem;
+    transition: opacity, translate, display, overlay;
+    transition-duration: 0.14s;
+    transition-behavior: allow-discrete;
+  }
+
+  .tempera-sort-popover:popover-open {
+    opacity: 1;
+    translate: 0 0;
+    transition-duration: 0.1s;
+  }
+
+  @starting-style {
+    .tempera-sort-popover:popover-open {
+      opacity: 0;
+      translate: 0 -0.25rem;
+    }
+  }
+}
+
+.tempera-sort-menu {
+  --menu-icon-size: 1.125rem;
+}
+
+.tempera-sort-menu .tempera-sort-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tempera-sort-menu .tempera-sort-option::before {
+  content: "";
+  flex: none;
+  inline-size: var(--menu-icon-size);
+  text-align: center;
+  font-weight: 900;
+}
+
+.tempera-sort-menu .tempera-sort-option[aria-checked="true"]::before {
+  content: "✓";
+}
+
+html.tempera-high-contrast .tempera-sort-popover {
+  background-color: #141418 !important;
+  color: #FFFFFF !important;
+  border-color: #E4E4E7 !important;
+}
+
+html.tempera-high-contrast .tempera-sort-menu .tempera-sort-option {
+  color: #FFFFFF !important;
+}
+
+html.tempera-high-contrast .tempera-sort-menu .tempera-sort-option:hover {
+  background-color: #1F1F26 !important;
+}
+
+html.tempera-high-contrast .tempera-sort-menu .tempera-sort-option[aria-checked="true"] {
+  background-color: #FED74C !important;
+  color: #09090B !important;
+  border-color: #FFFFFF !important;
+}
