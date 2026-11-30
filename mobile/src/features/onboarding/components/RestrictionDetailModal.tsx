@@ -5,10 +5,11 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  TouchableWithoutFeedback,
+  Pressable,
   Animated,
 } from 'react-native';
 import { theme } from '../../../constants/theme';
+import { NerdNanoMascot } from './NerdNanoMascot';
 
 export interface RestrictionDetailInfo {
   id: string;
@@ -63,64 +64,74 @@ export const RestrictionDetailModal: React.FC<RestrictionDetailModalProps> = ({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.backdrop}>
-          <TouchableWithoutFeedback>
-            <Animated.View
-              style={[
-                styles.modalContainer,
-                { transform: [{ scale: modalScale }] },
-              ]}
-            >
-              <View style={styles.modalHeaderRow}>
-                <View style={styles.iconBadgeContainer}>{item.icon}</View>
-                <View style={styles.headerTextCol}>
-                  <Text style={styles.modalTitle}>{item.title}</Text>
-                  <Text style={styles.modalSubtitle}>{item.subtitle}</Text>
+      <View style={styles.backdrop}>
+        <Pressable
+          style={styles.backdropDismissArea}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Fechar detalhes da opção"
+        />
+        <Animated.View
+          style={[
+            styles.modalContainer,
+            { transform: [{ scale: modalScale }] },
+          ]}
+        >
+          <View style={styles.modalHeaderRow}>
+            <View style={styles.nanoAvatarBox}>
+              <NerdNanoMascot scale={0.9} />
+            </View>
+            <View style={styles.headerTextCol}>
+              <View style={styles.headerBadgeRow}>
+                <View style={styles.miniIconBadge}>{item.icon}</View>
+                <View style={styles.nanoBadge}>
+                  <Text style={styles.nanoBadgeText}>NANO EXPLICA</Text>
                 </View>
               </View>
+              <Text style={styles.modalTitle}>{item.title}</Text>
+              <Text style={styles.modalSubtitle}>{item.subtitle}</Text>
+            </View>
+          </View>
 
-              <Text style={styles.sectionHeading}>Como o Tempera usa essa preferência</Text>
-              <View style={styles.descriptionBox}>
-                <Text style={styles.descriptionText}>{item.description}</Text>
-              </View>
+          <Text style={styles.sectionHeading}>Como o Tempera usa essa preferência</Text>
+          <View style={styles.descriptionBox}>
+            <Text style={styles.descriptionText}>{item.description}</Text>
+          </View>
 
-              {item.recommended && item.recommended.length > 0 && (
-                <View style={styles.recommendedSection}>
-                  <Text style={styles.sectionHeading}>Foco nas recomendações</Text>
-                  <View style={styles.recommendedTagsRow}>
-                    {item.recommended.map((food, idx) => (
-                      <View key={idx} style={styles.foodTag}>
-                        <Text style={styles.foodTagText}>{food}</Text>
-                      </View>
-                    ))}
+          {item.recommended && item.recommended.length > 0 && (
+            <View style={styles.recommendedSection}>
+              <Text style={styles.sectionHeading}>Foco nas recomendações</Text>
+              <View style={styles.recommendedTagsRow}>
+                {item.recommended.map((food, idx) => (
+                  <View key={idx} style={styles.foodTag}>
+                    <Text style={styles.foodTagText}>{food}</Text>
                   </View>
-                </View>
-              )}
-
-              <View style={styles.actionButtonsRow}>
-                <TouchableOpacity
-                  style={styles.closeBtn}
-                  onPress={onClose}
-                  activeOpacity={0.85}
-                >
-                  <Text style={styles.closeBtnText}>Fechar</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  activeOpacity={0.9}
-                  onPress={handleSelectAndClose}
-                  style={styles.primaryActionBtn}
-                >
-                  <Text style={styles.primaryActionText}>
-                    {isSelected ? 'Remover seleção' : 'Selecionar opção'}
-                  </Text>
-                </TouchableOpacity>
+                ))}
               </View>
-            </Animated.View>
-          </TouchableWithoutFeedback>
-        </View>
-      </TouchableWithoutFeedback>
+            </View>
+          )}
+
+          <View style={styles.actionButtonsRow}>
+            <TouchableOpacity
+              style={styles.closeBtn}
+              onPress={onClose}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.closeBtnText}>Fechar</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              activeOpacity={0.9}
+              onPress={handleSelectAndClose}
+              style={styles.primaryActionBtn}
+            >
+              <Text style={styles.primaryActionText}>
+                {isSelected ? 'Remover seleção' : 'Selecionar opção'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </Animated.View>
+      </View>
     </Modal>
   );
 };
@@ -132,6 +143,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 20,
+  },
+  backdropDismissArea: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   modalContainer: {
     width: '100%',
@@ -147,16 +165,52 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     gap: 12,
   },
-  iconBadgeContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
+  nanoAvatarBox: {
+    width: 96,
+    height: 80,
+    borderRadius: 16,
+    backgroundColor: '#FFFBEB',
+    borderWidth: 2,
+    borderColor: theme.colors.blackContour,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: theme.colors.blackContour,
+    shadowOffset: { width: 2, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 3,
+    overflow: 'visible',
+  },
+  headerTextCol: {
+    flex: 1,
+  },
+  headerBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 4,
+  },
+  miniIconBadge: {
+    width: 24,
+    height: 24,
+    borderRadius: 7,
     backgroundColor: '#FFF4EB',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerTextCol: {
-    flex: 1,
+  nanoBadge: {
+    backgroundColor: '#FEF3C7',
+    borderWidth: 1.5,
+    borderColor: theme.colors.blackContour,
+    borderRadius: 7,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  nanoBadgeText: {
+    fontSize: 9.5,
+    fontWeight: '900',
+    color: theme.colors.blackContour,
+    letterSpacing: 0.4,
   },
   modalTitle: {
     fontSize: 17,
