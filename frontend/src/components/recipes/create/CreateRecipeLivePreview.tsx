@@ -61,6 +61,7 @@ interface CreateRecipeStepHeaderProps {
   onStepSelect: (step: number) => void;
   onBack: () => void;
   mode?: 'create' | 'edit';
+  rightAction?: React.ReactNode;
 }
 
 /**
@@ -71,20 +72,26 @@ export function CreateRecipeStepHeader({
   onStepSelect,
   onBack,
   mode = 'create',
+  rightAction,
 }: CreateRecipeStepHeaderProps) {
   const isEdit = mode === 'edit';
 
   return (
     <>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={onBack}
+          className="inline-flex items-center gap-2 text-xs font-black text-[#55514C] transition hover:text-[#F57820] cursor-pointer"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Voltar
+        </button>
+        {rightAction}
+      </div>
+
       <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <button
-            onClick={onBack}
-            className="mb-5 inline-flex items-center gap-2 text-xs font-black text-[#55514C] transition hover:text-[#F57820] cursor-pointer"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Voltar
-          </button>
           <div className="flex items-center gap-3">
             <span className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-[#0C0A09] bg-[#FED74C] shadow-[3px_3px_0_#0C0A09]">
               <ChefHat className="h-5 w-5 text-[#0C0A09]" />
