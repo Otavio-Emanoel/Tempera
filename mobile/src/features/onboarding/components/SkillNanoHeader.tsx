@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
   nanoWrapper: {
     alignItems: 'center',
     marginTop: 4,
-    marginBottom: 8,
+    marginBottom: 28,
     zIndex: 60,
   },
   skinContainer: {
