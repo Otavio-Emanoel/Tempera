@@ -14,8 +14,18 @@ import { theme } from '../../../constants/theme';
 import { TimeNanoHeader, CookingTimeOption } from '../components/TimeNanoHeader';
 import { TimeSelector } from '../components/TimeSelector';
 import { PortionStepper } from '../components/PortionStepper';
-import { IngredientPreferencesSection } from '../components/IngredientPreferencesSection';
+import {
+  IngredientPreferencesSection,
+  TOTAL_INGREDIENT_OPTIONS,
+} from '../components/IngredientPreferencesSection';
 import { CheckIcon } from '../../../components/common/VectorIcons';
+
+const TIME_LABELS: Record<CookingTimeOption, string> = {
+  '15min': 'Até 15 min',
+  '30min': '15 a 30 min',
+  '60min': '30 a 60 min',
+  weekend: 'Mais de 1h',
+};
 
 interface StepPreferenciasScreenProps {
   initialCookingTime?: CookingTimeOption;
@@ -74,6 +84,8 @@ export const StepPreferenciasScreen: React.FC<StepPreferenciasScreenProps> = ({
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
   };
+
+  const isInLove = favoriteIngredients.length >= TOTAL_INGREDIENT_OPTIONS;
 
   const handleFinish = () => {
     Animated.sequence([
@@ -137,6 +149,7 @@ export const StepPreferenciasScreen: React.FC<StepPreferenciasScreenProps> = ({
           <TimeNanoHeader
             cookingTime={cookingTime}
             portions={portions}
+            isInLove={isInLove}
             title="Seu Ritmo na Cozinha"
             subtitle="Defina seu tempo de preparo, porções padrão e ingredientes favoritos para personalizar suas sugestões."
           />
@@ -146,61 +159,121 @@ export const StepPreferenciasScreen: React.FC<StepPreferenciasScreenProps> = ({
             contentContainerStyle={styles.scrollContent}
             keyboardShouldPersistTaps="handled"
           >
-            {/* SEÇÃO 1: TEMPO DISPONÍVEL */}
+            {/* BLOCO 01: TEMPO DISPONÍVEL */}
             <Animated.View
-              style={{
-                opacity: section1Anim,
-                transform: [
-                  {
-                    translateY: section1Anim.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [24, 0],
-                    }),
-                  },
-                ],
-              }}
+              style={[
+                styles.sectionBlock,
+                {
+                  opacity: section1Anim,
+                  transform: [
+                    {
+                      translateY: section1Anim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [24, 0],
+                      }),
+                    },
+                  ],
+                },
+              ]}
             >
+              <View style={styles.blockHeaderRow}>
+                <View style={styles.blockTitleGroup}>
+                  <View style={styles.blockBadge}>
+                    <Text style={styles.blockBadgeText}>01</Text>
+                  </View>
+                  <Text style={styles.blockTitle}>Tempo Disponível</Text>
+                </View>
+                <View style={styles.blockMetaPill}>
+                  <Text style={styles.blockMetaPillText}>{TIME_LABELS[cookingTime]}</Text>
+                </View>
+              </View>
+              <Text style={styles.blockDescription}>
+                Filtra e prioriza no feed e no cardápio receitas que cabem na sua rotina.
+              </Text>
               <TimeSelector
+                hideHeader
                 selectedTime={cookingTime}
                 onSelectTime={(time) => setCookingTime(time)}
               />
             </Animated.View>
 
-            {/* SEÇÃO 2: PORÇÕES / FAMÍLIA */}
+            {/* BLOCO 02: PORÇÕES PADRÃO */}
             <Animated.View
-              style={{
-                opacity: section2Anim,
-                transform: [
-                  {
-                    translateY: section2Anim.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [24, 0],
-                    }),
-                  },
-                ],
-              }}
+              style={[
+                styles.sectionBlock,
+                {
+                  opacity: section2Anim,
+                  transform: [
+                    {
+                      translateY: section2Anim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [24, 0],
+                      }),
+                    },
+                  ],
+                },
+              ]}
             >
+              <View style={styles.blockHeaderRow}>
+                <View style={styles.blockTitleGroup}>
+                  <View style={styles.blockBadge}>
+                    <Text style={styles.blockBadgeText}>02</Text>
+                  </View>
+                  <Text style={styles.blockTitle}>Porções Padrão</Text>
+                </View>
+                <View style={styles.blockMetaPill}>
+                  <Text style={styles.blockMetaPillText}>
+                    {portions} {portions === 1 ? 'pessoa' : 'pessoas'}
+                  </Text>
+                </View>
+              </View>
+              <Text style={styles.blockDescription}>
+                Recalcula automaticamente as quantidades nas receitas e na lista de compras.
+              </Text>
               <PortionStepper
+                hideHeader
                 portions={portions}
                 onChangePortions={(p) => setPortions(p)}
               />
             </Animated.View>
 
-            {/* SEÇÃO 3: INGREDIENTES FAVORITOS */}
+            {/* BLOCO 03: INGREDIENTES FAVORITOS */}
             <Animated.View
-              style={{
-                opacity: section3Anim,
-                transform: [
-                  {
-                    translateY: section3Anim.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [24, 0],
-                    }),
-                  },
-                ],
-              }}
+              style={[
+                styles.sectionBlock,
+                {
+                  opacity: section3Anim,
+                  transform: [
+                    {
+                      translateY: section3Anim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [24, 0],
+                      }),
+                    },
+                  ],
+                },
+              ]}
             >
+              <View style={styles.blockHeaderRow}>
+                <View style={styles.blockTitleGroup}>
+                  <View style={styles.blockBadge}>
+                    <Text style={styles.blockBadgeText}>03</Text>
+                  </View>
+                  <Text style={styles.blockTitle}>Ingredientes Favoritos</Text>
+                </View>
+                <View style={[styles.blockMetaPill, isInLove && styles.blockMetaPillLove]}>
+                  <Text style={[styles.blockMetaPillText, isInLove && styles.blockMetaPillLoveText]}>
+                    {isInLove
+                      ? 'Gosta de tudo!'
+                      : `${favoriteIngredients.length}/${TOTAL_INGREDIENT_OPTIONS}`}
+                  </Text>
+                </View>
+              </View>
+              <Text style={styles.blockDescription}>
+                Destaca receitas com esses ingredientes no feed e na Geladeira com IA.
+              </Text>
               <IngredientPreferencesSection
+                hideHeader
                 selectedIngredients={favoriteIngredients}
                 onToggleIngredient={handleToggleIngredient}
               />
@@ -289,8 +362,75 @@ const styles = StyleSheet.create({
   },
 
   scrollContent: {
-    paddingTop: 4,
-    paddingBottom: 20,
+    paddingTop: 6,
+    paddingBottom: 24,
+  },
+  sectionBlock: {
+    backgroundColor: '#FAF8F5',
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderColor: '#EAE4DC',
+    padding: 15,
+    marginBottom: 14,
+  },
+  blockHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginBottom: 6,
+  },
+  blockTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+  },
+  blockBadge: {
+    backgroundColor: '#FFF0E0',
+    borderRadius: 8,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+  },
+  blockBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#EA580C',
+  },
+  blockTitle: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: '#1C1917',
+    textTransform: 'uppercase',
+    letterSpacing: 0.35,
+    flexShrink: 1,
+  },
+  blockMetaPill: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E7E5E4',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  blockMetaPillText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#57534E',
+  },
+  blockMetaPillLove: {
+    backgroundColor: '#FFE4E6',
+    borderColor: '#FDA4AF',
+  },
+  blockMetaPillLoveText: {
+    color: '#BE123C',
+  },
+  blockDescription: {
+    fontSize: 12.5,
+    fontWeight: '400',
+    color: '#57534E',
+    lineHeight: 17,
+    marginBottom: 12,
   },
 
   footerContainer: {

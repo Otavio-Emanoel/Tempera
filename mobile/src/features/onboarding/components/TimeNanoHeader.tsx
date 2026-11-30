@@ -6,8 +6,11 @@ import {
   Animated,
   PanResponder,
   Easing,
+  Platform,
 } from 'react-native';
 import { theme } from '../../../constants/theme';
+
+const USE_NATIVE_DRIVER = Platform.OS !== 'web';
 
 export type CookingTimeOption = '15min' | '30min' | '60min' | 'weekend';
 
@@ -16,13 +19,79 @@ interface TimeNanoHeaderProps {
   portions: number;
   title?: string;
   subtitle?: string;
+  isInLove?: boolean;
 }
+
+const HeartEye: React.FC<{ size?: number; color?: string }> = ({
+  size = 14,
+  color = '#EF4444',
+}) => {
+  const lobe = size * 0.56;
+  const square = size * 0.56;
+  return (
+    <View
+      style={{
+        width: size,
+        height: size,
+        alignItems: 'center',
+        justifyContent: 'center',
+        position: 'relative',
+      }}
+    >
+      <View
+        style={{
+          position: 'absolute',
+          top: size * 0.1,
+          left: size * 0.04,
+          width: lobe,
+          height: lobe,
+          borderRadius: lobe / 2,
+          backgroundColor: color,
+        }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          top: size * 0.1,
+          right: size * 0.04,
+          width: lobe,
+          height: lobe,
+          borderRadius: lobe / 2,
+          backgroundColor: color,
+        }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          top: size * 0.28,
+          width: square,
+          height: square,
+          backgroundColor: color,
+          transform: [{ rotate: '45deg' }],
+          borderRadius: 1,
+        }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          top: size * 0.2,
+          left: size * 0.18,
+          width: size * 0.18,
+          height: size * 0.18,
+          borderRadius: size * 0.09,
+          backgroundColor: 'rgba(255, 255, 255, 0.85)',
+        }}
+      />
+    </View>
+  );
+};
 
 export const TimeNanoHeader: React.FC<TimeNanoHeaderProps> = ({
   cookingTime,
   portions,
   title = 'Passo 3: Seu Ritmo na Cozinha',
   subtitle = 'Diga quanto tempo você tem e para quantas pessoas costuma cozinhar.',
+  isInLove = false,
 }) => {
   // Animações de Relógio e Reação
   const clockSpinAnim = useRef(new Animated.Value(0)).current;
@@ -30,6 +99,15 @@ export const TimeNanoHeader: React.FC<TimeNanoHeaderProps> = ({
   const nanoTapScale = useRef(new Animated.Value(1)).current;
   const nanoTapRotate = useRef(new Animated.Value(0)).current;
   const platesStackAnim = useRef(new Animated.Value(portions)).current;
+
+  // Animações de modo apaixonado (😍) quando gosta de tudo
+  const heartBeatScale = useRef(new Animated.Value(1)).current;
+  const loveSwayAnim = useRef(new Animated.Value(0)).current;
+  const floatingHeart1Y = useRef(new Animated.Value(0)).current;
+  const floatingHeart1Opacity = useRef(new Animated.Value(0)).current;
+  const floatingHeart2Y = useRef(new Animated.Value(0)).current;
+  const floatingHeart2Opacity = useRef(new Animated.Value(0)).current;
+  const prevInLoveRef = useRef(isInLove);
 
   // Anima o relógio quando muda o tempo de cozimento
   useEffect(() => {
@@ -54,9 +132,161 @@ export const TimeNanoHeader: React.FC<TimeNanoHeaderProps> = ({
       toValue: portions,
       friction: 5,
       tension: 100,
-      useNativeDriver: true,
+      useNativeDriver: USE_NATIVE_DRIVER,
     }).start();
   }, [portions]);
+
+  // Animações do modo apaixonado (olhos de coração + balanço feliz + corações subindo)
+  useEffect(() => {
+    if (!isInLove) {
+      prevInLoveRef.current = false;
+      heartBeatScale.setValue(1);
+      loveSwayAnim.setValue(0);
+      floatingHeart1Y.setValue(0);
+      floatingHeart1Opacity.setValue(0);
+      floatingHeart2Y.setValue(0);
+      floatingHeart2Opacity.setValue(0);
+      return;
+    }
+
+    if (!prevInLoveRef.current) {
+      prevInLoveRef.current = true;
+      Animated.sequence([
+        Animated.timing(nanoScaleAnim, {
+          toValue: 1.16,
+          duration: 130,
+          easing: Easing.out(Easing.back(1.3)),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.spring(nanoScaleAnim, {
+          toValue: 1,
+          friction: 4,
+          tension: 110,
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+      ]).start();
+    }
+
+    const pulseLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(heartBeatScale, {
+          toValue: 1.18,
+          duration: 240,
+          easing: Easing.out(Easing.quad),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(heartBeatScale, {
+          toValue: 1,
+          duration: 280,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.delay(240),
+      ])
+    );
+
+    const swayLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(loveSwayAnim, {
+          toValue: 1,
+          duration: 650,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(loveSwayAnim, {
+          toValue: -1,
+          duration: 1300,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(loveSwayAnim, {
+          toValue: 0,
+          duration: 650,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+      ])
+    );
+
+    const floatLoop1 = Animated.loop(
+      Animated.sequence([
+        Animated.parallel([
+          Animated.timing(floatingHeart1Opacity, {
+            toValue: 1,
+            duration: 220,
+            useNativeDriver: USE_NATIVE_DRIVER,
+          }),
+          Animated.timing(floatingHeart1Y, {
+            toValue: -20,
+            duration: 1200,
+            easing: Easing.out(Easing.quad),
+            useNativeDriver: USE_NATIVE_DRIVER,
+          }),
+        ]),
+        Animated.timing(floatingHeart1Opacity, {
+          toValue: 0,
+          duration: 250,
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(floatingHeart1Y, {
+          toValue: 0,
+          duration: 0,
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.delay(350),
+      ])
+    );
+
+    const floatLoop2 = Animated.loop(
+      Animated.sequence([
+        Animated.delay(650),
+        Animated.parallel([
+          Animated.timing(floatingHeart2Opacity, {
+            toValue: 1,
+            duration: 220,
+            useNativeDriver: USE_NATIVE_DRIVER,
+          }),
+          Animated.timing(floatingHeart2Y, {
+            toValue: -22,
+            duration: 1200,
+            easing: Easing.out(Easing.quad),
+            useNativeDriver: USE_NATIVE_DRIVER,
+          }),
+        ]),
+        Animated.timing(floatingHeart2Opacity, {
+          toValue: 0,
+          duration: 250,
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(floatingHeart2Y, {
+          toValue: 0,
+          duration: 0,
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+      ])
+    );
+
+    pulseLoop.start();
+    swayLoop.start();
+    floatLoop1.start();
+    floatLoop2.start();
+
+    return () => {
+      pulseLoop.stop();
+      swayLoop.stop();
+      floatLoop1.stop();
+      floatLoop2.stop();
+    };
+  }, [
+    isInLove,
+    floatingHeart1Opacity,
+    floatingHeart1Y,
+    floatingHeart2Opacity,
+    floatingHeart2Y,
+    heartBeatScale,
+    loveSwayAnim,
+    nanoScaleAnim,
+  ]);
 
   // Drag Isolado do Nano
   const nanoPan = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
@@ -118,8 +348,43 @@ export const TimeNanoHeader: React.FC<TimeNanoHeaderProps> = ({
     outputRange: ['0deg', '90deg', '180deg', '270deg', '360deg'],
   });
 
+  const loveSwayDeg = loveSwayAnim.interpolate({
+    inputRange: [-1, 0, 1],
+    outputRange: ['-5deg', '0deg', '5deg'],
+  });
+
   return (
     <View style={styles.container}>
+      {/* CORAÇÕES FLUTUANTES QUANDO APAIXONADO */}
+      {isInLove && (
+        <>
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.floatingHeartLeft,
+              {
+                opacity: floatingHeart1Opacity,
+                transform: [{ translateY: floatingHeart1Y }, { rotate: '-12deg' }],
+              },
+            ]}
+          >
+            <HeartEye size={10} />
+          </Animated.View>
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.floatingHeartRight,
+              {
+                opacity: floatingHeart2Opacity,
+                transform: [{ translateY: floatingHeart2Y }, { rotate: '12deg' }],
+              },
+            ]}
+          >
+            <HeartEye size={10} />
+          </Animated.View>
+        </>
+      )}
+
       {/* NANO SOBREPOSTO NO TOPO DO CARD BRANCO */}
       <Animated.View
         {...nanoPanResponder.panHandlers}
@@ -135,7 +400,15 @@ export const TimeNanoHeader: React.FC<TimeNanoHeaderProps> = ({
           },
         ]}
       >
-        <Animated.View style={{ transform: [{ rotate: nanoRotateDeg }], alignItems: 'center' }}>
+        <Animated.View
+          style={{
+            transform: [
+              { rotate: nanoRotateDeg },
+              { rotate: isInLove ? loveSwayDeg : '0deg' },
+            ],
+            alignItems: 'center',
+          }}
+        >
           {/* CHAPÉU DE TIMING COM RELÓGIO NO TOPO */}
           <View style={styles.timeHatWrapper}>
             <View style={styles.timeHatTop}>
@@ -154,13 +427,33 @@ export const TimeNanoHeader: React.FC<TimeNanoHeaderProps> = ({
 
           {/* ROSTO DO NANO TEMPO */}
           <View style={styles.nanoFaceTime}>
-            <View style={styles.eyesRow}>
-              <View style={styles.eyeNormal}>
-                <View style={styles.eyeReflection} />
-              </View>
-              <View style={styles.eyeNormal}>
-                <View style={styles.eyeReflection} />
-              </View>
+            {isInLove && (
+              <>
+                <View style={[styles.blushCheek, styles.blushCheekLeft]} />
+                <View style={[styles.blushCheek, styles.blushCheekRight]} />
+              </>
+            )}
+
+            <View style={[styles.eyesRow, isInLove && styles.eyesRowLove]}>
+              {isInLove ? (
+                <>
+                  <Animated.View style={{ transform: [{ scale: heartBeatScale }] }}>
+                    <HeartEye size={14} />
+                  </Animated.View>
+                  <Animated.View style={{ transform: [{ scale: heartBeatScale }] }}>
+                    <HeartEye size={14} />
+                  </Animated.View>
+                </>
+              ) : (
+                <>
+                  <View style={styles.eyeNormal}>
+                    <View style={styles.eyeReflection} />
+                  </View>
+                  <View style={styles.eyeNormal}>
+                    <View style={styles.eyeReflection} />
+                  </View>
+                </>
+              )}
             </View>
             <View style={styles.beakNormal} />
           </View>
@@ -179,6 +472,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     width: '100%',
     zIndex: 50,
+    position: 'relative',
+  },
+  floatingHeartLeft: {
+    position: 'absolute',
+    top: 26,
+    left: '50%',
+    marginLeft: -52,
+    zIndex: 70,
+  },
+  floatingHeartRight: {
+    position: 'absolute',
+    top: 22,
+    left: '50%',
+    marginLeft: 40,
+    zIndex: 70,
   },
 
   nanoWrapper: {
@@ -258,6 +566,25 @@ const styles = StyleSheet.create({
     width: 30,
     marginBottom: 2,
     zIndex: 20,
+  },
+  eyesRowLove: {
+    width: 34,
+    marginBottom: 1,
+  },
+  blushCheek: {
+    position: 'absolute',
+    top: 27,
+    width: 9,
+    height: 5,
+    borderRadius: 4,
+    backgroundColor: 'rgba(244, 63, 94, 0.5)',
+    zIndex: 15,
+  },
+  blushCheekLeft: {
+    left: 6,
+  },
+  blushCheekRight: {
+    right: 6,
   },
   eyeNormal: {
     width: 11,

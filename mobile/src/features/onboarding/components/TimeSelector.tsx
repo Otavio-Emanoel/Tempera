@@ -13,6 +13,7 @@ import { CheckIcon, ClockIcon } from '../../../components/common/VectorIcons';
 interface TimeSelectorProps {
   selectedTime: CookingTimeOption;
   onSelectTime: (time: CookingTimeOption) => void;
+  hideHeader?: boolean;
 }
 
 interface TimeOptionItem {
@@ -31,13 +32,18 @@ const TIME_OPTIONS: TimeOptionItem[] = [
 export const TimeSelector: React.FC<TimeSelectorProps> = ({
   selectedTime,
   onSelectTime,
+  hideHeader = false,
 }) => {
   return (
-    <View style={styles.container}>
-      <Text style={styles.sectionLabel}>Tempo Disponível para Cozinhar</Text>
-      <Text style={styles.sectionDescription}>
-        Função: filtra e prioriza no feed e no cardápio semanal receitas que cabem no tempo que você tem.
-      </Text>
+    <View style={[styles.container, hideHeader && styles.containerCompact]}>
+      {!hideHeader && (
+        <>
+          <Text style={styles.sectionLabel}>Tempo Disponível para Cozinhar</Text>
+          <Text style={styles.sectionDescription}>
+            Função: filtra e prioriza no feed e no cardápio semanal receitas que cabem no tempo que você tem.
+          </Text>
+        </>
+      )}
 
       <View style={styles.gridContainer}>
         {TIME_OPTIONS.map((item) => {
@@ -111,6 +117,9 @@ const styles = StyleSheet.create({
   container: {
     width: '100%',
     marginBottom: 20,
+  },
+  containerCompact: {
+    marginBottom: 0,
   },
   sectionLabel: {
     fontSize: 13,

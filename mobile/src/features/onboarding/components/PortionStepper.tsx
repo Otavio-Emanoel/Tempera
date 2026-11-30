@@ -11,11 +11,13 @@ import { theme } from '../../../constants/theme';
 interface PortionStepperProps {
   portions: number;
   onChangePortions: (newPortions: number) => void;
+  hideHeader?: boolean;
 }
 
 export const PortionStepper: React.FC<PortionStepperProps> = ({
   portions,
   onChangePortions,
+  hideHeader = false,
 }) => {
   const countScale = useRef(new Animated.Value(1)).current;
   const minusScale = useRef(new Animated.Value(1)).current;
@@ -50,11 +52,15 @@ export const PortionStepper: React.FC<PortionStepperProps> = ({
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.sectionLabel}>Porções Padrão</Text>
-      <Text style={styles.sectionDescription}>
-        Função: recalcula automaticamente as quantidades de ingredientes das receitas e da lista de compras.
-      </Text>
+    <View style={[styles.container, hideHeader && styles.containerCompact]}>
+      {!hideHeader && (
+        <>
+          <Text style={styles.sectionLabel}>Porções Padrão</Text>
+          <Text style={styles.sectionDescription}>
+            Função: recalcula automaticamente as quantidades de ingredientes das receitas e da lista de compras.
+          </Text>
+        </>
+      )}
 
       <View style={styles.stepperCard}>
         <View style={styles.infoCol}>
@@ -115,6 +121,9 @@ const styles = StyleSheet.create({
     width: '100%',
     marginBottom: 20,
   },
+  containerCompact: {
+    marginBottom: 0,
+  },
   sectionLabel: {
     fontSize: 13,
     fontWeight: '800',
@@ -135,7 +144,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#F8F7F5',
+    backgroundColor: '#FFFFFF',
     padding: 14,
     borderRadius: 14,
     borderWidth: 1.5,

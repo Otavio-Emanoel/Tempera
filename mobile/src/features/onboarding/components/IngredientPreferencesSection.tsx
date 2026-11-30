@@ -14,6 +14,7 @@ import {
 interface IngredientPreferencesSectionProps {
   selectedIngredients: string[];
   onToggleIngredient: (id: string) => void;
+  hideHeader?: boolean;
 }
 
 interface IngredientOption {
@@ -31,16 +32,23 @@ const INGREDIENT_OPTIONS: IngredientOption[] = [
   { id: 'queijos', label: 'Queijos e Laticínios', renderIcon: (color) => <MilkIcon size={16} color={color} /> },
 ];
 
+export const TOTAL_INGREDIENT_OPTIONS = INGREDIENT_OPTIONS.length;
+
 export const IngredientPreferencesSection: React.FC<IngredientPreferencesSectionProps> = ({
   selectedIngredients,
   onToggleIngredient,
+  hideHeader = false,
 }) => {
   return (
-    <View style={styles.container}>
-      <Text style={styles.sectionLabel}>Ingredientes Favoritos</Text>
-      <Text style={styles.sectionDescription}>
-        Função: destaca receitas com esses ingredientes no início do seu feed e nas sugestões da Geladeira com IA.
-      </Text>
+    <View style={[styles.container, hideHeader && styles.containerCompact]}>
+      {!hideHeader && (
+        <>
+          <Text style={styles.sectionLabel}>Ingredientes Favoritos</Text>
+          <Text style={styles.sectionDescription}>
+            Função: destaca receitas com esses ingredientes no início do seu feed e nas sugestões da Geladeira com IA.
+          </Text>
+        </>
+      )}
 
       <View style={styles.chipsWrapContainer}>
         {INGREDIENT_OPTIONS.map((item) => {
@@ -65,6 +73,9 @@ const styles = StyleSheet.create({
   container: {
     width: '100%',
     marginBottom: 16,
+  },
+  containerCompact: {
+    marginBottom: 0,
   },
   sectionLabel: {
     fontSize: 13,
