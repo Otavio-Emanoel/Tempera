@@ -20,17 +20,17 @@ import type { DifficultyLevel, UserProfile } from '../../types/api';
 const DISEASE_OPTIONS = [
   'Diabetes',
   'Hipertensão (DASH)',
+  'Intolerância à Lactose',
+  'Doença Celíaca',
   'Baixo FODMAP',
   'Anti-inflamatório',
-  'Dieta MIND',
-  'Doença Celíaca',
 ];
 
 const DIET_OPTIONS = [
   'Vegano',
   'Vegetariano',
+  'Dieta MIND',
   'Sem Glúten',
-  'Zero Lactose',
   'Low Carb',
   'Mediterrânea',
 ];

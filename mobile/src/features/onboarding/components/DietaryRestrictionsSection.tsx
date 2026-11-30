@@ -83,13 +83,13 @@ const DISEASES_CARDS_DATA: DietaryOptionItem[] = [
     renderIcon: (color) => <FlameIcon size={18} color={color} />,
   },
   {
-    id: 'mind',
-    title: 'Dieta MIND',
-    subtitle: 'Prioriza vegetais folhosos, grãos e gorduras boas para foco cognitivo.',
+    id: 'lactose',
+    title: 'Intolerância à Lactose',
+    subtitle: 'Evita leite e derivados com lactose, priorizando alternativas seguras.',
     description:
-      'Combina princípios das dietas Mediterrânea e DASH com foco na saúde e proteção cognitiva.',
-    recommended: ['Vegetais folhosos', 'Oleaginosas', 'Frutas vermelhas'],
-    renderIcon: (color) => <SparklesIcon size={18} color={color} />,
+      'Adapta e filtra preparações com leite e derivados contendo lactose, priorizando opções zero lactose ou vegetais para evitar desconforto digestivo.',
+    recommended: ['Bebidas vegetais', 'Opções zero lactose'],
+    renderIcon: (color) => <MilkIcon size={18} color={color} />,
   },
 ];
 
@@ -131,13 +131,13 @@ const DIETS_CARDS_DATA: DietaryOptionItem[] = [
     renderIcon: (color) => <WheatIcon size={18} color={color} />,
   },
   {
-    id: 'lactose',
-    title: 'Zero Lactose',
-    subtitle: 'Substitui leite e derivados por versões sem lactose ou vegetais.',
+    id: 'mind',
+    title: 'Dieta MIND',
+    subtitle: 'Prioriza vegetais folhosos, grãos e gorduras boas para foco cognitivo.',
     description:
-      'Exclui ou adapta preparações com leite e derivados contendo lactose por alternativas seguras.',
-    recommended: ['Bebidas vegetais', 'Opções zero lactose'],
-    renderIcon: (color) => <MilkIcon size={18} color={color} />,
+      'Combina princípios das dietas Mediterrânea e DASH com foco na saúde e proteção cognitiva.',
+    recommended: ['Vegetais folhosos', 'Oleaginosas', 'Frutas vermelhas'],
+    renderIcon: (color) => <SparklesIcon size={18} color={color} />,
   },
 ];
 
