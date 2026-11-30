@@ -147,9 +147,23 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
     });
   };
 
+  const dismissModal = () => {
+    setModalConfig((prev) => ({
+      ...prev,
+      visible: false,
+      onConfirm: undefined,
+      onSecondaryPress: undefined,
+    }));
+  };
+
   const closeModal = () => {
     const callback = modalConfig.onConfirm;
-    setModalConfig((prev) => ({ ...prev, visible: false }));
+    setModalConfig((prev) => ({
+      ...prev,
+      visible: false,
+      onConfirm: undefined,
+      onSecondaryPress: undefined,
+    }));
     if (callback) callback();
   };
 
@@ -296,6 +310,7 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
             buttonText: 'Ver Lista',
             secondaryButtonText: 'Ficar Aqui',
             variant: 'info',
+            onSecondaryPress: dismissModal,
             onConfirm: () => {
               if (onNavigateToShoppingList) onNavigateToShoppingList();
             },
@@ -311,6 +326,7 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
           buttonText: 'Ver Lista',
           secondaryButtonText: 'Ficar Aqui',
           variant: 'success',
+          onSecondaryPress: dismissModal,
           onConfirm: () => {
             if (onNavigateToShoppingList) onNavigateToShoppingList();
           },
@@ -413,6 +429,7 @@ export const MealPlannerScreen: React.FC<MealPlannerScreenProps> = ({
         variant={modalConfig.variant}
         secondaryButtonText={modalConfig.secondaryButtonText}
         onSecondaryPress={modalConfig.onSecondaryPress}
+        onDismiss={dismissModal}
         onClose={closeModal}
       />
 
