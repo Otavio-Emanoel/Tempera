@@ -219,7 +219,18 @@ export const LgpdPrivacyModal: React.FC<LgpdPrivacyModalProps> = ({
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={() => {
+        if (showTermsModal) {
+          setShowTermsModal(false);
+          return;
+        }
+        onClose();
+      }}
+    >
       <View testID="lgpd-modal" style={styles.backdrop}>
         <View style={styles.card}>
           <View style={styles.header}>
@@ -358,6 +369,7 @@ export const LgpdPrivacyModal: React.FC<LgpdPrivacyModalProps> = ({
         visible={showTermsModal}
         onClose={() => setShowTermsModal(false)}
         readOnly
+        useNativeModal={false}
       />
 
       <AlertModal

@@ -112,7 +112,7 @@ export const TermsModal: React.FC<TermsModalProps> = ({
         </div>
 
         {/* CORPO DOS TERMOS COM SCROLL INTERNO */}
-        <div className="flex-1 overflow-y-auto pr-2 text-left space-y-3.5 text-xs text-[#0C0A09] font-medium leading-relaxed border-2 border-zinc-100 rounded-xl p-3 bg-zinc-50/70 select-text">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pr-2 text-left space-y-3.5 text-xs text-[#0C0A09] font-medium leading-relaxed border-2 border-zinc-100 rounded-xl p-3 bg-zinc-50/70 select-text">
           <div>
             <h3 className="font-black text-sm text-[#0C0A09] font-display flex items-center gap-1.5">
               <span>1.</span> Propósito Inclusivo e Aceitação
