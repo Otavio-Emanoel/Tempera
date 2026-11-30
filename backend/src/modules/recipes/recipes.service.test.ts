@@ -464,5 +464,101 @@ describe('RecipesService', () => {
       expect(result.items[0].matchPercentage).toBe(67);
       expect(result.items[0].missingIngredients).toEqual(['Queijo']);
     });
+
+    it('deve priorizar receitas com menos ingredientes faltantes, mais fáceis e mais rápidas no topo', async () => {
+      mockQuery.get.mockResolvedValueOnce({
+        docs: [
+          {
+            data: () => ({
+              id: 'complex',
+              title: 'Moqueca Elaborada',
+              titleLower: 'moqueca elaborada',
+              description: '',
+              ingredients: [
+                { name: 'Ovo', quantity: '2' },
+                { name: 'Tomate', quantity: '2' },
+                { name: 'Cebola', quantity: '1' },
+                { name: 'Leite de coco', quantity: '200ml' },
+                { name: 'Azeite de dendê', quantity: '2 colheres' },
+                { name: 'Coentro', quantity: '1 maço' },
+                { name: 'Pimentão', quantity: '1' },
+                { name: 'Peixe', quantity: '500g' },
+              ],
+              steps: [{ order: 1, instruction: 'Cozinhe tudo' }],
+              tags: [],
+              allergens: [],
+              textureTags: [],
+              difficultyLevel: CulinaryLiteracyLevel.ADVANCED,
+              estimatedTimeMinutes: 60,
+              averageRating: 5.0,
+              isOfficial: true,
+              authorName: 'Chef',
+              createdBy: 'admin',
+              createdAt: '',
+              updatedAt: '',
+            }),
+          },
+          {
+            data: () => ({
+              id: 'medium-1missing-slow',
+              title: 'Omelete Médio Demorado',
+              titleLower: 'omelete medio demorado',
+              description: '',
+              ingredients: [
+                { name: 'Ovo', quantity: '2' },
+                { name: 'Tomate', quantity: '1' },
+                { name: 'Queijo', quantity: '50g' },
+              ],
+              steps: [{ order: 1, instruction: 'Prepare' }],
+              tags: [],
+              allergens: [],
+              textureTags: [],
+              difficultyLevel: CulinaryLiteracyLevel.INTERMEDIATE,
+              estimatedTimeMinutes: 25,
+              averageRating: 4.8,
+              isOfficial: true,
+              authorName: 'Chef',
+              createdBy: 'admin',
+              createdAt: '',
+              updatedAt: '',
+            }),
+          },
+          {
+            data: () => ({
+              id: 'easy-1missing-fast',
+              title: 'Omelete Simples Rápido',
+              titleLower: 'omelete simples rapido',
+              description: '',
+              ingredients: [
+                { name: 'Ovo', quantity: '2' },
+                { name: 'Tomate', quantity: '1' },
+                { name: 'Sal', quantity: 'a gosto' },
+              ],
+              steps: [{ order: 1, instruction: 'Frite' }],
+              tags: [],
+              allergens: [],
+              textureTags: [],
+              difficultyLevel: CulinaryLiteracyLevel.BEGINNER,
+              estimatedTimeMinutes: 10,
+              averageRating: 4.5,
+              isOfficial: true,
+              authorName: 'Chef',
+              createdBy: 'admin',
+              createdAt: '',
+              updatedAt: '',
+            }),
+          },
+        ],
+      });
+
+      const result = await recipesService.matchByIngredients(['ovo', 'tomate', 'cebola'], null, 10);
+
+      expect(result.items.map((item) => item.id)).toEqual([
+        'easy-1missing-fast',
+        'medium-1missing-slow',
+        'complex',
+      ]);
+      expect(result.items.map((item) => item.missingIngredients.length)).toEqual([1, 1, 5]);
+    });
   });
 });

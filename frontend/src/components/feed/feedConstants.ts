@@ -1,5 +1,5 @@
 import { MOCK_RECIPES, type RecipeItem } from '../../data/mockRecipes';
-import type { DifficultyLevel, Recipe } from '../../types/api';
+import type { DifficultyLevel, MatchedRecipe, Recipe } from '../../types/api';
 import { formatRecipeTags, normalizeTagToken } from '../../utils/recipeFormatting';
 
 export type NavTab = 'home' | 'search' | 'aiFridge' | 'handsFree' | 'profile';
@@ -106,6 +106,24 @@ export function sortRecipes(recipes: Recipe[], sortBy: RecipeSortOption): Recipe
       default:
         return 0;
     }
+  });
+}
+
+/**
+ * Prioriza receitas compatíveis que exigem menos ingredientes faltantes,
+ * depois maior percentual de compatibilidade, mais fáceis, mais rápidas e melhor avaliadas.
+ */
+export function sortMatchedRecipesByEase(items: MatchedRecipe[]): MatchedRecipe[] {
+  return [...items].sort((a, b) => {
+    const missingDiff = (a.missingIngredients?.length ?? 0) - (b.missingIngredients?.length ?? 0);
+    if (missingDiff !== 0) return missingDiff;
+    if (b.matchPercentage !== a.matchPercentage) return b.matchPercentage - a.matchPercentage;
+    if (b.matchedCount !== a.matchedCount) return b.matchedCount - a.matchedCount;
+    const diffRank = (DIFFICULTY_RANK[a.difficultyLevel] ?? 2) - (DIFFICULTY_RANK[b.difficultyLevel] ?? 2);
+    if (diffRank !== 0) return diffRank;
+    const timeDiff = (a.estimatedTimeMinutes ?? 30) - (b.estimatedTimeMinutes ?? 30);
+    if (timeDiff !== 0) return timeDiff;
+    return (b.averageRating ?? 0) - (a.averageRating ?? 0);
   });
 }
 

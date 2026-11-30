@@ -441,9 +441,22 @@ export class RecipesService {
       });
     }
 
+    const difficultyRank: Record<string, number> = {
+      [CulinaryLiteracyLevel.BEGINNER]: 1,
+      [CulinaryLiteracyLevel.INTERMEDIATE]: 2,
+      [CulinaryLiteracyLevel.ADVANCED]: 3,
+    };
+
     matches.sort((a, b) => {
-      if (b.matchedCount !== a.matchedCount) return b.matchedCount - a.matchedCount;
+      const missingDiff = a.missingIngredients.length - b.missingIngredients.length;
+      if (missingDiff !== 0) return missingDiff;
       if (b.matchPercentage !== a.matchPercentage) return b.matchPercentage - a.matchPercentage;
+      if (b.matchedCount !== a.matchedCount) return b.matchedCount - a.matchedCount;
+      const diffRank =
+        (difficultyRank[a.difficultyLevel] ?? 2) - (difficultyRank[b.difficultyLevel] ?? 2);
+      if (diffRank !== 0) return diffRank;
+      const timeDiff = (a.estimatedTimeMinutes ?? 30) - (b.estimatedTimeMinutes ?? 30);
+      if (timeDiff !== 0) return timeDiff;
       return (b.averageRating ?? 0) - (a.averageRating ?? 0);
     });
 

@@ -21,7 +21,7 @@ import {
   SearchIcon,
   ShoppingCartIcon,
 } from '../../../components/common/VectorIcons';
-import api from '../../../services/api';
+import api, { sortMatchedRecipesByEase } from '../../../services/api';
 import { MOCK_RECIPES } from '../../../data/mockRecipes';
 import type { MatchedRecipe } from '../../../types/api';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -64,7 +64,7 @@ function matchLocalFallbackRecipes(ingredients: string[]): MatchedRecipe[] {
 
   if (searchedKeys.length === 0) return [];
 
-  return MOCK_RECIPES.map((r) => {
+  const matchedList = MOCK_RECIPES.map((r) => {
     const mappedIngredients = r.ingredients.map((ing) => ({ name: ing.item, quantity: ing.amount }));
     const matchedIngredients: string[] = [];
     const missingIngredients: string[] = [];
@@ -115,8 +115,8 @@ function matchLocalFallbackRecipes(ingredients: string[]): MatchedRecipe[] {
       matchedCount: matchedIngredients.length,
     } as MatchedRecipe;
   })
-    .filter((item) => item.matchedCount > 0)
-    .sort((a, b) => b.matchedCount - a.matchedCount || b.matchPercentage - a.matchPercentage);
+    .filter((item) => item.matchedCount > 0);
+  return sortMatchedRecipesByEase(matchedList);
 }
 
 export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToRecipe }) => {
@@ -286,7 +286,7 @@ export const AiFridgeScreen: React.FC<AiFridgeScreenProps> = ({ onNavigateToReci
           order: typeof st.order === 'number' && st.order >= 1 ? st.order : idx + 1,
         })),
       }));
-      setMatchedRecipes(normalized);
+      setMatchedRecipes(sortMatchedRecipesByEase(normalized));
     } catch (err: any) {
       const isNetworkErr = err?.statusCode === 0 || err?.errorCode === 'NETWORK_ERROR' || err?.errorCode === 'TIMEOUT';
       if (isNetworkErr) {

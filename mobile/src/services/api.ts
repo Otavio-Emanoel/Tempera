@@ -399,6 +399,32 @@ function computeMockGamificationSummary() {
 // ==========================================
 // 3. FACHADA UNIFICADA DE SERVIÇOS
 // ==========================================
+const FRIDGE_DIFFICULTY_RANK: Record<string, number> = {
+  BEGINNER: 1,
+  INTERMEDIATE: 2,
+  ADVANCED: 3,
+};
+
+/**
+ * Ordena receitas compatíveis priorizando menos ingredientes faltantes,
+ * depois maior percentual de match, facilidade, menor tempo e avaliação.
+ */
+export function sortMatchedRecipesByEase(items: MatchedRecipe[]): MatchedRecipe[] {
+  return [...items].sort((a, b) => {
+    const missingDiff = (a.missingIngredients?.length ?? 0) - (b.missingIngredients?.length ?? 0);
+    if (missingDiff !== 0) return missingDiff;
+    if (b.matchPercentage !== a.matchPercentage) return b.matchPercentage - a.matchPercentage;
+    if (b.matchedCount !== a.matchedCount) return b.matchedCount - a.matchedCount;
+    const diffRank =
+      (FRIDGE_DIFFICULTY_RANK[a.difficultyLevel] ?? 2) -
+      (FRIDGE_DIFFICULTY_RANK[b.difficultyLevel] ?? 2);
+    if (diffRank !== 0) return diffRank;
+    const timeDiff = (a.estimatedTimeMinutes ?? 30) - (b.estimatedTimeMinutes ?? 30);
+    if (timeDiff !== 0) return timeDiff;
+    return (b.averageRating ?? 0) - (a.averageRating ?? 0);
+  });
+}
+
 export const api = {
   dataSource: DATA_SOURCE,
 
@@ -821,7 +847,7 @@ export const api = {
     }> => {
       if (DATA_SOURCE === 'mock') {
         const terms = ingredients.map((i) => i.trim().toLowerCase()).filter(Boolean);
-        const items: MatchedRecipe[] = adaptedMockRecipes
+        const matchedItems: MatchedRecipe[] = adaptedMockRecipes
           .map((recipe) => {
             const matchedIngredients: string[] = [];
             const missingIngredients: string[] = [];
@@ -842,9 +868,8 @@ export const api = {
               matchedCount: matchedIngredients.length,
             };
           })
-          .filter((item) => item.matchedCount > 0)
-          .sort((a, b) => b.matchedCount - a.matchedCount || b.matchPercentage - a.matchPercentage)
-          .slice(0, limit);
+          .filter((item) => item.matchedCount > 0);
+        const items = sortMatchedRecipesByEase(matchedItems).slice(0, limit);
         return {
           matchedFromDatabase: true,
           searchedIngredients: ingredients,

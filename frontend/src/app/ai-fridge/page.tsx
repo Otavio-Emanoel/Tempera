@@ -7,7 +7,7 @@ import { api } from '../../services/api';
 import { sanitizeErrorMessage } from '../../utils/friendlyError';
 import type { MatchedRecipe } from '../../types/api';
 import { MOCK_RECIPES } from '../../data/mockRecipes';
-import { toRecipe } from '../../components/feed/feedConstants';
+import { sortMatchedRecipesByEase, toRecipe } from '../../components/feed/feedConstants';
 import {
   loadSavedCatalog,
   normalizeIngredientKey,
@@ -25,7 +25,7 @@ function matchLocalCatalogFallback(ingredients: string[]): MatchedRecipe[] {
 
   if (searchedKeys.length === 0) return [];
 
-  return MOCK_RECIPES.map(toRecipe)
+  const localMatches = MOCK_RECIPES.map(toRecipe)
     .map((recipe) => {
       const matchedIngredients: string[] = [];
       const missingIngredients: string[] = [];
@@ -53,8 +53,9 @@ function matchLocalCatalogFallback(ingredients: string[]): MatchedRecipe[] {
         matchedCount: matchedIngredients.length,
       };
     })
-    .filter((item) => item.matchedCount > 0)
-    .sort((a, b) => b.matchedCount - a.matchedCount || b.matchPercentage - a.matchPercentage);
+    .filter((item) => item.matchedCount > 0);
+
+  return sortMatchedRecipesByEase(localMatches);
 }
 
 export default function AiFridgePage() {
@@ -88,7 +89,7 @@ export default function AiFridgePage() {
           order: typeof step.order === 'number' && step.order >= 1 ? step.order : idx + 1,
         })),
       }));
-      setMatchedRecipes(normalizedItems);
+      setMatchedRecipes(sortMatchedRecipesByEase(normalizedItems));
     } catch (err: unknown) {
       const statusCode =
         typeof err === 'object' && err !== null && 'statusCode' in err

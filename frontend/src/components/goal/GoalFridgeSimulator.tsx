@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { sanitizeErrorMessage } from '../../utils/friendlyError';
+import { sortMatchedRecipesByEase } from '../feed/feedConstants';
 import type { DifficultyLevel, MatchedRecipe } from '../../types/api';
 
 const INITIAL_INGREDIENTS = [
@@ -79,7 +80,7 @@ export default function GoalFridgeSimulator() {
 
     try {
       const response = await api.recipes.matchByIngredients(selectedIngredients, 6);
-      setMatchedRecipes(response.items || []);
+      setMatchedRecipes(sortMatchedRecipesByEase(response.items || []));
       setHasSearched(true);
     } catch (err: unknown) {
       setSearchError(
