@@ -20,6 +20,7 @@ import CreateRecipeStepsStep, {
 import CreateRecipeLivePreview, {
   CREATION_STEPS,
   CreateRecipeStepHeader,
+  hasRecipeMedia,
 } from '../../../components/recipes/create/CreateRecipeLivePreview';
 import { api } from '../../../services/api';
 import type { Nutrition, RecipeCreationGamification } from '../../../types/api';
@@ -87,6 +88,14 @@ export default function CreateRecipePage() {
     { order: 1, instruction: '', estimatedTimeMinutes: 5, videoUrl: '' },
   ]);
 
+  const hasAnyMedia = hasRecipeMedia({
+    imageUrl: form.imageUrl,
+    galleryImages: form.galleryImages,
+    videoUrl: form.videoUrl,
+    extraVideos: form.extraVideos,
+    steps,
+  });
+
   const navigateToCreatedRecipe = (recipeId: string) => {
     if (redirectTimerRef.current) {
       window.clearTimeout(redirectTimerRef.current);
@@ -131,6 +140,13 @@ export default function CreateRecipePage() {
 
     if (validSteps.length === 0) {
       setErrorMessage('Adicione ao menos uma etapa de preparo.');
+      return;
+    }
+
+    if (!hasAnyMedia) {
+      setErrorMessage(
+        'Adicione ao menos uma imagem ou vídeo da receita (na Etapa 1 ou em um passo) para publicar.'
+      );
       return;
     }
 
@@ -310,6 +326,19 @@ export default function CreateRecipePage() {
                   inputClassName={INPUT_CLASS_NAME}
                   onError={setErrorMessage}
                 />
+              )}
+
+              {currentStep === 3 && !hasAnyMedia && (
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-[#F57820]/50 bg-[#FFEDD5] px-4 py-3 text-xs font-bold text-[#9A3412]">
+                  <span>Falta adicionar pelo menos 1 foto ou vídeo para poder publicar.</span>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentStep(1)}
+                    className="rounded-lg border-2 border-[#0C0A09] bg-[#FED74C] px-3 py-1.5 text-xs font-black text-[#0C0A09] cursor-pointer hover:bg-[#FDE047]"
+                  >
+                    Ir para Etapa 1 e adicionar mídia
+                  </button>
+                </div>
               )}
 
               <div className="mt-7 flex items-center justify-between gap-3 border-t border-[#0C0A09]/10 pt-5">

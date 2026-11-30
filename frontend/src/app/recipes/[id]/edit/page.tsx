@@ -20,6 +20,7 @@ import CreateRecipeStepsStep, {
 import CreateRecipeLivePreview, {
   CREATION_STEPS,
   CreateRecipeStepHeader,
+  hasRecipeMedia,
 } from '../../../../components/recipes/create/CreateRecipeLivePreview';
 import { api } from '../../../../services/api';
 import { ensureAuthenticatedSession } from '../../../../services/authSession';
@@ -201,6 +202,19 @@ export default function EditRecipePage({ params }: PageProps) {
 
     if (validSteps.length === 0) {
       setErrorMessage('Adicione ao menos uma etapa de preparo.');
+      return;
+    }
+
+    if (
+      !hasRecipeMedia({
+        imageUrl: form.imageUrl,
+        galleryImages: form.galleryImages,
+        videoUrl: form.videoUrl,
+        extraVideos: form.extraVideos,
+        steps,
+      })
+    ) {
+      setErrorMessage('A receita precisa ter ao menos uma imagem ou vídeo.');
       return;
     }
 

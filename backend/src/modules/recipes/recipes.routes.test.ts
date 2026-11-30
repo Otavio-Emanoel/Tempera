@@ -288,6 +288,7 @@ describe('Recipes Routes Integration (Fastify Inject)', () => {
           difficultyLevel: 'BEGINNER',
           estimatedTimeMinutes: 25,
           servings: 4,
+          imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c',
         },
       });
 
@@ -368,6 +369,35 @@ describe('Recipes Routes Integration (Fastify Inject)', () => {
         false,
         'Chef Vídeo'
       );
+    });
+
+    it('deve rejeitar com 400 criação de receita sem nenhuma imagem ou vídeo', async () => {
+      mockFirebaseAuth.verifyIdToken.mockResolvedValueOnce({
+        uid: 'user-cook-456',
+        email: 'cozinheiro@tempera.app',
+      });
+
+      const response = await app.inject({
+        method: 'POST',
+        url: '/recipes',
+        headers: {
+          authorization: 'Bearer valid-token',
+        },
+        payload: {
+          title: 'Receita Sem Mídia',
+          description: 'Tentativa de publicar sem foto e sem vídeo.',
+          ingredients: [{ name: 'Arroz', quantity: '1 xícara' }],
+          steps: [{ order: 1, instruction: 'Cozinhe com água.', estimatedTimeMinutes: 15 }],
+          imageUrl: null,
+          images: [],
+          videoUrl: null,
+          videos: [],
+        },
+      });
+
+      expect(response.statusCode).toBe(400);
+      expect(response.json()).toHaveProperty('code', 'VALIDATION_ERROR');
+      expect(recipesService.create).not.toHaveBeenCalled();
     });
   });
 

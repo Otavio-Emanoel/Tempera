@@ -22,6 +22,7 @@ test.describe('05 - CRUD Completo de Receitas e Avaliações', () => {
     await $('create-recipe-servings').enterText('2');
     await $('create-recipe-ing-name-0').enterText('Arroz arbóreo');
     await $('create-recipe-ing-qty-0').enterText('200 g');
+    await $('create-recipe-cover-template-0').tap();
     await $('create-recipe-step-0').enterText('Refogue em fogo médio com caldo quente.');
     await $('create-recipe-submit').tap();
 

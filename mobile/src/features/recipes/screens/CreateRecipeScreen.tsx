@@ -525,6 +525,23 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
       )
     ).slice(0, 5);
 
+    const hasStepVideo = validSteps.some((step) => Boolean(resolveMediaUrl(step.videoUrl.trim())));
+    const hasAnyMedia = Boolean(
+      normalizedImageUrl ||
+        resolvedExtraImages.length > 0 ||
+        normalizedVideoUrl ||
+        resolvedExtraVideos.length > 0 ||
+        hasStepVideo
+    );
+
+    if (!hasAnyMedia) {
+      showAlert(
+        'Mídia Obrigatória',
+        'Adicione pelo menos uma foto ou um vídeo da receita para poder publicar.'
+      );
+      return;
+    }
+
     try {
       setIsSubmitting(true);
 
@@ -783,7 +800,10 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
 
         {/* Foto de Capa e Vídeo da Receita */}
         <View style={styles.card}>
-          <Text style={styles.cardTitle}>Foto & Vídeo da Receita</Text>
+          <Text style={styles.cardTitle}>Foto & Vídeo da Receita *</Text>
+          <Text style={{ fontSize: 12, fontWeight: '700', color: '#9A3412', marginBottom: 8 }}>
+            Obrigatório: adicione pelo menos 1 foto ou vídeo para publicar.
+          </Text>
 
           {/* Bloco Foto */}
           <View style={styles.mediaSection}>
@@ -827,18 +847,19 @@ export const CreateRecipeScreen: React.FC<CreateRecipeScreenProps> = ({ navigati
             />
 
             <View style={styles.templatesWrap}>
-              <Text style={styles.templatesLabel}>Ou escolher foto de modelo (opcional):</Text>
+              <Text style={styles.templatesLabel}>Ou escolher foto de modelo:</Text>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.templatesRow}
                 keyboardShouldPersistTaps="handled"
               >
-                {MOBILE_COVER_TEMPLATES.map((tpl) => {
+                {MOBILE_COVER_TEMPLATES.map((tpl, idx) => {
                   const selected = imageUrl.trim() === tpl.url;
                   return (
                     <TouchableOpacity
                       key={tpl.id}
+                      testID={`create-recipe-cover-template-${idx}`}
                       style={[styles.templateChip, selected && styles.templateChipActive]}
                       onPress={() => setImageUrl(selected ? '' : tpl.url)}
                       activeOpacity={0.8}

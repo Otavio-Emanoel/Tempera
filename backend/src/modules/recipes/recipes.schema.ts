@@ -80,8 +80,8 @@ export const recipeNutritionSchema = z.object({
   fiber: z.string().max(30).transform(sanitizeText).optional(),
 });
 
-// Schema de criação de receita
-export const createRecipeSchema = z.object({
+// Schema base de criação de receita (ZodObject preservado para gerar updateRecipeSchema.partial())
+const baseCreateRecipeSchema = z.object({
   title: z.string().min(2, 'Título deve ter no mínimo 2 caracteres').max(100, 'Título muito longo').transform(sanitizeText),
   description: z.string().min(1, 'Descrição é obrigatória').max(2000, 'Descrição muito longa').transform(sanitizeText),
   ingredients: z.array(ingredientSchema).min(1, 'Adicione ao menos um ingrediente').max(50, 'Máximo 50 ingredientes'),
@@ -101,10 +101,31 @@ export const createRecipeSchema = z.object({
   authorName: z.string().max(100).transform(sanitizeText).optional(),
 });
 
+function hasAtLeastOneMedia(data: {
+  imageUrl?: string | null;
+  images?: string[];
+  videoUrl?: string | null;
+  videos?: string[];
+  steps?: Array<{ videoUrl?: string | null }>;
+}): boolean {
+  const hasCover = Boolean(data.imageUrl && data.imageUrl.trim());
+  const hasGallery = Array.isArray(data.images) && data.images.some((url) => Boolean(url?.trim()));
+  const hasMainVideo = Boolean(data.videoUrl && data.videoUrl.trim());
+  const hasExtraVideos = Array.isArray(data.videos) && data.videos.some((url) => Boolean(url?.trim()));
+  const hasStepVideos =
+    Array.isArray(data.steps) && data.steps.some((step) => Boolean(step.videoUrl && step.videoUrl.trim()));
+  return hasCover || hasGallery || hasMainVideo || hasExtraVideos || hasStepVideos;
+}
+
+export const createRecipeSchema = baseCreateRecipeSchema.refine(hasAtLeastOneMedia, {
+  message: 'Adicione ao menos uma imagem ou vídeo da receita para publicar.',
+  path: ['imageUrl'],
+});
+
 export type CreateRecipeDTO = z.input<typeof createRecipeSchema>;
 
 // Schema de atualização de receita (todos os campos opcionais)
-export const updateRecipeSchema = createRecipeSchema.partial();
+export const updateRecipeSchema = baseCreateRecipeSchema.partial();
 
 export type UpdateRecipeDTO = z.input<typeof updateRecipeSchema>;
 

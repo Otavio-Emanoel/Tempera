@@ -36,6 +36,7 @@ describe('Recipes Schemas Validation & Sanitization', () => {
         allergens: [],
         textureTags: ['pastoso'],
         difficultyLevel: CulinaryLiteracyLevel.BEGINNER,
+        imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c',
       };
 
       const result = createRecipeSchema.safeParse(recipeWithHtml);
@@ -65,6 +66,19 @@ describe('Recipes Schemas Validation & Sanitization', () => {
         description: 'Sem passos',
         ingredients: [{ name: 'Arroz', quantity: '1 xícara' }],
         steps: [],
+        imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c',
+      };
+
+      const result = createRecipeSchema.safeParse(invalidRecipe);
+      expect(result.success).toBe(false);
+    });
+
+    it('deve rejeitar receita sem nenhuma imagem ou vídeo', () => {
+      const invalidRecipe = {
+        title: 'Receita Sem Mídia',
+        description: 'Falta foto ou vídeo',
+        ingredients: [{ name: 'Arroz', quantity: '1 xícara' }],
+        steps: [{ order: 1, instruction: 'Cozinhe.' }],
       };
 
       const result = createRecipeSchema.safeParse(invalidRecipe);

@@ -25,7 +25,7 @@ import {
   parseRecipeTagsInput,
 } from '../../../utils/recipeFormatting';
 import TemperaVideoPlayer from '../TemperaVideoPlayer';
-import { RECIPE_COVER_TEMPLATES } from './CreateRecipeLivePreview';
+import { RECIPE_COVER_TEMPLATES, hasRecipeMedia } from './CreateRecipeLivePreview';
 
 export interface BasicRecipeFormState {
   title: string;
@@ -434,6 +434,21 @@ export default function CreateRecipeBasicStep({
 
       {/* MÍDIA DA RECEITA */}
       <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#0C0A09]/15 bg-[#FFF9F2] px-3.5 py-2.5">
+          <span className="text-xs font-black text-[#0C0A09]">
+            Mídia da receita <span className="text-[#D8620D]">*</span>
+          </span>
+          {hasRecipeMedia(form) ? (
+            <span className="inline-flex items-center gap-1 rounded-lg border border-[#16A34A]/40 bg-[#DCFCE7] px-2.5 py-0.5 text-[11px] font-black text-[#15803D]">
+              Mídia adicionada ✓
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 rounded-lg border border-[#F57820]/40 bg-[#FFEDD5] px-2.5 py-0.5 text-[11px] font-black text-[#9A3412]">
+              Obrigatório: pelo menos 1 foto ou vídeo
+            </span>
+          )}
+        </div>
+
         <div>
           <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
             <label htmlFor="recipe-image" className="flex items-center gap-1.5 text-xs font-black text-[#0C0A09]">
@@ -482,7 +497,7 @@ export default function CreateRecipeBasicStep({
 
           <div className="mt-2.5">
             <span className="mb-1.5 block text-[11px] font-bold text-[#787878]">
-              Ou escolher uma foto de modelo (opcional):
+              Ou escolher uma foto de modelo:
             </span>
             <div className="flex flex-wrap gap-2">
               {RECIPE_COVER_TEMPLATES.map((tpl) => {

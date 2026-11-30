@@ -50,6 +50,24 @@ export const RECIPE_COVER_TEMPLATES = [
 
 export const DEFAULT_RECIPE_COVER_IMAGE = RECIPE_COVER_TEMPLATES[2].url;
 
+/**
+ * Verifica se a receita possui ao menos uma mídia (foto de capa, galeria, vídeo principal/extra ou vídeo em algum passo).
+ */
+export function hasRecipeMedia(params: {
+  imageUrl?: string | null;
+  galleryImages?: string[];
+  videoUrl?: string | null;
+  extraVideos?: string[];
+  steps?: Array<{ videoUrl?: string | null }>;
+}): boolean {
+  const hasCover = Boolean(params.imageUrl && params.imageUrl.trim());
+  const hasGallery = Boolean(params.galleryImages?.some((url) => Boolean(url?.trim())));
+  const hasMainVideo = Boolean(params.videoUrl && params.videoUrl.trim());
+  const hasExtraVideos = Boolean(params.extraVideos?.some((url) => Boolean(url?.trim())));
+  const hasStepVideos = Boolean(params.steps?.some((step) => Boolean(step.videoUrl?.trim())));
+  return hasCover || hasGallery || hasMainVideo || hasExtraVideos || hasStepVideos;
+}
+
 export const CREATION_STEPS = [
   { title: 'Receita', detail: 'O essencial', icon: ChefHat },
   { title: 'Ingredientes', detail: 'Sua lista', icon: Carrot },
