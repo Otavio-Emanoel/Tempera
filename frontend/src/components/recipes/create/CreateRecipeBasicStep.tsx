@@ -226,11 +226,23 @@ export default function CreateRecipeBasicStep({
           <span className="relative mt-1.5 block">
             <Clock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8D877E]" />
             <input
-              type="number"
-              min={1}
-              max={720}
-              value={form.estimatedTimeMinutes}
-              onChange={(e) => updateField('estimatedTimeMinutes', Number(e.target.value))}
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              placeholder="25"
+              value={form.estimatedTimeMinutes > 0 ? String(form.estimatedTimeMinutes) : ''}
+              onChange={(e) => {
+                const digits = e.target.value.replace(/\D/g, '');
+                updateField(
+                  'estimatedTimeMinutes',
+                  digits === '' ? 0 : Math.min(720, Number(digits))
+                );
+              }}
+              onBlur={() => {
+                if (form.estimatedTimeMinutes < 1) {
+                  updateField('estimatedTimeMinutes', 1);
+                }
+              }}
               className={`${inputClassName} pl-9`}
             />
           </span>
@@ -240,11 +252,20 @@ export default function CreateRecipeBasicStep({
           <span className="relative mt-1.5 block">
             <Users className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8D877E]" />
             <input
-              type="number"
-              min={1}
-              max={100}
-              value={form.servings}
-              onChange={(e) => updateField('servings', Number(e.target.value))}
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              placeholder="2"
+              value={form.servings > 0 ? String(form.servings) : ''}
+              onChange={(e) => {
+                const digits = e.target.value.replace(/\D/g, '');
+                updateField('servings', digits === '' ? 0 : Math.min(100, Number(digits)));
+              }}
+              onBlur={() => {
+                if (form.servings < 1) {
+                  updateField('servings', 1);
+                }
+              }}
               className={`${inputClassName} pl-9`}
             />
           </span>

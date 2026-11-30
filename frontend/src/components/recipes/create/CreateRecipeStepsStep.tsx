@@ -80,19 +80,34 @@ export default function CreateRecipeStepsStep({
                   <Clock className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#8D877E]" />
                   <input
                     aria-label={`Tempo do passo ${displayOrder}`}
-                    type="number"
-                    min={1}
-                    max={240}
-                    value={step.estimatedTimeMinutes || 5}
-                    onChange={(e) =>
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    placeholder="5"
+                    value={
+                      typeof step.estimatedTimeMinutes === 'number' && step.estimatedTimeMinutes > 0
+                        ? String(step.estimatedTimeMinutes)
+                        : ''
+                    }
+                    onChange={(e) => {
+                      const digits = e.target.value.replace(/\D/g, '');
                       onStepsChange((current) =>
                         current.map((item, itemIndex) =>
-                          itemIndex === index ? { ...item, estimatedTimeMinutes: Number(e.target.value) } : item
+                          itemIndex === index
+                            ? {
+                                ...item,
+                                estimatedTimeMinutes:
+                                  digits === '' ? undefined : Math.min(240, Number(digits)),
+                              }
+                            : item
                         )
-                      )
-                    }
-                    className="w-22 rounded-lg border border-[#0C0A09]/15 bg-white py-2 pl-8 pr-2 text-xs font-bold text-[#0C0A09] outline-none focus:border-[#F57820]"
+                      );
+                    }}
+                    className="w-28 rounded-lg border border-[#0C0A09]/15 bg-white py-2 pl-8 pr-10 text-xs font-bold text-[#0C0A09] outline-none focus:border-[#F57820]"
                   />
+                  <span className="pointer-events-none absolute right-2.5 text-[11px] font-bold text-[#8D877E]">
+                    min
+                  </span>
                 </label>
                 {steps.length > 1 && (
                   <button
