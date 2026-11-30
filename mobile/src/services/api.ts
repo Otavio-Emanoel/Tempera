@@ -294,30 +294,7 @@ let mockWeeklyPlan: WeeklyPlan = {
   sunday: { breakfast: null, lunch: null, snack: null, dinner: null },
 };
 
-let mockHistoryItems: HistoryItem[] = [
-  {
-    id: 'h1',
-    recipeId: '1',
-    recipeTitle: 'Frango Grelhado com Purê de Mandioquinha',
-    recipeImageUrl: 'https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=800&q=80',
-    cookedImageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
-    notes: 'Ficou super saboroso e sem glúten! Usei azeite no lugar de manteiga.',
-    timeSpentMinutes: 22,
-    tags: ['Sem Glúten', 'Zero Lactose'],
-    cookedAt: '2026-08-25T19:30:00Z',
-  },
-  {
-    id: 'h2',
-    recipeId: '2',
-    recipeTitle: 'Salmão Selado com Legumes Grelhados',
-    recipeImageUrl: 'https://images.unsplash.com/photo-1467003909585-2f8a72700288?auto=format&fit=crop&w=800&q=80',
-    cookedImageUrl: 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=800&q=80',
-    notes: 'Textura macia perfeita para quem evita mastigação pesada.',
-    timeSpentMinutes: 18,
-    tags: ['Anti-inflamatório', 'Omega 3'],
-    cookedAt: '2026-08-20T20:15:00Z',
-  },
-];
+let mockHistoryItems: HistoryItem[] = [];
 
 // Helper para converter MOCK_RECIPES do mobile para o schema Recipe
 export const adaptedMockRecipes: Recipe[] = MOCK_RECIPES.map((r) => ({
@@ -346,8 +323,8 @@ export const adaptedMockRecipes: Recipe[] = MOCK_RECIPES.map((r) => ({
 }));
 
 let mockFavoriteIds: string[] = [];
-const mockUnlockedAchievementIds = new Set<string>(['FIRST_DISH', 'HANDS_FREE_MASTER']);
-let mockHandsFreeBonusPoints = 40;
+const mockUnlockedAchievementIds = new Set<string>();
+let mockHandsFreeBonusPoints = 0;
 
 const MOCK_ACHIEVEMENTS_CATALOG = [
   { id: 'FIRST_DISH', title: 'Primeiro Prato', description: 'Parabéns! Você preparou sua primeira receita com o Tempera!', icon: '🍳', category: 'milestone', points: 100 },
@@ -355,6 +332,8 @@ const MOCK_ACHIEVEMENTS_CATALOG = [
   { id: 'INCLUSIVE_CHEF', title: 'Chef Inclusivo', description: 'Preparou uma receita deliciosa adaptada sem glúten ou sem lactose!', icon: '🌿', category: 'nutrition', points: 100 },
   { id: 'SPEEDY_CHEF', title: 'Cozinheiro Ágil', description: 'Preparou uma receita rápida em menos de 20 minutos!', icon: '⚡', category: 'speed', points: 100 },
   { id: 'MASTER_CHEF', title: 'Mestre da Cozinha', description: 'Concluiu 5 receitas com sucesso no Tempera!', icon: '👑', category: 'milestone', points: 250 },
+  { id: 'RECIPE_CREATOR', title: 'Chef Criador', description: 'Compartilhou sua primeira receita autoral com a comunidade Tempera!', icon: '✍️', category: 'milestone', points: 80 },
+  { id: 'NUTRITION_PRO', title: 'Mestre Nutricional', description: 'Preencheu a tabela nutricional completa (5 campos) ao criar uma receita!', icon: '🥗', category: 'nutrition', points: 60 },
 ];
 
 function computeMockGamificationSummary() {
@@ -452,8 +431,8 @@ export const api = {
           preferredCookingTime: '20min',
           defaultPortions: 2,
           favoriteIngredients: [],
-          completedRecipesCount: 7,
-          achievements: ['FIRST_DISH', 'HANDS_FREE_MASTER'],
+          completedRecipesCount: 0,
+          achievements: [],
           lgpdConsent: buildDefaultMockConsent(),
         };
         tokenStorage.setToken('mock_jwt_token');
@@ -486,7 +465,7 @@ export const api = {
           defaultPortions: 2,
           favoriteIngredients: [],
           completedRecipesCount: 0,
-          achievements: ['FIRST_DISH'],
+          achievements: [],
           lgpdConsent: data?.lgpdConsent
             ? {
                 termsAccepted: Boolean(data.lgpdConsent.termsAccepted ?? true),
@@ -1675,9 +1654,6 @@ export const api = {
   // 8. Gamificação & Conquistas
   gamification: {
     getAchievements: async (): Promise<AchievementsResponse> => {
-      if (DATA_SOURCE === 'mock') {
-        return computeMockGamificationSummary();
-      }
       return httpApiRequest<AchievementsResponse>('/gamification/achievements');
     },
   },

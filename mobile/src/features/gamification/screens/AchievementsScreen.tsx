@@ -13,6 +13,7 @@ import { theme } from '../../../constants/theme';
 import { AlertModal } from '../../../components/common/AlertModal';
 import { GuestLockView } from '../../../components/common/GuestLockView';
 import { useAuth } from '../../../contexts/AuthContext';
+import { useAccessibility } from '../../../contexts/AccessibilityContext';
 import {
   TrophyIcon,
   CloseIcon,
@@ -84,6 +85,7 @@ interface AchievementsScreenProps {
 
 export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigation }) => {
   const { isGuest, isAuthenticated } = useAuth();
+  const { colors: a11yColors, highContrastMode, scaleFont } = useAccessibility();
   const [data, setData] = useState<AchievementsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -158,12 +160,27 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
 
   if (isGuest) {
     return (
-      <SafeAreaView testID="achievements-screen" style={styles.container}>
-        <View style={styles.topBar}>
-          <TouchableOpacity testID="achievements-back-btn" style={styles.backBtn} onPress={handleBack} activeOpacity={0.7}>
-            <CloseIcon size={18} color="#0C0A09" />
+      <SafeAreaView testID="achievements-screen" style={[styles.container, { backgroundColor: a11yColors.background }]}>
+        <View
+          style={[
+            styles.topBar,
+            { backgroundColor: a11yColors.surface, borderBottomColor: a11yColors.border },
+          ]}
+        >
+          <TouchableOpacity
+            testID="achievements-back-btn"
+            style={[
+              styles.backBtn,
+              highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+            ]}
+            onPress={handleBack}
+            activeOpacity={0.7}
+          >
+            <CloseIcon size={18} color={a11yColors.textPrimary} />
           </TouchableOpacity>
-          <Text style={styles.topBarTitle}>Conquistas do Nano</Text>
+          <Text style={[styles.topBarTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(17) }]}>
+            Conquistas do Nano
+          </Text>
           <View style={{ width: 38 }} />
         </View>
         <GuestLockView
@@ -184,7 +201,7 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
   }
 
   return (
-    <SafeAreaView testID="achievements-screen" style={styles.container}>
+    <SafeAreaView testID="achievements-screen" style={[styles.container, { backgroundColor: a11yColors.background }]}>
       <AlertModal
         visible={errorAlert.visible}
         title="Conquistas"
@@ -194,44 +211,81 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
         onClose={() => setErrorAlert({ visible: false, message: '' })}
       />
       {/* TopBar */}
-      <View style={styles.topBar}>
-        <TouchableOpacity testID="achievements-back-btn" style={styles.backBtn} onPress={handleBack} activeOpacity={0.7}>
-          <CloseIcon size={18} color="#0C0A09" />
+      <View
+        style={[
+          styles.topBar,
+          { backgroundColor: a11yColors.surface, borderBottomColor: a11yColors.border },
+        ]}
+      >
+        <TouchableOpacity
+          testID="achievements-back-btn"
+          style={[
+            styles.backBtn,
+            highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+          ]}
+          onPress={handleBack}
+          activeOpacity={0.7}
+        >
+          <CloseIcon size={18} color={a11yColors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.topBarTitle}>Conquistas do Nano</Text>
+        <Text style={[styles.topBarTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(17) }]}>
+          Conquistas do Nano
+        </Text>
         <View style={{ width: 38 }} />
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Banner do Mascote Nano */}
-        <View style={styles.nanoBanner}>
+        <View
+          style={[
+            styles.nanoBanner,
+            { backgroundColor: a11yColors.surface, borderColor: highContrastMode ? '#FED74C' : a11yColors.border },
+          ]}
+        >
           <View style={styles.bannerTopBadges}>
             <View style={styles.nanoBadge}>
               <TrophyIcon size={14} color="#0C0A09" />
               <Text style={styles.nanoBadgeText}>NÍVEL {level} · {levelTitle.toUpperCase()}</Text>
             </View>
-            <View style={styles.pointsBadge}>
+            <View
+              style={[
+                styles.pointsBadge,
+                highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderWidth: 1, borderColor: a11yColors.border },
+              ]}
+            >
               <Text style={styles.pointsBadgeText}>{points} pts</Text>
             </View>
           </View>
-          <Text style={styles.nanoBannerTitle}>Celebre cada vitória culinária!</Text>
-          <Text style={styles.nanoBannerSub}>
+          <Text style={[styles.nanoBannerTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(18) }]}>
+            Celebre cada vitória culinária!
+          </Text>
+          <Text style={[styles.nanoBannerSub, { color: a11yColors.textSecondary, fontSize: scaleFont(13) }]}>
             Você acumulou {points} pontos e {unlockedTrophies} de {totalTrophies} troféus preparando receitas no Tempera.
           </Text>
 
           {data && (
-            <View style={styles.progressBox}>
+            <View
+              style={[
+                styles.progressBox,
+                highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+              ]}
+            >
               <View style={styles.progressHeader}>
-                <Text style={styles.progressLabel}>
+                <Text style={[styles.progressLabel, { color: a11yColors.textPrimary }]}>
                   {nextLevelPoints !== null ? `Rumo ao Nível ${level + 1}` : 'Nível Máximo'}
                 </Text>
-                <Text style={styles.progressCount}>
+                <Text style={[styles.progressCount, highContrastMode && { color: '#FFA94D' }]}>
                   {nextLevelPoints !== null
                     ? `${points} / ${nextLevelPoints} pts (${progressPercent}%)`
                     : `${points} pts (100%)`}
                 </Text>
               </View>
-              <View style={styles.progressTrack}>
+              <View
+                style={[
+                  styles.progressTrack,
+                  highContrastMode && { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+                ]}
+              >
                 <View style={[styles.progressFill, { width: `${progressPercent}%` }]} />
               </View>
             </View>
@@ -243,11 +297,23 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
           {ACHIEVEMENT_CATEGORIES.map((cat) => (
             <TouchableOpacity
               key={cat.key}
-              style={[styles.filterChip, selectedCategory === cat.key && styles.filterChipActive]}
+              style={[
+                styles.filterChip,
+                highContrastMode && { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+                selectedCategory === cat.key && styles.filterChipActive,
+                highContrastMode && selectedCategory === cat.key && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
+              ]}
               onPress={() => setSelectedCategory(cat.key)}
               activeOpacity={0.7}
             >
-              <Text style={[styles.filterChipText, selectedCategory === cat.key && styles.filterChipTextActive]}>
+              <Text
+                style={[
+                  styles.filterChipText,
+                  highContrastMode && { color: a11yColors.textPrimary },
+                  selectedCategory === cat.key && styles.filterChipTextActive,
+                  highContrastMode && selectedCategory === cat.key && { color: '#09090B' },
+                ]}
+              >
                 {cat.label}
               </Text>
             </TouchableOpacity>
@@ -258,13 +324,20 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
         {loading ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={theme.colors.primary} />
-            <Text style={styles.loadingText}>Carregando galeria de troféus...</Text>
+            <Text style={[styles.loadingText, { color: a11yColors.textSecondary }]}>
+              Carregando galeria de troféus...
+            </Text>
           </View>
         ) : (
           <View style={styles.achievementsGrid}>
             {filtered.length === 0 ? (
-              <View style={styles.emptyCategoryBox}>
-                <Text style={styles.emptyCategoryText}>
+              <View
+                style={[
+                  styles.emptyCategoryBox,
+                  highContrastMode && { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+                ]}
+              >
+                <Text style={[styles.emptyCategoryText, { color: a11yColors.textSecondary }]}>
                   Nenhuma conquista encontrada nesta categoria.
                 </Text>
               </View>
@@ -272,9 +345,20 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
               filtered.map((item) => (
               <View
                 key={item.id}
-                style={[styles.achievementCard, !item.unlocked && styles.achievementCardLocked]}
+                style={[
+                  styles.achievementCard,
+                  { backgroundColor: a11yColors.surface, borderColor: a11yColors.border },
+                  !item.unlocked && styles.achievementCardLocked,
+                  highContrastMode && !item.unlocked && { backgroundColor: '#101014', opacity: 0.72 },
+                ]}
               >
-                <View style={[styles.iconCircle, item.unlocked ? styles.iconCircleUnlocked : styles.iconCircleLocked]}>
+                <View
+                  style={[
+                    styles.iconCircle,
+                    item.unlocked ? styles.iconCircleUnlocked : styles.iconCircleLocked,
+                    highContrastMode && !item.unlocked && { backgroundColor: a11yColors.surfaceMuted, borderColor: '#52525B' },
+                  ]}
+                >
                   {renderAchievementIcon(item.icon, item.id)}
                   {item.unlocked ? (
                     <View style={styles.badgeUnlocked}>
@@ -289,21 +373,44 @@ export const AchievementsScreen: React.FC<AchievementsScreenProps> = ({ navigati
 
                 <View style={styles.cardDetails}>
                   <View style={styles.cardTitleRow}>
-                    <Text style={[styles.achievementTitle, !item.unlocked && styles.textLocked]}>
+                    <Text
+                      style={[
+                        styles.achievementTitle,
+                        { color: a11yColors.textPrimary, fontSize: scaleFont(15) },
+                        !item.unlocked && styles.textLocked,
+                        highContrastMode && !item.unlocked && { color: a11yColors.textSecondary },
+                      ]}
+                    >
                       {item.title}
                     </Text>
                     <View style={styles.pillGroup}>
                       {typeof item.points === 'number' && (
-                        <View style={styles.trophyPointsPill}>
-                          <Text style={styles.trophyPointsText}>+{item.points} pts</Text>
+                        <View
+                          style={[
+                            styles.trophyPointsPill,
+                            highContrastMode && { backgroundColor: '#0B2617', borderColor: '#4ADE80' },
+                          ]}
+                        >
+                          <Text style={[styles.trophyPointsText, highContrastMode && { color: '#BBF7D0' }]}>
+                            +{item.points} pts
+                          </Text>
                         </View>
                       )}
-                      <View style={styles.categoryPill}>
-                        <Text style={styles.categoryPillText}>{formatCategoryLabel(item.category)}</Text>
+                      <View
+                        style={[
+                          styles.categoryPill,
+                          highContrastMode && { backgroundColor: a11yColors.surfaceMuted, borderColor: a11yColors.border },
+                        ]}
+                      >
+                        <Text style={[styles.categoryPillText, { color: a11yColors.textPrimary }]}>
+                          {formatCategoryLabel(item.category)}
+                        </Text>
                       </View>
                     </View>
                   </View>
-                  <Text style={styles.achievementDesc}>{item.description}</Text>
+                  <Text style={[styles.achievementDesc, { color: a11yColors.textSecondary, fontSize: scaleFont(12) }]}>
+                    {item.description}
+                  </Text>
                 </View>
               </View>
             ))
