@@ -70,9 +70,7 @@ export default function CreateRecipePage() {
   const [form, setForm] = useState<BasicRecipeFormState>(INITIAL_BASIC_FORM);
 
   const [ingredients, setIngredients] = useState<IngredientDraft[]>([
-    { name: 'Peito de frango em cubos', quantity: '300g' },
-    { name: 'Azeite de oliva extravirgem', quantity: '2 colheres de sopa' },
-    { name: 'Alho triturado', quantity: '2 dentes' },
+    { name: '', quantity: '' },
   ]);
   const [catalog, setCatalog] = useState<SavedItemEntry[]>([]);
 
@@ -86,9 +84,7 @@ export default function CreateRecipePage() {
   }, []);
 
   const [steps, setSteps] = useState<StepDraft[]>([
-    { order: 1, instruction: 'Higienize bem todos os ingredientes e corte em pedaços uniformes.', estimatedTimeMinutes: 5, videoUrl: '' },
-    { order: 2, instruction: 'Aqueça a frigideira com azeite e doure o alho por 1 minuto.', estimatedTimeMinutes: 2, videoUrl: '' },
-    { order: 3, instruction: 'Adicione o frango e os temperos, cozinhando em fogo médio até dourar.', estimatedTimeMinutes: 10, videoUrl: '' },
+    { order: 1, instruction: '', estimatedTimeMinutes: 5, videoUrl: '' },
   ]);
 
   const navigateToCreatedRecipe = (recipeId: string) => {
@@ -342,8 +338,8 @@ export default function CreateRecipePage() {
             videoUrl={form.videoUrl}
             estimatedTimeMinutes={form.estimatedTimeMinutes}
             servings={form.servings}
-            ingredientsCount={ingredients.length}
-            stepsCount={steps.length}
+            ingredientsCount={ingredients.filter((i) => i.name.trim() && i.quantity.trim()).length}
+            stepsCount={steps.filter((s) => s.instruction.trim()).length}
             tagsInput={form.tagsInput}
             nutrition={form.nutrition}
           />
