@@ -1,1756 +1,967 @@
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
+import Svg, {
+  Path,
+  Circle,
+  Rect,
+  Line,
+  Polygon,
+  Polyline,
+} from 'react-native-svg';
 
 interface IconProps {
   size?: number;
   color?: string;
 }
 
+const DEFAULT_COLOR = '#0C0A09';
+
+// Helper para manter traço nítido mesmo em tamanhos pequenos (ex: 11px-14px)
+function strokeFor(size: number, base = 2): number {
+  return size <= 14 ? 2.2 : base;
+}
+
 // 1. Ícone de Leite (Lactose)
-export const MilkIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.65,
-        height: size * 0.75,
-        borderWidth: 2,
-        borderColor: color,
-        borderTopLeftRadius: 4,
-        borderTopRightRadius: 4,
-        borderBottomLeftRadius: 3,
-        borderBottomRightRadius: 3,
-        justifyContent: 'flex-start',
-        alignItems: 'center',
-        paddingTop: 2,
-      }}
-    >
-      <View style={{ width: size * 0.35, height: 2, backgroundColor: color, marginBottom: 2 }} />
-      <View style={{ width: size * 0.45, height: 1.5, backgroundColor: color }} />
-    </View>
-  </View>
+export const MilkIcon: React.FC<IconProps> = ({ size = 22, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M8 2h8"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path
+      d="M9 2v2.789a4 4 0 0 1-.672 2.219l-.656.984A4 4 0 0 0 7 10.212V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9.789a4 4 0 0 0-.672-2.219l-.656-.984A4 4 0 0 1 15 4.788V2"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path
+      d="M7 15a6.472 6.472 0 0 1 5 0 6.47 6.47 0 0 0 5 0"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
 );
 
 // 2. Ícone de Trigo/Grão (Glúten / Celíaco)
-export const WheatIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View style={{ width: 2, height: size * 0.8, backgroundColor: color }} />
-    <View
-      style={{
-        position: 'absolute',
-        top: 3,
-        width: 10,
-        height: 6,
-        borderWidth: 2,
-        borderColor: color,
-        borderRadius: 4,
-      }}
+export const WheatIcon: React.FC<IconProps> = ({ size = 22, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M2 22 16 8"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     />
-    <View
-      style={{
-        position: 'absolute',
-        top: 8,
-        width: 12,
-        height: 6,
-        borderWidth: 2,
-        borderColor: color,
-        borderRadius: 4,
-      }}
+    <Path
+      d="M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     />
-  </View>
+    <Path
+      d="M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path
+      d="M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path
+      d="M20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4Z"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path
+      d="M11.47 17.47 13 19l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L5 19l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path
+      d="M15.47 13.47 17 15l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L9 15l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path
+      d="M19.47 9.47 21 11l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L13 11l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
 );
 
 // 3. Ícone de Folha (Vegano / Vegetariano)
-export const LeafIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.65,
-        height: size * 0.75,
-        borderWidth: 2,
-        borderColor: color,
-        borderTopLeftRadius: size * 0.6,
-        borderBottomRightRadius: size * 0.6,
-        transform: [{ rotate: '-15deg' }],
-      }}
-    >
-      <View
-        style={{
-          width: 1.5,
-          height: size * 0.5,
-          backgroundColor: color,
-          position: 'absolute',
-          bottom: 2,
-          left: 4,
-        }}
-      />
-    </View>
-  </View>
+export const LeafIcon: React.FC<IconProps> = ({ size = 22, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path
+      d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
 );
 
 // 4. Ícone de Gota de Glicose (Diabetes)
-export const DropIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.6,
-        height: size * 0.7,
-        borderWidth: 2,
-        borderColor: color,
-        borderTopLeftRadius: 0,
-        borderTopRightRadius: size * 0.4,
-        borderBottomLeftRadius: size * 0.4,
-        borderBottomRightRadius: size * 0.4,
-        transform: [{ rotate: '-45deg' }],
-      }}
+export const DropIcon: React.FC<IconProps> = ({ size = 22, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7Z"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     />
-  </View>
+  </Svg>
 );
 
 // 5. Ícone de Pulso Cardíaco (Hipertensão)
-export const HeartPulseIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.75,
-        height: size * 0.6,
-        borderWidth: 2,
-        borderColor: color,
-        borderRadius: size * 0.3,
-        justifyContent: 'center',
-        alignItems: 'center',
-      }}
-    >
-      <View style={{ width: size * 0.4, height: 2, backgroundColor: color }} />
-    </View>
-  </View>
+export const HeartPulseIcon: React.FC<IconProps> = ({ size = 22, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path
+      d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"
+      stroke={color}
+      strokeWidth={strokeFor(size, 1.8)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
 );
 
-// 6. Ícone de Alerta / Escudo (Alergias)
-export const ShieldAlertIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.65,
-        height: size * 0.75,
-        borderWidth: 2,
-        borderColor: color,
-        borderTopLeftRadius: 4,
-        borderTopRightRadius: 4,
-        borderBottomLeftRadius: size * 0.3,
-        borderBottomRightRadius: size * 0.3,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <View style={{ width: 2, height: 6, backgroundColor: color, marginBottom: 1 }} />
-      <View style={{ width: 2, height: 2, backgroundColor: color, borderRadius: 1 }} />
-    </View>
-  </View>
+// 6. Ícone de Alerta / Escudo (Alergias / Rede)
+export const ShieldAlertIcon: React.FC<IconProps> = ({ size = 22, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Line x1="12" y1="8" x2="12" y2="12" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+    <Line x1="12" y1="16" x2="12.01" y2="16" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+  </Svg>
 );
 
 // 7. Ícone de Crocante (Textura Crocante / Crunch)
-export const CrunchIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.55,
-        height: size * 0.55,
-        borderWidth: 2,
-        borderColor: color,
-        transform: [{ rotate: '45deg' }],
-      }}
+export const CrunchIcon: React.FC<IconProps> = ({ size = 22, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M12 2a10 10 0 1 0 10 10 4 4 0 0 1-5-5 4 4 0 0 1-5-5"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     />
-  </View>
+    <Path d="M8.5 8.5v.01" stroke={color} strokeWidth={2.5} strokeLinecap="round" />
+    <Path d="M16 15.5v.01" stroke={color} strokeWidth={2.5} strokeLinecap="round" />
+    <Path d="M12 12v.01" stroke={color} strokeWidth={2.5} strokeLinecap="round" />
+    <Path d="M11 17v.01" stroke={color} strokeWidth={2.5} strokeLinecap="round" />
+    <Path d="M7 14v.01" stroke={color} strokeWidth={2.5} strokeLinecap="round" />
+  </Svg>
 );
 
-// 8. Ícone de Tigela e Colher (Textura Pastosa / Purê)
-export const BowlIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.7,
-        height: size * 0.4,
-        borderWidth: 2,
-        borderColor: color,
-        borderBottomLeftRadius: size * 0.35,
-        borderBottomRightRadius: size * 0.35,
-      }}
+// 8. Ícone de Tigela (Textura Pastosa / Purê / FODMAP)
+export const BowlIcon: React.FC<IconProps> = ({ size = 22, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M3 11h18a9 9 0 0 1-18 0Z"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     />
-  </View>
+    <Path
+      d="M7 20h10"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+    />
+    <Path
+      d="M15.5 7 19 3.5"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+    />
+  </Svg>
 );
 
-// 9. Ícone de Onda Líquida (Textura Líquida / Suave)
-export const WaveIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View style={{ width: size * 0.7, height: 2.5, backgroundColor: color, borderRadius: 1, marginBottom: 3 }} />
-    <View style={{ width: size * 0.5, height: 2.5, backgroundColor: color, borderRadius: 1 }} />
-  </View>
+// 9. Ícone de Onda Líquida (Peixes / Textura Líquida / Suave)
+export const WaveIcon: React.FC<IconProps> = ({ size = 22, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path
+      d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path
+      d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
 );
 
 // 10. Ícone Proibido
-export const BanIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.7,
-        height: size * 0.7,
-        borderRadius: size * 0.35,
-        borderWidth: 2,
-        borderColor: color,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <View
-        style={{
-          width: size * 0.6,
-          height: 2,
-          backgroundColor: color,
-          transform: [{ rotate: '-45deg' }],
-        }}
-      />
-    </View>
-  </View>
+export const BanIcon: React.FC<IconProps> = ({ size = 22, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Circle cx="12" cy="12" r="9" stroke={color} strokeWidth={strokeFor(size)} />
+    <Path d="m5.64 5.64 12.72 12.72" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+  </Svg>
 );
 
 // 11. Ícone Checkmark
-export const CheckIcon: React.FC<IconProps> = ({ size = 16, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: 10,
-        height: 6,
-        borderLeftWidth: 2.5,
-        borderBottomWidth: 2.5,
-        borderColor: color,
-        transform: [{ rotate: '-45deg' }],
-        marginTop: -2,
-      }}
+export const CheckIcon: React.FC<IconProps> = ({ size = 16, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Polyline
+      points="20 6 9 17 4 12"
+      stroke={color}
+      strokeWidth={size <= 14 ? 2.8 : 2.4}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     />
-  </View>
+  </Svg>
 );
 
 // 12. Ícone de Câmera
-export const CameraIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.75,
-        height: size * 0.55,
-        borderWidth: 2,
-        borderColor: color,
-        borderRadius: 4,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <View
-        style={{
-          width: size * 0.28,
-          height: size * 0.28,
-          borderRadius: size * 0.14,
-          borderWidth: 1.5,
-          borderColor: color,
-        }}
-      />
-    </View>
-    <View
-      style={{
-        position: 'absolute',
-        top: 2,
-        width: size * 0.25,
-        height: 3,
-        backgroundColor: color,
-        borderTopLeftRadius: 2,
-        borderTopRightRadius: 2,
-      }}
+export const CameraIcon: React.FC<IconProps> = ({ size = 22, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     />
-  </View>
+    <Circle
+      cx="12"
+      cy="13"
+      r="3"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
 );
 
 // 13. Ícone de Microfone
-export const MicrophoneIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.35,
-        height: size * 0.5,
-        borderWidth: 2,
-        borderColor: color,
-        borderRadius: size * 0.18,
-        backgroundColor: 'transparent',
-      }}
+export const MicrophoneIcon: React.FC<IconProps> = ({ size = 22, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     />
-    <View
-      style={{
-        position: 'absolute',
-        bottom: 3,
-        width: size * 0.5,
-        height: size * 0.3,
-        borderBottomWidth: 2,
-        borderLeftWidth: 2,
-        borderRightWidth: 2,
-        borderColor: color,
-        borderBottomLeftRadius: size * 0.25,
-        borderBottomRightRadius: size * 0.25,
-      }}
+    <Path
+      d="M19 10v2a7 7 0 0 1-14 0v-2"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     />
-    <View
-      style={{
-        position: 'absolute',
-        bottom: 0,
-        width: 2,
-        height: 4,
-        backgroundColor: color,
-      }}
+    <Line
+      x1="12"
+      y1="19"
+      x2="12"
+      y2="22"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
     />
-  </View>
+  </Svg>
 );
 
 // 14. Ícone de Mão / Gesto
-export const HandGestureIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.6,
-        height: size * 0.7,
-        borderWidth: 2,
-        borderColor: color,
-        borderRadius: size * 0.25,
-        alignItems: 'center',
-        justifyContent: 'flex-end',
-        paddingBottom: 2,
-      }}
-    >
-      <View style={{ width: size * 0.3, height: 2, backgroundColor: color }} />
-    </View>
-  </View>
+export const HandGestureIcon: React.FC<IconProps> = ({ size = 22, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path
+      d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path
+      d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path
+      d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
 );
 
 // 15. Ícone Casa (Home)
-export const HomeIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => {
-  const roofWidth = Math.round(size * 0.82);
-  const wallWidth = Math.round(size * 0.58);
-  const wallHeight = Math.round(size * 0.42);
-  const stroke = 1.8;
-
-  return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      {/* Telhado triangular */}
-      <View
-        style={{
-          width: 0,
-          height: 0,
-          borderLeftWidth: roofWidth / 2,
-          borderRightWidth: roofWidth / 2,
-          borderBottomWidth: Math.round(size * 0.36),
-          borderLeftColor: 'transparent',
-          borderRightColor: 'transparent',
-          borderBottomColor: color,
-        }}
-      />
-      {/* Paredes da casa com abertura da porta */}
-      <View
-        style={{
-          width: wallWidth,
-          height: wallHeight,
-          borderWidth: stroke,
-          borderTopWidth: 0,
-          borderColor: color,
-          borderBottomLeftRadius: 2,
-          borderBottomRightRadius: 2,
-          alignItems: 'center',
-          justifyContent: 'flex-end',
-        }}
-      >
-        <View
-          style={{
-            width: Math.round(wallWidth * 0.38),
-            height: Math.round(wallHeight * 0.62),
-            borderWidth: stroke,
-            borderBottomWidth: 0,
-            borderColor: color,
-            borderTopLeftRadius: 2,
-            borderTopRightRadius: 2,
-          }}
-        />
-      </View>
-    </View>
-  );
-};
+export const HomeIcon: React.FC<IconProps> = ({ size = 22, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Polyline
+      points="9 22 9 12 15 12 15 22"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
 
 // 16. Ícone Brilho / IA (Sparkles)
-export const SparklesIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => {
-  const mainSize = Math.round(size * 0.68);
-  const smallSize = Math.round(size * 0.34);
-
-  return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      {/* Estrela principal radiante */}
-      <View style={{ width: mainSize, height: mainSize, alignItems: 'center', justifyContent: 'center' }}>
-        <View
-          style={{
-            position: 'absolute',
-            width: mainSize * 0.5,
-            height: mainSize * 0.5,
-            backgroundColor: color,
-            transform: [{ rotate: '45deg' }],
-            borderRadius: 2,
-          }}
-        />
-        <View
-          style={{
-            position: 'absolute',
-            width: mainSize * 0.88,
-            height: 2,
-            backgroundColor: color,
-            borderRadius: 1,
-          }}
-        />
-        <View
-          style={{
-            position: 'absolute',
-            height: mainSize * 0.88,
-            width: 2,
-            backgroundColor: color,
-            borderRadius: 1,
-          }}
-        />
-      </View>
-
-      {/* Brilho auxiliar superior direito */}
-      <View
-        style={{
-          position: 'absolute',
-          top: 1,
-          right: 1,
-          width: smallSize,
-          height: smallSize,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <View
-          style={{
-            position: 'absolute',
-            width: smallSize * 0.45,
-            height: smallSize * 0.45,
-            backgroundColor: color,
-            transform: [{ rotate: '45deg' }],
-            borderRadius: 1,
-          }}
-        />
-        <View style={{ position: 'absolute', width: smallSize * 0.8, height: 1.5, backgroundColor: color, borderRadius: 1 }} />
-        <View style={{ position: 'absolute', height: smallSize * 0.8, width: 1.5, backgroundColor: color, borderRadius: 1 }} />
-      </View>
-    </View>
-  );
-};
+export const SparklesIcon: React.FC<IconProps> = ({ size = 22, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path d="M20 3v4" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+    <Path d="M22 5h-4" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+  </Svg>
+);
 
 // 17. Ícone Usuário (Perfil)
-export const UserIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => {
-  const stroke = 1.8;
-  const headSize = Math.round(size * 0.38);
-  const bodyWidth = Math.round(size * 0.66);
-  const bodyHeight = Math.round(size * 0.32);
-
-  return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <View
-        style={{
-          width: headSize,
-          height: headSize,
-          borderRadius: headSize / 2,
-          borderWidth: stroke,
-          borderColor: color,
-          marginBottom: 2,
-        }}
-      />
-      <View
-        style={{
-          width: bodyWidth,
-          height: bodyHeight,
-          borderWidth: stroke,
-          borderBottomWidth: 0,
-          borderColor: color,
-          borderTopLeftRadius: bodyWidth * 0.45,
-          borderTopRightRadius: bodyWidth * 0.45,
-        }}
-      />
-    </View>
-  );
-};
+export const UserIcon: React.FC<IconProps> = ({ size = 22, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Circle
+      cx="12"
+      cy="7"
+      r="4"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
 
 // 18. Ícone Busca (Lupa)
-export const SearchIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.55,
-        height: size * 0.55,
-        borderRadius: size * 0.275,
-        borderWidth: 2,
-        borderColor: color,
-      }}
+export const SearchIcon: React.FC<IconProps> = ({ size = 22, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Circle
+      cx="11"
+      cy="11"
+      r="8"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     />
-    <View
-      style={{
-        position: 'absolute',
-        bottom: 2,
-        right: 2,
-        width: size * 0.3,
-        height: 2.5,
-        backgroundColor: color,
-        transform: [{ rotate: '45deg' }],
-      }}
+    <Path
+      d="m21 21-4.3-4.3"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     />
-  </View>
+  </Svg>
 );
 
 // 19. Ícone Estrela (Avaliação)
-export const StarIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.5,
-        height: size * 0.5,
-        backgroundColor: color,
-        transform: [{ rotate: '45deg' }],
-      }}
+export const StarIcon: React.FC<IconProps & { filled?: boolean }> = ({
+  size = 20,
+  color = DEFAULT_COLOR,
+  filled = true,
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Polygon
+      points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+      fill={filled ? color : 'none'}
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     />
-  </View>
+  </Svg>
 );
 
 // 20. Ícone Relógio (Tempo)
-export const ClockIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.75,
-        height: size * 0.75,
-        borderRadius: size * 0.375,
-        borderWidth: 2,
-        borderColor: color,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <View style={{ width: 1.5, height: size * 0.25, backgroundColor: color, position: 'absolute', top: 3 }} />
-      <View style={{ width: size * 0.2, height: 1.5, backgroundColor: color, position: 'absolute', right: 3 }} />
-    </View>
-  </View>
+export const ClockIcon: React.FC<IconProps> = ({ size = 20, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Circle cx="12" cy="12" r="10" stroke={color} strokeWidth={strokeFor(size)} />
+    <Polyline
+      points="12 6 12 12 16 14"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
 );
 
-// 21. Ícone Fogo (Anti-inflamatório / Quente)
-export const FlameIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.5,
-        height: size * 0.65,
-        borderWidth: 2,
-        borderColor: color,
-        borderTopLeftRadius: size * 0.4,
-        borderTopRightRadius: size * 0.1,
-        borderBottomLeftRadius: size * 0.3,
-        borderBottomRightRadius: size * 0.3,
-      }}
+// 21. Ícone Fogo (Anti-inflamatório / Calorias)
+export const FlameIcon: React.FC<IconProps> = ({ size = 20, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     />
-  </View>
+  </Svg>
 );
 
 // 22. Ícone Fechar (Close X)
-export const CloseIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View style={{ width: size * 0.7, height: 2, backgroundColor: color, transform: [{ rotate: '45deg' }], position: 'absolute' }} />
-    <View style={{ width: size * 0.7, height: 2, backgroundColor: color, transform: [{ rotate: '-45deg' }], position: 'absolute' }} />
-  </View>
+export const CloseIcon: React.FC<IconProps> = ({ size = 18, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M18 6 6 18" stroke={color} strokeWidth={strokeFor(size, 2.2)} strokeLinecap="round" />
+    <Path d="m6 6 12 12" stroke={color} strokeWidth={strokeFor(size, 2.2)} strokeLinecap="round" />
+  </Svg>
 );
 
 // 23. Ícone Seta Direita
-export const ArrowRightIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View style={{ width: size * 0.6, height: 2, backgroundColor: color }} />
-    <View style={{ width: 6, height: 6, borderTopWidth: 2, borderRightWidth: 2, borderColor: color, transform: [{ rotate: '45deg' }], position: 'absolute', right: 2 }} />
-  </View>
+export const ArrowRightIcon: React.FC<IconProps> = ({ size = 18, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M5 12h14" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" strokeLinejoin="round" />
+    <Path d="m12 5 7 7-7 7" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
 );
 
 // 24. Ícone Chapéu de Chef (Cozinheiro)
-export const ChefHatIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View style={{ width: size * 0.7, height: size * 0.35, borderWidth: 2, borderColor: color, borderTopLeftRadius: 8, borderTopRightRadius: 8 }} />
-    <View style={{ width: size * 0.55, height: size * 0.2, borderWidth: 2, borderTopWidth: 0, borderColor: color }} />
-  </View>
+export const ChefHatIcon: React.FC<IconProps> = ({ size = 22, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path d="M6 17h12" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+  </Svg>
 );
 
 // 25. Ícone Troféu (Conquistas)
-export const TrophyIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View style={{ width: size * 0.6, height: size * 0.45, borderWidth: 2, borderColor: color, borderBottomLeftRadius: 6, borderBottomRightRadius: 6 }} />
-    <View style={{ width: size * 0.2, height: size * 0.2, borderWidth: 2, borderTopWidth: 0, borderColor: color }} />
-    <View style={{ width: size * 0.5, height: 2.5, backgroundColor: color }} />
-  </View>
+export const TrophyIcon: React.FC<IconProps> = ({ size = 20, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" strokeLinejoin="round" />
+    <Path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" strokeLinejoin="round" />
+    <Path d="M4 22h16" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" strokeLinejoin="round" />
+    <Path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" strokeLinejoin="round" />
+    <Path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" strokeLinejoin="round" />
+    <Path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
 );
 
 // 26. Ícone Cadeado (Lock)
-export const LockIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View style={{ width: size * 0.4, height: size * 0.3, borderWidth: 1.8, borderColor: color, borderTopLeftRadius: 6, borderTopRightRadius: 6, marginBottom: -2 }} />
-    <View style={{ width: size * 0.65, height: size * 0.45, borderWidth: 2, borderColor: color, borderRadius: 4 }} />
-  </View>
+export const LockIcon: React.FC<IconProps> = ({ size = 18, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Rect x="3" y="11" width="18" height="11" rx="2" ry="2" stroke={color} strokeWidth={strokeFor(size)} />
+    <Path d="M7 11V7a5 5 0 0 1 10 0v4" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
 );
 
 // 27. Ícone Sair (Logout)
-export const LogOutIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View style={{ width: size * 0.45, height: size * 0.65, borderWidth: 2, borderRightWidth: 0, borderColor: color, position: 'absolute', left: 2 }} />
-    <View style={{ width: size * 0.5, height: 2, backgroundColor: color, position: 'absolute', right: 2 }} />
-  </View>
+export const LogOutIcon: React.FC<IconProps> = ({ size = 18, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Polyline
+      points="16 17 21 12 16 7"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Line x1="21" y1="12" x2="9" y2="12" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+  </Svg>
 );
 
 // 28. Ícone Play (Vídeo)
-export const PlayIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: 0,
-        height: 0,
-        borderTopWidth: size * 0.35,
-        borderBottomWidth: size * 0.35,
-        borderLeftWidth: size * 0.55,
-        borderTopColor: 'transparent',
-        borderBottomColor: 'transparent',
-        borderLeftColor: color,
-        marginLeft: 3,
-      }}
+export const PlayIcon: React.FC<IconProps> = ({ size = 20, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Polygon
+      points="6 3 20 12 6 21 6 3"
+      fill={color}
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     />
-  </View>
+  </Svg>
 );
 
 // 28b. Ícone Pause (Vídeo)
-export const PauseIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => {
-  const barWidth = Math.max(2.5, size * 0.2);
-  const barHeight = size * 0.62;
-  const gap = Math.max(2.5, size * 0.16);
-  return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap,
-      }}
-    >
-      <View
-        style={{
-          width: barWidth,
-          height: barHeight,
-          borderRadius: 1.5,
-          backgroundColor: color,
-        }}
-      />
-      <View
-        style={{
-          width: barWidth,
-          height: barHeight,
-          borderRadius: 1.5,
-          backgroundColor: color,
-        }}
-      />
-    </View>
-  );
-};
+export const PauseIcon: React.FC<IconProps> = ({ size = 20, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Rect x="6" y="4" width="4" height="16" rx="1" fill={color} />
+    <Rect x="14" y="4" width="4" height="16" rx="1" fill={color} />
+  </Svg>
+);
 
 // 29. Ícone de Colher de Cozinha / Receita (Cooking Spoon)
-export const CookingSpoonIcon: React.FC<IconProps> = ({ size = 24, color = '#0C0A09' }) => (
-  <View
-    style={{
-      width: size,
-      height: size,
-      alignItems: 'center',
-      justifyContent: 'center',
-    }}
-  >
-    {/* Concha da Colher (Oval de topo) */}
-    <View
-      style={{
-        width: size * 0.44,
-        height: size * 0.48,
-        borderWidth: 2,
-        borderColor: color,
-        borderRadius: size * 0.22,
-        backgroundColor: '#F59E0B',
-        marginBottom: -size * 0.08,
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 2,
-      }}
-    >
-      <View
-        style={{
-          width: size * 0.18,
-          height: size * 0.24,
-          borderRightWidth: 1.8,
-          borderColor: color,
-          borderRadius: size * 0.09,
-          opacity: 0.5,
-        }}
-      />
-    </View>
-
-    {/* Cabo da Colher de Madeira */}
-    <View
-      style={{
-        width: size * 0.15,
-        height: size * 0.52,
-        backgroundColor: '#D97706',
-        borderWidth: 2,
-        borderColor: color,
-        borderTopWidth: 0,
-        borderBottomLeftRadius: 3,
-        borderBottomRightRadius: 3,
-        zIndex: 1,
-      }}
+export const CookingSpoonIcon: React.FC<IconProps> = ({ size = 24, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M12 2C9.2 2 7 4.4 7 7.4c0 2.7 1.8 4.9 4 5.3V21a1 1 0 0 0 2 0v-8.3c2.2-.4 4-2.6 4-5.3C17 4.4 14.8 2 12 2Z"
+      fill="#F59E0B"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     />
-  </View>
-);
-
-export const DiabetesStickerIcon: React.FC<IconProps> = ({ size = 36, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.6,
-        height: size * 0.7,
-        backgroundColor: '#FF6B6B',
-        borderWidth: 2.5,
-        borderColor: color,
-        borderTopLeftRadius: 0,
-        borderTopRightRadius: size * 0.35,
-        borderBottomLeftRadius: size * 0.35,
-        borderBottomRightRadius: size * 0.35,
-        transform: [{ rotate: '-45deg' }],
-        position: 'absolute',
-      }}
+    <Path
+      d="M14 6.5c.3 1-.2 2.2-1 2.7"
+      stroke={color}
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      opacity={0.6}
     />
-    <View
-      style={{
-        position: 'absolute',
-        bottom: 2,
-        right: 2,
-        width: size * 0.38,
-        height: size * 0.38,
-        backgroundColor: '#FFFFFF',
-        borderWidth: 2,
-        borderColor: color,
-        borderRadius: 4,
-        transform: [{ rotate: '12deg' }],
-      }}
+  </Svg>
+);
+
+export const DiabetesStickerIcon: React.FC<IconProps> = ({ size = 36, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M12 20a6 6 0 0 0 6-6c0-2-1.5-4.5-6-9.5C7.5 9.5 6 12 6 14a6 6 0 0 0 6 6Z"
+      fill="#FF6B6B"
+      stroke={color}
+      strokeWidth={2}
+      strokeLinejoin="round"
     />
-  </View>
+    <Rect x="14" y="14" width="7" height="7" rx="2" fill="#FFFFFF" stroke={color} strokeWidth={1.8} />
+  </Svg>
 );
 
-export const FodmapStickerIcon: React.FC<IconProps> = ({ size = 36, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.75,
-        height: size * 0.6,
-        backgroundColor: '#E0F2FE',
-        borderWidth: 2.5,
-        borderColor: color,
-        borderRadius: 14,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <View style={{ width: size * 0.45, height: 3, backgroundColor: '#0284C7', borderRadius: 2, marginBottom: 3 }} />
-      <View style={{ width: size * 0.35, height: 3, backgroundColor: '#0284C7', borderRadius: 2 }} />
-    </View>
-  </View>
+export const FodmapStickerIcon: React.FC<IconProps> = ({ size = 36, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Rect x="3" y="6" width="18" height="12" rx="6" fill="#E0F2FE" stroke={color} strokeWidth={2} />
+    <Path d="M7.5 11c1.5-1 3 1 4.5 0s3 1 4.5 0" stroke="#0284C7" strokeWidth={2} strokeLinecap="round" />
+    <Path d="M8.5 14h7" stroke="#0284C7" strokeWidth={2} strokeLinecap="round" />
+  </Svg>
 );
 
-export const AntiInflammatoryStickerIcon: React.FC<IconProps> = ({ size = 36, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.6,
-        height: size * 0.75,
-        backgroundColor: '#FF8A00',
-        borderWidth: 2.5,
-        borderColor: color,
-        borderTopLeftRadius: size * 0.5,
-        borderTopRightRadius: size * 0.1,
-        borderBottomLeftRadius: size * 0.4,
-        borderBottomRightRadius: size * 0.4,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <View
-        style={{
-          width: size * 0.3,
-          height: size * 0.4,
-          backgroundColor: '#FFD600',
-          borderWidth: 1.5,
-          borderColor: color,
-          borderTopLeftRadius: size * 0.3,
-          borderTopRightRadius: size * 0.1,
-          borderBottomLeftRadius: size * 0.2,
-          borderBottomRightRadius: size * 0.2,
-          marginTop: 4,
-        }}
-      />
-    </View>
-  </View>
+export const AntiInflammatoryStickerIcon: React.FC<IconProps> = ({ size = 36, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M9 15a2.5 2.5 0 0 0 2.5-2.5c0-1.3-.5-2-1-3-1-2-.2-3.9 2-5.8.5 2.4 2 4.7 4 6.3 1.8 1.5 2.5 3.3 2.5 5a7 7 0 1 1-14 0c0-1.1.4-2.2 1-2.9A2.5 2.5 0 0 0 9 15Z"
+      fill="#FF8A00"
+      stroke={color}
+      strokeWidth={2}
+      strokeLinejoin="round"
+    />
+    <Path
+      d="M12 19a3 3 0 0 0 3-3c0-1.2-.8-2.3-2-3.3-.6.9-1 1.7-1 2.3a1 1 0 0 1-2 0c-.6.7-1 1.3-1 2a3 3 0 0 0 3 2Z"
+      fill="#FFD600"
+      stroke={color}
+      strokeWidth={1.4}
+      strokeLinejoin="round"
+    />
+  </Svg>
 );
 
-export const MindBrainStickerIcon: React.FC<IconProps> = ({ size = 36, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.75,
-        height: size * 0.7,
-        backgroundColor: '#FFE566',
-        borderWidth: 2.5,
-        borderColor: color,
-        borderRadius: size * 0.35,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <View style={{ width: size * 0.4, height: size * 0.3, borderWidth: 1.5, borderColor: color, borderRadius: 6 }} />
-    </View>
-  </View>
+export const MindBrainStickerIcon: React.FC<IconProps> = ({ size = 36, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Rect x="4" y="4" width="16" height="15" rx="7.5" fill="#FFE566" stroke={color} strokeWidth={2} />
+    <Path d="M12 5v13" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+    <Path d="M8.5 9.5a2 2 0 0 0 0 3.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+    <Path d="M15.5 9.5a2 2 0 0 1 0 3.5" stroke={color} strokeWidth={1.6} strokeLinecap="round" />
+  </Svg>
 );
 
-export const DashHeartStickerIcon: React.FC<IconProps> = ({ size = 36, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.7,
-        height: size * 0.7,
-        backgroundColor: '#E8D5FF',
-        borderWidth: 2.5,
-        borderColor: color,
-        borderRadius: size * 0.35,
-        transform: [{ rotate: '-45deg' }],
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <View style={{ width: size * 0.35, height: 3, backgroundColor: '#9333EA', transform: [{ rotate: '45deg' }] }} />
-    </View>
-  </View>
+export const DashHeartStickerIcon: React.FC<IconProps> = ({ size = 36, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"
+      fill="#E8D5FF"
+      stroke={color}
+      strokeWidth={2}
+      strokeLinejoin="round"
+    />
+    <Path d="M4.5 12h4.5l1.2-2.2 2 4.4 1.6-3.2H19.5" stroke="#9333EA" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
 );
 
-export const OkHandStickerIcon: React.FC<IconProps> = ({ size = 36, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.7,
-        height: size * 0.75,
-        backgroundColor: '#BBF7D0',
-        borderWidth: 2.5,
-        borderColor: color,
-        borderRadius: 16,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <View style={{ width: size * 0.3, height: 4, backgroundColor: color, borderRadius: 2, marginBottom: 2 }} />
-      <View style={{ width: size * 0.2, height: 4, backgroundColor: color, borderRadius: 2 }} />
-    </View>
-  </View>
+export const OkHandStickerIcon: React.FC<IconProps> = ({ size = 36, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Rect x="4" y="4" width="16" height="16" rx="5" fill="#BBF7D0" stroke={color} strokeWidth={2} />
+    <Polyline points="8 12.5 11 15.5 16.5 9" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
 );
 
-export const InfoCircleIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 1.8, borderColor: color, alignItems: 'center', justifyContent: 'center' }}>
-    <View style={{ width: 2, height: size * 0.35, backgroundColor: color, marginTop: 1 }} />
-    <View style={{ width: 2.5, height: 2.5, borderRadius: 1.25, backgroundColor: color, position: 'absolute', top: 2 }} />
-  </View>
+export const InfoCircleIcon: React.FC<IconProps> = ({ size = 18, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Circle cx="12" cy="12" r="10" stroke={color} strokeWidth={strokeFor(size)} />
+    <Path d="M12 16v-4" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+    <Path d="M12 8h.01" stroke={color} strokeWidth={strokeFor(size, 2.4)} strokeLinecap="round" />
+  </Svg>
 );
 
 // 36. Ícone de Calendário (Planejador Semanal)
-export const CalendarIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => {
-  const width = Math.round(size * 0.84);
-  const height = Math.round(size * 0.78);
-  const stroke = 1.8;
-
-  return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      {/* Pinos superiores */}
-      <View
-        style={{
-          width: width * 0.65,
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          marginBottom: -3,
-          zIndex: 2,
-        }}
-      >
-        <View style={{ width: stroke, height: 4, backgroundColor: color, borderRadius: 1 }} />
-        <View style={{ width: stroke, height: 4, backgroundColor: color, borderRadius: 1 }} />
-      </View>
-
-      {/* Calendário */}
-      <View
-        style={{
-          width,
-          height,
-          borderWidth: stroke,
-          borderColor: color,
-          borderRadius: 4,
-          overflow: 'hidden',
-          paddingTop: 3,
-          alignItems: 'center',
-        }}
-      >
-        <View style={{ width: '100%', height: stroke, backgroundColor: color, marginBottom: 2.5 }} />
-        <View style={{ flexDirection: 'row', gap: 2.5, marginTop: 1 }}>
-          <View style={{ width: 2.5, height: 2.5, backgroundColor: color, borderRadius: 1 }} />
-          <View style={{ width: 2.5, height: 2.5, backgroundColor: color, borderRadius: 1 }} />
-          <View style={{ width: 2.5, height: 2.5, backgroundColor: color, borderRadius: 1 }} />
-        </View>
-      </View>
-    </View>
-  );
-};
+export const CalendarIcon: React.FC<IconProps> = ({ size = 20, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M8 2v4" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+    <Path d="M16 2v4" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+    <Rect x="3" y="4" width="18" height="18" rx="2" stroke={color} strokeWidth={strokeFor(size)} />
+    <Path d="M3 10h18" stroke={color} strokeWidth={strokeFor(size)} />
+  </Svg>
+);
 
 // 37. Ícone de Carrinho de Compras (Lista de Compras)
-export const ShoppingCartIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => {
-  const stroke = 1.8;
-  const wheelSize = Math.max(3.5, Math.round(size * 0.16));
-
-  return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: size * 0.9, height: size * 0.78, position: 'relative' }}>
-        {/* Pega / Manípulo superior esquerdo */}
-        <View
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            width: Math.round(size * 0.2),
-            height: stroke,
-            backgroundColor: color,
-            borderRadius: 1,
-          }}
-        />
-
-        {/* Haste inclinada conectando o puxador ao chassi */}
-        <View
-          style={{
-            position: 'absolute',
-            top: 1,
-            left: Math.round(size * 0.14),
-            width: stroke,
-            height: Math.round(size * 0.44),
-            backgroundColor: color,
-            borderRadius: 1,
-            transform: [{ rotate: '-24deg' }],
-          }}
-        />
-
-        {/* Cesto principal de compras */}
-        <View
-          style={{
-            position: 'absolute',
-            top: 2,
-            left: Math.round(size * 0.22),
-            width: Math.round(size * 0.65),
-            height: Math.round(size * 0.44),
-            borderWidth: stroke,
-            borderColor: color,
-            borderBottomLeftRadius: 4,
-            borderBottomRightRadius: 3,
-            borderTopRightRadius: 2,
-            justifyContent: 'center',
-            alignItems: 'center',
-          }}
-        >
-          {/* Grade interna do cesto */}
-          <View
-            style={{
-              width: '100%',
-              height: 1,
-              backgroundColor: color,
-              opacity: 0.45,
-            }}
-          />
-        </View>
-
-        {/* Chassi inferior horizontal de sustentação */}
-        <View
-          style={{
-            position: 'absolute',
-            bottom: wheelSize + 1,
-            left: Math.round(size * 0.2),
-            width: Math.round(size * 0.65),
-            height: stroke,
-            backgroundColor: color,
-            borderRadius: 1,
-          }}
-        />
-
-        {/* Rodas do carrinho */}
-        <View
-          style={{
-            position: 'absolute',
-            bottom: 0,
-            left: Math.round(size * 0.3),
-            width: wheelSize,
-            height: wheelSize,
-            borderRadius: wheelSize / 2,
-            backgroundColor: color,
-          }}
-        />
-        <View
-          style={{
-            position: 'absolute',
-            bottom: 0,
-            right: Math.round(size * 0.06),
-            width: wheelSize,
-            height: wheelSize,
-            borderRadius: wheelSize / 2,
-            backgroundColor: color,
-          }}
-        />
-      </View>
-    </View>
-  );
-};
+export const ShoppingCartIcon: React.FC<IconProps> = ({ size = 20, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Circle cx="8" cy="21" r="1.2" fill={color} stroke={color} strokeWidth={1} />
+    <Circle cx="19" cy="21" r="1.2" fill={color} stroke={color} strokeWidth={1} />
+    <Path
+      d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
 
 // 38. Ícone de Mais / Adicionar
-export const PlusIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View style={{ width: size * 0.75, height: 2.5, backgroundColor: color, borderRadius: 1 }} />
-    <View style={{ position: 'absolute', width: 2.5, height: size * 0.75, backgroundColor: color, borderRadius: 1 }} />
-  </View>
+export const PlusIcon: React.FC<IconProps> = ({ size = 18, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M5 12h14" stroke={color} strokeWidth={strokeFor(size, 2.3)} strokeLinecap="round" />
+    <Path d="M12 5v14" stroke={color} strokeWidth={strokeFor(size, 2.3)} strokeLinecap="round" />
+  </Svg>
 );
 
 // 39. Ícone de Lixeira / Excluir
-export const TrashIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View style={{ width: size * 0.8, height: 2, backgroundColor: color, marginBottom: 2 }} />
-    <View
-      style={{
-        width: size * 0.6,
-        height: size * 0.6,
-        borderWidth: 1.8,
-        borderColor: color,
-        borderTopWidth: 0,
-        borderBottomLeftRadius: 3,
-        borderBottomRightRadius: 3,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <View style={{ width: 1.5, height: size * 0.35, backgroundColor: color }} />
-    </View>
-  </View>
+export const TrashIcon: React.FC<IconProps> = ({ size = 18, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M3 6h18" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+    <Path
+      d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path
+      d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Line x1="10" y1="11" x2="10" y2="17" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+    <Line x1="14" y1="11" x2="14" y2="17" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+  </Svg>
 );
 
 // 40. Ícone de Coroa (Assinatura / Chef)
-export const CrownIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.85,
-        height: size * 0.55,
-        borderWidth: 2,
-        borderColor: color,
-        borderBottomLeftRadius: 3,
-        borderBottomRightRadius: 3,
-        backgroundColor: '#FED74C',
-      }}
+export const CrownIcon: React.FC<IconProps> = ({ size = 20, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"
+      fill="#FED74C"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     />
-  </View>
+    <Path d="M5 21h14" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+  </Svg>
 );
 
 // 41. Ícone de Atualizar / Recarregar
-export const RefreshIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: color, borderTopColor: 'transparent', alignItems: 'center', justifyContent: 'center' }} />
+export const RefreshIcon: React.FC<IconProps> = ({ size = 18, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path d="M3 3v5h5" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" strokeLinejoin="round" />
+    <Path
+      d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path d="M16 16h5v5" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
 );
 
 // 42. Ícone de Geladeira (AiFridgeTab / Geladeira Inteligente)
-export const FridgeIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => {
-  const width = Math.round(size * 0.65);
-  const height = Math.round(size * 0.84);
-  const stroke = 1.9;
-  const dividerTop = Math.round(height * 0.32);
-
-  return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      {/* Gabinete principal da geladeira */}
-      <View
-        style={{
-          width,
-          height,
-          borderWidth: stroke,
-          borderColor: color,
-          borderRadius: 4,
-          position: 'relative',
-          overflow: 'hidden',
-        }}
-      >
-        {/* Divisória entre freezer e refrigerador */}
-        <View
-          style={{
-            position: 'absolute',
-            top: dividerTop,
-            left: 0,
-            right: 0,
-            height: stroke,
-            backgroundColor: color,
-          }}
-        />
-
-        {/* Puxador da porta superior (congelador) */}
-        <View
-          style={{
-            position: 'absolute',
-            top: Math.round(dividerTop * 0.28),
-            left: 2.5,
-            width: stroke,
-            height: Math.round(dividerTop * 0.45),
-            backgroundColor: color,
-            borderRadius: 1,
-          }}
-        />
-
-        {/* Puxador da porta inferior (refrigerador) */}
-        <View
-          style={{
-            position: 'absolute',
-            top: dividerTop + stroke + 3,
-            left: 2.5,
-            width: stroke,
-            height: Math.round((height - dividerTop) * 0.42),
-            backgroundColor: color,
-            borderRadius: 1,
-          }}
-        />
-      </View>
-
-      {/* Pés da geladeira */}
-      <View
-        style={{
-          width: width - 3,
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          marginTop: -0.5,
-        }}
-      >
-        <View
-          style={{
-            width: 2.5,
-            height: 2,
-            backgroundColor: color,
-            borderBottomLeftRadius: 1,
-            borderBottomRightRadius: 1,
-          }}
-        />
-        <View
-          style={{
-            width: 2.5,
-            height: 2,
-            backgroundColor: color,
-            borderBottomLeftRadius: 1,
-            borderBottomRightRadius: 1,
-          }}
-        />
-      </View>
-    </View>
-  );
-};
-
-// 39. Ícone de Microfone Silenciado (MicrophoneOff)
-export const MicrophoneOffIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    {/* Corpo do microfone */}
-    <View
-      style={{
-        width: size * 0.38,
-        height: size * 0.52,
-        borderWidth: 2,
-        borderColor: color,
-        borderRadius: size * 0.2,
-      }}
-    />
-    {/* Suporte em U */}
-    <View
-      style={{
-        position: 'absolute',
-        top: size * 0.2,
-        width: size * 0.62,
-        height: size * 0.45,
-        borderBottomWidth: 2,
-        borderLeftWidth: 2,
-        borderRightWidth: 2,
-        borderColor: color,
-        borderBottomLeftRadius: size * 0.3,
-        borderBottomRightRadius: size * 0.3,
-      }}
-    />
-    {/* Haste inferior */}
-    <View
-      style={{
-        position: 'absolute',
-        bottom: 2,
-        width: 2,
-        height: size * 0.25,
-        backgroundColor: color,
-      }}
-    />
-    {/* Traço de mudo diagonal */}
-    <View
-      style={{
-        position: 'absolute',
-        width: size * 0.85,
-        height: 2,
-        backgroundColor: '#EF4444',
-        transform: [{ rotate: '-45deg' }],
-      }}
-    />
-  </View>
+export const FridgeIcon: React.FC<IconProps> = ({ size = 22, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Rect x="5" y="2" width="14" height="20" rx="2.5" stroke={color} strokeWidth={strokeFor(size)} />
+    <Line x1="5" y1="9" x2="19" y2="9" stroke={color} strokeWidth={strokeFor(size)} />
+    <Line x1="8" y1="5" x2="8" y2="7" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+    <Line x1="8" y1="12" x2="8" y2="16" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+  </Svg>
 );
 
-// 40. Ícone de Volume Alto / Alto-Falante com 3 Ondas Sonoras (VolumeUp)
-export const VolumeUpIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', flexDirection: 'row' }}>
-    {/* Base retangular do alto-falante */}
-    <View
-      style={{
-        width: size * 0.18,
-        height: size * 0.32,
-        backgroundColor: color,
-        borderTopLeftRadius: 1.5,
-        borderBottomLeftRadius: 1.5,
-      }}
-    />
-    {/* Cone triangular do alto-falante */}
-    <View
-      style={{
-        width: 0,
-        height: 0,
-        borderTopWidth: size * 0.28,
-        borderTopColor: 'transparent',
-        borderBottomWidth: size * 0.28,
-        borderBottomColor: 'transparent',
-        borderRightWidth: size * 0.26,
-        borderRightColor: color,
-        marginLeft: -1,
-      }}
-    />
-    {/* Onda Sonora 1 (Pequena) */}
-    <View
-      style={{
-        width: size * 0.1,
-        height: size * 0.36,
-        borderRightWidth: 1.8,
-        borderColor: color,
-        borderRadius: size * 0.18,
-        marginLeft: size * 0.08,
-      }}
-    />
-    {/* Onda Sonora 2 (Média) */}
-    <View
-      style={{
-        width: size * 0.11,
-        height: size * 0.56,
-        borderRightWidth: 1.8,
-        borderColor: color,
-        borderRadius: size * 0.28,
-        marginLeft: size * 0.04,
-      }}
-    />
-    {/* Onda Sonora 3 (Grande) */}
-    <View
-      style={{
-        width: size * 0.12,
-        height: size * 0.76,
-        borderRightWidth: 1.8,
-        borderColor: color,
-        borderRadius: size * 0.38,
-        marginLeft: size * 0.04,
-      }}
-    />
-  </View>
+// 43. Ícone de Microfone Silenciado (MicrophoneOff)
+export const MicrophoneOffIcon: React.FC<IconProps> = ({ size = 22, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M9 9v3a3 3 0 0 0 5.12 2.12" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+    <Path d="M15 9.34V5a3 3 0 0 0-5.68-1.33" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+    <Path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+    <Line x1="12" y1="19" x2="12" y2="22" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+    <Line x1="2" y1="2" x2="22" y2="22" stroke="#EF4444" strokeWidth={strokeFor(size)} strokeLinecap="round" />
+  </Svg>
 );
 
-// 41. Ícone de Volume Mudo (VolumeMute)
-export const VolumeMuteIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-      <View
-        style={{
-          width: size * 0.28,
-          height: size * 0.38,
-          backgroundColor: color,
-          borderRadius: 2,
-        }}
-      />
-      <View
-        style={{
-          width: 0,
-          height: 0,
-          borderTopWidth: size * 0.28,
-          borderTopColor: 'transparent',
-          borderBottomWidth: size * 0.28,
-          borderBottomColor: 'transparent',
-          borderRightWidth: size * 0.28,
-          borderRightColor: color,
-          marginLeft: -1,
-        }}
-      />
-      <View style={{ marginLeft: 3, width: 8, height: 8, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ width: 8, height: 1.5, backgroundColor: color, transform: [{ rotate: '45deg' }] }} />
-        <View style={{ width: 8, height: 1.5, backgroundColor: color, transform: [{ rotate: '-45deg' }], position: 'absolute' }} />
-      </View>
-    </View>
-  </View>
+// 44. Ícone de Volume Alto (VolumeUp)
+export const VolumeUpIcon: React.FC<IconProps> = ({ size = 22, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Polygon
+      points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"
+      fill={color}
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinejoin="round"
+    />
+    <Path d="M15.54 8.46a5 5 0 0 1 0 7.07" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+    <Path d="M19.07 4.93a10 10 0 0 1 0 14.14" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+  </Svg>
 );
 
-// 42. Ícone de Ajuda / Interrogação (HelpCircle)
-export const HelpCircleIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => (
-  <View
-    style={{
-      width: size,
-      height: size,
-      borderRadius: size / 2,
-      borderWidth: 2,
-      borderColor: color,
-      alignItems: 'center',
-      justifyContent: 'center',
-    }}
-  >
-    <View style={{ width: 2, height: size * 0.25, backgroundColor: color, borderRadius: 1 }} />
-    <View style={{ width: 2.5, height: 2.5, backgroundColor: color, borderRadius: 1.5, marginTop: 2 }} />
-  </View>
+// 45. Ícone de Volume Mudo (VolumeMute)
+export const VolumeMuteIcon: React.FC<IconProps> = ({ size = 22, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Polygon
+      points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"
+      fill={color}
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinejoin="round"
+    />
+    <Line x1="22" y1="9" x2="16" y2="15" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+    <Line x1="16" y1="9" x2="22" y2="15" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+  </Svg>
 );
 
-// 43. Ícone de Seta para Esquerda (ArrowLeft)
-export const ArrowLeftIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View style={{ width: size * 0.65, height: 2, backgroundColor: color }} />
-    <View
-      style={{
-        position: 'absolute',
-        left: size * 0.15,
-        width: size * 0.35,
-        height: size * 0.35,
-        borderTopWidth: 2,
-        borderLeftWidth: 2,
-        borderColor: color,
-        transform: [{ rotate: '-45deg' }],
-      }}
+// 46. Ícone de Ajuda / Interrogação (HelpCircle)
+export const HelpCircleIcon: React.FC<IconProps> = ({ size = 22, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Circle cx="12" cy="12" r="10" stroke={color} strokeWidth={strokeFor(size)} />
+    <Path
+      d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     />
-  </View>
+    <Path d="M12 17h.01" stroke={color} strokeWidth={strokeFor(size, 2.4)} strokeLinecap="round" />
+  </Svg>
 );
 
-// 44. Ícone de Repetir / Girar (RotateCcw)
-export const RotateCcwIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.65,
-        height: size * 0.65,
-        borderRadius: (size * 0.65) / 2,
-        borderWidth: 2,
-        borderColor: color,
-        borderTopColor: 'transparent',
-      }}
-    />
-    <View
-      style={{
-        position: 'absolute',
-        top: 2,
-        left: size * 0.2,
-        width: 0,
-        height: 0,
-        borderLeftWidth: 3,
-        borderRightWidth: 3,
-        borderBottomWidth: 5,
-        borderLeftColor: 'transparent',
-        borderRightColor: 'transparent',
-        borderBottomColor: color,
-        transform: [{ rotate: '-45deg' }],
-      }}
-    />
-  </View>
+// 47. Ícone de Seta para Esquerda (ArrowLeft)
+export const ArrowLeftIcon: React.FC<IconProps> = ({ size = 18, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="m12 19-7-7 7-7" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" strokeLinejoin="round" />
+    <Path d="M19 12H5" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
 );
 
-// 45. Ícone de Sacola / Ingredientes (ShoppingBag)
-export const ShoppingBagIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.65,
-        height: size * 0.55,
-        borderWidth: 2,
-        borderColor: color,
-        borderRadius: 4,
-        marginTop: size * 0.15,
-      }}
+// 48. Ícone de Repetir / Girar (RotateCcw)
+export const RotateCcwIcon: React.FC<IconProps> = ({ size = 18, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     />
-    <View
-      style={{
-        position: 'absolute',
-        top: size * 0.08,
-        width: size * 0.35,
-        height: size * 0.3,
-        borderWidth: 2,
-        borderBottomWidth: 0,
-        borderColor: color,
-        borderTopLeftRadius: size * 0.2,
-        borderTopRightRadius: size * 0.2,
-      }}
-    />
-  </View>
+    <Path d="M3 3v5h5" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
 );
 
-// 47. Ícone de Olho / Visualizar (Eye)
-export const EyeIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.85,
-        height: size * 0.55,
-        borderRadius: size * 0.3,
-        borderWidth: 2,
-        borderColor: color,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <View
-        style={{
-          width: size * 0.26,
-          height: size * 0.26,
-          borderRadius: size * 0.13,
-          backgroundColor: color,
-        }}
-      />
-    </View>
-  </View>
+// 49. Ícone de Sacola / Ingredientes (ShoppingBag)
+export const ShoppingBagIcon: React.FC<IconProps> = ({ size = 20, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path d="M3 6h18" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" />
+    <Path
+      d="M16 10a4 4 0 0 1-8 0"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
 );
 
-// 48. Ícone de Histórico (Clock with counter-clockwise circular notch)
-export const HistoryIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => (
-  <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-    <View
-      style={{
-        width: size * 0.8,
-        height: size * 0.8,
-        borderRadius: (size * 0.8) / 2,
-        borderWidth: 2,
-        borderColor: color,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <View
-        style={{
-          width: 2,
-          height: size * 0.26,
-          backgroundColor: color,
-          position: 'absolute',
-          top: size * 0.1,
-          borderRadius: 1,
-        }}
-      />
-      <View
-        style={{
-          width: size * 0.22,
-          height: 2,
-          backgroundColor: color,
-          position: 'absolute',
-          right: size * 0.12,
-          borderRadius: 1,
-        }}
-      />
-    </View>
-    <View
-      style={{
-        position: 'absolute',
-        top: 1,
-        left: 2,
-        width: 0,
-        height: 0,
-        borderLeftWidth: 3,
-        borderRightWidth: 3,
-        borderBottomWidth: 4,
-        borderLeftColor: 'transparent',
-        borderRightColor: 'transparent',
-        borderBottomColor: color,
-        transform: [{ rotate: '-45deg' }],
-      }}
+// 50. Ícone de Olho / Visualizar (Eye)
+export const EyeIcon: React.FC<IconProps> = ({ size = 20, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
     />
-  </View>
+    <Circle cx="12" cy="12" r="3" stroke={color} strokeWidth={strokeFor(size)} />
+  </Svg>
+);
+
+// 51. Ícone de Histórico (History)
+export const HistoryIcon: React.FC<IconProps> = ({ size = 20, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <Path d="M3 3v5h5" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" strokeLinejoin="round" />
+    <Path d="M12 7v5l4 2" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
 );
 
 // 52. Ícone de QR Code (PIX / Pagamentos)
-export const QrCodeIcon: React.FC<IconProps> = ({ size = 22, color = '#0C0A09' }) => {
-  const stroke = Math.max(1.5, Math.round(size * 0.08));
-  return (
-    <View style={{ width: size, height: size, padding: stroke, justifyContent: 'space-between' }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', height: '42%' }}>
-        <View style={{ width: '42%', height: '100%', borderWidth: stroke, borderColor: color, borderRadius: 2 }} />
-        <View style={{ width: '42%', height: '100%', borderWidth: stroke, borderColor: color, borderRadius: 2 }} />
-      </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', height: '42%' }}>
-        <View style={{ width: '42%', height: '100%', borderWidth: stroke, borderColor: color, borderRadius: 2 }} />
-        <View style={{ width: '42%', height: '100%', backgroundColor: color, borderRadius: 1 }} />
-      </View>
-    </View>
-  );
-};
+export const QrCodeIcon: React.FC<IconProps> = ({ size = 22, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Rect x="3" y="3" width="7" height="7" rx="1" stroke={color} strokeWidth={strokeFor(size)} />
+    <Rect x="14" y="3" width="7" height="7" rx="1" stroke={color} strokeWidth={strokeFor(size)} />
+    <Rect x="3" y="14" width="7" height="7" rx="1" stroke={color} strokeWidth={strokeFor(size)} />
+    <Rect x="14" y="14" width="3" height="3" fill={color} />
+    <Path d="M21 14v3h-3M14 21h3M21 21v.01" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);
 
 // 53. Ícone de Imagem / Galeria (Photo / Image Frame)
-export const ImageIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => {
-  const stroke = Math.max(1.5, Math.round(size * 0.08));
-  return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        borderWidth: stroke,
-        borderColor: color,
-        borderRadius: 4,
-        overflow: 'hidden',
-        position: 'relative',
-        justifyContent: 'flex-end',
-      }}
-    >
-      <View
-        style={{
-          position: 'absolute',
-          top: size * 0.18,
-          right: size * 0.18,
-          width: size * 0.22,
-          height: size * 0.22,
-          borderRadius: size * 0.11,
-          backgroundColor: color,
-        }}
-      />
-      <View
-        style={{
-          width: 0,
-          height: 0,
-          borderLeftWidth: size * 0.38,
-          borderRightWidth: size * 0.38,
-          borderBottomWidth: size * 0.42,
-          borderLeftColor: 'transparent',
-          borderRightColor: 'transparent',
-          borderBottomColor: color,
-          marginLeft: -size * 0.05,
-          marginBottom: -stroke,
-        }}
-      />
-    </View>
-  );
-};
+export const ImageIcon: React.FC<IconProps> = ({ size = 20, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Rect x="3" y="3" width="18" height="18" rx="2" ry="2" stroke={color} strokeWidth={strokeFor(size)} />
+    <Circle cx="9" cy="9" r="2" fill={color} />
+    <Path
+      d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
 
 // 54. Ícone de Edição / Lápis
-export const EditIcon: React.FC<IconProps> = ({ size = 18, color = '#0C0A09' }) => {
-  const stroke = Math.max(1.5, Math.round(size * 0.1));
-  return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <View
-        style={{
-          transform: [{ rotate: '-40deg' }],
-          flexDirection: 'row',
-          alignItems: 'center',
-        }}
-      >
-        <View
-          style={{
-            width: 0,
-            height: 0,
-            borderTopWidth: size * 0.14,
-            borderBottomWidth: size * 0.14,
-            borderRightWidth: size * 0.22,
-            borderTopColor: 'transparent',
-            borderBottomColor: 'transparent',
-            borderRightColor: color,
-          }}
-        />
-        <View
-          style={{
-            width: size * 0.56,
-            height: size * 0.26,
-            borderWidth: stroke,
-            borderColor: color,
-            borderTopRightRadius: 2,
-            borderBottomRightRadius: 2,
-          }}
-        />
-      </View>
-    </View>
-  );
-};
-
-
+export const EditIcon: React.FC<IconProps> = ({ size = 18, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M12 20h9" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" strokeLinejoin="round" />
+    <Path
+      d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
 
 // 55. Ícone de Coração (Salvar / Favoritar Receita)
 export const HeartIcon: React.FC<IconProps & { filled?: boolean }> = ({
   size = 18,
-  color = '#0C0A09',
+  color = DEFAULT_COLOR,
   filled = false,
-}) => {
-  const u = Math.max(8, Math.round(size * 0.5));
-  const r = u / 2;
-  const s = Math.max(1.8, Math.round(size * 0.12 * 10) / 10);
-
-  return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <View
-        style={{
-          width: u,
-          height: u,
-          marginTop: Math.round(size * 0.14),
-          transform: [{ rotate: '-45deg' }],
-        }}
-      >
-        {filled ? (
-          <>
-            <View
-              style={{
-                position: 'absolute',
-                left: 0,
-                top: 0,
-                width: u,
-                height: u,
-                backgroundColor: color,
-              }}
-            />
-            <View
-              style={{
-                position: 'absolute',
-                left: 0,
-                top: -r,
-                width: u,
-                height: u,
-                borderRadius: r,
-                backgroundColor: color,
-              }}
-            />
-            <View
-              style={{
-                position: 'absolute',
-                left: r,
-                top: 0,
-                width: u,
-                height: u,
-                borderRadius: r,
-                backgroundColor: color,
-              }}
-            />
-          </>
-        ) : (
-          <>
-            <View
-              style={{
-                position: 'absolute',
-                left: 0,
-                top: 0,
-                width: u,
-                height: u,
-                borderLeftWidth: s,
-                borderBottomWidth: s,
-                borderColor: color,
-              }}
-            />
-            <View
-              style={{
-                position: 'absolute',
-                left: 0,
-                top: -r,
-                width: u,
-                height: r + s / 2,
-                borderTopLeftRadius: r,
-                borderTopRightRadius: r,
-                borderTopWidth: s,
-                borderLeftWidth: s,
-                borderRightWidth: s,
-                borderBottomWidth: 0,
-                borderColor: color,
-              }}
-            />
-            <View
-              style={{
-                position: 'absolute',
-                left: r - s / 2,
-                top: 0,
-                width: r + s / 2,
-                height: u,
-                borderTopRightRadius: r,
-                borderBottomRightRadius: r,
-                borderTopWidth: s,
-                borderRightWidth: s,
-                borderBottomWidth: s,
-                borderLeftWidth: 0,
-                borderColor: color,
-              }}
-            />
-          </>
-        )}
-      </View>
-    </View>
-  );
-};
+}) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path
+      d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"
+      fill={filled ? color : 'none'}
+      stroke={color}
+      strokeWidth={strokeFor(size)}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </Svg>
+);
 
 // 56. Ícone de Talheres / Refeição (Utensils)
-export const UtensilsIcon: React.FC<IconProps> = ({ size = 20, color = '#0C0A09' }) => {
-  const stroke = 1.8;
-  return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: Math.max(3, size * 0.16),
-      }}
-    >
-      {/* Garfo (esquerda) */}
-      <View style={{ alignItems: 'center', height: size * 0.82, justifyContent: 'flex-start' }}>
-        <View
-          style={{
-            width: size * 0.24,
-            height: size * 0.34,
-            borderLeftWidth: stroke,
-            borderRightWidth: stroke,
-            borderBottomWidth: stroke,
-            borderColor: color,
-            borderBottomLeftRadius: 3,
-            borderBottomRightRadius: 3,
-            alignItems: 'center',
-          }}
-        >
-          <View style={{ width: stroke * 0.85, height: size * 0.22, backgroundColor: color }} />
-        </View>
-        <View style={{ width: stroke, height: size * 0.44, backgroundColor: color, borderRadius: 1 }} />
-      </View>
-
-      {/* Faca (direita) */}
-      <View style={{ alignItems: 'center', height: size * 0.82, justifyContent: 'flex-start' }}>
-        <View
-          style={{
-            width: size * 0.16,
-            height: size * 0.44,
-            borderWidth: stroke,
-            borderColor: color,
-            borderTopRightRadius: size * 0.14,
-            borderTopLeftRadius: 2,
-            borderBottomLeftRadius: 2,
-          }}
-        />
-        <View style={{ width: stroke, height: size * 0.34, backgroundColor: color, borderRadius: 1 }} />
-      </View>
-    </View>
-  );
-};
+export const UtensilsIcon: React.FC<IconProps> = ({ size = 20, color = DEFAULT_COLOR }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+    <Path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" strokeLinejoin="round" />
+    <Path d="M7 2v20" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" strokeLinejoin="round" />
+    <Path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" stroke={color} strokeWidth={strokeFor(size)} strokeLinecap="round" strokeLinejoin="round" />
+  </Svg>
+);

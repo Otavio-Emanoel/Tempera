@@ -974,8 +974,13 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
             ]}
             onPress={handleOpenReviewModal}
             activeOpacity={0.7}
+            accessibilityLabel={myReview ? 'Editar avaliação da receita' : 'Avaliar receita'}
           >
-            <StarIcon size={18} color={myReview ? (highContrastMode ? '#FED74C' : '#F57820') : a11yColors.textPrimary} />
+            <StarIcon
+              size={18}
+              color={myReview ? (highContrastMode ? '#FED74C' : '#F57820') : a11yColors.textPrimary}
+              filled={Boolean(myReview)}
+            />
           </TouchableOpacity>
         </View>
       </View>
