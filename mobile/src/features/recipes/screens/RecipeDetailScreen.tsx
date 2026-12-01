@@ -13,7 +13,9 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from '@react-navigation/native';
+import { GUEST_SURVEY_STORAGE_KEY } from '../../onboarding/utils/preferencesMapper';
 import { theme } from '../../../constants/theme';
 import { AlertModal } from '../../../components/common/AlertModal';
 import { RecipeVideoModal } from '../../../components/common/RecipeVideoModal';
@@ -143,11 +145,16 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
   const recipeId = route?.params?.recipeId || '1';
   const { isGuest, isAuthenticated, user, navigateToAuth } = useAuth();
   const { colors: a11yColors, highContrastMode, scaleFont } = useAccessibility();
+  const preferredUserPortions =
+    !isGuest && user?.defaultPortions && Number(user.defaultPortions) >= 1
+      ? Math.max(1, Math.round(Number(user.defaultPortions)))
+      : null;
+  const hasCustomDefaultPortionsRef = useRef<boolean>(preferredUserPortions !== null);
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'ingredients' | 'nutrition'>('ingredients');
   const [checkedIngredients, setCheckedIngredients] = useState<Record<number, boolean>>({});
-  const [portions, setPortions] = useState(2);
+  const [portions, setPortions] = useState(preferredUserPortions ?? 2);
   const [sendingToShoppingList, setSendingToShoppingList] = useState(false);
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [editingReview, setEditingReview] = useState<Review | null>(null);
@@ -581,7 +588,9 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
       }
       if (!data) throw new Error('Receita não encontrada.');
       setRecipe(data);
-      setPortions((prev) => (prev > 0 ? prev : Math.max(1, Number(data?.servings) || 2)));
+      if (!hasCustomDefaultPortionsRef.current) {
+        setPortions((prev) => (prev > 0 ? prev : Math.max(1, Number(data?.servings) || 2)));
+      }
     } catch (err: any) {
       const friendly = getFriendlyErrorMessage(err, 'carregar-receita');
       setAlertConfig({
@@ -601,20 +610,50 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
   }, [recipeId]);
 
   useEffect(() => {
+    let active = true;
     setLoading(true);
-    setPortions(2);
+
+    if (preferredUserPortions !== null) {
+      hasCustomDefaultPortionsRef.current = true;
+      setPortions(preferredUserPortions);
+    } else if (isGuest) {
+      hasCustomDefaultPortionsRef.current = false;
+      setPortions(0);
+      AsyncStorage.getItem(GUEST_SURVEY_STORAGE_KEY)
+        .then((raw) => {
+          if (!active || !raw) return;
+          const parsed = JSON.parse(raw) as { portions?: number };
+          if (parsed?.portions && Number(parsed.portions) >= 1) {
+            hasCustomDefaultPortionsRef.current = true;
+            setPortions(Math.max(1, Math.round(Number(parsed.portions))));
+          }
+        })
+        .catch(() => {});
+    } else {
+      hasCustomDefaultPortionsRef.current = false;
+      setPortions(0);
+    }
+
     loadRecipeAndDetails().then(() => {});
     loadReviews();
 
     if (isAuthenticated && !isGuest) {
       api.favorites
         .getStatus(recipeId)
-        .then((res) => setIsFavorite(Boolean(res.isFavorite)))
-        .catch(() => setIsFavorite(false));
+        .then((res) => {
+          if (active) setIsFavorite(Boolean(res.isFavorite));
+        })
+        .catch(() => {
+          if (active) setIsFavorite(false);
+        });
     } else {
       setIsFavorite(false);
     }
-  }, [recipeId, isAuthenticated, isGuest, loadRecipeAndDetails]);
+
+    return () => {
+      active = false;
+    };
+  }, [recipeId, isAuthenticated, isGuest, preferredUserPortions, loadRecipeAndDetails]);
 
   useFocusEffect(
     useCallback(() => {
