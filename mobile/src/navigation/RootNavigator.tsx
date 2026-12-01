@@ -8,6 +8,7 @@ import { theme } from '../constants/theme';
 
 import { AuthNavigator } from './AuthNavigator';
 import { MainTabNavigator } from './MainTabNavigator';
+import { PersonalizationFlowScreen } from '../features/onboarding/screens/PersonalizationFlowScreen';
 import { RecipeDetailScreen } from '../features/recipes/screens/RecipeDetailScreen';
 import { CookingModeScreen } from '../features/recipes/screens/CookingModeScreen';
 import { CookingHistoryScreen } from '../features/history/screens/CookingHistoryScreen';
@@ -21,19 +22,20 @@ import { useAccessibility } from '../contexts/AccessibilityContext';
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 
 const AuthScreen: React.FC = () => {
-  const { authInitialRoute, finishAuthSuccess, enterAsGuest } = useAuth();
+  const { authInitialRoute, finishAuthSuccess, finishRegisterSuccess, enterAsGuest } = useAuth();
   return (
     <AuthNavigator
       key={authInitialRoute}
       initialRouteName={authInitialRoute}
       onFinishAuth={finishAuthSuccess}
+      onRegisterSuccess={finishRegisterSuccess}
       onEnterAsGuest={enterAsGuest}
     />
   );
 };
 
 export const RootNavigator: React.FC = () => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, pendingPostRegisterPersonalization } = useAuth();
   const { highContrastMode } = useAccessibility();
 
   if (isLoading) {
@@ -57,9 +59,21 @@ export const RootNavigator: React.FC = () => {
       >
         {!isAuthenticated ? (
           <RootStack.Screen name="Auth" component={AuthScreen} />
+        ) : pendingPostRegisterPersonalization ? (
+          <RootStack.Screen
+            name="Personalization"
+            component={PersonalizationFlowScreen}
+            initialParams={{ mode: 'postRegister', startAtOffer: true }}
+            options={{ animation: 'fade' }}
+          />
         ) : (
           <>
             <RootStack.Screen name="Main" component={MainTabNavigator} />
+            <RootStack.Screen
+              name="Personalization"
+              component={PersonalizationFlowScreen}
+              options={{ animation: 'slide_from_right' }}
+            />
             <RootStack.Screen
               name="RecipeDetail"
               component={RecipeDetailScreen}

@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { AuthStackParamList } from './types';
+import { GUEST_SURVEY_STORAGE_KEY } from '../features/onboarding/utils/preferencesMapper';
 
-export const GUEST_SURVEY_STORAGE_KEY = 'tempera_guest_survey_v1';
+export { GUEST_SURVEY_STORAGE_KEY };
 
 import { SplashScreen } from '../features/auth/screens/SplashScreen';
 import { AuthChoiceScreen } from '../features/auth/screens/AuthChoiceScreen';
@@ -21,12 +22,14 @@ const Stack = createNativeStackNavigator<AuthStackParamList>();
 
 interface AuthNavigatorProps {
   onFinishAuth: () => void;
+  onRegisterSuccess?: () => void;
   onEnterAsGuest?: () => void;
   initialRouteName?: keyof AuthStackParamList;
 }
 
 export const AuthNavigator: React.FC<AuthNavigatorProps> = ({
   onFinishAuth,
+  onRegisterSuccess,
   onEnterAsGuest,
   initialRouteName = 'Splash',
 }) => {
@@ -101,7 +104,7 @@ export const AuthNavigator: React.FC<AuthNavigatorProps> = ({
           <RegisterScreen
             onBack={() => navigation.navigate('AuthChoice')}
             onNavigateToLogin={() => navigation.navigate('Login')}
-            onRegisterSuccess={onFinishAuth}
+            onRegisterSuccess={onRegisterSuccess ?? onFinishAuth}
           />
         )}
       </Stack.Screen>
