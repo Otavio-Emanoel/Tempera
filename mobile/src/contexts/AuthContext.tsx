@@ -10,6 +10,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isGuest: boolean;
   isLoading: boolean;
+  pendingPostRegisterPersonalization: boolean;
   user: UserProfile | null;
   authInitialRoute: AuthInitialRoute;
   enterAsGuest: () => Promise<void>;
@@ -19,6 +20,8 @@ interface AuthContextType {
   logout: () => Promise<void>;
   navigateToAuth: (screen: 'Login' | 'Register' | 'AuthChoice') => void;
   finishAuthSuccess: () => void;
+  finishRegisterSuccess: () => void;
+  clearPostRegisterPersonalization: () => void;
   setProfileUser: (user: UserProfile | null) => void;
 }
 
@@ -32,6 +35,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [isGuest, setIsGuest] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [pendingPostRegisterPersonalization, setPendingPostRegisterPersonalization] =
+    useState<boolean>(false);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [authInitialRoute, setAuthInitialRoute] = useState<AuthInitialRoute>('Splash');
 
@@ -103,6 +108,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       // Garante transição limpa para visitante mesmo em falha de rede
     }
     tokenStorage.setIsGuest(true);
+    setPendingPostRegisterPersonalization(false);
     setIsGuest(true);
     setUser(null);
     setIsAuthenticated(true);
@@ -111,6 +117,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const login = async (email: string, pass: string) => {
     const res = await api.auth.login({ email, password: pass });
     tokenStorage.setIsGuest(false);
+    setPendingPostRegisterPersonalization(false);
     setIsGuest(false);
     if (res?.user) {
       setUser(res.user);
@@ -121,6 +128,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const register = async (data: RegisterDTO) => {
     const res = await api.auth.register(data);
     tokenStorage.setIsGuest(false);
+    setPendingPostRegisterPersonalization(true);
     setIsGuest(false);
     if (res?.user) {
       setUser(res.user);
@@ -139,12 +147,27 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   };
 
   const finishAuthSuccess = () => {
-    // Chamado após login ou cadastro bem-sucedido
+    // Chamado após login bem-sucedido
     const cachedUser = tokenStorage.getUser<UserProfile>();
     tokenStorage.setIsGuest(false);
+    setPendingPostRegisterPersonalization(false);
     setIsGuest(false);
     setUser(cachedUser);
     setIsAuthenticated(true);
+  };
+
+  const finishRegisterSuccess = () => {
+    // Chamado após criação de conta para oferecer personalização guiada
+    const cachedUser = tokenStorage.getUser<UserProfile>();
+    tokenStorage.setIsGuest(false);
+    setPendingPostRegisterPersonalization(true);
+    setIsGuest(false);
+    setUser(cachedUser);
+    setIsAuthenticated(true);
+  };
+
+  const clearPostRegisterPersonalization = () => {
+    setPendingPostRegisterPersonalization(false);
   };
 
   const logout = async () => {
@@ -154,6 +177,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       // Garante limpeza local mesmo em falha de rede
     }
     tokenStorage.setIsGuest(false);
+    setPendingPostRegisterPersonalization(false);
     setIsGuest(false);
     setUser(null);
     setAuthInitialRoute('AuthChoice');
@@ -163,6 +187,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const navigateToAuth = (screen: 'Login' | 'Register' | 'AuthChoice') => {
     tokenStorage.removeToken();
     tokenStorage.setIsGuest(false);
+    setPendingPostRegisterPersonalization(false);
     setIsGuest(false);
     setUser(null);
     setAuthInitialRoute(screen);
@@ -182,6 +207,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         isAuthenticated,
         isGuest,
         isLoading,
+        pendingPostRegisterPersonalization,
         user,
         authInitialRoute,
         enterAsGuest,
@@ -191,6 +217,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         logout,
         navigateToAuth,
         finishAuthSuccess,
+        finishRegisterSuccess,
+        clearPostRegisterPersonalization,
         setProfileUser,
       }}
     >

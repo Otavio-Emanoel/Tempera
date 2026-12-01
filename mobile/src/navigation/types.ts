@@ -25,6 +25,7 @@ export type MainTabParamList = {
 export type RootStackParamList = {
   Auth: NavigatorScreenParams<AuthStackParamList>;
   Main: NavigatorScreenParams<MainTabParamList>;
+  Personalization: { mode?: 'edit' | 'postRegister'; startAtOffer?: boolean } | undefined;
   RecipeDetail: { recipeId: string };
   CookingMode: { recipeId: string; recipe?: Recipe };
   CookingHistory: undefined;
