@@ -3,7 +3,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowRight, BookOpen, Check, Sparkles, Trophy } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Check,
+  ChefHat,
+  Lock,
+  RefreshCw,
+  Sparkles,
+  Trophy,
+} from 'lucide-react';
 import AppHeader from '../../../components/layout/AppHeader';
 import ApiStatusBanner from '../../../components/layout/ApiStatusBanner';
 import CreateRecipeBasicStep, {
@@ -23,6 +33,8 @@ import CreateRecipeLivePreview, {
   hasRecipeMedia,
 } from '../../../components/recipes/create/CreateRecipeLivePreview';
 import { api } from '../../../services/api';
+import { ensureAuthenticatedSession } from '../../../services/authSession';
+import { tokenStorage } from '../../../services/tokenStorage';
 import type { Nutrition, RecipeCreationGamification } from '../../../types/api';
 import { loadSavedCatalog, recordSavedItem, type SavedItemEntry } from '../../../utils/itemCatalog';
 import { resolveMediaUrl } from '../../../utils/mediaUrl';
@@ -58,6 +70,8 @@ function buildOptionalNutrition(nutrition: Nutrition): Nutrition | undefined {
 
 export default function CreateRecipePage() {
   const router = useRouter();
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -76,8 +90,28 @@ export default function CreateRecipePage() {
   const [catalog, setCatalog] = useState<SavedItemEntry[]>([]);
 
   useEffect(() => {
+    let active = true;
     setCatalog(loadSavedCatalog());
+
+    const verifySession = async () => {
+      if (tokenStorage.isGuest()) {
+        if (active) {
+          setIsAuthenticated(false);
+          setIsCheckingAuth(false);
+        }
+        return;
+      }
+
+      const sessionUser = await ensureAuthenticatedSession();
+      if (!active) return;
+      setIsAuthenticated(Boolean(sessionUser) && !tokenStorage.isGuest());
+      setIsCheckingAuth(false);
+    };
+
+    verifySession();
+
     return () => {
+      active = false;
       if (redirectTimerRef.current) {
         window.clearTimeout(redirectTimerRef.current);
       }
@@ -107,6 +141,11 @@ export default function CreateRecipePage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
+
+    if (tokenStorage.isGuest() || !isAuthenticated) {
+      setErrorMessage('Entre ou crie uma conta para publicar receitas.');
+      return;
+    }
 
     const validIngredients = ingredients.filter((i) => i.name.trim() && i.quantity.trim());
     const validSteps = steps.filter((s) => s.instruction.trim());
@@ -218,20 +257,101 @@ export default function CreateRecipePage() {
       <ApiStatusBanner />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
-        <CreateRecipeStepHeader
-          currentStep={currentStep}
-          onStepSelect={setCurrentStep}
-          onBack={handleBack}
-          rightAction={
+        {isCheckingAuth ? (
+          <div className="bg-white neo-border neo-shadow rounded-3xl p-10 text-center space-y-3">
+            <RefreshCw className="w-10 h-10 text-[#F57820] mx-auto animate-spin" />
+            <p className="text-sm font-black text-[#0C0A09] font-display">
+              Verificando sua sessão...
+            </p>
+          </div>
+        ) : !isAuthenticated ? (
+          <div className="mx-auto max-w-2xl space-y-5">
             <Link
-              href="/history?tab=MINE"
-              className="inline-flex items-center gap-2 rounded-xl border-2 border-[#0C0A09] bg-white px-3.5 py-2 text-xs font-black text-[#0C0A09] shadow-[2px_2px_0_#0C0A09] transition-colors hover:bg-[#FED74C]"
+              href="/feed"
+              className="inline-flex items-center gap-1.5 text-xs font-black text-[#55514C] hover:text-[#0C0A09] transition-colors"
             >
-              <BookOpen className="h-3.5 w-3.5 text-[#F57820]" />
-              <span>Minhas Receitas Criadas</span>
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Voltar para o Feed</span>
             </Link>
-          }
-        />
+
+            <div className="bg-white neo-border neo-shadow-lg rounded-3xl p-7 sm:p-10 text-center space-y-5">
+              <div className="mx-auto w-16 h-16 rounded-2xl bg-[#FED74C] neo-border flex items-center justify-center">
+                <ChefHat className="w-8 h-8 text-[#0C0A09]" />
+              </div>
+
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#0C0A09] px-3.5 py-1 text-[11px] font-black uppercase tracking-wider text-[#FED74C]">
+                <Lock className="w-3.5 h-3.5" />
+                <span>Comunidade Tempera</span>
+              </div>
+
+              <div className="space-y-2">
+                <h1 className="text-2xl sm:text-3xl font-black text-[#0C0A09] font-display">
+                  Criação de Receitas Autorais
+                </h1>
+                <p className="text-xs sm:text-sm text-[#55514C] max-w-lg mx-auto leading-relaxed">
+                  A criação e publicação de receitas com fotos e vídeos é exclusiva para usuários cadastrados. Entre na sua conta ou crie uma conta gratuita para compartilhar seus pratos.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left pt-1">
+                <div className="rounded-2xl bg-[#FFF9F2] neo-border-sm p-3.5 space-y-1">
+                  <p className="text-xs font-black text-[#0C0A09] font-display">
+                    Publique com Fotos e Vídeos
+                  </p>
+                  <p className="text-[11px] text-[#55514C] leading-snug">
+                    Envie imagens do prato e vídeos demonstrativos de cada etapa do preparo.
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-[#FFF9F2] neo-border-sm p-3.5 space-y-1">
+                  <p className="text-xs font-black text-[#0C0A09] font-display">
+                    Ganhe Pontos e Conquistas
+                  </p>
+                  <p className="text-[11px] text-[#55514C] leading-snug">
+                    Suba de nível e desbloqueie troféus ao contribuir com a comunidade.
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-[#FFF9F2] neo-border-sm p-3.5 space-y-1">
+                  <p className="text-xs font-black text-[#0C0A09] font-display">
+                    Caderno Digital na Nuvem
+                  </p>
+                  <p className="text-[11px] text-[#55514C] leading-snug">
+                    Suas receitas autorais ficam salvas e sincronizadas entre Web e App.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <Link
+                  href="/register"
+                  className="bg-[#F57820] hover:bg-[#D8620D] text-white px-6 py-3 rounded-xl neo-border neo-shadow-sm font-display text-xs sm:text-sm font-black transition-transform active:scale-95"
+                >
+                  Criar Conta Gratuita
+                </Link>
+                <Link
+                  href="/login"
+                  className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-6 py-3 rounded-xl neo-border neo-shadow-sm font-display text-xs sm:text-sm font-black transition-transform active:scale-95"
+                >
+                  Fazer Login
+                </Link>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <>
+            <CreateRecipeStepHeader
+              currentStep={currentStep}
+              onStepSelect={setCurrentStep}
+              onBack={handleBack}
+              rightAction={
+                <Link
+                  href="/history?tab=MINE"
+                  className="inline-flex items-center gap-2 rounded-xl border-2 border-[#0C0A09] bg-white px-3.5 py-2 text-xs font-black text-[#0C0A09] shadow-[2px_2px_0_#0C0A09] transition-colors hover:bg-[#FED74C]"
+                >
+                  <BookOpen className="h-3.5 w-3.5 text-[#F57820]" />
+                  <span>Minhas Receitas Criadas</span>
+                </Link>
+              }
+            />
 
         {createdReward && (
           <div
@@ -373,6 +493,8 @@ export default function CreateRecipePage() {
             nutrition={form.nutrition}
           />
         </div>
+          </>
+        )}
       </main>
     </div>
   );

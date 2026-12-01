@@ -213,14 +213,16 @@ export const AppHeader: React.FC = () => {
             <span className="hidden xl:inline">Meus Pratos</span>
           </Link>
 
-          {/* NOVA RECEITA (CTA) */}
-          <Link
-            href="/recipes/create"
-            className="hidden sm:flex items-center gap-1.5 bg-[#F57820] hover:bg-[#D8620D] text-white px-3.5 py-1.5 rounded-xl neo-border-sm neo-shadow-sm font-display text-xs font-black transition-transform active:scale-95"
-          >
-            <PlusCircle className="w-3.5 h-3.5" />
-            <span>Criar</span>
-          </Link>
+          {/* NOVA RECEITA (CTA APENAS PARA AUTENTICADOS) */}
+          {isMounted && !isGuest && hasSession && (
+            <Link
+              href="/recipes/create"
+              className="hidden sm:flex items-center gap-1.5 bg-[#F57820] hover:bg-[#D8620D] text-white px-3.5 py-1.5 rounded-xl neo-border-sm neo-shadow-sm font-display text-xs font-black transition-transform active:scale-95"
+            >
+              <PlusCircle className="w-3.5 h-3.5" />
+              <span>Criar</span>
+            </Link>
+          )}
 
           {/* PROFILE BUTTON */}
           <Link
@@ -317,14 +319,16 @@ export const AppHeader: React.FC = () => {
               <RotateCcwClock className="w-4 h-4 text-[#F57820]" />
               <span>Pratos Salvos & Histórico</span>
             </Link>
-            <Link
-              href="/recipes/create"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex-1 flex items-center justify-center gap-2 bg-[#F57820] text-white p-2.5 rounded-xl neo-border-sm font-display text-xs font-black"
-            >
-              <PlusCircle className="w-4 h-4" />
-              <span>Criar Nova Receita</span>
-            </Link>
+            {isMounted && !isGuest && hasSession && (
+              <Link
+                href="/recipes/create"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex-1 flex items-center justify-center gap-2 bg-[#F57820] text-white p-2.5 rounded-xl neo-border-sm font-display text-xs font-black"
+              >
+                <PlusCircle className="w-4 h-4" />
+                <span>Criar Nova Receita</span>
+              </Link>
+            )}
             {isMounted && !isGuest && hasSession && (
               <button
                 type="button"

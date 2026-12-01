@@ -140,13 +140,15 @@ export default function HistoryPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href="/recipes/create"
-              className="bg-[#F57820] hover:bg-[#D8620D] text-white px-4 py-2.5 rounded-xl neo-border-sm font-display text-xs font-black flex items-center gap-1.5 transition-transform active:scale-95"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Criar Receita</span>
-            </Link>
+            {isAuthenticated && (
+              <Link
+                href="/recipes/create"
+                className="bg-[#F57820] hover:bg-[#D8620D] text-white px-4 py-2.5 rounded-xl neo-border-sm font-display text-xs font-black flex items-center gap-1.5 transition-transform active:scale-95"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Criar Receita</span>
+              </Link>
+            )}
             <Link
               href="/feed"
               className="bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] px-4 py-2.5 rounded-xl neo-border-sm font-display text-xs font-black flex items-center gap-1.5 transition-transform active:scale-95"
