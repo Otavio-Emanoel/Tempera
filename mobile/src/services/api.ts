@@ -52,6 +52,28 @@ function buildDefaultMockConsent(now: string = new Date().toISOString()): UserLg
   };
 }
 
+export type ApiConnectivityReason = 'network' | 'timeout' | null;
+type ApiConnectivityListener = (reachable: boolean, reason: ApiConnectivityReason) => void;
+
+const connectivityListeners = new Set<ApiConnectivityListener>();
+
+export function subscribeApiConnectivity(listener: ApiConnectivityListener): () => void {
+  connectivityListeners.add(listener);
+  return () => {
+    connectivityListeners.delete(listener);
+  };
+}
+
+function emitApiConnectivity(reachable: boolean, reason: ApiConnectivityReason): void {
+  connectivityListeners.forEach((listener) => {
+    try {
+      listener(reachable, reason);
+    } catch {
+      // Ignora erro de listener isolado
+    }
+  });
+}
+
 export class ApiError extends Error {
   statusCode: number;
   errorCode?: string;
@@ -140,6 +162,7 @@ async function httpApiRequest<T>(
       signal: options.signal || controller.signal,
     });
     clearTimeout(timeoutId);
+    emitApiConnectivity(true, null);
 
     if (response.status === 204) {
       return null as T;
@@ -183,12 +206,14 @@ async function httpApiRequest<T>(
     clearTimeout(timeoutId);
     if (error instanceof ApiError) throw error;
     if (error?.name === 'AbortError') {
+      emitApiConnectivity(false, 'timeout');
       throw new ApiError(
         'A conexão demorou mais do que o esperado. Verifique sua internet e tente novamente.',
         408,
         'TIMEOUT'
       );
     }
+    emitApiConnectivity(false, 'network');
     // Erro de rede estrito no modo API
     throw new ApiError(
       'Não conseguimos conectar à internet. Verifique se o seu Wi-Fi ou dados móveis estão ligados e tente novamente.',
@@ -221,6 +246,7 @@ async function httpUploadRequest<T>(
       signal: controller.signal,
     });
     clearTimeout(timeoutId);
+    emitApiConnectivity(true, null);
 
     if (res.status === 401 && !isRetry) {
       const newToken = await refreshAuthToken();
@@ -248,12 +274,14 @@ async function httpUploadRequest<T>(
     clearTimeout(timeoutId);
     if (error instanceof ApiError) throw error;
     if (error?.name === 'AbortError') {
+      emitApiConnectivity(false, 'timeout');
       throw new ApiError(
         'A conexão demorou mais do que o esperado. Verifique sua internet e tente novamente.',
         408,
         'TIMEOUT'
       );
     }
+    emitApiConnectivity(false, 'network');
     throw new ApiError(
       'Não conseguimos conectar à internet. Verifique se o seu Wi-Fi ou dados móveis estão ligados e tente novamente.',
       0,
@@ -409,9 +437,9 @@ export const api = {
 
   // 1. Health
   health: {
-    check: async (): Promise<{ status: string }> => {
+    check: async (timeoutMs = 5000): Promise<{ status: string }> => {
       if (DATA_SOURCE === 'mock') return { status: 'mock-ok' };
-      return httpApiRequest<{ status: string }>('/health');
+      return httpApiRequest<{ status: string }>('/health', { timeoutMs });
     },
   },
 

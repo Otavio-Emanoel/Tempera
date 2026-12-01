@@ -263,6 +263,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
   const [favorites, setFavorites] = useState<Record<string, boolean>>({});
   const [togglingFavIds, setTogglingFavIds] = useState<Record<string, boolean>>({});
   const [isGuestCreateModalVisible, setIsGuestCreateModalVisible] = useState(false);
+  const [isOfflineFallback, setIsOfflineFallback] = useState(false);
   const hasLoadedRecipesRef = useRef(false);
 
   const handleCreatePress = () => {
@@ -292,6 +293,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
         return true;
       });
       hasLoadedRecipesRef.current = items.length > 0;
+      setIsOfflineFallback(false);
       setRecipes(items);
       if (forYouRes.items && forYouRes.items.length > 0) {
         setForYouRecipe(forYouRes.items[0]);
@@ -315,6 +317,7 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
       }
     } catch (err: any) {
       console.warn('Erro ao buscar receitas online, usando receitas padrão:', err?.message);
+      setIsOfflineFallback(true);
       setRecipes((prev) => (prev.length > 0 ? prev : adaptedMockRecipes));
       setForYouRecipe((prev) => prev || adaptedMockRecipes[0] || null);
     } finally {
@@ -665,6 +668,36 @@ export const FeedScreen: React.FC<FeedScreenProps> = ({
                 );
               })}
             </View>
+          </View>
+        )}
+
+        {/* Aviso de modo offline no Feed quando API estiver inacessível */}
+        {isOfflineFallback && (
+          <View
+            style={[
+              styles.offlineFallbackBanner,
+              highContrastMode && { backgroundColor: '#261C0A', borderColor: '#FBBF24' },
+            ]}
+          >
+            <Text
+              style={[
+                styles.offlineFallbackText,
+                { fontSize: scaleFont(12) },
+                highContrastMode && { color: '#FDE68A' },
+              ]}
+            >
+              Sem internet ou servidor indisponível · Exibindo receitas locais salvas.
+            </Text>
+            <TouchableOpacity
+              onPress={() => loadData(true)}
+              activeOpacity={0.8}
+              style={[
+                styles.offlineRetryBtn,
+                highContrastMode && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
+              ]}
+            >
+              <Text style={styles.offlineRetryBtnText}>Atualizar</Text>
+            </TouchableOpacity>
           </View>
         )}
 
@@ -1488,5 +1521,36 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
     color: '#15803D',
+  },
+  offlineFallbackBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    backgroundColor: '#FEF3C7',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 14,
+  },
+  offlineFallbackText: {
+    flex: 1,
+    fontWeight: '700',
+    color: '#92400E',
+  },
+  offlineRetryBtn: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 2,
+    borderColor: '#0C0A09',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  offlineRetryBtnText: {
+    fontSize: 11,
+    fontWeight: '900',
+    color: '#0C0A09',
   },
 });
