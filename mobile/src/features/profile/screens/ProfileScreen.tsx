@@ -26,6 +26,7 @@ import {
   TrashIcon,
   HandGestureIcon,
   EyeIcon,
+  SparklesIcon,
 } from '../../../components/common/VectorIcons';
 import { GestureCalibrationModal } from '../../../components/gestures/GestureCalibrationModal';
 import { VoiceCommandCheatSheetModal } from '../../../components/voice/VoiceCommandCheatSheetModal';
@@ -38,13 +39,17 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { useAccessibility } from '../../../contexts/AccessibilityContext';
 import { LockIcon } from '../../../components/common/VectorIcons';
 import { formatDifficulty } from '../../../utils/formatters';
+import {
+  formatCookingTimeLabel,
+  formatFavoriteIngredientLabel,
+  formatPortionsLabel,
+} from '../../onboarding/utils/preferencesMapper';
 
 import * as ImagePicker from 'expo-image-picker';
 import { AlertModal, AlertModalAction } from '../../../components/common/AlertModal';
 import { AvatarActionModal } from '../../../components/profile/AvatarActionModal';
 import { AvatarCropModal } from '../../../components/profile/AvatarCropModal';
 import { AvatarViewModal } from '../../../components/profile/AvatarViewModal';
-import { EditPreferencesModal } from '../../../components/profile/EditPreferencesModal';
 import { LgpdPrivacyModal } from '../../../components/profile/LgpdPrivacyModal';
 import { resolveAvatarUrl } from '../../../utils/avatarUrl';
 import { sanitizeErrorMessage } from '../../../utils/friendlyError';
@@ -69,7 +74,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
   const { mode: navBarMode, toggleMode: toggleNavBarMode } = useTabBarMode();
   const [showGestureModal, setShowGestureModal] = useState(false);
   const [showVoiceModal, setShowVoiceModal] = useState(false);
-  const [showEditPrefsModal, setShowEditPrefsModal] = useState(false);
   const [showLgpdModal, setShowLgpdModal] = useState(false);
   const [isUpdatingAvatar, setIsUpdatingAvatar] = useState(false);
 
@@ -110,7 +114,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
         try {
           if (!profile) setLoading(true);
           const data = await api.auth.getMe();
-          if (active) setProfile(data);
+          if (active) {
+            setProfile(data);
+            setProfileUser(data);
+          }
         } catch (err: any) {
           if (active) {
             setAlertConfig({
@@ -664,8 +671,42 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
                 { color: a11yColors.textSecondary, fontSize: scaleFont(12) },
               ]}
             >
-              Personalize o estilo visual da barra de navegação inferior neste dispositivo:
+              Personalize suas preferências culinárias e o visual neste dispositivo:
             </Text>
+            <TouchableOpacity
+              style={styles.menuItem}
+              onPress={() =>
+                navigation.navigate('Personalization', {
+                  mode: 'edit',
+                  startAtOffer: false,
+                })
+              }
+              activeOpacity={0.7}
+            >
+              <View style={[styles.menuIconCircle, { backgroundColor: '#FFEDD5' }]}>
+                <SparklesIcon size={18} color="#0C0A09" />
+              </View>
+              <View style={styles.menuTextContainer}>
+                <Text
+                  style={[
+                    styles.menuItemTitle,
+                    { color: a11yColors.textPrimary, fontSize: scaleFont(14) },
+                  ]}
+                >
+                  Personalizar Preferências
+                </Text>
+                <Text
+                  style={[
+                    styles.menuItemSub,
+                    { color: a11yColors.textSecondary, fontSize: scaleFont(11) },
+                  ]}
+                >
+                  Restrições, porções padrão, tempo e ingredientes
+                </Text>
+              </View>
+              <ArrowRightIcon size={16} color={a11yColors.textPrimary} />
+            </TouchableOpacity>
+            <View style={[styles.menuDivider, highContrastMode && { backgroundColor: '#27272A' }]} />
             <TouchableOpacity
               style={styles.menuItem}
               onPress={toggleNavBarMode}
@@ -873,6 +914,33 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
           ]}
         >
           <TouchableOpacity
+            testID="profile-menu-personalize-btn"
+            style={styles.menuItem}
+            onPress={() =>
+              navigation.navigate('Personalization', {
+                mode: 'edit',
+                startAtOffer: false,
+              })
+            }
+            activeOpacity={0.7}
+          >
+            <View style={[styles.menuIconCircle, { backgroundColor: '#FFEDD5', borderColor: a11yColors.border }]}>
+              <SparklesIcon size={18} color="#0C0A09" />
+            </View>
+            <View style={styles.menuTextContainer}>
+              <Text style={[styles.menuItemTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(14) }]}>
+                Personalizar Perfil Culinário
+              </Text>
+              <Text style={[styles.menuItemSub, { color: a11yColors.textSecondary, fontSize: scaleFont(11) }]}>
+                Restrições, nível, porções padrão, tempo e ingredientes
+              </Text>
+            </View>
+            <ArrowRightIcon size={16} color={a11yColors.textPrimary} />
+          </TouchableOpacity>
+
+          <View style={[styles.menuDivider, highContrastMode && { backgroundColor: '#27272A' }]} />
+
+          <TouchableOpacity
             testID="profile-achievements-btn"
             style={styles.menuItem}
             onPress={() => navigation.navigate('Achievements')}
@@ -1040,7 +1108,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
         >
           <View style={styles.sectionHeaderRow}>
             <Text style={[styles.sectionTitle, { color: a11yColors.textPrimary, fontSize: scaleFont(16) }]}>
-              Suas Restrições e Preferências
+              Seu Perfil Culinário
             </Text>
             <TouchableOpacity
               testID="profile-edit-prefs-btn"
@@ -1048,18 +1116,79 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
                 styles.editPrefsBtn,
                 highContrastMode && { backgroundColor: '#FED74C', borderColor: '#FFFFFF' },
               ]}
-              onPress={() => setShowEditPrefsModal(true)}
+              onPress={() =>
+                navigation.navigate('Personalization', {
+                  mode: 'edit',
+                  startAtOffer: false,
+                })
+              }
               activeOpacity={0.75}
             >
-              <Text style={[styles.editPrefsBtnText, highContrastMode && { color: '#09090B' }]}>Editar</Text>
+              <Text style={[styles.editPrefsBtnText, highContrastMode && { color: '#09090B' }]}>Personalizar</Text>
             </TouchableOpacity>
           </View>
           <Text style={[styles.sectionDesc, { color: a11yColors.textSecondary, fontSize: scaleFont(12) }]}>
-            O Tempera filtra e adapta automaticamente todas as receitas para garantir sua segurança e conforto:
+            O Tempera usa suas preferências para adaptar porções, filtrar receitas e personalizar a IA:
           </Text>
 
           <View style={styles.tagsWrap}>
-            {profile?.dietaryRestrictions && profile.dietaryRestrictions.length > 0 ? (
+            <View
+              style={[
+                styles.tagBadge,
+                highContrastMode
+                  ? { backgroundColor: '#261C0A', borderColor: '#FBBF24' }
+                  : { backgroundColor: '#FFEDD5' },
+              ]}
+            >
+              <Text style={[styles.tagBadgeText, highContrastMode && { color: '#FDE68A' }]}>
+                Porções padrão: {formatPortionsLabel(profile?.defaultPortions)}
+              </Text>
+            </View>
+
+            <View
+              style={[
+                styles.tagBadge,
+                highContrastMode
+                  ? { backgroundColor: '#0C1E35', borderColor: '#38BDF8' }
+                  : { backgroundColor: '#E0F2FE' },
+              ]}
+            >
+              <Text style={[styles.tagBadgeText, highContrastMode && { color: '#BAE6FD' }]}>
+                Tempo ideal: {formatCookingTimeLabel(profile?.preferredCookingTime)}
+              </Text>
+            </View>
+
+            <View
+              style={[
+                styles.tagBadge,
+                highContrastMode
+                  ? { backgroundColor: '#1E1B4B', borderColor: '#A5B4FC' }
+                  : { backgroundColor: '#EEF2FF' },
+              ]}
+            >
+              <Text style={[styles.tagBadgeText, highContrastMode && { color: '#C7D2FE' }]}>
+                Nível: {formatDifficulty(profile?.culinaryLiteracyLevel)}
+              </Text>
+            </View>
+
+            {profile?.favoriteIngredients &&
+              profile.favoriteIngredients.map((fav, i) => (
+                <View
+                  key={`fav_${i}`}
+                  style={[
+                    styles.tagBadge,
+                    highContrastMode
+                      ? { backgroundColor: '#261C0A', borderColor: '#FB923C' }
+                      : { backgroundColor: '#FEF3C7' },
+                  ]}
+                >
+                  <Text style={[styles.tagBadgeText, highContrastMode && { color: '#FED7AA' }]}>
+                    Favorito: {formatFavoriteIngredientLabel(fav)}
+                  </Text>
+                </View>
+              ))}
+
+            {profile?.dietaryRestrictions &&
               profile.dietaryRestrictions.map((tag, i) => (
                 <View
                   key={i}
@@ -1074,21 +1203,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
                     Sem {tag}
                   </Text>
                 </View>
-              ))
-            ) : (
-              <View
-                style={[
-                  styles.tagBadge,
-                  highContrastMode
-                    ? { backgroundColor: '#0B2617', borderColor: '#4ADE80' }
-                    : { backgroundColor: '#DCFCE7' },
-                ]}
-              >
-                <Text style={[styles.tagBadgeText, highContrastMode && { color: '#BBF7D0' }]}>
-                  Nenhum alérgeno cadastrado
-                </Text>
-              </View>
-            )}
+              ))}
 
             {profile?.diseases && profile.diseases.map((disease, i) => (
               <View
@@ -1139,6 +1254,24 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
                 </View>
               ))
             )}
+
+            {!(profile?.dietaryRestrictions?.length) &&
+              !(profile?.diseases?.length) &&
+              !(profile?.diets?.length) &&
+              !(profile?.textureAversions?.length) && (
+                <View
+                  style={[
+                    styles.tagBadge,
+                    highContrastMode
+                      ? { backgroundColor: '#0B2617', borderColor: '#4ADE80' }
+                      : { backgroundColor: '#DCFCE7' },
+                  ]}
+                >
+                  <Text style={[styles.tagBadgeText, highContrastMode && { color: '#BBF7D0' }]}>
+                    Nenhuma restrição alimentar cadastrada
+                  </Text>
+                </View>
+              )}
           </View>
         </View>
 
@@ -1201,17 +1334,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation, onLogo
           setSelectedRawImageUri(null);
         }}
         onSaveCroppedImage={handleSaveCroppedImage}
-      />
-
-      {/* Modal de Edição de Preferências & Restrições */}
-      <EditPreferencesModal
-        visible={showEditPrefsModal}
-        profile={profile}
-        onClose={() => setShowEditPrefsModal(false)}
-        onUpdated={(updated) => {
-          setProfile(updated);
-          setProfileUser(updated);
-        }}
       />
 
       {/* Modal de Privacidade e Direitos LGPD (Art. 18) */}
