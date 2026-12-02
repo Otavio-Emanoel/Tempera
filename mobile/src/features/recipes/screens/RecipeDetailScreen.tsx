@@ -1292,13 +1292,14 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
             </View>
           )}
 
-          {/* Botão de Ação CTA: Modo Cozinha com Colher Animada */}
+          {/* Botão de Ação CTA: Modo Cozinha Hands-Free com Colher Animada */}
           <TouchableOpacity
             testID="recipe-detail-cook-button"
             style={[styles.ctaCookingBtn, isStartingCooking && styles.ctaCookingBtnActive]}
             onPress={handleStartCooking}
             activeOpacity={0.88}
             disabled={isStartingCooking}
+            accessibilityLabel="Iniciar Modo Cozinha Hands-Free por voz e gestos"
           >
             <View style={styles.ctaIconBox}>
               <Animated.View
@@ -1313,8 +1314,15 @@ export const RecipeDetailScreen: React.FC<RecipeDetailScreenProps> = ({ route, n
               </Animated.View>
             </View>
             <View style={styles.ctaTextBox}>
-              <Text style={styles.ctaTitle}>Cozinhar</Text>
-              <Text style={styles.ctaSub}>Bora pôr a mão na massa!</Text>
+              <View style={styles.ctaTitleRow}>
+                <Text style={styles.ctaTitle}>Modo Cozinha</Text>
+                <View style={styles.ctaHandsFreeBadge}>
+                  <Text style={styles.ctaHandsFreeBadgeText}>HANDS-FREE</Text>
+                </View>
+              </View>
+              <Text style={styles.ctaSub}>
+                Passo a passo por voz e gestos — sem tocar na tela
+              </Text>
             </View>
             <View style={styles.ctaArrowCircle}>
               <ArrowRightIcon size={16} color="#FFFFFF" />
@@ -2104,11 +2112,29 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
   },
+  ctaTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
   ctaTitle: {
     fontSize: 16,
     fontWeight: '900',
     color: '#0C0A09',
     letterSpacing: -0.2,
+  },
+  ctaHandsFreeBadge: {
+    backgroundColor: '#0C0A09',
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  ctaHandsFreeBadgeText: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: '#FED74C',
+    letterSpacing: 0.4,
   },
   ctaSub: {
     fontSize: 12,
