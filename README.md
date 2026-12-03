@@ -31,7 +31,7 @@ Criamos scripts automáticos para Windows, Linux e macOS para facilitar a execu�
 
 ---
 
-## 🛠️ Tech Stack & Arquitetura
+## Tech Stack & Arquitetura
 
 * **📱 Mobile:** React Native (Expo SDK 58), TypeScript, React Navigation, Expo Audio & Speech.
 * **💻 Frontend Web:** Next.js 16 (App Router), React 19, Tailwind CSS v4, Lucide Icons.
