@@ -1,4 +1,4 @@
-# 🍲 Tempera
+# Tempera
 
 > **Plataforma inclusiva e adaptativa de assistência culinária desenvolvida para o TCC da Etec de Peruíbe.**  
 > Foco em neurodiversidade (TDAH/TEA), seletividade alimentar, alergias severas e cozinha sem as mãos (*Hands-Free* via voz e gestos).
