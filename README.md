@@ -21,7 +21,7 @@ Criamos scripts automáticos para Windows, Linux e macOS para facilitar a execu�
 
 ---
 
-## 👥 Membros do Grupo
+## Membros do Grupo
 - Otavio Emanoel de Lima Porto
 - Everton Nascimento Mancio
 - Giovanna Momesso Cerri do Prado
