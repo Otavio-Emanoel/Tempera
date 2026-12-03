@@ -1,6 +1,5 @@
 import type {
   VoiceCommandMatch,
-  VoiceCommandType,
   SpeechSynthesisOptions,
 } from './types';
 
@@ -73,19 +72,18 @@ export function parseVoiceCommand(rawText: string, confidence: number = 0.95): V
     };
   }
 
-  // 2. Próximo Passo
+  // 2. Passo Anterior (avaliado ANTES de Próximo Passo para evitar conflito com "passo anterior" / "volta passo")
   if (
-    /\b(proximo|avancar|avanca|avancar passo|proximo passo|seguir|adiante|passo seguinte|continua|continuar|passo)\b/i.test(norm) &&
-    !/\b(anterior|voltar)\b/i.test(norm)
-  ) {
-    return { type: 'NEXT_STEP', transcript: rawText, confidence, rawText };
-  }
-
-  // 3. Passo Anterior
-  if (
-    /\b(anterior|voltar|volta|retornar|passo anterior|recuar|atras)\b/i.test(norm)
+    /\b(anterior|anterio|voltar|volta|volte|retornar|passo anterior|recuar|atras|tras)\b/i.test(norm)
   ) {
     return { type: 'PREV_STEP', transcript: rawText, confidence, rawText };
+  }
+
+  // 3. Próximo Passo
+  if (
+    /\b(proximo|proxima|avancar|avanca|avance|avancar passo|proximo passo|proxima etapa|seguir|adiante|passo seguinte|seguinte|continua|continuar|frente|passo)\b/i.test(norm)
+  ) {
+    return { type: 'NEXT_STEP', transcript: rawText, confidence, rawText };
   }
 
   // 4. Repetir Instrução
@@ -243,31 +241,85 @@ export function createSpeechRecognizer(
     recognition.lang = options.lang ?? 'pt-BR';
     recognition.maxAlternatives = 1;
 
-    recognition.onresult = (event) => {
-      if (typeof window !== 'undefined' && window.speechSynthesis?.speaking) {
-        return;
-      }
+    const consumedLengthByIndex = new Map<number, number>();
+    const lastFiredByType = new Map<string, number>();
 
-      let finalTranscript = '';
-      let interimTranscript = '';
+    const origStart = recognition.start.bind(recognition);
+    recognition.start = () => {
+      consumedLengthByIndex.clear();
+      origStart();
+    };
+
+    const canFireCommand = (cmdType: string): boolean => {
+      const now = Date.now();
+      const prev = lastFiredByType.get(cmdType) ?? 0;
+      const cooldownMs = cmdType === 'HELP' ? 400 : 850;
+      if (now - prev < cooldownMs) {
+        return false;
+      }
+      lastFiredByType.set(cmdType, now);
+      return true;
+    };
+
+    recognition.onresult = (event) => {
+      const ttsActive = typeof window !== 'undefined' && Boolean(window.speechSynthesis?.speaking);
+
+      let displayTranscript = '';
+      let hasFinalSegment = false;
 
       for (let i = event.resultIndex; i < event.results.length; ++i) {
         const item = event.results[i];
+        const fullSegment = (item[0]?.transcript || '').trimStart();
+        const consumedLen = consumedLengthByIndex.get(i) ?? 0;
+        const freshDelta = fullSegment.slice(consumedLen).trim();
+
+        if (freshDelta) {
+          displayTranscript = displayTranscript ? `${displayTranscript} ${freshDelta}` : freshDelta;
+        }
         if (item.isFinal) {
-          finalTranscript += item[0].transcript;
-        } else {
-          interimTranscript += item[0].transcript;
+          hasFinalSegment = true;
+        }
+
+        if (!freshDelta) continue;
+
+        const normDelta = normalizeVoiceText(freshDelta);
+        if (!normDelta) continue;
+
+        const wordCount = normDelta.split(/\s+/).filter(Boolean).length;
+        // Durante TTS ativo sem fone, bloqueia frases longas de eco, mantendo comandos curtos imediatos
+        if (ttsActive && wordCount > 4) {
+          if (item.isFinal) {
+            consumedLengthByIndex.set(i, fullSegment.length);
+          }
+          continue;
+        }
+
+        // Se falou apenas "passo" em interim, aguarda 1 instante para distinguir de "passo anterior"
+        if (!item.isFinal && normDelta === 'passo') {
+          continue;
+        }
+
+        const command = parseVoiceCommand(freshDelta);
+        // Perguntas livres à IA aguardam finalização da frase para não cortar a dúvida no meio
+        if (command.type === 'ASK_AI' && !item.isFinal && wordCount < 3) {
+          continue;
+        }
+
+        if (command.type !== 'UNKNOWN') {
+          consumedLengthByIndex.set(i, fullSegment.length);
+          if (canFireCommand(command.type)) {
+            onTranscript(freshDelta, true);
+            onResult(command);
+            return;
+          }
+        } else if (item.isFinal) {
+          consumedLengthByIndex.set(i, fullSegment.length);
         }
       }
 
-      const activeText = (finalTranscript || interimTranscript).trim();
+      const activeText = displayTranscript.trim();
       if (activeText) {
-        onTranscript(activeText, !!finalTranscript);
-      }
-
-      if (finalTranscript) {
-        const command = parseVoiceCommand(finalTranscript);
-        onResult(command);
+        onTranscript(activeText, hasFinalSegment);
       }
     };
 

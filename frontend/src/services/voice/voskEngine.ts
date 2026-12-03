@@ -6,28 +6,25 @@ const LOCAL_MODEL_URL = '/voice/vosk-model-small-pt-0.3.tar.gz';
 const CDN_VOSK_SCRIPT = 'https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js';
 const CDN_MODEL_URL = 'https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-pt-0.3.tar.gz';
 
-// Gramática culinária abrangente em Português para alta precisão e baixa latência no navegador
+// Gramática enxuta focada nos comandos de voz do Modo Cozinha para baixa latência e alta precisão em pt-BR
 const COOKING_GRAMMAR_PHRASES: string[] = [
+  'anterior', 'passo anterior', 'etapa anterior',
+  'voltar', 'volta', 'volte', 'voltar passo', 'retornar', 'recuar', 'atrás', 'trás',
   'próximo passo', 'avançar passo', 'passo seguinte', 'próxima etapa',
-  'próximo', 'próxima', 'avançar', 'avança', 'seguir', 'adiante', 'continua', 'continuar', 'frente', 'passo',
-  'passo anterior', 'voltar passo', 'voltar', 'volta', 'anterior', 'retornar', 'recuar', 'atrás', 'trás',
+  'avançar', 'avança', 'avance', 'próximo', 'próxima', 'seguir', 'adiante', 'continua', 'continuar', 'frente', 'passo',
   'repetir instrução', 'repetir passo', 'ler instrução', 'repetir', 'repete', 'repita', 'ler de novo', 'falar de novo', 'instrução', 'leia',
-  'iniciar timer', 'começar timer', 'iniciar cronômetro', 'começar cronômetro', 'iniciar tempo', 'começar tempo', 'ligar cronômetro', 'iniciar', 'começar', 'ligar',
-  'pausar timer', 'parar timer', 'pausar cronômetro', 'parar cronômetro', 'pausar tempo', 'parar tempo', 'pausar', 'parar', 'pausa', 'desligar',
-  'timer', 'cronômetro', 'tempo', 'relógio',
-  'quais os ingredientes', 'ler ingredientes', 'ingredientes', 'ingrediente', 'itens', 'lista',
-  'ei chef', 'oi chef', 'olá chef', 'chef', 'ei chefe', 'oi chefe', 'olá chefe', 'chefe',
-  'chef nano', 'chefe nano', 'ei nano', 'oi nano', 'nano',
-  'pergunta para ia', 'pergunta pra ia', 'ajuda do chef', 'dica do chef',
-  'trocar ingrediente', 'substituir ingrediente', 'trocar ingredientes', 'substituir ingredientes',
-  'como substituo', 'quero trocar', 'posso trocar', 'trocar', 'substituir', 'mudar', 'tirar', 'não tenho',
-  'leite', 'leite integral', 'leite de coco', 'creme de leite', 'manteiga', 'queijo', 'iogurte',
-  'ovo', 'ovos', 'clara', 'gema', 'farinha', 'farinha de trigo', 'trigo', 'aveia', 'açúcar', 'mel', 'sal', 'azeite', 'óleo',
-  'frango', 'carne', 'peixe', 'alho', 'cebola', 'tomate', 'batata', 'arroz', 'feijão',
+  'iniciar timer', 'começar timer', 'iniciar cronômetro', 'começar cronômetro', 'iniciar tempo', 'iniciar', 'começar', 'ligar',
+  'pausar timer', 'parar timer', 'pausar cronômetro', 'parar cronômetro', 'pausar tempo', 'pausar', 'parar', 'pausa', 'desligar',
+  'timer', 'cronômetro', 'tempo',
+  'quais os ingredientes', 'ler ingredientes', 'ingredientes', 'ingrediente', 'lista',
+  'ei chef', 'oi chef', 'chef nano', 'ei nano', 'chef', 'nano',
+  'pergunta para ia', 'trocar ingrediente', 'substituir ingrediente', 'como substituo', 'trocar', 'substituir',
   'finalizar receita', 'concluir receita', 'finalizar', 'concluir', 'terminei', 'acabei', 'pronto',
-  'ajuda', 'comandos', 'o que posso falar', 'quais os comandos', 'socorro', 'menu',
+  'ajuda', 'comandos', 'o que posso falar', 'quais os comandos',
   '[unk]',
 ];
+
+const GRAMMAR_JSON = JSON.stringify(COOKING_GRAMMAR_PHRASES);
 
 interface VoskRecognizerEventMap {
   partialresult: { result?: { partial?: string } };
@@ -44,6 +41,7 @@ interface VoskRecognizerInstance {
     event: K,
     cb: (msg: VoskRecognizerEventMap[K]) => void
   ) => void;
+  remove: () => void;
   acceptWaveformFloat: (data: Float32Array, sampleRate: number) => void;
 }
 
@@ -86,7 +84,7 @@ let activeCallbacks: VoskSessionCallbacks | null = null;
 let isSessionActive = false;
 let commandTriggeredInUtterance = false;
 let lastPartialText = '';
-let lastCommandTime = 0;
+const lastCommandTimeByType = new Map<string, number>();
 let utteranceResetTimer: ReturnType<typeof setTimeout> | null = null;
 
 let audioContext: AudioContext | null = null;
@@ -179,21 +177,44 @@ function cleanTranscript(raw: string): string {
   return raw.replace(/\[unk\]/g, '').replace(/\s+/g, ' ').trim();
 }
 
-function isTtsSpeaking(): boolean {
-  return typeof window !== 'undefined' && Boolean(window.speechSynthesis?.speaking);
-}
-
 function maybeEmitCommand(rawText: string, confidence: number): boolean {
   const match = parseVoiceCommand(rawText, confidence);
   if (match.type === 'UNKNOWN') return false;
 
   const now = Date.now();
-  if (now - lastCommandTime < 1400 && match.type !== 'HELP') {
+  const prevTime = lastCommandTimeByType.get(match.type) ?? 0;
+  const cooldownMs = match.type === 'HELP' ? 400 : 850;
+  if (now - prevTime < cooldownMs) {
     return false;
   }
-  lastCommandTime = now;
+  lastCommandTimeByType.set(match.type, now);
   activeCallbacks?.onResult(match);
   return true;
+}
+
+/**
+ * Recria instantaneamente o KaldiRecognizer em memória (< 1ms) após cada comando
+ * reconhecido, limpando o buffer acústico para evitar repetições e acúmulo de palavras.
+ */
+function resetActiveRecognizer(): void {
+  if (utteranceResetTimer) {
+    clearTimeout(utteranceResetTimer);
+    utteranceResetTimer = null;
+  }
+  commandTriggeredInUtterance = false;
+  lastPartialText = '';
+
+  if (!cachedModel) return;
+  const previous = cachedRecognizer;
+  cachedRecognizer = null;
+  if (previous) {
+    try {
+      previous.remove();
+    } catch { /* noop */ }
+  }
+  const fresh = new cachedModel.KaldiRecognizer(16000, GRAMMAR_JSON);
+  cachedRecognizer = fresh;
+  attachRecognizerEvents(fresh);
 }
 
 function loadScriptUrl(url: string, timeoutMs: number): Promise<void> {
@@ -314,7 +335,7 @@ function instantiateModelFromUrl(modelUrl: string, timeoutMs: number): Promise<V
 
 function attachRecognizerEvents(recognizer: VoskRecognizerInstance): void {
   recognizer.on('partialresult', (msg) => {
-    if (!isSessionActive || isTtsSpeaking()) return;
+    if (!isSessionActive || recognizer !== cachedRecognizer) return;
     const clean = cleanTranscript(msg?.result?.partial || '');
     if (!clean) {
       lastPartialText = '';
@@ -325,30 +346,34 @@ function attachRecognizerEvents(recognizer: VoskRecognizerInstance): void {
 
     if (utteranceResetTimer) clearTimeout(utteranceResetTimer);
     utteranceResetTimer = setTimeout(() => {
+      if (recognizer !== cachedRecognizer) return;
       const pendingFinal = lastPartialText;
       const alreadyTriggered = commandTriggeredInUtterance;
       commandTriggeredInUtterance = false;
       lastPartialText = '';
-      if (pendingFinal && isSessionActive && !isTtsSpeaking()) {
+      if (pendingFinal && isSessionActive) {
         activeCallbacks?.onTranscript(pendingFinal, true);
-        if (!alreadyTriggered) {
-          maybeEmitCommand(pendingFinal, 0.92);
+        if (!alreadyTriggered && maybeEmitCommand(pendingFinal, 0.92)) {
+          resetActiveRecognizer();
         }
       }
-    }, 1050);
+    }, 650);
 
     activeCallbacks?.onTranscript(clean, false);
 
     if (!commandTriggeredInUtterance) {
       const normalized = clean.toLowerCase();
-      // Aguarda pausa curta caso o usuário tenha dito apenas "passo" antes de "passo anterior"
+      // Aguarda um frame caso tenha dito apenas "passo" para diferenciar de "passo anterior"
       if (normalized !== 'passo' && maybeEmitCommand(clean, 0.9)) {
         commandTriggeredInUtterance = true;
+        activeCallbacks?.onTranscript(clean, true);
+        resetActiveRecognizer();
       }
     }
   });
 
   recognizer.on('result', (msg) => {
+    if (recognizer !== cachedRecognizer) return;
     if (utteranceResetTimer) {
       clearTimeout(utteranceResetTimer);
       utteranceResetTimer = null;
@@ -357,13 +382,13 @@ function attachRecognizerEvents(recognizer: VoskRecognizerInstance): void {
     commandTriggeredInUtterance = false;
     lastPartialText = '';
 
-    if (!isSessionActive || isTtsSpeaking()) return;
+    if (!isSessionActive) return;
     const clean = cleanTranscript(msg?.result?.text || '');
     if (!clean) return;
 
     activeCallbacks?.onTranscript(clean, true);
-    if (!wasTriggered) {
-      maybeEmitCommand(clean, 0.95);
+    if (!wasTriggered && maybeEmitCommand(clean, 0.95)) {
+      resetActiveRecognizer();
     }
   });
 }
@@ -375,10 +400,7 @@ function ensureVoskRecognizer(): Promise<VoskRecognizerInstance> {
   if (modelLoadingPromise) {
     return modelLoadingPromise.then(() => {
       if (!cachedRecognizer && cachedModel) {
-        cachedRecognizer = new cachedModel.KaldiRecognizer(
-          16000,
-          JSON.stringify(COOKING_GRAMMAR_PHRASES)
-        );
+        cachedRecognizer = new cachedModel.KaldiRecognizer(16000, GRAMMAR_JSON);
         attachRecognizerEvents(cachedRecognizer);
       }
       if (!cachedRecognizer) {
@@ -396,10 +418,7 @@ function ensureVoskRecognizer(): Promise<VoskRecognizerInstance> {
     )
     .then((model) => {
       cachedModel = model;
-      cachedRecognizer = new model.KaldiRecognizer(
-        16000,
-        JSON.stringify(COOKING_GRAMMAR_PHRASES)
-      );
+      cachedRecognizer = new model.KaldiRecognizer(16000, GRAMMAR_JSON);
       attachRecognizerEvents(cachedRecognizer);
       return model;
     })
@@ -553,7 +572,7 @@ export async function startVoskListening(callbacks: VoskSessionCallbacks): Promi
   }
 
   const source = audioContext.createMediaStreamSource(stream);
-  const processor = audioContext.createScriptProcessor(4096, 1, 1);
+  const processor = audioContext.createScriptProcessor(2048, 1, 1);
   const silentGain = audioContext.createGain();
   silentGain.gain.value = 0.0001;
 
@@ -562,7 +581,7 @@ export async function startVoskListening(callbacks: VoskSessionCallbacks): Promi
   gainNode = silentGain;
 
   processor.onaudioprocess = (event: AudioProcessingEvent) => {
-    if (!isSessionActive || isTtsSpeaking()) return;
+    if (!isSessionActive || !cachedRecognizer) return;
     try {
       const input = event.inputBuffer.getChannelData(0);
       const samples16k = downsampleTo16k(
@@ -570,7 +589,7 @@ export async function startVoskListening(callbacks: VoskSessionCallbacks): Promi
         event.inputBuffer.sampleRate || audioContext?.sampleRate || 16000
       );
       const boosted = applyAgcToFloatBuffer(samples16k);
-      recognizer.acceptWaveformFloat(boosted, 16000);
+      cachedRecognizer.acceptWaveformFloat(boosted, 16000);
     } catch {
       // Ignora erro pontual de buffer
     }

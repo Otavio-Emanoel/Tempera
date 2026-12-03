@@ -132,5 +132,12 @@ test.describe('Testes Unitários: Normalização e Parser de Voz (voiceService)'
       const match = parseVoiceCommand('abracadabra piririm pompom');
       expect(match.type).toBe('UNKNOWN');
     });
+
+    test('deve priorizar PREV_STEP para Anterior, volta passo e passo anterior mesmo com palavra passo', () => {
+      expect(parseVoiceCommand('Anterior').type).toBe('PREV_STEP');
+      expect(parseVoiceCommand('volta passo').type).toBe('PREV_STEP');
+      expect(parseVoiceCommand('passo anterior').type).toBe('PREV_STEP');
+      expect(parseVoiceCommand('avançar anterior').type).toBe('PREV_STEP');
+    });
   });
 });

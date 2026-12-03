@@ -12,7 +12,6 @@ import {
   shouldPreferLocalVosk,
   speakText,
   cancelSpeech,
-  parseVoiceCommand,
   type SpeechRecognitionInstance,
 } from './voiceService';
 import {
@@ -69,6 +68,15 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
       setLastCommand(command);
       setLastCommandTimestamp(Date.now());
       onCommand?.(command);
+
+      if (command.type !== 'UNKNOWN') {
+        if (transcriptClearTimerRef.current) {
+          clearTimeout(transcriptClearTimerRef.current);
+        }
+        transcriptClearTimerRef.current = setTimeout(() => {
+          setTranscript('');
+        }, 900);
+      }
 
       switch (command.type) {
         case 'NEXT_STEP':
@@ -146,7 +154,7 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
         // Limpar a transcrição após um breve intervalo para manter a interface limpa
         transcriptClearTimerRef.current = setTimeout(() => {
           setTranscript('');
-        }, 3000);
+        }, 1200);
       }
     },
     [onTranscriptChange]

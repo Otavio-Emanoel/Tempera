@@ -127,4 +127,69 @@ test.describe('Fallback Automático para Vosk pt-BR (Erro network na Web Speech 
     await expect(page.getByTestId('voice-toggle-btn')).toContainText('OUVINDO', { timeout: 30000 });
     await expect(voiceWidget).toContainText('OUVINDO...');
   });
+
+  test('Deve executar avançar uma única vez no interim e reconhecer Anterior logo em seguida', async ({ page }) => {
+    await page.addInitScript(() => {
+      class StreamingMockSpeechRecognition {
+        continuous = true;
+        interimResults = true;
+        lang = 'pt-BR';
+        maxAlternatives = 1;
+        onstart: (() => void) | null = null;
+        onend: (() => void) | null = null;
+        onerror: ((ev: { error: string }) => void) | null = null;
+        onresult: ((ev: {
+          resultIndex: number;
+          results: {
+            length: number;
+            [idx: number]: { isFinal: boolean; [sub: number]: { transcript: string; confidence: number } };
+          };
+        }) => void) | null = null;
+
+        start() {
+          this.onstart?.();
+          const emit = (transcript: string, isFinal: boolean) => {
+            this.onresult?.({
+              resultIndex: 0,
+              results: {
+                length: 1,
+                0: { isFinal, 0: { transcript, confidence: 0.95 } },
+              },
+            });
+          };
+          setTimeout(() => emit('avançar', false), 150);
+          setTimeout(() => emit('avançar', false), 350);
+          setTimeout(() => emit('avançar', true), 650);
+          setTimeout(() => emit('avançar anterior', false), 1000);
+        }
+        stop() {
+          this.onend?.();
+        }
+        abort() {
+          this.onend?.();
+        }
+      }
+
+      const win = window as unknown as Record<string, unknown>;
+      win.SpeechRecognition = StreamingMockSpeechRecognition;
+      win.webkitSpeechRecognition = StreamingMockSpeechRecognition;
+    });
+
+    await page.goto('/recipes/1/cook');
+
+    const micToggleBtn = page.getByTestId('voice-toggle-mic-btn');
+    await expect(micToggleBtn).toBeVisible({ timeout: 10000 });
+    await micToggleBtn.click();
+
+    // Deve avançar para o Passo 2 sem repetir para Passo 3 e depois voltar ao Passo 1 ao ouvir Anterior
+    await expect(page.getByTestId('voice-feedback-toast')).toContainText('Avançando Passo', { timeout: 3000 });
+    await expect(page.locator('body')).toContainText('Passo 2 de', { timeout: 3000 });
+    await expect(page.locator('body')).not.toContainText('Passo 3 de');
+
+    await expect(page.getByTestId('voice-feedback-toast')).toContainText('Voltando Passo', { timeout: 3000 });
+    await expect(page.locator('body')).toContainText('Passo 1 de', { timeout: 3000 });
+
+    // A palavra transcrita deve sumir da interface após executar o comando
+    await expect(page.getByTestId('voice-control-widget')).not.toContainText('"avançar"', { timeout: 2500 });
+  });
 });
