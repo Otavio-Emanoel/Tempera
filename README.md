@@ -5,7 +5,7 @@
 
 ---
 
-## 🚀 Como Rodar o Projeto
+## Como Rodar o Projeto
 
 Criamos scripts automáticos para Windows, Linux e macOS para facilitar a execução com apenas 1 clique:
 
