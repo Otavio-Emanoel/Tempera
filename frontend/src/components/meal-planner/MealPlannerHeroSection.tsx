@@ -4,10 +4,11 @@ import React from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
+  CalendarPlus,
   Check,
+  Loader2,
   ShoppingCart,
   SlidersHorizontal,
-  Sparkles,
   Utensils,
 } from 'lucide-react';
 
@@ -83,12 +84,12 @@ export default function MealPlannerHeroSection({
               disabled={isGeneratingAi}
               className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border-2 border-[#0C0A09] bg-[#FED74C] px-5 py-3 text-sm font-black shadow-[3px_3px_0_#0C0A09] transition hover:-translate-y-0.5 hover:bg-[#FFE477] active:translate-y-0 active:shadow-none disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <Sparkles
-                className={`h-4 w-4 text-[#F57820] ${
-                  isGeneratingAi ? 'animate-spin' : ''
-                }`}
-              />
-              {isGeneratingAi ? 'Gerando com IA...' : 'Gerar cardápio com IA'}
+              {isGeneratingAi ? (
+                <Loader2 className="h-4 w-4 animate-spin text-[#0C0A09]" />
+              ) : (
+                <CalendarPlus className="h-4 w-4 text-[#0C0A09]" />
+              )}
+              {isGeneratingAi ? 'Gerando cardápio...' : 'Gerar cardápio'}
             </button>
 
             <button
