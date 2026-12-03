@@ -8,11 +8,18 @@ import type {
 import {
   createSpeechRecognizer,
   isSpeechRecognitionSupported,
+  isWebSpeechApiAvailable,
+  shouldPreferLocalVosk,
   speakText,
   cancelSpeech,
   parseVoiceCommand,
   type SpeechRecognitionInstance,
 } from './voiceService';
+import {
+  isVoskAudioSupported,
+  startVoskListening,
+  stopVoskListening,
+} from './voskEngine';
 
 export function useVoiceControl(options: VoiceControlOptions = {}) {
   const {
@@ -38,14 +45,17 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
 
   const [isSupported, setIsSupported] = useState<boolean>(false);
   const [isListening, setIsListening] = useState<boolean>(false);
+  const [isLoadingEngine, setIsLoadingEngine] = useState<boolean>(false);
   const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
   const [transcript, setTranscript] = useState<string>('');
   const [lastCommand, setLastCommand] = useState<VoiceCommandMatch | null>(null);
   const [lastCommandTimestamp, setLastCommandTimestamp] = useState<number>(0);
   const [error, setError] = useState<string | null>(null);
 
-  // Tipagem interna do speech recognizer
+  // Tipagem interna do speech recognizer e controle de fallback Web Speech -> Vosk local
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const engineModeRef = useRef<'web-speech' | 'vosk'>('web-speech');
+  const webSpeechUnavailableRef = useRef<boolean>(false);
   const shouldListenRef = useRef<boolean>(false);
   const restartTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const transcriptClearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -143,8 +153,14 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
   );
 
   const handleError = useCallback(
-    (errCode: string) => {
-      const fatalErrors = new Set(['not-allowed', 'service-not-allowed', 'audio-capture']);
+    (errCode: string, customMessage?: string) => {
+      const fatalErrors = new Set([
+        'not-allowed',
+        'service-not-allowed',
+        'audio-capture',
+        'language-not-supported',
+        'network',
+      ]);
       const errorMessages: Record<string, string> = {
         'not-allowed': 'Permissão do microfone negada. Autorize o acesso no navegador.',
         'service-not-allowed': 'Reconhecimento de voz bloqueado pelo navegador.',
@@ -156,10 +172,13 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
       };
 
       const mappedMessage =
-        errorMessages[errCode] || 'Não foi possível usar o controle de voz agora. Tente novamente.';
+        customMessage ||
+        errorMessages[errCode] ||
+        'Não foi possível usar o controle de voz agora. Tente novamente.';
       if (fatalErrors.has(errCode)) {
         shouldListenRef.current = false;
         setIsListening(false);
+        setIsLoadingEngine(false);
       }
       setError(mappedMessage);
       onError?.(mappedMessage);
@@ -167,7 +186,7 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
     [onError]
   );
 
-  // Refs sempre atualizadas para evitar stale closures dentro dos handlers do SpeechRecognition
+  // Refs sempre atualizadas para evitar stale closures dentro dos handlers do SpeechRecognition/Vosk
   const resultHandlerRef = useRef(handleResult);
   const transcriptHandlerRef = useRef(handleTranscript);
   const errorHandlerRef = useRef(handleError);
@@ -191,12 +210,47 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
     }
   }, []);
 
-  // Iniciar a escuta
+  const startVoskFallback = useCallback(() => {
+    engineModeRef.current = 'vosk';
+    shouldListenRef.current = true;
+    clearRestartTimer();
+
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.onend = null;
+        recognitionRef.current.onerror = null;
+        recognitionRef.current.onresult = null;
+        recognitionRef.current.abort();
+      } catch {
+        // Ignora erro ao encerrar Web Speech API antes do fallback
+      }
+      recognitionRef.current = null;
+    }
+
+    setError(null);
+    void startVoskListening({
+      onTranscript: (text, isFinal) => transcriptHandlerRef.current(text, isFinal),
+      onResult: (cmd) => resultHandlerRef.current(cmd),
+      onListeningChange: (listening) => setIsListening(listening),
+      onLoadingChange: (loading) => setIsLoadingEngine(loading),
+      onError: (errCode, customMsg) => errorHandlerRef.current(errCode, customMsg),
+    });
+  }, [clearRestartTimer]);
+
+  const startVoskRef = useRef(startVoskFallback);
+  useEffect(() => {
+    startVoskRef.current = startVoskFallback;
+  }, [startVoskFallback]);
+
+  // Iniciar a escuta (tenta Web Speech API; em erro de rede/bloqueio ou ausência, usa Vosk pt-BR local)
   const startListening = useCallback(() => {
     const supportedNow = isSupported || isSpeechRecognitionSupported();
     if (!supportedNow) {
-      const msg = 'Reconhecimento de voz não suportado neste navegador. Utilize Chrome ou Edge.';
-      setError(msg);
+      const secureHint =
+        typeof window !== 'undefined' && !window.isSecureContext
+          ? 'Acesse o Tempera via HTTPS ou localhost para liberar o microfone.'
+          : 'Reconhecimento de voz não suportado neste navegador.';
+      setError(secureHint);
       return;
     }
     if (!isSupported) {
@@ -205,27 +259,63 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
 
     clearRestartTimer();
 
+    const mustUseVosk =
+      shouldPreferLocalVosk() ||
+      webSpeechUnavailableRef.current ||
+      !isWebSpeechApiAvailable();
+
+    if (mustUseVosk) {
+      startVoskFallback();
+      return;
+    }
+
     try {
+      engineModeRef.current = 'web-speech';
       if (!recognitionRef.current) {
         recognitionRef.current = createSpeechRecognizer(
           (cmd) => resultHandlerRef.current(cmd),
           (text, isFinal) => transcriptHandlerRef.current(text, isFinal),
-          (errCode) => errorHandlerRef.current(errCode),
+          (errCode) => {
+            const fallbackCodes = new Set([
+              'network',
+              'service-not-allowed',
+              'language-not-supported',
+              'audio-capture',
+            ]);
+
+            if (fallbackCodes.has(errCode) && isVoskAudioSupported()) {
+              webSpeechUnavailableRef.current = true;
+              if (shouldListenRef.current) {
+                startVoskRef.current();
+                return;
+              }
+            }
+
+            errorHandlerRef.current(errCode);
+          },
           { continuous, lang: language }
         );
 
         if (recognitionRef.current) {
           recognitionRef.current.onstart = () => {
+            if (engineModeRef.current !== 'web-speech') return;
             setIsListening(true);
             setError(null);
           };
 
           recognitionRef.current.onend = () => {
+            if (engineModeRef.current !== 'web-speech') return;
             setIsListening(false);
-            if (shouldListenRef.current) {
+            if (shouldListenRef.current && !webSpeechUnavailableRef.current) {
               clearRestartTimer();
               restartTimerRef.current = setTimeout(() => {
-                if (!shouldListenRef.current) return;
+                if (
+                  !shouldListenRef.current ||
+                  webSpeechUnavailableRef.current ||
+                  engineModeRef.current !== 'web-speech'
+                ) {
+                  return;
+                }
                 try {
                   recognitionRef.current?.start();
                 } catch {
@@ -241,7 +331,12 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
       }
 
       if (!recognitionRef.current) {
-        setError('Não foi possível inicializar o reconhecimento de voz neste navegador.');
+        if (isVoskAudioSupported()) {
+          webSpeechUnavailableRef.current = true;
+          startVoskFallback();
+        } else {
+          setError('Não foi possível inicializar o reconhecimento de voz neste navegador.');
+        }
         return;
       }
 
@@ -253,33 +348,40 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
       if ((err as { name?: string })?.name === 'InvalidStateError') {
         shouldListenRef.current = true;
         setIsListening(true);
+      } else if (isVoskAudioSupported()) {
+        webSpeechUnavailableRef.current = true;
+        startVoskFallback();
       } else {
         shouldListenRef.current = false;
         setIsListening(false);
         setError('Erro ao iniciar o microfone.');
       }
     }
-  }, [isSupported, continuous, language, clearRestartTimer]);
+  }, [isSupported, continuous, language, clearRestartTimer, startVoskFallback]);
 
   // Parar a escuta
   const stopListening = useCallback(() => {
     shouldListenRef.current = false;
     clearRestartTimer();
+    if (engineModeRef.current === 'vosk') {
+      stopVoskListening();
+    }
     try {
       recognitionRef.current?.stop();
     } catch {
       // Ignora erro
     }
+    setIsLoadingEngine(false);
     setIsListening(false);
   }, [clearRestartTimer]);
 
   const toggleListening = useCallback(() => {
-    if (isListening || shouldListenRef.current) {
+    if (isListening || isLoadingEngine || shouldListenRef.current) {
       stopListening();
     } else {
       startListening();
     }
-  }, [isListening, startListening, stopListening]);
+  }, [isListening, isLoadingEngine, startListening, stopListening]);
 
   // Simular comando de voz (para testes e acessibilidade)
   const simulateVoiceCommand = useCallback(
@@ -358,6 +460,7 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
       if (transcriptClearTimerRef.current) {
         clearTimeout(transcriptClearTimerRef.current);
       }
+      stopVoskListening();
       try {
         recognitionRef.current?.abort();
       } catch {
@@ -370,6 +473,7 @@ export function useVoiceControl(options: VoiceControlOptions = {}) {
   return {
     isSupported,
     isListening,
+    isLoadingEngine,
     isSpeaking,
     transcript,
     lastCommand,

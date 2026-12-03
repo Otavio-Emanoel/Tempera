@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Home,
-  Sparkles,
+  Refrigerator,
   Hand,
   User,
   Search,
@@ -33,7 +33,7 @@ const TOP_NAV_ITEMS: Array<{
 }> = [
   { id: 'home', label: 'Início', icon: Home, iconClassName: 'w-4 h-4' },
   { id: 'search', label: 'Pesquisar', icon: Search, iconClassName: 'w-4 h-4 text-[#F57820]' },
-  { id: 'aiFridge', label: 'Geladeira IA', icon: Sparkles, iconClassName: 'w-4 h-4 text-[#F57820]' },
+  { id: 'aiFridge', label: 'Geladeira', icon: Refrigerator, iconClassName: 'w-4 h-4 text-[#F57820]' },
   { id: 'handsFree', label: 'Hands-Free', icon: Hand, iconClassName: 'w-4 h-4' },
   { id: 'profile', label: 'Perfil', icon: User, iconClassName: 'w-4 h-4', hideForGuest: true },
 ];

@@ -3,7 +3,7 @@
 import React from 'react';
 import {
   Home,
-  Sparkles,
+  Refrigerator,
   Hand,
   User,
   Search,
@@ -29,7 +29,7 @@ export default function FeedBottomNavbar({
       {[
         { id: 'home' as NavTab, label: 'Início', icon: Home },
         { id: 'search' as NavTab, label: 'Busca', icon: Search },
-        { id: 'aiFridge' as NavTab, label: 'Geladeira IA', icon: Sparkles },
+        { id: 'aiFridge' as NavTab, label: 'Geladeira', icon: Refrigerator },
         { id: 'handsFree' as NavTab, label: 'Hands-Free', icon: Hand },
         ...(!isGuest ? [{ id: 'profile' as NavTab, label: 'Perfil', icon: User }] : []),
       ].map((tab) => {

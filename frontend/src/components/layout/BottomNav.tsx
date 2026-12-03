@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Utensils, Calendar, ShoppingCart, Sparkles, User } from 'lucide-react';
+import { Utensils, Calendar, ShoppingCart, Refrigerator, User } from 'lucide-react';
 
 export const BottomNav: React.FC = () => {
   const pathname = usePathname();
@@ -22,7 +22,7 @@ export const BottomNav: React.FC = () => {
   const tabs = [
     { href: '/feed', label: 'Início', icon: Utensils },
     { href: '/meal-planner', label: 'Cardápio', icon: Calendar },
-    { href: '/ai-fridge', label: 'Geladeira IA', icon: Sparkles },
+    { href: '/ai-fridge', label: 'Geladeira', icon: Refrigerator },
     { href: '/shopping-list', label: 'Lista', icon: ShoppingCart },
     { href: '/profile', label: 'Perfil', icon: User },
   ];

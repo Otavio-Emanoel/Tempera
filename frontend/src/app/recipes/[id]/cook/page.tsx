@@ -99,6 +99,7 @@ export default function CookingModePage({ params }: PageProps) {
       {session.voiceControlEnabled && (
         <VoiceControlWidget
           isListening={session.voice.isListening}
+          isLoadingEngine={session.voice.isLoadingEngine}
           isSpeaking={session.voice.isSpeaking || session.isSpeaking}
           isSupported={session.voice.isSupported}
           transcript={session.voice.transcript}

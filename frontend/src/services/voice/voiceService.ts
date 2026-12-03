@@ -189,12 +189,33 @@ export const cancelSpeech = (): void => {
   }
 };
 
+import { isVoskAudioSupported } from './voskEngine';
+
 /**
- * Verifica se o navegador suporta Web Speech Recognition
+ * Verifica se o navegador expõe a Web Speech API nativa (Chrome/Edge/Safari).
+ */
+export const isWebSpeechApiAvailable = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+};
+
+/**
+ * Detecta navegadores que bloqueiam os servidores proprietários da Web Speech API (ex.: Brave)
+ * ou ambientes sem Web Speech nativa, preferindo o motor local Vosk pt-BR diretamente.
+ */
+export const shouldPreferLocalVosk = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  if (!isWebSpeechApiAvailable()) return true;
+  const nav = navigator as Navigator & { brave?: unknown };
+  return Boolean(nav.brave);
+};
+
+/**
+ * Verifica se o navegador suporta reconhecimento de voz (Web Speech API ou Vosk via Web Audio).
  */
 export const isSpeechRecognitionSupported = (): boolean => {
   if (typeof window === 'undefined') return false;
-  return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  return isWebSpeechApiAvailable() || isVoskAudioSupported();
 };
 
 /**
@@ -223,6 +244,10 @@ export function createSpeechRecognizer(
     recognition.maxAlternatives = 1;
 
     recognition.onresult = (event) => {
+      if (typeof window !== 'undefined' && window.speechSynthesis?.speaking) {
+        return;
+      }
+
       let finalTranscript = '';
       let interimTranscript = '';
 

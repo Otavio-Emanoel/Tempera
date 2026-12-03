@@ -64,3 +64,67 @@ test.describe('Controle de Voz Hands-Free (Web Speech)', () => {
     await micToggleBtn.click({ force: true });
   });
 });
+
+test.describe('Fallback Automático para Vosk pt-BR (Erro network na Web Speech API)', () => {
+  test('Deve alternar para Vosk local quando SpeechRecognition falhar com network', async ({ page }) => {
+    await page.addInitScript(() => {
+      class FailingSpeechRecognition {
+        continuous = true;
+        interimResults = true;
+        lang = 'pt-BR';
+        maxAlternatives = 1;
+        onstart: (() => void) | null = null;
+        onend: (() => void) | null = null;
+        onerror: ((ev: { error: string }) => void) | null = null;
+        onresult: (() => void) | null = null;
+
+        start() {
+          setTimeout(() => {
+            this.onerror?.({ error: 'network' });
+            this.onend?.();
+          }, 30);
+        }
+        stop() {
+          this.onend?.();
+        }
+        abort() {
+          this.onend?.();
+        }
+      }
+
+      const win = window as unknown as Record<string, unknown>;
+      win.SpeechRecognition = FailingSpeechRecognition;
+      win.webkitSpeechRecognition = FailingSpeechRecognition;
+
+      // Fornece stream de áudio sintético em Chromium headless para validar todo o pipeline AudioContext + Vosk WASM
+      const mediaDevices = (navigator.mediaDevices || {}) as MediaDevices;
+      Object.defineProperty(navigator, 'mediaDevices', {
+        configurable: true,
+        value: {
+          ...mediaDevices,
+          getUserMedia: async () => {
+            const Ctx =
+              window.AudioContext ||
+              (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+            const ctx = new Ctx();
+            const dest = ctx.createMediaStreamDestination();
+            return dest.stream;
+          },
+        },
+      });
+    });
+
+    await page.goto('/recipes/1/cook');
+
+    const micToggleBtn = page.getByTestId('voice-toggle-mic-btn');
+    await expect(micToggleBtn).toBeVisible({ timeout: 10000 });
+    await micToggleBtn.click();
+
+    const voiceWidget = page.getByTestId('voice-control-widget');
+    await expect(voiceWidget).not.toContainText('Sem conexão para o reconhecimento de voz');
+
+    // Aguarda carregamento real de /voice/vosk.js + /voice/vosk-model-small-pt-0.3.tar.gz e ativação da escuta
+    await expect(page.getByTestId('voice-toggle-btn')).toContainText('OUVINDO', { timeout: 30000 });
+    await expect(voiceWidget).toContainText('OUVINDO...');
+  });
+});
