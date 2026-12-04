@@ -36,7 +36,9 @@ export class PaymentService {
     return {
       hasCpfCnpj,
       paymentProvider: env.PAYMENT_PROVIDER,
-      sandboxMode: env.PAYMENT_PROVIDER === 'mock' || env.ASAAS_ENVIRONMENT !== 'production',
+      sandboxMode:
+        env.PAYMENT_PROVIDER === 'mock' ||
+        (env.PAYMENT_PROVIDER === 'asaas' ? asaasPaymentProvider.isSandboxMode() : env.ASAAS_ENVIRONMENT !== 'production'),
     };
   }
 
@@ -520,7 +522,7 @@ export class PaymentService {
   async mockApprovePayment(paymentId: string): Promise<{ success: boolean; subscription: UserSubscriptionData }> {
     if (
       (env.NODE_ENV === 'production' && env.PAYMENT_PROVIDER !== 'mock') ||
-      (env.PAYMENT_PROVIDER === 'asaas' && env.ASAAS_ENVIRONMENT === 'production')
+      (env.PAYMENT_PROVIDER === 'asaas' && !asaasPaymentProvider.isSandboxMode())
     ) {
       throw AppError.forbidden(
         'O endpoint de aprovação Sandbox está desabilitado em ambiente de produção.',
@@ -535,7 +537,7 @@ export class PaymentService {
     }
 
     const paymentData = paymentDoc.data()!;
-    if (paymentData.provider === 'asaas' && env.ASAAS_ENVIRONMENT === 'sandbox') {
+    if (paymentData.provider === 'asaas' && asaasPaymentProvider.isSandboxMode()) {
       await asaasPaymentProvider.confirmSandboxPayment(paymentId, Number(paymentData.amountBrl || 0));
     }
 

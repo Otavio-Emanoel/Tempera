@@ -32,17 +32,20 @@ describe('AsaasPaymentProvider', () => {
   };
 
   let origApiKey: string | undefined;
+  let origApiKeyB64: string | undefined;
   let origEnv: 'sandbox' | 'production';
   let origBaseUrl: string | undefined;
   let origWebhookToken: string | undefined;
 
   beforeEach(() => {
     origApiKey = env.ASAAS_API_KEY;
+    origApiKeyB64 = env.ASAAS_API_KEY_B64;
     origEnv = env.ASAAS_ENVIRONMENT;
     origBaseUrl = env.ASAAS_BASE_URL;
     origWebhookToken = env.ASAAS_WEBHOOK_TOKEN;
 
     env.ASAAS_API_KEY = '$aact_sandbox_test_key';
+    env.ASAAS_API_KEY_B64 = undefined;
     env.ASAAS_ENVIRONMENT = 'sandbox';
     env.ASAAS_BASE_URL = undefined;
     env.ASAAS_WEBHOOK_TOKEN = undefined;
@@ -52,6 +55,7 @@ describe('AsaasPaymentProvider', () => {
 
   afterEach(() => {
     env.ASAAS_API_KEY = origApiKey;
+    env.ASAAS_API_KEY_B64 = origApiKeyB64;
     env.ASAAS_ENVIRONMENT = origEnv;
     env.ASAAS_BASE_URL = origBaseUrl;
     env.ASAAS_WEBHOOK_TOKEN = origWebhookToken;
@@ -209,5 +213,54 @@ describe('AsaasPaymentProvider', () => {
 
     env.ASAAS_ENVIRONMENT = 'production';
     await expect(provider.confirmSandboxPayment('pay_1', 9.9)).rejects.toThrow(AppError);
+  });
+
+  it('deve normalizar chaves escapadas/Base64 e auto-detectar produção para chave $aact_prod_', async () => {
+    env.ASAAS_ENVIRONMENT = 'sandbox';
+    env.ASAAS_API_KEY = '$$aact_prod_123456';
+
+    expect(provider.isSandboxMode()).toBe(false);
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: [] }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: 'cus_prod_1' }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: 'pay_prod_1', value: 9.9 }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ encodedImage: 'AAA=', payload: 'PIX' }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const charge = await provider.createPixCharge('user-prod', samplePlan, {
+      cpfCnpj: '111.444.777-35',
+    });
+
+    expect(charge.sandboxMode).toBe(false);
+    expect(fetchMock.mock.calls[0][0]).toContain('https://api.asaas.com/v3/');
+    const headers = fetchMock.mock.calls[0][1]?.headers as Record<string, string>;
+    expect(headers['access_token']).toBe('$aact_prod_123456');
+
+    env.ASAAS_API_KEY = undefined;
+    env.ASAAS_API_KEY_B64 = Buffer.from('$aact_prod_b64_key', 'utf8').toString('base64');
+    expect(provider.isSandboxMode()).toBe(false);
+  });
+
+  it('deve recriar cliente automaticamente se existingCustomerId antigo falhar com 400 na troca de ambiente', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ errors: [{ description: 'Cliente inválido' }] }), { status: 400 })
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify({ data: [] }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: 'cus_new_prod' }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ id: 'pay_new_1', value: 9.9 }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ encodedImage: 'AAA=', payload: 'PIX' }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const charge = await provider.createPixCharge('user-migrated', samplePlan, {
+      existingCustomerId: 'cus_old_sandbox',
+      cpfCnpj: '111.444.777-35',
+    });
+
+    expect(charge.asaasCustomerId).toBe('cus_new_prod');
+    expect(charge.paymentId).toBe('pay_new_1');
   });
 });

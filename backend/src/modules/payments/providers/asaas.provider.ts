@@ -45,8 +45,43 @@ const CANCELLED_STATUSES = new Set([
 export class AsaasPaymentProvider implements IPaymentProvider {
   name = 'asaas';
 
+  private normalizeApiKeyCandidate(value?: string): string {
+    if (!value) return '';
+    let normalized = value.trim().replace(/^['"]|['"]$/g, '');
+    if (normalized.startsWith('\\$')) {
+      normalized = normalized.slice(1);
+    }
+    if (normalized.startsWith('$$')) {
+      normalized = normalized.slice(1);
+    }
+    if (/^aact_(prod|hmlg|sandbox)_/.test(normalized)) {
+      normalized = `$${normalized}`;
+    }
+    return normalized;
+  }
+
+  private resolveConfiguredApiKey(): string {
+    const direct = this.normalizeApiKeyCandidate(env.ASAAS_API_KEY);
+    if (direct && (direct.startsWith('$aact_') || !env.ASAAS_API_KEY_B64)) {
+      return direct;
+    }
+
+    const b64Raw = env.ASAAS_API_KEY_B64?.trim().replace(/^['"]|['"]$/g, '') || '';
+    if (b64Raw) {
+      try {
+        const decoded = Buffer.from(b64Raw, 'base64').toString('utf8');
+        const normalized = this.normalizeApiKeyCandidate(decoded);
+        if (normalized) return normalized;
+      } catch {
+        // Ignora Base64 inválido
+      }
+    }
+
+    return direct;
+  }
+
   private getApiKey(): string {
-    const raw = env.ASAAS_API_KEY?.trim().replace(/^['"]|['"]$/g, '') || '';
+    const raw = this.resolveConfiguredApiKey();
     if (!raw) {
       throw new AppError(
         503,
@@ -57,13 +92,27 @@ export class AsaasPaymentProvider implements IPaymentProvider {
     return raw;
   }
 
+  isSandboxMode(): boolean {
+    if (env.ASAAS_BASE_URL) {
+      return env.ASAAS_BASE_URL.includes('sandbox');
+    }
+    const key = this.resolveConfiguredApiKey();
+    if (key.startsWith('$aact_prod_')) {
+      return false;
+    }
+    if (key.startsWith('$aact_hmlg_')) {
+      return true;
+    }
+    return env.ASAAS_ENVIRONMENT !== 'production';
+  }
+
   private getBaseUrl(): string {
     if (env.ASAAS_BASE_URL) {
       return env.ASAAS_BASE_URL.replace(/\/+$/, '');
     }
-    return env.ASAAS_ENVIRONMENT === 'production'
-      ? 'https://api.asaas.com/v3'
-      : 'https://api-sandbox.asaas.com/v3';
+    return this.isSandboxMode()
+      ? 'https://api-sandbox.asaas.com/v3'
+      : 'https://api.asaas.com/v3';
   }
 
   private getTodayBrtDate(): string {
@@ -149,6 +198,10 @@ export class AsaasPaymentProvider implements IPaymentProvider {
 
     if (!response.ok) {
       const firstError = data?.errors?.[0]?.description;
+      console.error(
+        `[Asaas] HTTP ${response.status} em ${init?.method || 'GET'} ${path}:`,
+        firstError || rawText?.slice(0, 300) || 'sem detalhes'
+      );
       if (response.status === 400 || response.status === 422) {
         throw AppError.badRequest(
           firstError || 'Dados inválidos para cobrança Asaas.',
@@ -232,19 +285,36 @@ export class AsaasPaymentProvider implements IPaymentProvider {
     plan: SubscriptionPlan,
     customer?: PaymentCustomerContext
   ): Promise<PixChargeResponse> {
-    const customerId = await this.ensureCustomer(uid, customer);
+    let customerId = await this.ensureCustomer(uid, customer);
 
-    const payment = await this.asaasRequest<AsaasPaymentResponse>('/payments', {
-      method: 'POST',
-      body: JSON.stringify({
-        customer: customerId,
-        billingType: 'PIX',
-        value: plan.priceBrl,
-        dueDate: this.getTodayBrtDate(),
-        description: `Assinatura Tempera - ${plan.name}`,
-        externalReference: `tempera:${uid}:${plan.id}`,
-      }),
-    });
+    const createPaymentForCustomer = (targetCustomerId: string) =>
+      this.asaasRequest<AsaasPaymentResponse>('/payments', {
+        method: 'POST',
+        body: JSON.stringify({
+          customer: targetCustomerId,
+          billingType: 'PIX',
+          value: plan.priceBrl,
+          dueDate: this.getTodayBrtDate(),
+          description: `Assinatura Tempera - ${plan.name}`,
+          externalReference: `tempera:${uid}:${plan.id}`,
+        }),
+      });
+
+    let payment: AsaasPaymentResponse;
+    try {
+      payment = await createPaymentForCustomer(customerId);
+    } catch (err) {
+      // Se havia customerId salvo de outro ambiente (ex.: Sandbox -> Produção), resolve novamente
+      if (customer?.existingCustomerId && err instanceof AppError && err.statusCode === 400) {
+        customerId = await this.ensureCustomer(uid, {
+          ...customer,
+          existingCustomerId: undefined,
+        });
+        payment = await createPaymentForCustomer(customerId);
+      } else {
+        throw err;
+      }
+    }
 
     const qr = await this.asaasRequest<AsaasPixQrCodeResponse>(
       `/payments/${encodeURIComponent(payment.id)}/pixQrCode`
@@ -264,7 +334,7 @@ export class AsaasPaymentProvider implements IPaymentProvider {
       pixCopiaECola: qr.payload,
       invoiceUrl: payment.invoiceUrl ?? null,
       provider: 'asaas',
-      sandboxMode: env.ASAAS_ENVIRONMENT !== 'production',
+      sandboxMode: this.isSandboxMode(),
       asaasCustomerId: customerId,
       expiresAt: this.parseAsaasExpiration(qr.expirationDate),
       status: 'pending',
@@ -282,7 +352,7 @@ export class AsaasPaymentProvider implements IPaymentProvider {
   }
 
   async confirmSandboxPayment(paymentId: string, amountBrl: number): Promise<void> {
-    if (env.ASAAS_ENVIRONMENT !== 'sandbox') {
+    if (!this.isSandboxMode()) {
       throw AppError.forbidden(
         'Confirmação manual só é permitida no ambiente Asaas Sandbox.',
         ErrorCode.AUTH_FORBIDDEN_ADMIN

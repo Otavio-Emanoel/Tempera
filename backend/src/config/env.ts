@@ -36,6 +36,7 @@ export const envSchema = z.object({
   // Configurações do Gateway Asaas (API v3)
   ASAAS_ENVIRONMENT: z.enum(['sandbox', 'production']).default('sandbox'),
   ASAAS_API_KEY: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
+  ASAAS_API_KEY_B64: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
   ASAAS_BASE_URL: z.preprocess((v) => (v === '' ? undefined : v), z.string().url().optional()),
   ASAAS_WEBHOOK_TOKEN: z.preprocess((v) => (v === '' ? undefined : v), z.string().optional()),
 });
