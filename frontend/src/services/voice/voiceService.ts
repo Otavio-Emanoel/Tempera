@@ -79,21 +79,14 @@ export function parseVoiceCommand(rawText: string, confidence: number = 0.95): V
     return { type: 'PREV_STEP', transcript: rawText, confidence, rawText };
   }
 
-  // 3. Próximo Passo
-  if (
-    /\b(proximo|proxima|avancar|avanca|avance|avancar passo|proximo passo|proxima etapa|seguir|adiante|passo seguinte|seguinte|continua|continuar|frente|passo)\b/i.test(norm)
-  ) {
-    return { type: 'NEXT_STEP', transcript: rawText, confidence, rawText };
-  }
-
-  // 4. Repetir Instrução
+  // 3. Repetir Instrução (avaliado antes de Próximo Passo para capturar "repetir passo")
   if (
     /\b(repetir|repete|ler de novo|falar de novo|o que e pra fazer|repita|ler instrucao|leia)\b/i.test(norm)
   ) {
     return { type: 'REPEAT_STEP', transcript: rawText, confidence, rawText };
   }
 
-  // 5. Timer: Iniciar / Pausar / Alternar
+  // 4. Timer: Iniciar / Pausar / Alternar
   if (/\b(iniciar timer|comecar timer|play timer|iniciar cronometro|comecar cronometro)\b/i.test(norm)) {
     return { type: 'START_TIMER', transcript: rawText, confidence, rawText };
   }
@@ -104,17 +97,17 @@ export function parseVoiceCommand(rawText: string, confidence: number = 0.95): V
     return { type: 'TOGGLE_TIMER', transcript: rawText, confidence, rawText };
   }
 
-  // 6. Ingredientes
+  // 5. Ingredientes
   if (/\b(ingredientes|quais ingredientes|ingrediente|o que preciso|itens)\b/i.test(norm)) {
     return { type: 'READ_INGREDIENTS', transcript: rawText, confidence, rawText };
   }
 
-  // 7. Concluir / Finalizar
+  // 6. Concluir / Finalizar
   if (/\b(finalizar|concluir|terminei|acabei|pronto|finalizar receita|concluir receita)\b/i.test(norm)) {
     return { type: 'FINISH_RECIPE', transcript: rawText, confidence, rawText };
   }
 
-  // 8. Adicionar Ingrediente por Voz (Geladeira Inteligente / Despensa)
+  // 7. Adicionar Ingrediente por Voz (Geladeira Inteligente / Despensa)
   if (
     /\b(adicionar|coloque|colocar|adicione|por ingrediente|bota)\b/i.test(norm) &&
     !/\b(passo|timer)\b/i.test(norm)
@@ -131,16 +124,23 @@ export function parseVoiceCommand(rawText: string, confidence: number = 0.95): V
     };
   }
 
-  // 9. Gerar / Buscar Receita com IA
+  // 8. Gerar / Buscar Receita com IA
   if (
     /\b(buscar receita|encontrar receita|criar receita|gerar receita|gerar com ia|fazer receita|cozinhar com o que tenho|gerar da geladeira)\b/i.test(norm)
   ) {
     return { type: 'GENERATE_RECIPE', transcript: rawText, confidence, rawText };
   }
 
-  // 10. Ajuda / Comandos
+  // 9. Ajuda / Comandos
   if (/\b(ajuda|comandos|o que posso falar|quais os comandos|socorro|menu)\b/i.test(norm)) {
     return { type: 'HELP', transcript: rawText, confidence, rawText };
+  }
+
+  // 10. Próximo Passo (avaliado após comandos específicos que podem mencionar a palavra "passo")
+  if (
+    /\b(proximo|proxima|avancar|avanca|avance|avancar passo|proximo passo|proxima etapa|seguir|adiante|passo seguinte|seguinte|continua|continuar|frente|passo)\b/i.test(norm)
+  ) {
+    return { type: 'NEXT_STEP', transcript: rawText, confidence, rawText };
   }
 
   return { type: 'UNKNOWN', transcript: rawText, confidence, rawText };

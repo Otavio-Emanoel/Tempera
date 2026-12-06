@@ -345,13 +345,36 @@ export interface PixChargeResponse {
   expiresInSeconds: number;
 }
 
+export interface PaymentSubscriptionData {
+  tier?: SubscriptionStatus['tier'];
+  active?: boolean;
+  isActive?: boolean;
+  planId?: string | null;
+  lastPaymentId?: string | null;
+  startedAt?: string;
+  expiresAt?: string | null;
+  hasCpfCnpj?: boolean;
+  paymentProvider?: string;
+  sandboxMode?: boolean;
+  aiQuotaLimit?: number;
+  aiQuotaUsed?: number;
+  aiQuotaRemaining?: number;
+  rewardedAdBonusToday?: number;
+  aiQuota?: {
+    dailyLimit?: number;
+    usedToday?: number;
+    lastResetDate?: string;
+    rewardedAdBonusToday?: number;
+  };
+}
+
 export interface PaymentStatusResponse {
   paymentId: string;
   status: 'pending' | 'approved' | 'expired' | 'cancelled';
   provider?: string;
   providerStatus?: string;
   approvedAt?: string;
-  subscription?: Record<string, any>;
+  subscription?: PaymentSubscriptionData;
 }
 
 export interface SystemMetrics {

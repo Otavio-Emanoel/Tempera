@@ -14,6 +14,19 @@ type PopoverDivElement = HTMLDivElement & {
   hidePopover?: () => void;
 };
 
+type InvokerButtonAttributes = React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  commandfor?: string;
+  command?: string;
+};
+
+type PopoverDivAttributes = React.HTMLAttributes<HTMLDivElement> & {
+  popover?: 'auto' | 'manual' | 'hint';
+};
+
+type FocusgroupDivAttributes = React.HTMLAttributes<HTMLDivElement> & {
+  focusgroup?: string;
+};
+
 /**
  * Menu dropdown Neo-Brutalista para ordenação de receitas no Feed.
  * Usa Popover API, Invoker Commands, CSS Anchor Positioning (com fallback JS)
@@ -265,7 +278,7 @@ export default function FeedSortDropdown({
         }}
         onClick={handleTriggerClick}
         onKeyDown={handleTriggerKeyDown}
-        {...({ commandfor: menuId, command: 'toggle-popover' } as any)}
+        {...({ commandfor: menuId, command: 'toggle-popover' } as InvokerButtonAttributes)}
         className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-black font-display neo-border-sm neo-shadow-sm cursor-pointer transition-colors ${
           isOpen
             ? 'bg-[#FED74C] text-[#0C0A09]'
@@ -288,13 +301,13 @@ export default function FeedSortDropdown({
         id={menuId}
         ref={menuRef}
         className="tempera-sort-popover bg-white neo-border neo-shadow rounded-2xl p-1.5 min-w-[220px]"
-        {...({ popover: 'auto' } as any)}
+        {...({ popover: 'auto' } as PopoverDivAttributes)}
       >
         <div
           ref={groupRef}
           className="tempera-sort-menu"
           aria-labelledby={triggerId}
-          {...({ focusgroup: 'menu nomemory' } as any)}
+          {...({ focusgroup: 'menu nomemory' } as FocusgroupDivAttributes)}
         >
           <div role="group" aria-label="Opções de ordenação" className="flex flex-col gap-1">
             {RECIPE_SORT_OPTIONS.map((option) => {

@@ -139,5 +139,12 @@ test.describe('Testes Unitários: Normalização e Parser de Voz (voiceService)'
       expect(parseVoiceCommand('passo anterior').type).toBe('PREV_STEP');
       expect(parseVoiceCommand('avançar anterior').type).toBe('PREV_STEP');
     });
+
+    test('deve priorizar REPEAT_STEP, timers e READ_INGREDIENTS mesmo quando a frase inclui a palavra passo', () => {
+      expect(parseVoiceCommand('repetir passo').type).toBe('REPEAT_STEP');
+      expect(parseVoiceCommand('repita o passo').type).toBe('REPEAT_STEP');
+      expect(parseVoiceCommand('iniciar timer do passo').type).toBe('START_TIMER');
+      expect(parseVoiceCommand('ingredientes do passo').type).toBe('READ_INGREDIENTS');
+    });
   });
 });

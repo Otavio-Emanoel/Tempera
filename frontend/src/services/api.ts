@@ -17,6 +17,8 @@ import type {
   SubscriptionPlan,
   SubscriptionStatus,
   PixChargeResponse,
+  PaymentSubscriptionData,
+  PaymentStatusResponse,
   SystemMetrics,
   UserRole,
   SavedAiRecipe,
@@ -806,7 +808,7 @@ export const api = {
     },
 
     getSubscriptionStatus: async (): Promise<SubscriptionStatus> => {
-      const raw = await request<Record<string, any>>('/payments/subscription-status');
+      const raw = await request<PaymentSubscriptionData>('/payments/subscription-status');
       const dailyLimit = raw?.aiQuota?.dailyLimit ?? raw?.aiQuotaLimit ?? 3;
       const bonus = raw?.aiQuota?.rewardedAdBonusToday ?? raw?.rewardedAdBonusToday ?? 0;
       const totalLimit = dailyLimit + bonus;
@@ -833,7 +835,7 @@ export const api = {
       cpfCnpj?: string
     ): Promise<PixChargeResponse> => {
       const cleanCpf = cpfCnpj?.replace(/\D/g, '');
-      const raw = await request<Record<string, any>>('/payments/create-pix', {
+      const raw = await request<Partial<PixChargeResponse>>('/payments/create-pix', {
         method: 'POST',
         body: JSON.stringify({
           planId,
@@ -845,7 +847,7 @@ export const api = {
       const qrBase64 = raw?.pixQrCodeBase64 || raw?.qrCodeBase64 || '';
       const payload = raw?.pixCopiaECola || raw?.qrCodePayload || '';
       return {
-        paymentId: raw.paymentId,
+        paymentId: raw.paymentId || '',
         planId: raw.planId ?? planId,
         status: raw.status || 'pending',
         qrCodeBase64: qrBase64,
@@ -855,20 +857,26 @@ export const api = {
         invoiceUrl: raw?.invoiceUrl ?? null,
         provider: raw?.provider,
         sandboxMode: Boolean(raw?.sandboxMode),
-        amountBrl: raw.amountBrl,
+        amountBrl: raw.amountBrl ?? 0,
         expiresAt: raw.expiresAt,
-        expiresInSeconds: Number.isFinite(raw?.expiresInSeconds) ? raw.expiresInSeconds : expiresInSeconds,
+        expiresInSeconds:
+          typeof raw?.expiresInSeconds === 'number' && Number.isFinite(raw.expiresInSeconds)
+            ? raw.expiresInSeconds
+            : expiresInSeconds,
       };
     },
 
-    getPaymentStatus: async (paymentId: string): Promise<import('../types/api').PaymentStatusResponse> => {
-      return request(`/payments/${encodeURIComponent(paymentId)}/status`);
+    getPaymentStatus: async (paymentId: string): Promise<PaymentStatusResponse> => {
+      return request<PaymentStatusResponse>(`/payments/${encodeURIComponent(paymentId)}/status`);
     },
 
     rewardedAdUnlock: async (): Promise<{ success: boolean; bonusRemaining: number }> => {
-      const raw = await request<Record<string, any>>('/payments/rewarded-ad-unlock', {
-        method: 'POST',
-      });
+      const raw = await request<{ newRemainingToday?: number; bonusRemaining?: number }>(
+        '/payments/rewarded-ad-unlock',
+        {
+          method: 'POST',
+        }
+      );
       return {
         success: true,
         bonusRemaining: raw?.newRemainingToday ?? raw?.bonusRemaining ?? 1,
