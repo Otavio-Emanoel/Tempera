@@ -30,12 +30,11 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     let active = true;
     const checkRole = async () => {
+      if (tokenStorage.isGuest()) {
+        if (active) setIsAuthorized(false);
+        return;
+      }
       try {
-        const cached = tokenStorage.getUser<UserProfile>();
-        if (cached?.role === 'ADMIN') {
-          if (active) setIsAuthorized(true);
-          return;
-        }
         const user = await api.auth.getMe();
         if (!active) return;
         if (user && user.role === 'ADMIN') {
