@@ -50,8 +50,29 @@ services:
       - FIREBASE_WEB_API_KEY=${FIREBASE_WEB_API_KEY:-emulator-api-key}
       - OLLAMA_BASE_URL=http://host.docker.internal:11434/v1
       - OLLAMA_MODEL=qwen2.5:1.5b
+      - HOST_METRICS_URL=http://node-exporter:9100/metrics
     depends_on:
       - firebase-emulator
+      - node-exporter
+    restart: unless-stopped
+    networks:
+      - tempera-dev-network
+
+  # ==========================================
+  # Serviço 3: Coletor de Métricas da VPS (Somente-Leitura)
+  # ==========================================
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: tempera-dev-node-exporter
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.rootfs=/rootfs'
+      - '--path.sysfs=/host/sys'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
     restart: unless-stopped
     networks:
       - tempera-dev-network
