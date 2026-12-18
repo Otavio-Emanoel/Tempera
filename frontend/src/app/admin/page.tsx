@@ -23,6 +23,7 @@ export default function AdminDashboardPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [updatingUid, setUpdatingUid] = useState<string | null>(null);
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
+  const [hasNonAdminSession, setHasNonAdminSession] = useState<boolean>(false);
   const [isLive, setIsLive] = useState(true);
   const [streamStatus, setStreamStatus] = useState<StreamStatus>('connecting');
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
@@ -31,7 +32,10 @@ export default function AdminDashboardPage() {
     let active = true;
     const checkRole = async () => {
       if (tokenStorage.isGuest()) {
-        if (active) setIsAuthorized(false);
+        if (active) {
+          setHasNonAdminSession(true);
+          setIsAuthorized(false);
+        }
         return;
       }
       try {
@@ -40,13 +44,17 @@ export default function AdminDashboardPage() {
         if (user && user.role === 'ADMIN') {
           setIsAuthorized(true);
         } else {
+          setHasNonAdminSession(Boolean(user));
           setIsAuthorized(false);
           if (user) {
             router.replace('/feed');
           }
         }
       } catch {
-        if (active) setIsAuthorized(false);
+        if (active) {
+          setHasNonAdminSession(false);
+          setIsAuthorized(false);
+        }
       }
     };
     void checkRole();
@@ -210,10 +218,10 @@ export default function AdminDashboardPage() {
               Fazer Login
             </Link>
             <Link
-              href="/feed"
+              href={hasNonAdminSession ? '/feed' : '/?screen=choice'}
               className="bg-white text-[#0C0A09] px-4 py-2 rounded-xl neo-border-sm font-display text-xs font-black"
             >
-              Voltar ao Feed
+              {hasNonAdminSession ? 'Voltar ao Feed' : 'Tela Inicial'}
             </Link>
           </div>
         </div>

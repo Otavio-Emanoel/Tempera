@@ -8,10 +8,12 @@ import SubscriptionPlanCards from '../../components/subscription/SubscriptionPla
 import PixCheckoutModal from '../../components/subscription/PixCheckoutModal';
 import { api } from '../../services/api';
 import { ensureAuthenticatedSession } from '../../services/authSession';
+import { useSessionGate } from '../../hooks/useSessionGate';
 import { sanitizeErrorMessage } from '../../utils/friendlyError';
 import type { PixChargeResponse, SubscriptionPlan, SubscriptionStatus } from '../../types/api';
 
 export default function SubscriptionPage() {
+  const gate = useSessionGate('auth-only');
   const [billingPeriod, setBillingPeriod] = useState<'monthly' | 'annual'>('monthly');
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [subscriptionStatus, setSubscriptionStatus] = useState<SubscriptionStatus | null>(null);
@@ -49,8 +51,9 @@ export default function SubscriptionPage() {
   }, []);
 
   useEffect(() => {
+    if (gate.status !== 'authenticated' && gate.status !== 'guest') return;
     void loadSubscriptionData();
-  }, [loadSubscriptionData]);
+  }, [loadSubscriptionData, gate.status]);
 
   const monthlyPlan = plans.find((p) => p.id === 'tempera-chef-monthly' || p.period === 'monthly');
   const annualPlan = plans.find((p) => p.id === 'tempera-chef-annual' || p.period === 'annual');
@@ -104,6 +107,14 @@ export default function SubscriptionPage() {
   const handlePaymentApproved = useCallback(() => {
     void loadSubscriptionData();
   }, [loadSubscriptionData]);
+
+  if (gate.status === 'checking' || gate.status === 'unauthenticated') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#FFF9F2] text-[#0C0A09]">
+        <div className="w-8 h-8 border-3 border-[#0C0A09] border-t-[#F57820] rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FFF9F2] pb-24 lg:pb-12 animate-page-enter">

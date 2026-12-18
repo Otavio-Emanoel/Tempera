@@ -53,16 +53,12 @@ export const AppHeader: React.FC = () => {
       const cachedUser = tokenStorage.getUser<UserProfile>();
       setIsGuest(guest);
       setUser(guest ? null : cachedUser);
-      setHasSession(!guest && tokenStorage.isAuthenticated());
+      setHasSession(!guest && Boolean(cachedUser));
     };
 
     queueMicrotask(syncSessionState);
 
-    if (
-      pathname !== '/profile' &&
-      !tokenStorage.isGuest() &&
-      !tokenStorage.getUser<UserProfile>()
-    ) {
+    if (pathname !== '/profile' && !tokenStorage.isGuest()) {
       api.auth
         .getMe()
         .then((me) => {
@@ -72,7 +68,11 @@ export const AppHeader: React.FC = () => {
           setHasSession(true);
         })
         .catch(() => {
-          syncSessionState();
+          if (!active || isLoggingOutRef.current || tokenStorage.isGuest()) return;
+          tokenStorage.removeToken();
+          setUser(null);
+          setIsGuest(false);
+          setHasSession(false);
         });
     }
 
@@ -144,8 +144,12 @@ export const AppHeader: React.FC = () => {
     { href: '/meal-planner', label: 'Planejador', icon: Calendar },
     { href: '/shopping-list', label: 'Lista', icon: ShoppingCart },
     { href: '/ai-fridge', label: 'Geladeira', icon: Refrigerator },
-    { href: '/achievements', label: 'Conquistas', icon: Trophy },
-    { href: '/subscription', label: 'Assinatura', icon: Crown },
+    ...(!isGuest && hasSession
+      ? [
+          { href: '/achievements', label: 'Conquistas', icon: Trophy },
+          { href: '/subscription', label: 'Assinatura', icon: Crown },
+        ]
+      : []),
     ...(user?.role === 'ADMIN' ? [{ href: '/admin', label: 'Admin', icon: ShieldAlert }] : []),
   ];
 
@@ -201,17 +205,19 @@ export const AppHeader: React.FC = () => {
 
         {/* ACTIONS & USER PROFILE */}
         <div className="flex items-center gap-2.5">
-          {/* MEUS PRATOS (SALVOS & HISTÓRICO) */}
-          <Link
-            href="/history"
-            className={`hidden sm:flex items-center gap-1.5 text-[#0C0A09] px-3 py-1.5 rounded-xl neo-border-sm neo-shadow-sm font-display text-xs font-black transition-transform active:scale-95 ${
-              pathname === '/history' ? 'bg-[#FED74C]' : 'bg-white hover:bg-[#FED74C]'
-            }`}
-            title="Pratos Salvos & Histórico de Preparos"
-          >
-            <RotateCcwClock className="w-3.5 h-3.5 text-[#F57820]" />
-            <span className="hidden xl:inline">Meus Pratos</span>
-          </Link>
+          {/* MEUS PRATOS (APENAS AUTENTICADOS) */}
+          {isMounted && !isGuest && hasSession && (
+            <Link
+              href="/history"
+              className={`hidden sm:flex items-center gap-1.5 text-[#0C0A09] px-3 py-1.5 rounded-xl neo-border-sm neo-shadow-sm font-display text-xs font-black transition-transform active:scale-95 ${
+                pathname === '/history' ? 'bg-[#FED74C]' : 'bg-white hover:bg-[#FED74C]'
+              }`}
+              title="Pratos Salvos & Histórico de Preparos"
+            >
+              <RotateCcwClock className="w-3.5 h-3.5 text-[#F57820]" />
+              <span className="hidden xl:inline">Meus Pratos</span>
+            </Link>
+          )}
 
           {/* NOVA RECEITA (CTA APENAS PARA AUTENTICADOS) */}
           {isMounted && !isGuest && hasSession && (
@@ -224,26 +230,33 @@ export const AppHeader: React.FC = () => {
             </Link>
           )}
 
-          {/* PROFILE BUTTON */}
-          <Link
-            href="/profile"
-            className={`flex items-center gap-2 p-1 sm:px-3 sm:py-1.5 rounded-xl neo-border-sm font-display text-xs font-black transition-all ${
-              pathname === '/profile'
-                ? 'bg-[#FED74C] text-[#0C0A09] neo-shadow-sm'
-                : 'bg-white hover:bg-[#FFF9F2] text-[#0C0A09]'
-            }`}
-          >
-            <div className="w-7 h-7 rounded-lg bg-[#FED74C] neo-border-sm flex items-center justify-center overflow-hidden">
-              {isMounted && user?.photoURL ? (
-                <Image src={resolveAvatarUrl(user.photoURL)} alt="Avatar" width={28} height={28} className="object-cover" unoptimized />
-              ) : (
-                <User className="w-4 h-4 text-[#0C0A09]" />
-              )}
-            </div>
-            <span className="hidden md:inline max-w-[100px] truncate">
-              {isMounted ? (isGuest ? 'Visitante' : user?.displayName || 'Cozinheiro') : 'Cozinheiro'}
+          {/* PROFILE BUTTON (AUTENTICADO) OU BADGE VISITANTE */}
+          {isMounted && !isGuest && hasSession ? (
+            <Link
+              href="/profile"
+              className={`flex items-center gap-2 p-1 sm:px-3 sm:py-1.5 rounded-xl neo-border-sm font-display text-xs font-black transition-all ${
+                pathname === '/profile'
+                  ? 'bg-[#FED74C] text-[#0C0A09] neo-shadow-sm'
+                  : 'bg-white hover:bg-[#FFF9F2] text-[#0C0A09]'
+              }`}
+            >
+              <div className="w-7 h-7 rounded-lg bg-[#FED74C] neo-border-sm flex items-center justify-center overflow-hidden">
+                {user?.photoURL ? (
+                  <Image src={resolveAvatarUrl(user.photoURL)} alt="Avatar" width={28} height={28} className="object-cover" unoptimized />
+                ) : (
+                  <User className="w-4 h-4 text-[#0C0A09]" />
+                )}
+              </div>
+              <span className="hidden md:inline max-w-[100px] truncate">
+                {user?.displayName || user?.email || 'Minha Conta'}
+              </span>
+            </Link>
+          ) : isMounted && isGuest ? (
+            <span className="flex items-center gap-1.5 bg-[#FFF9F2] text-[#787878] px-3 py-1.5 rounded-xl neo-border-sm font-display text-xs font-black">
+              <User className="w-3.5 h-3.5" />
+              <span>Visitante</span>
             </span>
-          </Link>
+          ) : null}
 
           {/* BOTÃO SAIR (AUTENTICADO) OU ENTRAR (VISITANTE) */}
           {isMounted && !isGuest && hasSession && (
@@ -311,14 +324,16 @@ export const AppHeader: React.FC = () => {
           </div>
 
           <div className="pt-2 flex flex-col sm:flex-row items-stretch justify-between gap-2">
-            <Link
-              href="/history"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center justify-center gap-2 bg-[#FED74C] text-[#0C0A09] p-2.5 rounded-xl neo-border-sm font-display text-xs font-black"
-            >
-              <RotateCcwClock className="w-4 h-4 text-[#F57820]" />
-              <span>Pratos Salvos & Histórico</span>
-            </Link>
+            {isMounted && !isGuest && hasSession && (
+              <Link
+                href="/history"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-center gap-2 bg-[#FED74C] text-[#0C0A09] p-2.5 rounded-xl neo-border-sm font-display text-xs font-black"
+              >
+                <RotateCcwClock className="w-4 h-4 text-[#F57820]" />
+                <span>Pratos Salvos & Histórico</span>
+              </Link>
+            )}
             {isMounted && !isGuest && hasSession && (
               <Link
                 href="/recipes/create"
@@ -338,6 +353,16 @@ export const AppHeader: React.FC = () => {
                 <LogOut className="w-4 h-4" />
                 <span>Sair</span>
               </button>
+            )}
+            {isMounted && isGuest && (
+              <Link
+                href="/login"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-center gap-2 bg-[#FED74C] text-[#0C0A09] p-2.5 rounded-xl neo-border-sm font-display text-xs font-black"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>Entrar ou Criar Conta</span>
+              </Link>
             )}
           </div>
         </div>

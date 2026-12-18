@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import { api } from '../../services/api';
+import { useSessionGate } from '../../hooks/useSessionGate';
 import { sanitizeErrorMessage } from '../../utils/friendlyError';
 import type { MatchedRecipe } from '../../types/api';
 import { MOCK_RECIPES } from '../../data/mockRecipes';
@@ -59,6 +60,7 @@ function matchLocalCatalogFallback(ingredients: string[]): MatchedRecipe[] {
 }
 
 export default function AiFridgePage() {
+  const gate = useSessionGate('guest-or-auth');
   const [selectedIngredients, setSelectedIngredients] = useState<string[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
@@ -124,6 +126,14 @@ export default function AiFridgePage() {
     setSearchNotice(null);
     setSearchError(null);
   };
+
+  if (gate.status === 'checking' || gate.status === 'unauthenticated') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#FFF9F2] text-[#0C0A09]">
+        <div className="w-8 h-8 border-3 border-[#0C0A09] border-t-[#F57820] rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FFF9F2] pb-24 lg:pb-12 animate-page-enter">

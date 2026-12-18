@@ -10,6 +10,10 @@ export async function adminRoutes(app: FastifyInstance) {
   // Aplicar obrigatoriamente a verificação de Autenticação + Permissão de Admin
   app.addHook('onRequest', app.authenticate);
   app.addHook('onRequest', app.requireAdmin);
+  app.addHook('onSend', async (_request, reply, payload) => {
+    reply.header('Cache-Control', 'no-store');
+    return payload;
+  });
 
   // GET /api/admin/users
   app.get('/users', {
