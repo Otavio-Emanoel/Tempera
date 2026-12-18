@@ -1,5 +1,10 @@
 import type { FastifyInstance } from 'fastify';
-import { listUsersHandler, updateUserRoleHandler, getSystemMetricsHandler } from './admin.controller.js';
+import {
+  listUsersHandler,
+  updateUserRoleHandler,
+  getSystemMetricsHandler,
+  streamSystemMetricsHandler,
+} from './admin.controller.js';
 
 export async function adminRoutes(app: FastifyInstance) {
   // Aplicar obrigatoriamente a verificação de Autenticação + Permissão de Admin
@@ -88,4 +93,13 @@ export async function adminRoutes(app: FastifyInstance) {
       },
     },
   }, getSystemMetricsHandler);
+
+  // GET /api/admin/metrics/stream (SSE em tempo real)
+  app.get('/metrics/stream', {
+    schema: {
+      tags: ['Admin'],
+      summary: 'Stream SSE em tempo real com telemetria da API e métricas da VPS (Requer Admin)',
+      security: [{ bearerAuth: [] }],
+    },
+  }, streamSystemMetricsHandler);
 }

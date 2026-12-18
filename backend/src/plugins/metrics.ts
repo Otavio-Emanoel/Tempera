@@ -16,10 +16,17 @@ const metricsPlugin: FastifyPluginAsync = async (app: FastifyInstance) => {
 
   // 2. Medir latência na resposta e registrar no coletor de métricas
   app.addHook('onResponse', async (request: FastifyRequest, reply: FastifyReply) => {
+    if (request.user?.uid) {
+      metricsCollector.recordActiveUser(request.user.uid);
+    }
+
     if (request.startTime) {
+      const route = request.routeOptions?.url || request.url.split('?')[0] || 'unknown';
+      if (route === '/metrics' || route === '/api/admin/metrics/stream') {
+        return;
+      }
       const elapsedNanoseconds = process.hrtime.bigint() - request.startTime;
       const durationSeconds = Number(elapsedNanoseconds) / 1e9;
-      const route = request.routeOptions?.url || request.url.split('?')[0] || 'unknown';
       metricsCollector.recordHttpRequest(request.method, route, reply.statusCode, durationSeconds);
     }
   });

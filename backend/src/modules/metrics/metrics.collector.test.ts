@@ -63,4 +63,31 @@ describe('MetricsCollector (Motor de Telemetria e Observabilidade)', () => {
     expect(prometheusText).toContain('# HELP ai_operations_total');
     expect(prometheusText).toContain('ai_operations_total{provider="ollama",operation="fridge",status="success"} 1');
   });
+
+  it('deve calcular topRoutes, timeline ao vivo, req/s e usuários ativos', () => {
+    const now = Date.now();
+    collector.recordHttpRequest('GET', '/api/recipes', 200, 0.04, now - 1000);
+    collector.recordHttpRequest('GET', '/api/recipes', 200, 0.06, now);
+    collector.recordHttpRequest('POST', '/api/ai/fridge', 500, 0.25, now);
+    collector.recordActiveUser('user-1', now - 1000);
+    collector.recordActiveUser('user-2', now);
+    collector.recordActiveUser('user-old', now - 10 * 60 * 1000);
+
+    const summary = collector.getAdminMetricsSummary();
+    expect(summary.http.requestsPerSecond).toBeCloseTo(0.3, 1);
+    expect(summary.http.topRoutes[0]).toMatchObject({
+      method: 'GET',
+      route: '/api/recipes',
+      count: 2,
+      errorCount: 0,
+    });
+    expect(summary.http.topRoutes[1]).toMatchObject({
+      method: 'POST',
+      route: '/api/ai/fridge',
+      count: 1,
+      errorCount: 1,
+    });
+    expect(summary.http.timeline).toHaveLength(30);
+    expect(summary.users.activeLast5m).toBe(2);
+  });
 });

@@ -5,6 +5,21 @@ export interface LatencyPercentiles {
   avg: number;
 }
 
+export interface RouteUsageStat {
+  method: string;
+  route: string;
+  count: number;
+  errorCount: number;
+  avgLatencyMs: number;
+}
+
+export interface TrafficTimelinePoint {
+  timestamp: string;
+  requests: number;
+  errors: number;
+  avgLatencyMs: number;
+}
+
 export interface AdminMetricsSummary {
   uptimeSeconds: number;
   timestamp: string;
@@ -19,7 +34,13 @@ export interface AdminMetricsSummary {
     status3xx: number;
     status4xx: number;
     status5xx: number;
+    requestsPerSecond: number;
     latencyMs: LatencyPercentiles;
+    topRoutes: RouteUsageStat[];
+    timeline: TrafficTimelinePoint[];
+  };
+  users: {
+    activeLast5m: number;
   };
   security: {
     totalBlocked: number;
@@ -43,6 +64,9 @@ export interface AdminMetricsSummary {
 export class MetricsCollector {
   private httpRequests = new Map<string, number>();
   private httpLatenciesMs: number[] = [];
+  private routeStats = new Map<string, { method: string; route: string; count: number; errorCount: number; totalDurationMs: number }>();
+  private trafficBuckets = new Map<number, { requests: number; errors: number; totalLatencyMs: number }>();
+  private activeUsers = new Map<string, number>();
   private securityEvents = new Map<string, number>();
   private aiOperations = new Map<string, number>();
   private aiLatenciesMs: number[] = [];
@@ -50,13 +74,17 @@ export class MetricsCollector {
   private jobLatenciesMs: number[] = [];
 
   private readonly maxLatencySamples = 1000; // Ring buffer de amostras de latência
+  private readonly bucketSizeMs = 2000; // Buckets de 2 segundos para série temporal ao vivo
+  private readonly timelineBucketsCount = 30; // Últimos 60 segundos
+  private readonly activeUserWindowMs = 5 * 60 * 1000; // 5 minutos
 
   /**
    * Registra a conclusão de uma requisição HTTP.
    */
-  recordHttpRequest(method: string, route: string, statusCode: number, durationSeconds: number) {
+  recordHttpRequest(method: string, route: string, statusCode: number, durationSeconds: number, nowMs: number = Date.now()) {
+    const upperMethod = method.toUpperCase();
     const sanitizedRoute = route || 'unknown';
-    const key = `${method.toUpperCase()}:${sanitizedRoute}:${statusCode}`;
+    const key = `${upperMethod}:${sanitizedRoute}:${statusCode}`;
     this.httpRequests.set(key, (this.httpRequests.get(key) || 0) + 1);
 
     const durationMs = durationSeconds * 1000;
@@ -64,6 +92,56 @@ export class MetricsCollector {
     if (this.httpLatenciesMs.length > this.maxLatencySamples) {
       this.httpLatenciesMs.shift();
     }
+
+    const isError = statusCode >= 400;
+    const routeKey = `${upperMethod}:${sanitizedRoute}`;
+    const currentRouteStat = this.routeStats.get(routeKey) || {
+      method: upperMethod,
+      route: sanitizedRoute,
+      count: 0,
+      errorCount: 0,
+      totalDurationMs: 0,
+    };
+    currentRouteStat.count += 1;
+    if (isError) currentRouteStat.errorCount += 1;
+    currentRouteStat.totalDurationMs += durationMs;
+    this.routeStats.set(routeKey, currentRouteStat);
+
+    const bucketId = Math.floor(nowMs / this.bucketSizeMs) * this.bucketSizeMs;
+    const bucket = this.trafficBuckets.get(bucketId) || { requests: 0, errors: 0, totalLatencyMs: 0 };
+    bucket.requests += 1;
+    if (isError) bucket.errors += 1;
+    bucket.totalLatencyMs += durationMs;
+    this.trafficBuckets.set(bucketId, bucket);
+
+    this.pruneTrafficBuckets(nowMs);
+  }
+
+  /**
+   * Registra atividade recente de um usuário autenticado.
+   */
+  recordActiveUser(uid: string, nowMs: number = Date.now()) {
+    if (!uid) return;
+    this.activeUsers.set(uid, nowMs);
+  }
+
+  private pruneTrafficBuckets(nowMs: number) {
+    const cutoff = nowMs - this.timelineBucketsCount * this.bucketSizeMs * 2;
+    for (const bucketId of this.trafficBuckets.keys()) {
+      if (bucketId < cutoff) {
+        this.trafficBuckets.delete(bucketId);
+      }
+    }
+  }
+
+  private countActiveUsers(nowMs: number): number {
+    const cutoff = nowMs - this.activeUserWindowMs;
+    for (const [uid, lastSeen] of this.activeUsers.entries()) {
+      if (lastSeen < cutoff) {
+        this.activeUsers.delete(uid);
+      }
+    }
+    return this.activeUsers.size;
   }
 
   /**
@@ -178,9 +256,44 @@ export class MetricsCollector {
 
     const jobLatencies = this.calculatePercentiles(this.jobLatenciesMs);
 
+    const nowMs = Date.now();
+    const currentBucketId = Math.floor(nowMs / this.bucketSizeMs) * this.bucketSizeMs;
+    const timeline: TrafficTimelinePoint[] = [];
+    let recent10sRequests = 0;
+
+    for (let i = this.timelineBucketsCount - 1; i >= 0; i -= 1) {
+      const bucketId = currentBucketId - i * this.bucketSizeMs;
+      const bucket = this.trafficBuckets.get(bucketId);
+      const requests = bucket?.requests || 0;
+      const errors = bucket?.errors || 0;
+      const avgLatencyMs = bucket && bucket.requests > 0 ? Number((bucket.totalLatencyMs / bucket.requests).toFixed(2)) : 0;
+
+      if (i < 5) {
+        recent10sRequests += requests;
+      }
+
+      timeline.push({
+        timestamp: new Date(bucketId).toISOString(),
+        requests,
+        errors,
+        avgLatencyMs,
+      });
+    }
+
+    const topRoutes: RouteUsageStat[] = Array.from(this.routeStats.values())
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 8)
+      .map((stat) => ({
+        method: stat.method,
+        route: stat.route,
+        count: stat.count,
+        errorCount: stat.errorCount,
+        avgLatencyMs: stat.count > 0 ? Number((stat.totalDurationMs / stat.count).toFixed(2)) : 0,
+      }));
+
     return {
       uptimeSeconds: Math.floor(process.uptime()),
-      timestamp: new Date().toISOString(),
+      timestamp: new Date(nowMs).toISOString(),
       memoryUsage: {
         rssMb: Number((mem.rss / (1024 * 1024)).toFixed(2)),
         heapUsedMb: Number((mem.heapUsed / (1024 * 1024)).toFixed(2)),
@@ -192,7 +305,13 @@ export class MetricsCollector {
         status3xx,
         status4xx,
         status5xx,
+        requestsPerSecond: Number((recent10sRequests / 10).toFixed(2)),
         latencyMs: this.calculatePercentiles(this.httpLatenciesMs),
+        topRoutes,
+        timeline,
+      },
+      users: {
+        activeLast5m: this.countActiveUsers(nowMs),
       },
       security: {
         totalBlocked,
@@ -299,6 +418,9 @@ export class MetricsCollector {
   reset() {
     this.httpRequests.clear();
     this.httpLatenciesMs = [];
+    this.routeStats.clear();
+    this.trafficBuckets.clear();
+    this.activeUsers.clear();
     this.securityEvents.clear();
     this.aiOperations.clear();
     this.aiLatenciesMs = [];

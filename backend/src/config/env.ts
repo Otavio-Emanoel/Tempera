@@ -29,6 +29,9 @@ export const envSchema = z.object({
   OLLAMA_BASE_URL: z.string().default('http://localhost:11434/v1'),
   OLLAMA_MODEL: z.string().default('qwen2.5:1.5b'),
 
+  // Observabilidade de Host (node_exporter somente leitura)
+  HOST_METRICS_URL: z.preprocess((v) => (v === '' ? undefined : v), z.string().url().optional()),
+
   // Configurações do Sistema de Monetização e Pagamentos (Agnóstico)
   PAYMENT_ENABLED: z.coerce.boolean().default(true),
   PAYMENT_PROVIDER: z.enum(['mock', 'asaas', 'mercadopago', 'stripe', 'revenuecat']).default('mock'),
