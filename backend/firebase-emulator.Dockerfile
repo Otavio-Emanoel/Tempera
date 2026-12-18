@@ -2,8 +2,8 @@ FROM node:22-alpine
 
 WORKDIR /app
 
-# Firestore e Storage emulators requerem Java JRE 21+ e bash
-RUN apk add --no-cache openjdk21-jre bash curl
+# Firestore e Storage emulators requerem Java JRE 25+ e bash
+RUN apk add --no-cache openjdk25-jre bash curl
 
 # Instalar firebase-tools globalmente
 RUN npm install -g firebase-tools
