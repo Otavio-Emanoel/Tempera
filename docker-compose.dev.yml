@@ -1,0 +1,64 @@
+services:
+  # ==========================================
+  # Serviço 1: Firebase Local Emulator Suite (Dev Isolado)
+  # (Auth: 9190 | Firestore: 8180 | Storage: 9299 | UI: 4100)
+  # ==========================================
+  firebase-emulator:
+    build:
+      context: ./backend
+      dockerfile: firebase-emulator.Dockerfile
+    container_name: tempera-dev-firebase-emulator
+    ports:
+      - "127.0.0.1:4100:4000" # Emulator Web UI
+      - "127.0.0.1:8180:8080" # Firestore Emulator
+      - "127.0.0.1:9190:9099" # Firebase Auth Emulator
+      - "127.0.0.1:9299:9199" # Firebase Storage Emulator
+    volumes:
+      - ./backend/firebase.json:/app/firebase.json:ro,z
+      - ./backend/firestore.rules:/app/firestore.rules:ro,z
+      - ./backend/firestore.indexes.json:/app/firestore.indexes.json:ro,z
+      - ./backend/storage.rules:/app/storage.rules:ro,z
+      - ./backend/.firebaserc:/app/.firebaserc:ro,z
+      - firebase_emulator_dev_data:/emulator-data
+    restart: unless-stopped
+    networks:
+      - tempera-dev-network
+
+  # ==========================================
+  # Serviço 2: Backend Fastify API (Tempera Dev)
+  # ==========================================
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: tempera-dev-api
+    ports:
+      - "127.0.0.1:3334:3333" # Fastify REST API (Dev)
+    env_file:
+      - ./backend/.env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      - NODE_ENV=development
+      - PORT=3333
+      - HOST=0.0.0.0
+      - CORS_ORIGIN=*
+      - FIREBASE_PROJECT_ID=tempera-b2025
+      - FIREBASE_AUTH_EMULATOR_HOST=firebase-emulator:9099
+      - FIRESTORE_EMULATOR_HOST=firebase-emulator:8080
+      - FIREBASE_STORAGE_EMULATOR_HOST=firebase-emulator:9199
+      - FIREBASE_WEB_API_KEY=${FIREBASE_WEB_API_KEY:-emulator-api-key}
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434/v1
+      - OLLAMA_MODEL=qwen2.5:1.5b
+    depends_on:
+      - firebase-emulator
+    restart: unless-stopped
+    networks:
+      - tempera-dev-network
+
+networks:
+  tempera-dev-network:
+    driver: bridge
+
+volumes:
+  firebase_emulator_dev_data:
