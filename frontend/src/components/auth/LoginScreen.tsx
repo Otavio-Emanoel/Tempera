@@ -25,7 +25,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
   const { alertConfig, showAlert, closeAlert } = useAuthAlert();
 
   const handleGuestAccess = async () => {
-    await enterIsolatedGuestMode();
+    const allowed = await enterIsolatedGuestMode();
+    if (!allowed) {
+      window.location.replace('/feed');
+      return;
+    }
     onNavigateToGuest?.();
   };
 

@@ -42,7 +42,7 @@ services:
       - NODE_ENV=development
       - PORT=3333
       - HOST=0.0.0.0
-      - CORS_ORIGIN=*
+      - CORS_ORIGIN=https://tempera-web.otavio-emanoel.me,https://tempera-dev.vercel.app,http://localhost:3000,http://localhost:3005
       - FIREBASE_PROJECT_ID=tempera-b2025
       - FIREBASE_AUTH_EMULATOR_HOST=firebase-emulator:9099
       - FIRESTORE_EMULATOR_HOST=firebase-emulator:8080

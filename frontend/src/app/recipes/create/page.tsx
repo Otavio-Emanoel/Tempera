@@ -34,6 +34,7 @@ import CreateRecipeLivePreview, {
 } from '../../../components/recipes/create/CreateRecipeLivePreview';
 import { api } from '../../../services/api';
 import { ensureAuthenticatedSession } from '../../../services/authSession';
+import { useSessionGate } from '../../../hooks/useSessionGate';
 import { tokenStorage } from '../../../services/tokenStorage';
 import type { Nutrition, RecipeCreationGamification } from '../../../types/api';
 import { loadSavedCatalog, recordSavedItem, type SavedItemEntry } from '../../../utils/itemCatalog';
@@ -70,6 +71,7 @@ function buildOptionalNutrition(nutrition: Nutrition): Nutrition | undefined {
 
 export default function CreateRecipePage() {
   const router = useRouter();
+  const gate = useSessionGate('auth-only');
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [currentStep, setCurrentStep] = useState(1);
@@ -108,6 +110,7 @@ export default function CreateRecipePage() {
       setIsCheckingAuth(false);
     };
 
+    if (gate.status === 'checking' || gate.status === 'unauthenticated') return;
     verifySession();
 
     return () => {
@@ -116,7 +119,7 @@ export default function CreateRecipePage() {
         window.clearTimeout(redirectTimerRef.current);
       }
     };
-  }, []);
+  }, [gate.status]);
 
   const [steps, setSteps] = useState<StepDraft[]>([
     { order: 1, instruction: '', estimatedTimeMinutes: 5, videoUrl: '' },
@@ -250,6 +253,14 @@ export default function CreateRecipePage() {
       router.push('/feed');
     }
   };
+
+  if (gate.status === 'checking' || gate.status === 'unauthenticated') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#FFF9F2] text-[#0C0A09]">
+        <div className="w-8 h-8 border-3 border-[#0C0A09] border-t-[#F57820] rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FFF9F2] pb-24 lg:pb-12 animate-page-enter">

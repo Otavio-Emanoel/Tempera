@@ -24,7 +24,27 @@ function getBaseUrl(request: FastifyRequest): string {
   return `${protocol}://${host}`;
 }
 
+async function rejectIfAlreadyAuthenticated(request: FastifyRequest): Promise<void> {
+  const existingToken = extractAccessToken(request);
+  if (!existingToken) return;
+
+  try {
+    const auth = getFirebaseAuth();
+    await auth.verifyIdToken(existingToken);
+  } catch {
+    // Token ausente/expirado/inválido: permite novo login/cadastro normalmente
+    return;
+  }
+
+  throw new AppError(
+    409,
+    ErrorCode.BAD_REQUEST,
+    'Você já está conectado em uma conta. Faça logout antes de entrar com outra conta.'
+  );
+}
+
 export async function registerHandler(request: FastifyRequest, reply: FastifyReply) {
+  await rejectIfAlreadyAuthenticated(request);
   const bodyValidation = registerSchema.safeParse(request.body);
 
   if (!bodyValidation.success) {
@@ -44,6 +64,7 @@ export async function registerHandler(request: FastifyRequest, reply: FastifyRep
 }
 
 export async function loginHandler(request: FastifyRequest, reply: FastifyReply) {
+  await rejectIfAlreadyAuthenticated(request);
   const bodyValidation = loginSchema.safeParse(request.body);
 
   if (!bodyValidation.success) {
@@ -63,6 +84,7 @@ export async function loginHandler(request: FastifyRequest, reply: FastifyReply)
 }
 
 export async function googleAuthHandler(request: FastifyRequest, reply: FastifyReply) {
+  await rejectIfAlreadyAuthenticated(request);
   const bodyValidation = googleAuthSchema.safeParse(request.body ?? {});
 
   if (!bodyValidation.success) {

@@ -24,6 +24,7 @@ import CreateRecipeLivePreview, {
 } from '../../../../components/recipes/create/CreateRecipeLivePreview';
 import { api } from '../../../../services/api';
 import { ensureAuthenticatedSession } from '../../../../services/authSession';
+import { useSessionGate } from '../../../../hooks/useSessionGate';
 import type { Nutrition, Recipe } from '../../../../types/api';
 import { loadSavedCatalog, recordSavedItem, type SavedItemEntry } from '../../../../utils/itemCatalog';
 import { resolveMediaUrl } from '../../../../utils/mediaUrl';
@@ -65,6 +66,7 @@ function buildOptionalNutrition(nutrition: Nutrition): Nutrition | undefined {
 }
 
 export default function EditRecipePage({ params }: PageProps) {
+  const gate = useSessionGate('auth-only');
   const resolvedParams = use(params);
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState(1);
@@ -264,7 +266,7 @@ export default function EditRecipePage({ params }: PageProps) {
     router.push(`/recipes/${resolvedParams.id}`);
   };
 
-  if (isLoading) {
+  if (gate.status === 'checking' || gate.status === 'unauthenticated' || isLoading) {
     return (
       <div className="min-h-screen bg-[#FFF9F2] flex flex-col">
         <AppHeader />

@@ -10,16 +10,18 @@ import CookingCompletionScreen from '../../../../components/recipes/cook/Cooking
 import CookingImmersiveHeader from '../../../../components/recipes/cook/CookingImmersiveHeader';
 import CookingStepStageCard from '../../../../components/recipes/cook/CookingStepStageCard';
 import { useCookingSession } from '../../../../components/recipes/cook/useCookingSession';
+import { useSessionGate } from '../../../../hooks/useSessionGate';
 
 interface PageProps {
   params: Promise<{ id: string }>;
 }
 
 export default function CookingModePage({ params }: PageProps) {
+  const gate = useSessionGate('guest-or-auth');
   const resolvedParams = use(params);
   const session = useCookingSession(resolvedParams.id);
 
-  if (session.isLoading || !session.recipe) {
+  if (gate.status === 'checking' || gate.status === 'unauthenticated' || session.isLoading || !session.recipe) {
     return (
       <div className="min-h-screen bg-[#FFF9F2] flex items-center justify-center">
         <div className="text-center space-y-3">

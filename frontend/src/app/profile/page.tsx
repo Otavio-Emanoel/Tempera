@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { User, Save, LogOut } from 'lucide-react';
+import { User, Save, LogOut, LogIn } from 'lucide-react';
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import AlertModal from '../../components/common/AlertModal';
@@ -13,7 +14,6 @@ import ProfileAccessibilitySection, {
 } from '../../components/profile/ProfileAccessibilitySection';
 import {
   buildProfileUpdatePayload,
-  DEFAULT_GUEST_PROFILE,
   dispatchProfileUpdatedEvent,
   INITIAL_PROFILE_FORM_STATE,
   INITIAL_PROFILE_MODAL_CONFIG,
@@ -24,15 +24,16 @@ import {
 } from '../../components/profile/profileConstants';
 import { api } from '../../services/api';
 import { tokenStorage } from '../../services/tokenStorage';
+import { useSessionGate } from '../../hooks/useSessionGate';
 import type { UserProfile } from '../../types/api';
 import {
   extractAccessibilityFromUser,
-  readAccessibilityPreferences,
   writeAccessibilityPreferences,
 } from '../../utils/accessibilityPreferences';
 
 export default function ProfilePage() {
   const router = useRouter();
+  const gate = useSessionGate('auth-only');
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isSaving, setIsSaving] = useState<boolean>(false);
@@ -79,6 +80,8 @@ export default function ProfilePage() {
   };
 
   useEffect(() => {
+    if (gate.status !== 'authenticated') return;
+
     const loadProfile = async () => {
       setIsLoading(true);
       try {
@@ -92,18 +95,13 @@ export default function ProfilePage() {
         }
       } catch {
         setCanUpdateAvatar(false);
-        // Fallback local
-        const cached = tokenStorage.getUser<UserProfile>();
-        const defaultUser: UserProfile = cached || DEFAULT_GUEST_PROFILE;
-        setProfile(defaultUser);
-        setForm(mapUserToFormState(defaultUser, true));
-        writeAccessibilityPreferences(readAccessibilityPreferences());
+        router.replace('/login');
       } finally {
         setIsLoading(false);
       }
     };
 
-    loadProfile();
+    void loadProfile();
 
     return () => {
       if (feedbackTimerRef.current !== null) {
@@ -154,11 +152,58 @@ export default function ProfilePage() {
     }
   };
 
+  useEffect(() => {
+    if (gate.status !== 'authenticated') return;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gate.status]);
+
   const handleLogout = async () => {
     await api.auth.logout();
     setProfile(null);
     router.replace('/login');
   };
+
+  if (gate.status === 'checking' || gate.status === 'unauthenticated') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#FFF9F2] text-[#0C0A09]">
+        <div className="w-8 h-8 border-3 border-[#0C0A09] border-t-[#F57820] rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (gate.status === 'guest') {
+    return (
+      <div className="min-h-screen flex flex-col bg-[#FFF9F2] pb-24 lg:pb-12">
+        <AppHeader />
+        <main className="max-w-md mx-auto my-auto p-6">
+          <div className="bg-white neo-border neo-shadow-lg rounded-3xl p-8 text-center space-y-4">
+            <User className="w-12 h-12 text-[#F57820] mx-auto" />
+            <h1 className="text-xl font-black text-[#0C0A09] font-display">
+              Perfil disponível apenas para contas
+            </h1>
+            <p className="text-xs text-[#787878]">
+              Você está navegando como visitante. Faça login ou crie uma conta para personalizar restrições, avatar e preferências.
+            </p>
+            <div className="flex items-center justify-center gap-3 pt-2">
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-1.5 bg-[#FED74C] text-[#0C0A09] px-4 py-2 rounded-xl neo-border-sm font-display text-xs font-black"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Fazer Login</span>
+              </Link>
+              <Link
+                href="/feed"
+                className="bg-white text-[#0C0A09] px-4 py-2 rounded-xl neo-border-sm font-display text-xs font-black"
+              >
+                Voltar ao Feed
+              </Link>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FFF9F2] pb-24 lg:pb-12 animate-page-enter">

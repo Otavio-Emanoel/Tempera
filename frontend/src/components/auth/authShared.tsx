@@ -5,36 +5,37 @@ import Image from 'next/image';
 import { ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { AlertModal } from '../common/AlertModal';
 import { api } from '../../services/api';
+import { verifyAuthenticatedSession } from '../../services/authSession';
 import { tokenStorage } from '../../services/tokenStorage';
 
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * Verifica se há uma sessão autenticada ativa (em memória/sessionStorage ou via cookie HttpOnly).
+ * Verifica se há uma sessão autenticada ativa validada pelo backend.
  */
 export async function checkHasActiveSession(): Promise<boolean> {
   if (tokenStorage.isGuest()) {
     return false;
   }
 
-  if (tokenStorage.isAuthenticated()) {
-    return true;
-  }
-
-  try {
-    await api.auth.getMe();
-    return !tokenStorage.isGuest();
-  } catch {
-    return false;
-  }
+  const user = await verifyAuthenticatedSession(true);
+  return Boolean(user) && !tokenStorage.isGuest();
 }
 
 /**
- * Encerra qualquer sessão/cookie anterior antes de iniciar o modo visitante isolado.
+ * Inicia o modo visitante apenas quando não há sessão autenticada ativa.
+ * Retorna `false` caso o usuário já esteja logado (exige logout explícito antes).
  */
-export async function enterIsolatedGuestMode(): Promise<void> {
+export async function enterIsolatedGuestMode(): Promise<boolean> {
+  if (!tokenStorage.isGuest()) {
+    const activeUser = await verifyAuthenticatedSession(true);
+    if (activeUser) {
+      return false;
+    }
+  }
   await api.auth.logout();
   tokenStorage.setGuestMode(true);
+  return true;
 }
 
 export type AuthAlertVariant = 'angry' | 'success' | 'info' | 'confused';

@@ -109,12 +109,32 @@ export function serializeSetCookie(
   return segments.join('; ');
 }
 
+function resolveCookieSameSite(request: FastifyRequest, secure: boolean): 'Lax' | 'None' {
+  if (!secure) return 'Lax';
+  const origin = typeof request.headers.origin === 'string' ? request.headers.origin : '';
+  if (!origin.startsWith('https://')) return 'Lax';
+
+  const requestHost = String(request.headers['x-forwarded-host'] || request.headers.host || '')
+    .split(':')[0]
+    .toLowerCase();
+  try {
+    const originHost = new URL(origin).hostname.toLowerCase();
+    if (originHost && requestHost && originHost !== requestHost) {
+      return 'None';
+    }
+  } catch {
+    return 'Lax';
+  }
+  return 'Lax';
+}
+
 export function setSessionCookies(
   reply: FastifyReply,
   request: FastifyRequest,
   tokens: { idToken?: string | null; refreshToken?: string | null }
 ): void {
   const secure = isSecureCookieRequest(request);
+  const sameSite = resolveCookieSameSite(request, secure);
   const cookies: string[] = [];
 
   if (tokens.idToken && tokens.idToken.trim()) {
@@ -124,7 +144,7 @@ export function setSessionCookies(
         secure,
         httpOnly: true,
         path: '/',
-        sameSite: 'Lax',
+        sameSite,
       })
     );
   }
@@ -136,7 +156,7 @@ export function setSessionCookies(
         secure,
         httpOnly: true,
         path: '/',
-        sameSite: 'Lax',
+        sameSite,
       })
     );
   }
@@ -148,6 +168,7 @@ export function setSessionCookies(
 
 export function clearSessionCookies(reply: FastifyReply, request: FastifyRequest): void {
   const secure = isSecureCookieRequest(request);
+  const sameSite = resolveCookieSameSite(request, secure);
   const epoch = new Date(0);
 
   reply.header('Set-Cookie', [
@@ -157,7 +178,7 @@ export function clearSessionCookies(reply: FastifyReply, request: FastifyRequest
       secure,
       httpOnly: true,
       path: '/',
-      sameSite: 'Lax',
+      sameSite,
     }),
     serializeSetCookie(REFRESH_COOKIE_NAME, '', {
       maxAgeSeconds: 0,
@@ -165,7 +186,7 @@ export function clearSessionCookies(reply: FastifyReply, request: FastifyRequest
       secure,
       httpOnly: true,
       path: '/',
-      sameSite: 'Lax',
+      sameSite,
     }),
   ]);
 }

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import AppHeader from '../../components/layout/AppHeader';
 import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import { api } from '../../services/api';
+import { useSessionGate } from '../../hooks/useSessionGate';
 import { MOCK_RECIPES } from '../../data/mockRecipes';
 import type { DifficultyLevel, Recipe } from '../../types/api';
 import {
@@ -24,6 +25,7 @@ import {
 } from '../../utils/recipeFormatting';
 
 export default function FeedPage() {
+  const gate = useSessionGate('guest-or-auth');
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [featuredRecipe, setFeaturedRecipe] = useState<Recipe | null>(null);
   const [forYouLabel, setForYouLabel] = useState<string>('Receitas para o seu momento');
@@ -101,8 +103,9 @@ export default function FeedPage() {
   };
 
   useEffect(() => {
+    if (gate.status !== 'authenticated' && gate.status !== 'guest') return;
     fetchRecipes();
-  }, []);
+  }, [gate.status]);
 
   // Alternar favorito
   const handleToggleFavorite = async (e: React.MouseEvent, recipeId: string) => {
@@ -193,6 +196,14 @@ export default function FeedPage() {
   });
 
   const sortedFilteredRecipes = sortRecipes(filteredRecipes, sortBy);
+
+  if (gate.status === 'checking' || gate.status === 'unauthenticated') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#FFF9F2] text-[#0C0A09]">
+        <div className="w-8 h-8 border-3 border-[#0C0A09] border-t-[#F57820] rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FFF9F2] pb-24 lg:pb-12 animate-page-enter">

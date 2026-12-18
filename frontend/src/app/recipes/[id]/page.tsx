@@ -8,6 +8,7 @@ import RecipeDetailHero from '../../../components/recipes/detail/RecipeDetailHer
 import RecipeIngredientsPanel from '../../../components/recipes/detail/RecipeIngredientsPanel';
 import RecipeStepsAndReviewsPanel from '../../../components/recipes/detail/RecipeStepsAndReviewsPanel';
 import { api } from '../../../services/api';
+import { useSessionGate } from '../../../hooks/useSessionGate';
 import { MOCK_RECIPES } from '../../../data/mockRecipes';
 import type { Recipe, Review, ReviewsSummary } from '../../../types/api';
 import { resolveMediaUrl } from '../../../utils/mediaUrl';
@@ -96,6 +97,7 @@ function computeDeletedReviewsSummary(
 }
 
 export default function RecipeDetailPage({ params }: PageProps) {
+  const gate = useSessionGate('guest-or-auth');
   const resolvedParams = use(params);
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [reviewsSummary, setReviewsSummary] = useState<ReviewsSummary | null>(null);
@@ -183,8 +185,9 @@ export default function RecipeDetailPage({ params }: PageProps) {
       }
     };
 
+    if (gate.status !== 'authenticated' && gate.status !== 'guest') return;
     loadRecipeData();
-  }, [resolvedParams.id]);
+  }, [resolvedParams.id, gate.status]);
 
   const handleReviewSubmitted = async (newReview: Review) => {
     const optimisticSummary = computeUpdatedReviewsSummary(
@@ -254,7 +257,7 @@ export default function RecipeDetailPage({ params }: PageProps) {
     }
   };
 
-  if (isLoading || !recipe) {
+  if (gate.status === 'checking' || gate.status === 'unauthenticated' || isLoading || !recipe) {
     return (
       <div className="min-h-screen bg-[#FFF9F2] flex flex-col">
         <AppHeader />

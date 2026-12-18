@@ -14,7 +14,6 @@ import {
   createLocalShoppingItem,
   deleteItemFromSummary,
   findMatchingShoppingItem,
-  MOCK_SHOPPING_ITEMS,
   prepareMergedAdd,
   prepareMergedEdit,
   reconcileCreatedShoppingItem,
@@ -24,6 +23,7 @@ import {
 } from '../../components/shopping-list/shoppingListConstants';
 import { api } from '../../services/api';
 import { ensureAuthenticatedSession } from '../../services/authSession';
+import { useSessionGate } from '../../hooks/useSessionGate';
 import { tokenStorage } from '../../services/tokenStorage';
 import { getFriendlyErrorMessage } from '../../utils/friendlyError';
 import type { ShoppingCategory, ShoppingItem, ShoppingListSummary } from '../../types/api';
@@ -79,6 +79,7 @@ function syncNotificationsBadge(items: ShoppingItem[]): void {
 }
 
 export default function ShoppingListPage() {
+  const gate = useSessionGate('guest-or-auth');
   const [summary, setSummary] = useState<ShoppingListSummary | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
@@ -121,10 +122,7 @@ export default function ShoppingListPage() {
     const sessionUser = await ensureAuthenticatedSession();
     if (!sessionUser) {
       const savedGuestItems = readGuestShoppingItems();
-      const initialItems = savedGuestItems !== null ? savedGuestItems : MOCK_SHOPPING_ITEMS;
-      if (savedGuestItems === null) {
-        writeGuestShoppingItems(initialItems);
-      }
+      const initialItems = savedGuestItems !== null ? savedGuestItems : [];
       const guestSummary = buildSummaryFromItems(initialItems);
       applySummary(guestSummary, false);
       if (initialItems.length > 0) {
@@ -149,8 +147,9 @@ export default function ShoppingListPage() {
   }, [applySummary, reportApiError]);
 
   useEffect(() => {
+    if (gate.status !== 'authenticated' && gate.status !== 'guest') return;
     void fetchShoppingList();
-  }, [fetchShoppingList]);
+  }, [fetchShoppingList, gate.status]);
 
   // Alternar checkbox de item
   const handleToggleItem = async (item: ShoppingItem) => {
@@ -452,6 +451,14 @@ export default function ShoppingListPage() {
   };
 
   const currentItems = useMemo(() => summary?.items || [], [summary?.items]);
+
+  if (gate.status === 'checking' || gate.status === 'unauthenticated') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#FFF9F2] text-[#0C0A09]">
+        <div className="w-8 h-8 border-3 border-[#0C0A09] border-t-[#F57820] rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FFF9F2] pb-24 lg:pb-12 animate-page-enter">

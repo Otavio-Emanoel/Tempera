@@ -377,13 +377,67 @@ export interface PaymentStatusResponse {
   subscription?: PaymentSubscriptionData;
 }
 
+export interface HostServerMetrics {
+  source: 'node-exporter' | 'container-fallback';
+  hostname: string;
+  uptimeSeconds: number;
+  cpu: {
+    usagePercent: number;
+    cores: number;
+    loadAvg1m: number;
+    loadAvg5m: number;
+    loadAvg15m: number;
+  };
+  memory: {
+    totalMb: number;
+    usedMb: number;
+    availableMb: number;
+    usagePercent: number;
+  };
+  disk: {
+    mountpoint: string;
+    totalGb: number;
+    usedGb: number;
+    availableGb: number;
+    usagePercent: number;
+  } | null;
+}
+
+export interface RouteUsageStat {
+  method: string;
+  route: string;
+  count: number;
+  errorCount: number;
+  avgLatencyMs: number;
+}
+
+export interface TrafficTimelinePoint {
+  timestamp: string;
+  requests: number;
+  errors: number;
+  avgLatencyMs: number;
+}
+
 export interface SystemMetrics {
+  timestamp?: string;
   server: {
     uptimeSeconds: number;
     nodeEnv: string;
     heapUsedMB: number;
     heapTotalMB: number;
     rssMB: number;
+  };
+  host?: HostServerMetrics;
+  traffic?: {
+    totalRequests: number;
+    status2xx: number;
+    status3xx: number;
+    status4xx: number;
+    status5xx: number;
+    requestsPerSecond: number;
+    activeUsers5m: number;
+    topRoutes: RouteUsageStat[];
+    timeline: TrafficTimelinePoint[];
   };
   security: {
     blockedIpCount: number;

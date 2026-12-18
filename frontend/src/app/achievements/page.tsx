@@ -21,6 +21,7 @@ import ApiStatusBanner from '../../components/layout/ApiStatusBanner';
 import { NanoMascot } from '../../components/mascot/NanoMascot';
 import { ApiError, api } from '../../services/api';
 import { ensureAuthenticatedSession } from '../../services/authSession';
+import { useSessionGate } from '../../hooks/useSessionGate';
 import type { Achievement } from '../../types/api';
 import { sanitizeErrorMessage } from '../../utils/friendlyError';
 
@@ -32,6 +33,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 };
 
 export default function AchievementsPage() {
+  const gate = useSessionGate('auth-only');
   const [achievements, setAchievements] = useState<Achievement[]>([]);
   const [unlockedCount, setUnlockedCount] = useState<number>(0);
   const [total, setTotal] = useState<number>(0);
@@ -109,8 +111,9 @@ export default function AchievementsPage() {
   }, []);
 
   useEffect(() => {
+    if (gate.status !== 'authenticated' && gate.status !== 'guest') return;
     void fetchAchievements();
-  }, [fetchAchievements]);
+  }, [fetchAchievements, gate.status]);
 
   const progressPercent = levelProgressPercent;
 
@@ -159,6 +162,14 @@ export default function AchievementsPage() {
         return <Trophy className="w-7 h-7 text-[#0C0A09]" />;
     }
   };
+
+  if (gate.status === 'checking' || gate.status === 'unauthenticated') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#FFF9F2] text-[#0C0A09]">
+        <div className="w-8 h-8 border-3 border-[#0C0A09] border-t-[#F57820] rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FFF9F2] pb-24 lg:pb-12 animate-page-enter">

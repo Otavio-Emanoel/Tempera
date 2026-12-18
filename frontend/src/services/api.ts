@@ -20,6 +20,9 @@ import type {
   PaymentSubscriptionData,
   PaymentStatusResponse,
   SystemMetrics,
+  HostServerMetrics,
+  RouteUsageStat,
+  TrafficTimelinePoint,
   UserRole,
   SavedAiRecipe,
   MatchedRecipe,
@@ -162,6 +165,105 @@ async function request<T>(
       isOffline ? 'OFFLINE_ERROR' : 'NETWORK_ERROR'
     );
   }
+}
+
+interface RawAdminMetrics {
+  timestamp?: string;
+  uptimeSeconds?: number;
+  memoryUsage?: {
+    heapUsedMb?: number;
+    heapTotalMb?: number;
+    rssMb?: number;
+  };
+  security?: {
+    totalBlocked?: number;
+    byReason?: Record<string, number>;
+  };
+  http?: {
+    totalRequests?: number;
+    status2xx?: number;
+    status3xx?: number;
+    status4xx?: number;
+    status5xx?: number;
+    requestsPerSecond?: number;
+    topRoutes?: RouteUsageStat[];
+    timeline?: TrafficTimelinePoint[];
+    latencyMs?: {
+      p50?: number;
+      p95?: number;
+      p99?: number;
+    };
+  };
+  users?: {
+    activeLast5m?: number;
+  };
+  ai?: {
+    totalOperations?: number;
+    successRatePercent?: number;
+    avgDurationMs?: number;
+  };
+  server?: HostServerMetrics | SystemMetrics['server'];
+  host?: HostServerMetrics;
+  httpLatencyPercentilesMs?: SystemMetrics['httpLatencyPercentilesMs'];
+  aiEngine?: SystemMetrics['aiEngine'];
+}
+
+function isHostServerMetrics(value: unknown): value is HostServerMetrics {
+  return Boolean(
+    value &&
+      typeof value === 'object' &&
+      'cpu' in value &&
+      'memory' in value
+  );
+}
+
+function mapRawAdminMetrics(raw: RawAdminMetrics): SystemMetrics {
+  if (raw && (raw.memoryUsage || raw.http)) {
+    const hostMetrics = isHostServerMetrics(raw.server)
+      ? raw.server
+      : isHostServerMetrics(raw.host)
+        ? raw.host
+        : undefined;
+
+    return {
+      timestamp: raw.timestamp,
+      server: {
+        uptimeSeconds: raw.uptimeSeconds || 0,
+        nodeEnv: process.env.NODE_ENV || 'development',
+        heapUsedMB: raw.memoryUsage?.heapUsedMb || 0,
+        heapTotalMB: raw.memoryUsage?.heapTotalMb || 0,
+        rssMB: raw.memoryUsage?.rssMb || 0,
+      },
+      host: hostMetrics,
+      traffic: {
+        totalRequests: raw.http?.totalRequests || 0,
+        status2xx: raw.http?.status2xx || 0,
+        status3xx: raw.http?.status3xx || 0,
+        status4xx: raw.http?.status4xx || 0,
+        status5xx: raw.http?.status5xx || 0,
+        requestsPerSecond: raw.http?.requestsPerSecond || 0,
+        activeUsers5m: raw.users?.activeLast5m || 0,
+        topRoutes: raw.http?.topRoutes || [],
+        timeline: raw.http?.timeline || [],
+      },
+      security: {
+        blockedIpCount: raw.security?.byReason?.['rate_limit_exceeded'] || 0,
+        rateLimitHits: raw.security?.byReason?.['rate_limit_exceeded'] || 0,
+        suspiciousRequestsBlocked: raw.security?.totalBlocked || 0,
+      },
+      httpLatencyPercentilesMs: {
+        p50: raw.http?.latencyMs?.p50 || 0,
+        p95: raw.http?.latencyMs?.p95 || 0,
+        p99: raw.http?.latencyMs?.p99 || 0,
+      },
+      aiEngine: {
+        totalCalls: raw.ai?.totalOperations || 0,
+        successRate: raw.ai?.successRatePercent || 100,
+        averageResponseTimeMs: raw.ai?.avgDurationMs || 0,
+      },
+    };
+  }
+  return raw as unknown as SystemMetrics;
 }
 
 export const api = {
@@ -900,62 +1002,87 @@ export const api = {
     },
 
     getMetrics: async (): Promise<SystemMetrics> => {
-      interface RawAdminMetrics {
-        uptimeSeconds?: number;
-        memoryUsage?: {
-          heapUsedMb?: number;
-          heapTotalMb?: number;
-          rssMb?: number;
-        };
-        security?: {
-          totalBlocked?: number;
-          byReason?: Record<string, number>;
-        };
-        http?: {
-          latencyMs?: {
-            p50?: number;
-            p95?: number;
-            p99?: number;
-          };
-        };
-        ai?: {
-          totalOperations?: number;
-          successRatePercent?: number;
-          avgDurationMs?: number;
-        };
-        server?: SystemMetrics['server'];
-        httpLatencyPercentilesMs?: SystemMetrics['httpLatencyPercentilesMs'];
-        aiEngine?: SystemMetrics['aiEngine'];
+      const raw = await request<RawAdminMetrics>('/admin/metrics');
+      return mapRawAdminMetrics(raw);
+    },
+
+    streamMetrics: async (
+      callbacks: {
+        onMetrics: (metrics: SystemMetrics) => void;
+        onOpen?: () => void;
+        onError?: (error: Error) => void;
+      },
+      signal: AbortSignal
+    ): Promise<void> => {
+      const connect = (accessToken: string | null) =>
+        fetch(`${API_BASE_URL}/admin/metrics/stream`, {
+          method: 'GET',
+          credentials: 'include',
+          signal,
+          headers: {
+            Accept: 'text/event-stream',
+            ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+          },
+        });
+
+      let response = await connect(tokenStorage.getToken());
+      if (response.status === 401 && !signal.aborted) {
+        const refreshed = await refreshAccessToken();
+        if (refreshed) {
+          response = await connect(refreshed);
+        }
       }
 
-      const raw = await request<RawAdminMetrics>('/admin/metrics');
-      if (raw && (raw.memoryUsage || raw.http)) {
-        return {
-          server: {
-            uptimeSeconds: raw.uptimeSeconds || 0,
-            nodeEnv: process.env.NODE_ENV || 'development',
-            heapUsedMB: raw.memoryUsage?.heapUsedMb || 0,
-            heapTotalMB: raw.memoryUsage?.heapTotalMb || 0,
-            rssMB: raw.memoryUsage?.rssMb || 0,
-          },
-          security: {
-            blockedIpCount: raw.security?.byReason?.['rate_limit_exceeded'] || 0,
-            rateLimitHits: raw.security?.byReason?.['rate_limit_exceeded'] || 0,
-            suspiciousRequestsBlocked: raw.security?.totalBlocked || 0,
-          },
-          httpLatencyPercentilesMs: {
-            p50: raw.http?.latencyMs?.p50 || 0,
-            p95: raw.http?.latencyMs?.p95 || 0,
-            p99: raw.http?.latencyMs?.p99 || 0,
-          },
-          aiEngine: {
-            totalCalls: raw.ai?.totalOperations || 0,
-            successRate: raw.ai?.successRatePercent || 100,
-            averageResponseTimeMs: raw.ai?.avgDurationMs || 0,
-          },
-        };
+      if (!response.ok) {
+        const err = new ApiError(
+          response.status === 403
+            ? 'Acesso restrito a administradores.'
+            : 'Falha ao conectar no stream de métricas.',
+          response.status
+        );
+        callbacks.onError?.(err);
+        throw err;
       }
-      return raw as unknown as SystemMetrics;
+
+      if (!response.body) {
+        const err = new Error('Navegador não suporta streaming de resposta.');
+        callbacks.onError?.(err);
+        throw err;
+      }
+
+      callbacks.onOpen?.();
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      try {
+        while (!signal.aborted) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          const events = buffer.split('\n\n');
+          buffer = events.pop() ?? '';
+
+          for (const rawEvent of events) {
+            const dataLines = rawEvent
+              .split('\n')
+              .filter((line) => line.startsWith('data:'))
+              .map((line) => line.slice(5).trim());
+            if (dataLines.length === 0) continue;
+
+            try {
+              const parsed = JSON.parse(dataLines.join('\n')) as RawAdminMetrics;
+              callbacks.onMetrics(mapRawAdminMetrics(parsed));
+            } catch {
+              // Ignora frame malformado pontual
+            }
+          }
+        }
+      } finally {
+        reader.releaseLock();
+      }
     },
   },
 

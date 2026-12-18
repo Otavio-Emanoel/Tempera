@@ -26,7 +26,11 @@ export const AuthChoiceScreen: React.FC<AuthChoiceScreenProps> = ({
     if (!onNavigateToGuest || isEnteringGuest) return;
     setIsEnteringGuest(true);
     try {
-      await enterIsolatedGuestMode();
+      const allowed = await enterIsolatedGuestMode();
+      if (!allowed) {
+        window.location.replace('/feed');
+        return;
+      }
       onNavigateToGuest();
     } finally {
       setIsEnteringGuest(false);

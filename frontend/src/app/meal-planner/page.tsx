@@ -16,9 +16,9 @@ import {
   countPlannedMeals,
   createFriendlyErrorAlert,
   DEFAULT_DAY_SETTINGS,
+  EMPTY_WEEKLY_PLAN,
   getExportSuccessFeedback,
   INITIAL_ALERT_MODAL_STATE,
-  MOCK_WEEKLY_PLAN,
   persistDaySettings,
   readSavedDaySettings,
   type AlertModalState,
@@ -27,6 +27,7 @@ import {
 } from '../../components/meal-planner/mealPlannerConstants';
 import { api } from '../../services/api';
 import { ensureAuthenticatedSession } from '../../services/authSession';
+import { useSessionGate } from '../../hooks/useSessionGate';
 import { getFriendlyErrorMessage } from '../../utils/friendlyError';
 import type {
   DayOfWeek,
@@ -38,6 +39,7 @@ import type {
 
 export default function MealPlannerPage() {
   const router = useRouter();
+  const gate = useSessionGate('guest-or-auth');
 
   const [weeklyPlan, setWeeklyPlan] = useState<WeeklyPlan | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -95,7 +97,7 @@ export default function MealPlannerPage() {
     const sessionUser = await ensureAuthenticatedSession();
     setIsAuthenticated(Boolean(sessionUser));
     if (!sessionUser) {
-      setWeeklyPlan(MOCK_WEEKLY_PLAN);
+      setWeeklyPlan(EMPTY_WEEKLY_PLAN);
       setIsLoading(false);
       return;
     }
@@ -105,15 +107,16 @@ export default function MealPlannerPage() {
       setWeeklyPlan(plan);
     } catch (err: unknown) {
       openFriendlyErrorModal(err, 'carregar', true);
-      setWeeklyPlan(MOCK_WEEKLY_PLAN);
+      setWeeklyPlan(EMPTY_WEEKLY_PLAN);
     } finally {
       setIsLoading(false);
     }
   }, [openFriendlyErrorModal]);
 
   useEffect(() => {
+    if (gate.status !== 'authenticated' && gate.status !== 'guest') return;
     void fetchWeeklyPlan();
-  }, [fetchWeeklyPlan]);
+  }, [fetchWeeklyPlan, gate.status]);
 
   const handleGenerateAiPlan = async () => {
     setIsGeneratingAi(true);
@@ -311,6 +314,14 @@ export default function MealPlannerPage() {
   }, []);
 
   const plannedMealsCount = countPlannedMeals(weeklyPlan);
+
+  if (gate.status === 'checking' || gate.status === 'unauthenticated') {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#FFF9F2] text-[#0C0A09]">
+        <div className="w-8 h-8 border-3 border-[#0C0A09] border-t-[#F57820] rounded-full animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#FFF9F2] pb-24 text-[#0C0A09] lg:pb-12">

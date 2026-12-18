@@ -93,6 +93,16 @@ export const DEFAULT_DAY_SETTINGS: DaySettings = {
   sunday: { label: 'Domingo', color: '#2DD4BF', soft: '#F0FDFA' },
 };
 
+export const EMPTY_WEEKLY_PLAN: WeeklyPlan = {
+  monday: { breakfast: null, lunch: null, snack: null, dinner: null },
+  tuesday: { breakfast: null, lunch: null, snack: null, dinner: null },
+  wednesday: { breakfast: null, lunch: null, snack: null, dinner: null },
+  thursday: { breakfast: null, lunch: null, snack: null, dinner: null },
+  friday: { breakfast: null, lunch: null, snack: null, dinner: null },
+  saturday: { breakfast: null, lunch: null, snack: null, dinner: null },
+  sunday: { breakfast: null, lunch: null, snack: null, dinner: null },
+};
+
 export const MOCK_WEEKLY_PLAN: WeeklyPlan = {
   monday: {
     breakfast: {

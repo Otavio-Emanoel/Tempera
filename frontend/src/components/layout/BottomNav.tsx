@@ -1,12 +1,21 @@
 'use client';
 
-import React from 'react';
+import React, { useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Utensils, Calendar, ShoppingCart, Refrigerator, User } from 'lucide-react';
+import { Utensils, Calendar, ShoppingCart, Refrigerator, User, LogIn } from 'lucide-react';
+import { tokenStorage } from '../../services/tokenStorage';
+
+const emptySubscribe = () => () => {};
 
 export const BottomNav: React.FC = () => {
   const pathname = usePathname();
+  const isMounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+  const isGuest = isMounted && tokenStorage.isGuest();
 
   // Não exibir no modo de cozinha em tela cheia nem na splash/landing inicial ou telas de autenticação
   if (
@@ -24,7 +33,9 @@ export const BottomNav: React.FC = () => {
     { href: '/meal-planner', label: 'Cardápio', icon: Calendar },
     { href: '/ai-fridge', label: 'Geladeira', icon: Refrigerator },
     { href: '/shopping-list', label: 'Lista', icon: ShoppingCart },
-    { href: '/profile', label: 'Perfil', icon: User },
+    isGuest
+      ? { href: '/login', label: 'Entrar', icon: LogIn }
+      : { href: '/profile', label: 'Perfil', icon: User },
   ];
 
   return (
