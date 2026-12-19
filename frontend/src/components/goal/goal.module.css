@@ -1,0 +1,298 @@
+/* Estilos escopados da Landing Page (/goal) — Neo-Brutalismo Acessível Tempera */
+
+.dotGridHero {
+  background-color: #fff9f2;
+  background-image: radial-gradient(rgba(12, 10, 9, 0.14) 1.5px, transparent 1.5px);
+  background-size: 24px 24px;
+}
+
+.dotGridYellow {
+  background-color: #fed74c;
+  background-image: radial-gradient(rgba(12, 10, 9, 0.14) 1.5px, transparent 1.5px);
+  background-size: 22px 22px;
+}
+
+.dotGridOrange {
+  background-color: #f57820;
+  background-image: radial-gradient(rgba(12, 10, 9, 0.16) 1.5px, transparent 1.5px);
+  background-size: 20px 20px;
+}
+
+.paperGrid {
+  background-color: #fff9f2;
+  background-image:
+    linear-gradient(to right, rgba(12, 10, 9, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(12, 10, 9, 0.06) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.stripeBar {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #0c0a09,
+    #0c0a09 10px,
+    #fed74c 10px,
+    #fed74c 20px
+  );
+}
+
+/* Botão Neo-Brutalista com pressão tátil (compositor only) */
+.brutalBtn {
+  border: 3px solid #0c0a09;
+  box-shadow: 4px 4px 0px #0c0a09;
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.16s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.brutalBtn:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0px #0c0a09;
+}
+
+.brutalBtn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0px #0c0a09;
+}
+
+.brutalBtnSm {
+  border: 2.5px solid #0c0a09;
+  box-shadow: 3px 3px 0px #0c0a09;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.15s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.brutalBtnSm:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px #0c0a09;
+}
+
+.brutalBtnSm:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0px #0c0a09;
+}
+
+/* Card rígido Neo-Brutalista com elevação tátil */
+.brutalCard {
+  border: 3px solid #0c0a09;
+  box-shadow: 6px 6px 0px #0c0a09;
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.brutalCardHover:hover {
+  transform: translate(-3px, -3px);
+  box-shadow: 9px 9px 0px #0c0a09;
+}
+
+/* Tipografia fluida da headline do Hero (ratio max/min <= 2.5x para WCAG 1.4.4) */
+.heroTitle {
+  font-size: clamp(2.15rem, 1.35rem + 3.2vw, 4.1rem);
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+}
+
+.sectionTitle {
+  font-size: clamp(1.8rem, 1.25rem + 2vw, 3rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.accentText {
+  color: #c2410c;
+}
+
+/* Skip link acessível */
+.skipLink:where(:not(:focus-within, :active)) {
+  position: absolute;
+  clip-path: inset(50%);
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+}
+
+.skipLink:focus-visible {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  padding: 0.75rem 1.25rem;
+  background-color: #fed74c;
+  color: #0c0a09;
+  border: 3px solid #0c0a09;
+  box-shadow: 4px 4px 0px #0c0a09;
+  border-radius: 0.875rem;
+  font-weight: 900;
+  font-size: 0.875rem;
+}
+
+/* Faixa Marquee Infinita (WCAG 2.2.2 com controle Pause/Play + prefers-reduced-motion) */
+@keyframes goalMarqueeScroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.marqueeViewport {
+  overflow: clip;
+  width: 100%;
+}
+
+.marqueeTrack {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .marqueeTrack {
+    animation: goalMarqueeScroll 34s linear infinite;
+  }
+
+  .marqueeViewport:hover .marqueeTrack,
+  .marqueeViewport:focus-within .marqueeTrack,
+  .marqueePaused .marqueeTrack {
+    animation-play-state: paused;
+  }
+}
+
+/* Animação sutil das barras de onda de voz no preview do Bento */
+@keyframes voiceWavePulse {
+  0%, 100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.voiceBar {
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .voiceBarAnimated {
+    animation: voiceWavePulse 1.4s ease-in-out infinite;
+  }
+}
+
+/* Scroll-Driven Entry Reveal (Progressive Enhancement) */
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes goalScrollReveal {
+      from {
+        opacity: 0.35;
+        transform: translateY(22px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .scrollReveal {
+      animation: goalScrollReveal auto linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
+/* Skeleton shimmer para busca de ingredientes */
+@keyframes skeletonPulse {
+  0%, 100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.skeletonBlock {
+  background-color: #f3e8d8;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeletonBlock {
+    animation: skeletonPulse 1.3s ease-in-out infinite;
+  }
+}
+
+/* Compatibilidade total com modo de alto contraste global */
+:global(html.tempera-high-contrast) .dotGridHero {
+  background-color: #09090b;
+  background-image: radial-gradient(rgba(228, 228, 231, 0.14) 1.5px, transparent 1.5px);
+}
+
+:global(html.tempera-high-contrast) .dotGridYellow {
+  background-color: #141418;
+  background-image: radial-gradient(rgba(254, 215, 76, 0.2) 1.5px, transparent 1.5px);
+}
+
+:global(html.tempera-high-contrast) .dotGridOrange {
+  background-color: #1a120a;
+  background-image: radial-gradient(rgba(245, 120, 32, 0.26) 1.5px, transparent 1.5px);
+}
+
+:global(html.tempera-high-contrast) .paperGrid {
+  background-color: #141418;
+  background-image:
+    linear-gradient(to right, rgba(228, 228, 231, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(228, 228, 231, 0.08) 1px, transparent 1px);
+}
+
+:global(html.tempera-high-contrast) .stripeBar {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #27272a,
+    #27272a 10px,
+    #fed74c 10px,
+    #fed74c 20px
+  );
+}
+
+:global(html.tempera-high-contrast) .brutalBtn,
+:global(html.tempera-high-contrast) .brutalBtnSm,
+:global(html.tempera-high-contrast) .brutalCard {
+  border-color: #e4e4e7;
+  box-shadow: 4px 4px 0px #000000;
+}
+
+:global(html.tempera-high-contrast) .accentText {
+  color: #ffa94d;
+}
+
+:global(html.tempera-high-contrast) .skeletonBlock {
+  background-color: #27272a;
+}
+
+:global(html.tempera-high-contrast) .goalTagPill {
+  background-color: #1f1f26 !important;
+  color: #ffffff !important;
+  border-color: #e4e4e7 !important;
+}
+
+/* Forced colors fallback (Windows High Contrast) */
+@media (forced-colors: active) {
+  .brutalBtn,
+  .brutalBtnSm,
+  .brutalCard {
+    border: 2px solid CanvasText;
+    box-shadow: none;
+  }
+
+  .skipLink:focus-visible {
+    outline: 3px solid Highlight;
+    box-shadow: none;
+  }
+}
