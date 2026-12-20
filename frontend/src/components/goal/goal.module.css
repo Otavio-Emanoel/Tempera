@@ -186,26 +186,53 @@
   }
 }
 
-/* Scroll-Driven Entry Reveal (Progressive Enhancement) */
+/* Scroll-Driven Entry Reveal (Progressive Enhancement sem perder opacidade/contraste) */
 @media (prefers-reduced-motion: no-preference) {
   @supports ((animation-timeline: view()) and (animation-range: entry)) {
     @keyframes goalScrollReveal {
       from {
-        opacity: 0.35;
-        transform: translateY(22px) scale(0.985);
+        transform: translateY(14px);
       }
       to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
+        transform: translateY(0);
       }
     }
 
     .scrollReveal {
       animation: goalScrollReveal auto linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 35%;
+      animation-range: entry 0% entry 30%;
     }
   }
+}
+
+.trayChip:hover {
+  background-color: #fee2e2;
+}
+
+.recipeCtaBtn {
+  background-color: #ffffff;
+  color: #0c0a09;
+}
+
+.recipeCtaBtn:hover {
+  background-color: #0c0a09;
+  color: #fed74c;
+}
+
+.comboChip:hover {
+  background-color: #0c0a09;
+  color: #fed74c;
+}
+
+.addIngBtn {
+  background-color: #0c0a09;
+  color: #ffffff;
+}
+
+.addIngBtn:hover {
+  background-color: #f57820;
+  color: #0c0a09;
 }
 
 /* Skeleton shimmer para busca de ingredientes */
@@ -280,6 +307,52 @@
   background-color: #1f1f26 !important;
   color: #ffffff !important;
   border-color: #e4e4e7 !important;
+}
+
+:global(html.tempera-high-contrast) .trayChip:hover {
+  background-color: #2a1215 !important;
+  color: #fecaca !important;
+  border-color: #f87171 !important;
+}
+
+:global(html.tempera-high-contrast) .recipeCtaBtn {
+  background-color: #fed74c !important;
+  color: #09090b !important;
+  border-color: #ffffff !important;
+}
+
+:global(html.tempera-high-contrast) .recipeCtaBtn * {
+  color: #09090b !important;
+}
+
+:global(html.tempera-high-contrast) .recipeCtaBtn:hover {
+  background-color: #ffee8b !important;
+}
+
+:global(html.tempera-high-contrast) .comboChip:hover {
+  background-color: #fed74c !important;
+  color: #09090b !important;
+}
+
+:global(html.tempera-high-contrast) .addIngBtn {
+  background-color: #27272a !important;
+  color: #ffffff !important;
+  border-color: #e4e4e7 !important;
+}
+
+:global(html.tempera-high-contrast) .addIngBtn:hover {
+  background-color: #fed74c !important;
+  color: #09090b !important;
+}
+
+:global(html.tempera-high-contrast) .goalMarqueePauseBtn {
+  background-color: #fed74c !important;
+  color: #09090b !important;
+  border-color: #e4e4e7 !important;
+}
+
+:global(html.tempera-high-contrast) .goalMarqueePauseBtn * {
+  color: #09090b !important;
 }
 
 /* Forced colors fallback (Windows High Contrast) */

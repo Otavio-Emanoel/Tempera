@@ -64,7 +64,7 @@ export default function GoalMarquee() {
       <button
         type="button"
         onClick={() => setIsPaused((prev) => !prev)}
-        className="shrink-0 min-h-[44px] min-w-[44px] px-3 sm:px-4 bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] border-l-[3px] border-[#0C0A09] font-display text-[11px] font-black uppercase tracking-wider inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors focus-visible:outline-3 focus-visible:outline-[#FFFFFF] focus-visible:outline-offset-[-3px]"
+        className={`${styles.goalMarqueePauseBtn} shrink-0 min-h-[44px] min-w-[44px] px-3 sm:px-4 bg-[#FED74C] hover:bg-[#FFEE8B] text-[#0C0A09] border-l-[3px] border-[#0C0A09] font-display text-[11px] font-black uppercase tracking-wider inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors focus-visible:outline-3 focus-visible:outline-[#FFFFFF] focus-visible:outline-offset-[-3px]`}
       >
         {isPaused ? (
           <>
